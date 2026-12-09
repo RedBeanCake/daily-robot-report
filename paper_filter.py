@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import math
 import os
@@ -12,7 +13,7 @@ from tempfile import NamedTemporaryFile
 import time
 from uuid import uuid4
 
-from arxiv_collector import ARCHIVE, NEW, normalize_id
+from arxiv_collector import ARCHIVE, ordered_candidates
 
 PROMPT_VERSION = "paper-filter-v2.1"
 HAN = re.compile(r"[\u3400-\u9fff]")
@@ -52,6 +53,8 @@ class FilterConfig:
     temperature: float | None = None
     recommendation_threshold: int = 8
     max_retries: int = 2
+    max_api_requests: int | None = None
+    max_runtime_seconds: float | None = None
 
     def __post_init__(self):
         if not self.model.strip() or self.batch_size < 1 or self.max_retries < 0:
@@ -63,20 +66,21 @@ class FilterConfig:
         ):
             raise ValueError("temperature must be in [0, 2]")
 
+        if self.max_api_requests is not None and self.max_api_requests < 1:
+            raise ValueError("max_api_requests must be positive")
+        if self.max_runtime_seconds is not None and (
+            not math.isfinite(self.max_runtime_seconds) or self.max_runtime_seconds <= 0
+        ):
+            raise ValueError("max_runtime_seconds must be finite and positive")
+
 
 def load_candidates(path):
-    """Load new and cross-list announcements, keeping the first row for each base ID."""
+    """Read archived candidates using the same ordering as production, without its state."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    candidates = {}
-    for paper in data["papers"]:
-        if paper["announcement_type"] not in NEW:
-            continue
-        paper_id, _ = normalize_id(paper["id"])
-        candidates.setdefault(paper_id, {
-            "id": paper_id, "title": paper["title"], "abstract": paper["abstract"],
-            "announcement_date": paper.get("announcement_date") or data.get("announcement_date"),
-        })
-    return list(candidates.values())
+    return ordered_candidates([
+        {**paper, "announcement_date": paper.get("announcement_date") or data.get("announcement_date")}
+        for paper in data["papers"]
+    ])
 
 
 def validate_response(content, size, threshold):
@@ -126,26 +130,50 @@ def filter_papers(papers, client, config=FilterConfig()):
     # Count requests here, including failed attempts, without hidden SDK retries.
     create = client.with_options(max_retries=0).chat.completions.create
     attempts_per_batch = 1 + config.max_retries
-    max_requests = sum(
-        (2 * min(config.batch_size, len(papers) - offset) - 1) * attempts_per_batch
-        for offset in range(0, len(papers), config.batch_size)
-    )
+    normal_requests = (len(papers) + config.batch_size - 1) // config.batch_size
+    theoretical_max = (2 * len(papers) - normal_requests) * attempts_per_batch
+    max_requests = min(theoretical_max, config.max_api_requests or (3 * normal_requests + 8))
+    max_runtime = config.max_runtime_seconds or min(900, 90 + 60 * normal_requests)
+    deadline = started + max_runtime
+    budget_exhausted = None
+
+    def budget_limit():
+        if requests_count >= max_requests:
+            return "API request budget exhausted"
+        if time.monotonic() >= deadline:
+            return "screening time budget exhausted"
+        return None
 
     def evaluate(chunk, path):
-        nonlocal requests_count, retries, splits
-        payload = [{"index": index, "title": paper["title"], "abstract": paper["abstract"]}
-                   for index, paper in enumerate(chunk, 1)]
-        prompt = PROMPT.format(threshold=config.recommendation_threshold) + json.dumps(payload, ensure_ascii=False)
+        nonlocal requests_count, retries, splits, budget_exhausted
         ids = [paper["id"] for paper in chunk]
         values = None
         failure = None
         invalid_output = False
         for attempt in range(attempts_per_batch):
+            if limit := budget_limit():
+                budget_exhausted = failure = limit
+                break
+            if not attempt:
+                payload = [{"index": index, "title": paper["title"], "abstract": paper["abstract"]}
+                           for index, paper in enumerate(chunk, 1)]
+                prompt = PROMPT.format(threshold=config.recommendation_threshold) + json.dumps(
+                    payload, ensure_ascii=False
+                )
+            else:
+                time.sleep(min(2 ** min(attempt, 4), max(0, deadline - time.monotonic())))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                budget_exhausted = failure = "screening time budget exhausted"
+                break
             requests_count += 1
             retries += int(attempt > 0)
             received = False
             try:
-                completion = create(messages=[{"role": "user", "content": prompt}], **parameters)
+                completion = create(
+                    messages=[{"role": "user", "content": prompt}],
+                    **{**parameters, "timeout": min(parameters["timeout"], remaining)},
+                )
                 received = True
                 tokens = getattr(completion, "usage", None)
                 details = getattr(tokens, "completion_tokens_details", None)
@@ -163,14 +191,15 @@ def filter_papers(papers, client, config=FilterConfig()):
                 invalid_output |= received
                 failure = f"{type(error).__name__}: {error}"
                 errors.append({"batch": path, "request": requests_count, "reason": failure})
-                if attempt < config.max_retries:
-                    time.sleep(2 ** min(attempt + 1, 4))
         if values is None and invalid_output and len(chunk) > 1:
-            splits += 1
-            middle = len(chunk) // 2
-            evaluate(chunk[:middle], f"{path}.1")
-            evaluate(chunk[middle:], f"{path}.2")
-            return
+            if limit := budget_limit():
+                budget_exhausted = failure = limit
+            else:
+                splits += 1
+                middle = len(chunk) // 2
+                evaluate(chunk[:middle], f"{path}.1")
+                evaluate(chunk[middle:], f"{path}.2")
+                return
 
         succeeded = values is not None
         batches.append({"batch": path, "ids": ids, "succeeded": succeeded})
@@ -195,11 +224,17 @@ def filter_papers(papers, client, config=FilterConfig()):
     return {
         "run_id": run_id, "prompt_version": PROMPT_VERSION, "config": asdict(config),
         "api_parameters": {**parameters, "sdk_max_retries": 0}, "batches": batches,
+        "inputs": [
+            {"id": paper["id"], "title_sha256": sha256(paper["title"].encode("utf-8")).hexdigest(),
+             "abstract_sha256": sha256(paper["abstract"].encode("utf-8")).hexdigest()}
+            for paper in papers
+        ],
         "papers": records, "request_errors": errors,
         "stats": {
             "candidates": len(papers), "successful": successful, "failed": len(papers) - successful,
             "recommended": sum(paper["recommended"] for paper in records), "score_distribution": scores,
-            "api_requests": requests_count, "max_api_requests": max_requests, "retries": retries,
+            "api_requests": requests_count, "max_api_requests": max_requests,
+            "max_runtime_seconds": max_runtime, "budget_exhausted": budget_exhausted, "retries": retries,
             "batch_splits": splits, "elapsed_seconds": round(time.monotonic() - started, 3),
             "tokens": {kind: {"total": sum(values) if requests_count and len(values) == requests_count else None,
                               "reported_total": sum(values) if values else None,
@@ -236,20 +271,27 @@ def main(argv=None):
     parser.add_argument("--temperature", type=float, help="Only set for models that support temperature")
     parser.add_argument("--recommendation-threshold", type=int, default=defaults.recommendation_threshold)
     parser.add_argument("--max-retries", type=int, default=defaults.max_retries)
+    parser.add_argument("--max-api-requests", type=int)
+    parser.add_argument("--max-runtime-seconds", type=float)
+    parser.add_argument("--limit", type=int, help="Use the first N candidates in production order")
     args = parser.parse_args(argv)
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be positive")
     if args.output.resolve() == (ARCHIVE / "delivery.json").resolve():
         parser.error("--output cannot be the production delivery state")
     if args.output.exists():
         parser.error("--output already exists; choose a new file")
     try:
         config = FilterConfig(args.model, args.batch_size, args.temperature,
-                              args.recommendation_threshold, args.max_retries)
-        papers = load_candidates(args.input)
+                              args.recommendation_threshold, args.max_retries,
+                              args.max_api_requests, args.max_runtime_seconds)
+        papers = load_candidates(args.input)[:args.limit]
     except (ValueError, OSError, KeyError, TypeError) as error:
         parser.error(str(error))
     client = OpenAI(api_key=os.getenv("DASHSCOPE_API_KEY"),
                     base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
     run = filter_papers(papers, client, config)
+    run["experiment"] = {"input_path": str(args.input), "output_path": str(args.output), "limit": args.limit}
     save_run(args.output, run)
     stats = run["stats"]
     print(f"{run['run_id']}: {stats['successful']}/{stats['candidates']} scored; saved to {args.output}")

@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -5,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from arxiv_collector import report_candidates
 from paper_filter import FilterConfig, filter_papers, load_candidates, main, save_run, validate_response
 
 
@@ -52,6 +54,10 @@ class PaperFilterTests(unittest.TestCase):
             ("2612.11656", "UniWAVE", 9), ("2612.11668", "Another Paper", 3),
             ("2612.00003", "Third Paper", 7),
         ])
+        self.assertEqual([p["id"] for p in run["inputs"]], [p["id"] for p in self.papers])
+        self.assertEqual(run["inputs"][0]["title_sha256"], sha256(b"UniWAVE").hexdigest())
+        self.assertEqual(run["inputs"][0]["abstract_sha256"],
+                         sha256(self.papers[0]["abstract"].encode("utf-8")).hexdigest())
         self.assertEqual(run["stats"]["recommended"], 1)
         self.assertEqual(run["stats"]["successful"], 3)
         self.assertEqual(run["stats"]["score_distribution"]["7"], 1)
@@ -125,6 +131,69 @@ class PaperFilterTests(unittest.TestCase):
         self.assertEqual(sum(stats["score_distribution"].values()), 0)
         self.assertIsNone(stats["tokens"]["output"]["total"])
 
+    def test_global_request_cap_stops_retries_and_split_preserving_successes(self):
+        self.create.side_effect = [
+            response([evaluation(1), evaluation(2)]),
+            response([]),
+            response([]),
+        ]
+        run = filter_papers(self.papers + self.papers, self.client,
+                            FilterConfig(batch_size=2, max_retries=5, max_api_requests=3))
+        self.assertEqual(self.create.call_count, 3)
+        self.assertEqual(run["stats"]["batch_splits"], 0)
+        self.assertEqual(run["stats"]["successful"], 2)
+        self.assertEqual(run["stats"]["budget_exhausted"], "API request budget exhausted")
+        self.assertTrue(all(p["score"] is None and "budget exhausted" in p["reason"]
+                            for p in run["papers"][2:]))
+
+    def test_runtime_limits_timeout_retry_sleep_and_prevents_later_calls(self):
+        clock = 0.0
+
+        def invalid_response(**params):
+            nonlocal clock
+            self.assertEqual(params["timeout"], 3)
+            clock += 2.25
+            return response([])
+
+        def sleep(delay):
+            nonlocal clock
+            self.assertEqual(delay, 0.75)
+            clock += delay
+
+        self.create.side_effect = invalid_response
+        with patch("paper_filter.time.monotonic", side_effect=lambda: clock), \
+             patch("paper_filter.time.sleep", side_effect=sleep):
+            run = filter_papers(self.papers, self.client, FilterConfig(batch_size=2, max_runtime_seconds=3))
+        self.create.assert_called_once()
+        self.assertEqual(run["stats"]["batch_splits"], 0)
+        self.assertEqual(run["stats"]["elapsed_seconds"], 3)
+        self.assertEqual(run["stats"]["budget_exhausted"], "screening time budget exhausted")
+        self.assertTrue(all(p["status"] == "failed" for p in run["papers"]))
+
+    def test_default_budget_for_263_papers_bounds_a_fully_invalid_run(self):
+        self.create.return_value = response([])
+        run = filter_papers(self.papers * 87 + self.papers[:2], self.client)
+        self.assertEqual(run["stats"]["api_requests"], 29)
+        self.assertEqual(run["stats"]["max_runtime_seconds"], 510)
+        self.assertEqual(run["stats"]["failed"], 263)
+
+    def test_archive_and_production_share_order_and_version_selection(self):
+        day = "2026-12-08"
+        older = {**self.papers[0], "announcement_type": "new", "version": 1}
+        newer = {**older, "announcement_type": "cross", "version": 2, "abstract": "Version two"}
+        replacement = {**newer, "announcement_type": "replace", "version": 3, "abstract": "Revision"}
+        other = {**self.papers[1], "announcement_type": "recent", "version": 1}
+        rows = [newer, other, replacement, older]
+        with TemporaryDirectory() as directory:
+            archive = Path(directory)
+            path = archive / "day.json"
+            path.write_text(json.dumps({"announcement_date": day, "papers": rows}))
+            daily, _ = report_candidates({"dates": [day], "papers": rows}, archive)
+            (archive / "delivery.json").write_text("not valid JSON")
+            self.assertEqual(load_candidates(path), daily)
+        self.assertEqual([p["id"] for p in daily], ["2612.11668", "2612.11656"])
+        self.assertEqual(daily[1]["abstract"], "Version two")
+
     def test_cli_uses_config_and_leaves_delivery_state_untouched(self):
         def score(**params):
             return response([evaluation(p["index"], 7, title_zh="实验标题") for p in inputs(params)])
@@ -167,6 +236,11 @@ class PaperFilterTests(unittest.TestCase):
         titles = {paper["id"]: paper["title"] for paper in papers}
         self.assertIn("UniWAVE", titles["2612.11656"])
         self.assertNotIn("UniWAVE", titles["2612.11668"])
+        with TemporaryDirectory() as directory:
+            archive_data = json.loads(path.read_text())
+            daily, _ = report_candidates({"dates": ["2026-12-08"], "papers": archive_data["papers"]},
+                                         Path(directory))
+        self.assertEqual(papers, daily)
 
 
 if __name__ == "__main__":

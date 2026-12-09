@@ -8,6 +8,7 @@ from unittest.mock import patch
 import requests
 
 from arxiv_collector import read_json, write_json
+from paper_filter import FilterConfig, filter_papers
 
 with patch("openai.OpenAI"):
     import main
@@ -124,6 +125,20 @@ class DailyDeliveryTests(unittest.TestCase):
             (self.ids[1], 1, "success"), (self.ids[0], None, "failed"),
         ])
         self.assertEqual(result["stats"]["batch_splits"], 1)
+
+    def test_request_budget_excludes_unprocessed_papers_from_delivery(self):
+        self.result["papers"] = self.result["papers"][:3]
+        self.create.side_effect = self.successful_response
+        config = FilterConfig(batch_size=1, max_api_requests=1)
+        with patch("main.filter_papers", side_effect=lambda papers, client: filter_papers(papers, client, config)):
+            main.run_daily_report(self.archive)
+
+        self.create.assert_called_once()
+        self.assertEqual(read_json(self.state_path, None)["ids"], [self.ids[2]])
+        runs = list((self.archive.parent / "paper-filter").glob("*.json"))
+        run = read_json(runs[0], None)
+        self.assertEqual(run["stats"]["successful"], 1)
+        self.assertEqual(run["stats"]["failed"], 2)
 
     def test_feishu_http_error_keeps_existing_delivery_state(self):
         original = {"first_date": self.day, "ids": [self.ids[0]]}
