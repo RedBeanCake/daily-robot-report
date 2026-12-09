@@ -8,7 +8,7 @@ import time
 
 from arxiv_collector import (ARCHIVE, NEW, ArxivClient, collect, date_info as arxiv_date_info,
                              report_candidates, save_collection, write_json)
-from paper_filter import filter_papers, save_run
+from paper_filter import FilterConfig, filter_papers, save_run
 
 # --- 1. 核心配置 ---
 client_llm = OpenAI(
@@ -16,6 +16,13 @@ client_llm = OpenAI(
     base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
 )
 FEISHU_WEBHOOK = os.getenv("FEISHU_WEBHOOK")
+DAILY_FILTER_CONFIG = FilterConfig(
+    model="qwen3.7-flash",
+    batch_size=10,
+    enable_thinking="false",
+    request_timeout_seconds=90,
+    recommendation_threshold=8,
+)
 
 repo_full_name = os.getenv('GITHUB_REPOSITORY', 'owner/repo')
 repo_owner = os.getenv('GITHUB_REPOSITORY_OWNER', 'owner')
@@ -182,9 +189,9 @@ def _remove_title_placeholders(report):
         report,
     )
 
-def only_filter_and_report(papers, date_info=None, *, batch_results=None, output_dir=None):
+def only_filter_and_report(papers, date_info=None, *, config, batch_results=None, output_dir=None):
     """筛选论文并生成原格式日报。"""
-    run = filter_papers(papers, client_llm)
+    run = filter_papers(papers, client_llm, config)
     if output_dir is not None:
         save_run(output_dir / f"{run['run_id']}.json", run)
     actual_date = (date_info or {}).get("prefix", "未知")
@@ -484,7 +491,7 @@ def run_daily_report(archive):
     FILTER_WARNINGS.extend(warnings)
     batches = {}
     report_list = only_filter_and_report(
-        papers, date_info=arxiv_date_info(result), batch_results=batches,
+        papers, date_info=arxiv_date_info(result), config=DAILY_FILTER_CONFIG, batch_results=batches,
         output_dir=archive.parent / "paper-filter",
     )
     if not papers and warnings:
