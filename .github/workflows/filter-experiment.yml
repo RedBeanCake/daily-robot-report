@@ -1,0 +1,202 @@
+name: Paper Filter Experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: DashScope model name
+        type: string
+        default: qwen3.7-flash
+      batch_size:
+        description: Papers per batch
+        type: string
+        default: '10'
+      archive_date:
+        description: Archive date (YYYY-MM-DD)
+        type: string
+        default: '2026-12-08'
+      archive_ref:
+        description: Archive commit SHA, refs/heads/branch, or refs/tags/tag
+        type: string
+        default: '2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000'
+      paper_limit:
+        description: Number of candidates, or all
+        type: string
+        default: '40'
+      temperature:
+        description: Temperature (blank uses the provider default)
+        type: string
+      max_api_requests:
+        description: Request limit (blank uses the CLI default)
+        type: string
+      max_runtime_seconds:
+        description: Filtering time limit in seconds (blank uses the CLI default, max 900)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out dispatched revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate inputs and extract archive
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
+          MODEL: ${{ inputs.model }}
+          BATCH_SIZE: ${{ inputs.batch_size }}
+          ARCHIVE_DATE: ${{ inputs.archive_date }}
+          ARCHIVE_REF: ${{ inputs.archive_ref }}
+          PAPER_LIMIT: ${{ inputs.paper_limit }}
+          TEMPERATURE: ${{ inputs.temperature }}
+          MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
+          MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+        run: |
+          python - <<'PY'
+          from datetime import date
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          def positive_integer(name):
+              value = os.environ[name]
+              if not re.fullmatch(r"[1-9][0-9]{0,8}", value):
+                  raise SystemExit(f"{name} must be a positive integer")
+              return value
+
+          model = os.environ["MODEL"]
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}", model):
+              raise SystemExit("MODEL has an invalid format")
+          args = ["--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
+          if os.environ["PAPER_LIMIT"] != "all":
+              args += ["--limit", positive_integer("PAPER_LIMIT")]
+          if os.environ["MAX_API_REQUESTS"]:
+              args += ["--max-api-requests", positive_integer("MAX_API_REQUESTS")]
+
+          for name, option, lower, upper in (
+              ("TEMPERATURE", "--temperature", 0, 2),
+              ("MAX_RUNTIME_SECONDS", "--max-runtime-seconds", 0, 900),
+          ):
+              value = os.environ[name]
+              if not value:
+                  continue
+              if not re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,6})?", value):
+                  raise SystemExit(f"{name} must be a decimal number")
+              number = float(value)
+              if not lower <= number <= upper or (name == "MAX_RUNTIME_SECONDS" and number == 0):
+                  raise SystemExit(f"{name} is outside its allowed range")
+              args += [option, value]
+
+          day = os.environ["ARCHIVE_DATE"]
+          try:
+              if date.fromisoformat(day).isoformat() != day:
+                  raise ValueError
+          except ValueError:
+              raise SystemExit("ARCHIVE_DATE must be a valid YYYY-MM-DD date") from None
+
+          ref = os.environ["ARCHIVE_REF"]
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+              if not ref.startswith(("refs/heads/", "refs/tags/")):
+                  raise SystemExit("ARCHIVE_REF must be a full commit SHA, refs/heads/branch, or refs/tags/tag")
+              if subprocess.run(["git", "check-ref-format", ref]).returncode:
+                  raise SystemExit("ARCHIVE_REF has an invalid format")
+              ref = ref.replace("refs/heads/", "refs/remotes/origin/", 1) if ref.startswith("refs/heads/") else ref
+          sha = subprocess.check_output(
+              ["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"], text=True
+          ).strip()
+          archive = subprocess.check_output(["git", "show", f"{sha}:data/arxiv/{day}.json"])
+          directory = Path(os.environ["EXPERIMENT_DIR"])
+          directory.mkdir()
+          path = directory / f"{day}-{sha}.json"
+          path.write_bytes(archive)
+          args += ["--input", str(path), "--output", str(directory / "result.json")]
+          (directory / "args.json").write_text(json.dumps(args), encoding="utf-8")
+          PY
+
+      - name: Install filter dependencies
+        run: python -m pip install requests beautifulsoup4 openai
+
+      - name: Run the paper filter CLI
+        id: filter
+        timeout-minutes: 18
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          if not os.environ.get("DASHSCOPE_API_KEY"):
+              raise SystemExit("The DASHSCOPE_API_KEY repository secret is unavailable")
+          path = Path(os.environ["EXPERIMENT_DIR"]) / "args.json"
+          args = json.loads(path.read_text(encoding="utf-8"))
+          raise SystemExit(subprocess.run([sys.executable, "-m", "paper_filter", *args]).returncode)
+          PY
+
+      - name: Write experiment summary
+        if: ${{ always() && steps.filter.outcome != 'skipped' && steps.filter.outcome != '' }}
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(os.environ["EXPERIMENT_DIR"]) / "result.json"
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              print("## Paper filter experiment", file=summary)
+              if not path.is_file():
+                  print("\nNo rating JSON was generated. See the filter step log.", file=summary)
+                  raise SystemExit(0)
+
+              run = json.loads(path.read_text(encoding="utf-8"))
+              config, stats = run["config"], run["stats"]
+              print(f"\nRun ID: `{run['run_id']}`", file=summary)
+              print("\n| Metric | Value |\n| --- | --- |", file=summary)
+              metrics = [
+                  ("Model", config["model"]), ("Batch size", config["batch_size"]),
+                  ("Candidates", stats["candidates"]), ("Scored", stats["successful"]),
+                  ("Failed", stats["failed"]), ("Recommended", stats["recommended"]),
+                  ("API requests", stats["api_requests"]),
+                  ("Elapsed time (seconds)", stats["elapsed_seconds"]),
+              ]
+              for label, value in metrics:
+                  print(f"| {label} | {value} |", file=summary)
+              for kind, label in (("input", "Input tokens"), ("output", "Output tokens"),
+                                  ("reasoning", "Reasoning tokens")):
+                  usage = stats["tokens"][kind]
+                  value = usage["total"]
+                  if value is None:
+                      value = "Unknown"
+                      if usage["reported_total"] is not None:
+                          value += f" ({usage['reported_total']} reported across {usage['reported_requests']} requests)"
+                  print(f"| {label} | {value} |", file=summary)
+          PY
+
+      - name: Upload complete ratings JSON
+        if: ${{ always() && steps.filter.outcome != 'skipped' && steps.filter.outcome != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-filter-ratings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/paper-filter-experiment/result.json
+          if-no-files-found: warn
+          retention-days: 14

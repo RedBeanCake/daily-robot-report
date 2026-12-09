@@ -1,0 +1,80 @@
+# 论文初筛与实验
+
+正式日报保留 Qwen 3.7 Flash、每批 40 篇及 8 分推荐阈值。每篇输入发送 `index`、`title` 和 `abstract`。编号从 1 开始，每次拆批后重新分配。模型返回 `{"papers": [{"index": 1, "score": 9, "reason": "中文理由", "title_zh": "中文标题"}]}`。达到推荐阈值时必须填写中文标题。每批必须覆盖所有输入编号，真实 arXiv ID、英文标题和公告日期均从本地输入取得。
+
+`filter_papers(papers, client, config)` 接受含 `id`、`title`、`abstract` 及 `announcement_date` 的论文列表和 OpenAI 兼容客户端，返回可序列化的运行对象。`load_candidates(path)` 读取采集存档的 `papers`，保留新公告、交叉公告及官方列表补采记录，过滤修订公告，并按基础 ID 去重。实验与正式日报共用排序和版本选择：按公告日、基础 ID、版本号降序排列，每个基础 ID 选第一条。实验独立于正式交付状态。
+
+## 实验命令
+
+实验以存档为输入。下列命令使用配置的 `DASHSCOPE_API_KEY` 调用模型，并将结果写入新文件。实验入口不访问 arXiv，也不接入正式交付流程。
+
+```sh
+python -m paper_filter \
+  --input data/arxiv/2026-12-08.json \
+  --model qwen3.7-flash --batch-size 10 \
+  --recommendation-threshold 8 --max-retries 2 \
+  --output /tmp/filter-test.json
+```
+
+仅对支持此参数的模型显式传入 `--temperature`，省略时使用提供方默认值。成功落盘后，若仍有未完成评价的论文，命令以状态码 1 退出。原有实验输出文件会保留。
+
+### 固定 40 篇的预实验
+
+以下两条筛选命令使用同一个由 Git 提交固定的 2026-12-08 存档，并选取生产顺序中的前 40 篇。每次运行都会写到不同的新文件。命令会调用付费 API，本轮只用 Mock 验证相同的输入和分批。
+
+```sh
+pilot_dir=$(mktemp -d /tmp/paper-filter-pilot.XXXXXX)
+git show 2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000:data/arxiv/2026-12-08.json > "$pilot_dir/input.json"
+
+python -m paper_filter --input "$pilot_dir/input.json" --limit 40 \
+  --model qwen3.7-flash --batch-size 40 --max-api-requests 8 --max-runtime-seconds 300 \
+  --output "$pilot_dir/batch-40.json"
+
+python -m paper_filter --input "$pilot_dir/input.json" --limit 40 \
+  --model qwen3.7-flash --batch-size 10 --max-api-requests 8 --max-runtime-seconds 300 \
+  --output "$pilot_dir/batch-10.json"
+
+echo "$pilot_dir"
+```
+
+## 存档与统计
+
+正式日报将评分存档写入 `data/paper-filter/<run_id>.json`，沿用工作流现有的 Git 持久化步骤。每次运行有独立 ID，记录全部分数、理由、失败原因、模型、Prompt 版本、时间、配置、请求次数和重试统计。失败记录的 `score` 是 `null`。`inputs` 按实际输入顺序列出基础 ID，以及标题和摘要各自的 UTF-8 SHA-256。CLI 还记录来源、输出路径和样本上限。用量字段中的 `total` 仅在该指标覆盖本轮全部请求时填写，`reported_total` 和 `reported_requests` 保留服务端实际返回的部分数据。思考 Token 可能已计入输出 Token。
+
+[完整评分 JSON 示例](paper-filter-example.json) 由四篇合成论文和 Mock 模型生成，展示 3 分、7 分、9 分与失败状态，及批次拆分和未知用量。
+
+## 重试与交付
+
+单个批次尝试最多 `1 + max_retries` 次。输出持续无效时二分并重试，直到单篇。仅请求失败时，在有限重试后直接记录失败，避免服务故障时触发整棵拆批树。SDK 自动重试已关闭。设正常分批数为 B，默认请求预算为 `3B + 8` 与拆批理论上限中的较小值，默认筛选时间预算为 `min(900, 90 + 60B)` 秒。263 篇、每批 40 篇的默认预算为 29 次和 510 秒。可通过 `--max-api-requests` 和 `--max-runtime-seconds` 覆盖。预算耗尽后保留已完成评价，剩余论文以明确的预算耗尽原因落盘。每次发请求前按剩余时间缩小 SDK 超时，SDK 分阶段超时与本地落盘仍可能让总墙钟时间超过预算。
+
+飞书确认成功后，仅合并成功评价的 ID 到正式交付状态，包括低分论文。失败论文可在三公告日窗口内补筛。飞书成功后 Git 推送失败仍可能导致重推。若工作流在提交步骤前失败，本地运行 JSON 可能未进入仓库。
+
+## 验证
+
+```sh
+python -m unittest discover -s tests -v
+git diff --check
+```
+
+21 项测试通过，保留上一轮 16 项行为覆盖。新增预算耗尽、正式交付隔离和排序一致性回归。真实的 2026-12-08 存档解析出 263 篇唯一候选。用 Mock 客户端按每批 10 篇运行实验，完成全部 263 篇评价，共 27 次模拟请求，原交付文件的哈希保持一致。模型用量为未知。本轮验证未调用真实 LLM，也未发送飞书或发布网页。
+
+编号校验约束模型响应的结构。模型仍可能把对某篇论文的判断写到另一编号上，跨运行评分也可能变化。本阶段未测量真实模型的质量、耗时或 Token 消耗。
+
+## GitHub Actions 手动实验
+
+`Paper Filter Experiment` 只响应手动触发。GitHub 要求该工作流文件先存在于仓库的默认分支，届时才会在 **Actions → Paper Filter Experiment** 显示 **Run workflow**。首次合并前，PR 分支上的新增文件无法单独启用此入口。入口可用后，在 **Run workflow** 中选择受信任的代码分支。筛选器运行该分支的代码，输入由 `archive_ref` 和 `archive_date` 独立指定。
+
+| 参数 | 默认值或可选值 |
+| --- | --- |
+| `model` | `qwen3.7-flash` |
+| `batch_size` | `10` |
+| `archive_date` | `2026-12-08` |
+| `archive_ref` | 固定提交 `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000`。也接受 `refs/heads/分支名` 或 `refs/tags/标签名` |
+| `paper_limit` | `40`。填 `all` 使用全部候选 |
+| `temperature` | 留空使用提供方默认值 |
+| `max_api_requests` | 留空由 CLI 按正常分批数计算 |
+| `max_runtime_seconds` | 留空使用 CLI 默认值，手动设置最多 900 秒 |
+
+工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
+
+工作流只读检出仓库，直接从 Git 提取归档，在 runner 临时目录写入实验结果。正式日报工作流、arXiv 采集、交付状态、飞书和网页发布都不参与实验运行。
