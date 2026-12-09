@@ -55,7 +55,7 @@ echo "$pilot_dir"
 
 ## 重试与交付
 
-单个批次尝试最多 `1 + max_retries` 次。输出持续无效时二分并重试，直到单篇。仅请求失败时，在有限重试后直接记录失败，避免服务故障时触发整棵拆批树。SDK 自动重试已关闭。设正常分批数为 B，默认请求预算为 `3B + 8` 与拆批理论上限中的较小值，默认筛选时间预算为 `min(900, 90 + 60B)` 秒。263 篇的正式日报按 27 批计算，预算为 89 次请求和 900 秒。可通过 `--max-api-requests` 和 `--max-runtime-seconds` 覆盖。预算耗尽后保留已完成评价，剩余论文以明确的预算耗尽原因落盘。每次发请求前按剩余时间缩小 SDK 超时，SDK 分阶段超时与本地落盘仍可能让总墙钟时间超过预算。
+单个批次尝试最多 `1 + max_retries` 次。输出持续无效时二分并重试，直到单篇。仅请求失败时，在有限重试后直接记录失败，避免服务故障时触发整棵拆批树。SDK 自动重试已关闭。设正常分批数为 B，默认请求预算为 `3B + 8` 与拆批理论上限中的较小值，v2.1 默认筛选时间预算为 `min(900, 90 + 60B)` 秒。263 篇的正式日报按 27 批计算，预算为 89 次请求和 900 秒。可通过 `--max-api-requests` 和 `--max-runtime-seconds` 覆盖。预算耗尽后保留已完成评价，剩余论文以明确的预算耗尽原因落盘。每次发请求前按剩余时间缩小 SDK 超时，SDK 分阶段超时与本地落盘仍可能让总墙钟时间超过预算。
 
 飞书确认成功后，仅合并成功评价的 ID 到正式交付状态，包括低分论文。失败论文可在三公告日窗口内补筛。飞书成功后 Git 推送失败仍可能导致重推。若工作流在提交步骤前失败，本地运行 JSON 可能未进入仓库。
 
@@ -83,7 +83,7 @@ git diff --check
 | `paper_limit` | `40`。填 `all` 使用全部候选 |
 | `temperature` | 留空使用提供方默认值 |
 | `max_api_requests` | 留空由 CLI 按正常分批数计算 |
-| `max_runtime_seconds` | 留空使用 CLI 默认值，手动设置最多 900 秒 |
+| `max_runtime_seconds` | 留空使用自动预算，实验工作流最多 3000 秒 |
 | `enable_thinking` | `default`，也可选 `true` 或 `false` |
 | `thinking_budget` | 留空使用提供方默认值。关闭思考时须留空 |
 | `request_timeout_seconds` | `90` 秒，可设置为正数 |
@@ -91,3 +91,82 @@ git diff --check
 工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示思考配置、请求超时、完整评分分布、失败原因汇总和用量统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
 
 工作流只读检出仓库，直接从 Git 提取归档，在 runner 临时目录写入实验结果。正式日报工作流、arXiv 采集、交付状态、飞书和网页发布都不参与实验运行。
+
+## v3.0 多维摘要筛选实验
+
+`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.3.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
+
+v3.0 从标题和摘要提取主题及作者声称的贡献，分别记录 0–5 的科研相关性和技术启发性，并保存硬性排除与不确定性。Python 按以下优先级分类。
+
+| 优先级 | 条件 | 类别 | 决策 |
+| --- | --- | --- | --- |
+| 1 | 硬性排除 | D | `hard_excluded` |
+| 2 | 相关性至少 4 | A | `core_relevant` |
+| 3 | 技术启发性至少 4 | B | `technical_inspiration` |
+| 4 | 任一维度至少 3，或存在不确定性 | C | `general_or_uncertain` |
+| 5 | 其余论文 | D | `low_priority` |
+
+A、B 类推荐，仍保留原有不确定性标记。D 类区分硬性排除和低优先级。运行失败的论文保留失败原因，分类和评分分布仅统计完成评价的记录。硬性排除论文可返回合法整数或 `null`，归档时两项分数统一为 `null`，因此也不计入评分分布。对未排除论文，明确的空值占位符会归一为空，实质排除理由会触发校验失败。旧版推荐阈值只参与 v2.1 的评分和推荐。
+
+### 对照实验参数
+
+在 **Paper Filter Experiment → Run workflow** 中选择 `v3.0`。先设置 `paper_limit=40`，验证后再设置 `paper_limit=all`，使用全部 263 篇。以相同设置选择 `v2.1` 可获得对照组。
+
+| 参数 | 固定值 |
+| --- | --- |
+| `archive_date` | `2026-12-08` |
+| `archive_ref` | `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000` |
+| `model` | `qwen3.7-flash` |
+| `batch_size` | `10` |
+| `enable_thinking` | `false` |
+| `temperature`、`thinking_budget` | 留空 |
+| `request_timeout_seconds` | `90` |
+
+Summary 会按策略显示单分制或双维评分分布。完整 `result.json` 继续作为 Artifact 保存。v3.0 额外记录 `strategy`、每篇论文的完整评价与决策、`category_counts`、`relevance_distribution`、`inspiration_distribution` 及排除、低优先级和不确定标记的数量。本轮仅使用 Mock 验证。
+
+历史实验可对照 [v3.0.1 Prompt](../prompts/paper-filter-v3.0.1.md)。运行统计中的 `normalizations` 分字段记录归一化次数，`normalized_papers` 记录受影响的成功评价数量。单次运行最多保存 20 条 `validation_diagnostics`，内容包括请求、批次、字段、类型及必要的安全值。自由文本只记录长度，完整模型响应不存档。
+
+### v3.0 辅助字段警告
+
+编号、评分、排除、不确定标记及其理由按核心规则校验。辅助字段 `title_zh`、`topic` 和 `contribution` 可省略。缺失、空值、类型错误和空字符串统一归档为 `null`。中文标题及贡献描述还需含中文字符。原始英文标题仍保存在 `title` 中。
+
+仅预期辅助字段降级时才记录警告。每条成功评价都有 `field_warnings`。没有警告时使用空数组。警告原因使用 `missing`、`null_value`、`invalid_type`、`empty_string` 或 `no_chinese_characters`，例如 `{"field":"title_zh","reason":"no_chinese_characters"}`。警告仅记录字段与原因，不影响分类、推荐或成功状态。
+
+`stats.auxiliary_field_warnings` 按字段统计最终成功记录中的警告，`stats.papers_with_field_warnings` 统计受影响的论文数。中间失败响应的辅助字段问题不计入统计。Actions Summary 展示同样的计数。
+
+此前 v3.0.2 人工全量实验选择 `feat/filter-strategy-v3` 和 `v3.0`，按上表指定固定归档与模型，另外设置 `paper_limit=all`、`max_api_requests=60` 和 `max_runtime_seconds=900`。
+
+### v3.0.3 分级输出与覆盖率
+
+当前 v3.0 策略使用 [v3.0.3 Prompt](../prompts/paper-filter-v3.0.3.md)。[v3.0.2](../prompts/paper-filter-v3.0.2.md) 和 [v3.0.1](../prompts/paper-filter-v3.0.1.md) 保留用于对照。科研兴趣、排除规则、评分语义、分类和不确定性判断沿用 v3.0.2。
+
+| 类别 | 预期辅助字段 | 文本生成目标 |
+| --- | --- | --- |
+| A、B | `title_zh`、`topic`、`contribution` | 贡献约 50–80 字。启发性至少 4 时，启发理由约 60–100 字 |
+| C | `contribution` | 一句约 20–40 字 |
+| D，低优先级 | 无 | 省略辅助字段 |
+| D，硬性排除 | 无 | 排除理由约 20–40 字 |
+
+字数只用于指导模型写作。核心理由和评分仍按现有规则校验。Python 先分类，再按类别计算预期辅助字段。非预期字段省略、为空或无效时归档为 `null`，无警告。模型额外返回的有效辅助内容仍保留。覆盖率只计预期字段，且 `expected = available + missing`。
+
+下一次人工对照使用 `feat/filter-strategy-v3` 和 `v3.0`，沿用上表的固定日期、归档版本、模型和推理配置，设 `paper_limit=40`、`max_api_requests=12`、`max_runtime_seconds=180`。本轮的 Mock 结果用于验证结构和请求次数，真实 Token 消耗与判断质量待人工实验。
+
+### 实验批次并发
+
+CLI 的 `--max-workers` 和手动实验的 `max_workers` 接受 1–10 的整数，默认 1。保持原候选顺序和批次划分，按初始批次滚动调度线程。每个初始批次内的重试与递归拆批仍串行。主线程按输入位置归并，结果和拆批路径的归档顺序与串行一致。空输入或单个初始批次无需线程池。
+
+全局锁一次性检查请求额度和剩余时间，分配唯一请求编号并登记在途状态，网络请求在锁外进行。重试退避后重新检查两个预算。每次调用的超时取配置上限和剩余全局时间两者中的较小值。预算耗尽后，未执行批次记录失败原因，已开始的调用允许结束。HTTP 分阶段超时、在途调用和归档开销可使墙钟时间超过预算。
+
+工作线程共用准备好的固定密钥同步 OpenAI 客户端，SDK 自动重试保持为 0。验证环境使用 OpenAI SDK 3.66.0 的 HTTPX2 2.18.1 客户端，其 `Client` 文档明确允许线程共享。工作线程共享连接池，运行期间不修改客户端配置或关闭客户端。[OpenAI SDK 客户端](https://github.com/openai/openai-python/blob/main/src/openai/_client.py) · [HTTPX2](https://github.com/pydantic/httpx2)
+
+v3.0 和启用并发的 v2.1 记录 `max_workers`、`effective_workers`（配置值与初始批次数的较小值）及 `peak_in_flight_requests`（实际观测峰值），并按请求编号记录批次、尝试序号、SDK 调用耗时和结果。默认串行 v2.1 的 JSON 字段保持兼容。实验 Summary 展示并发数、请求、重试、拆批、耗时和 Token 统计。限流与超时仍按原策略有限重试。托管 GitHub 支持最多 25 个派发输入，当前工作流有 13 个。[GitHub 输入限制](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs)
+
+人工对照实验 H1 复用 G2 的固定 263 篇和其他参数，只把 `max_workers` 改为 3。H1 稳定后再决定是否运行 5 Worker 对照。[G2 串行实验](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48311661582)
+
+### v3.0 动态预算与全局停止
+
+正常请求数为 `ceil(候选数 / 批大小)`。预计轮数为正常请求数除以有效 Worker 数后向上取整，空输入按零轮处理。v3.0 自动时间预算为 `120 + max(90, 单请求超时秒数) × 预计轮数`。默认单请求超时下，263 篇、每批 10 篇采用 1、3、5 个 Worker 时，分别为 2550、930、660 秒。显式 `max_runtime_seconds` 优先。请求额度公式和 v2.1 时间预算沿用原规则。
+
+手动实验工作流外层 Job 上限 60 分钟，模型筛选步骤上限 55 分钟。内部预算超过 3000 秒会在模型请求前报错，可增加 Worker 数或指定较短预算。独立 CLI 不受 Actions 专用上限约束。
+
+v3.0 收到结构化 HTTP 401/403，或连续 API 调用失败达到 `max(5, 2 × 有效 Worker 数)`，会锁定全局停止。API 返回响应即清零连续失败计数，即使后续内容校验失败。停止后不再派发请求，已在途调用仍可结束并保留成功结果。失败论文保留原因，无分类或虚构评分。Summary 和 JSON 记录预算模式、轮数、失败峰值及停止原因。强制终止 Runner 或进程仍可能导致未落盘结果丢失。

@@ -3,6 +3,13 @@ name: Paper Filter Experiment
 on:
   workflow_dispatch:
     inputs:
+      strategy:
+        description: Abstract screening strategy
+        type: choice
+        default: v2.1
+        options:
+          - v2.1
+          - v3.0
       model:
         description: DashScope model name
         type: string
@@ -29,8 +36,12 @@ on:
       max_api_requests:
         description: Request limit (blank uses the CLI default)
         type: string
+      max_workers:
+        description: Maximum concurrent API requests
+        type: string
+        default: '1'
       max_runtime_seconds:
-        description: Filtering time limit in seconds (blank uses the CLI default, max 900)
+        description: Filtering time limit in seconds (blank uses the CLI default, max 3000)
         type: string
       enable_thinking:
         description: DashScope thinking mode
@@ -54,7 +65,9 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 60
+    env:
+      EXPERIMENT_RUNTIME_LIMIT_SECONDS: "3000"
     steps:
       - name: Check out dispatched revision
         uses: actions/checkout@v4
@@ -70,6 +83,7 @@ jobs:
       - name: Validate inputs and extract archive
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
+          STRATEGY: ${{ inputs.strategy }}
           MODEL: ${{ inputs.model }}
           BATCH_SIZE: ${{ inputs.batch_size }}
           ARCHIVE_DATE: ${{ inputs.archive_date }}
@@ -78,6 +92,7 @@ jobs:
           TEMPERATURE: ${{ inputs.temperature }}
           MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
           MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+          MAX_WORKERS: ${{ inputs.max_workers }}
           ENABLE_THINKING: ${{ inputs.enable_thinking }}
           THINKING_BUDGET: ${{ inputs.thinking_budget }}
           REQUEST_TIMEOUT_SECONDS: ${{ inputs.request_timeout_seconds }}
@@ -99,9 +114,16 @@ jobs:
           model = os.environ["MODEL"]
           if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}", model):
               raise SystemExit("MODEL has an invalid format")
-          args = ["--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
+          strategy = os.environ["STRATEGY"]
+          if strategy not in ("v2.1", "v3.0"):
+              raise SystemExit("STRATEGY must be v2.1 or v3.0")
+          args = ["--strategy", strategy, "--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
           if os.environ["PAPER_LIMIT"] != "all":
               args += ["--limit", positive_integer("PAPER_LIMIT")]
+          workers = os.environ["MAX_WORKERS"]
+          if not re.fullmatch(r"[1-9]|10", workers):
+              raise SystemExit("MAX_WORKERS must be an integer in [1, 10]")
+          args += ["--max-workers", workers]
           if os.environ["MAX_API_REQUESTS"]:
               args += ["--max-api-requests", positive_integer("MAX_API_REQUESTS")]
 
@@ -120,7 +142,7 @@ jobs:
 
           for name, option, lower, upper in (
               ("TEMPERATURE", "--temperature", 0, 2),
-              ("MAX_RUNTIME_SECONDS", "--max-runtime-seconds", 0, 900),
+              ("MAX_RUNTIME_SECONDS", "--max-runtime-seconds", 0, int(os.environ["EXPERIMENT_RUNTIME_LIMIT_SECONDS"])),
           ):
               value = os.environ[name]
               if not value:
@@ -163,7 +185,7 @@ jobs:
 
       - name: Run the paper filter CLI
         id: filter
-        timeout-minutes: 18
+        timeout-minutes: 55
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
@@ -172,14 +194,14 @@ jobs:
           import json
           import os
           from pathlib import Path
-          import subprocess
-          import sys
+          from paper_filter import main
 
           if not os.environ.get("DASHSCOPE_API_KEY"):
               raise SystemExit("The DASHSCOPE_API_KEY repository secret is unavailable")
           path = Path(os.environ["EXPERIMENT_DIR"]) / "args.json"
           args = json.loads(path.read_text(encoding="utf-8"))
-          raise SystemExit(subprocess.run([sys.executable, "-m", "paper_filter", *args]).returncode)
+          limit = int(os.environ["EXPERIMENT_RUNTIME_LIMIT_SECONDS"])
+          raise SystemExit(main(args, runtime_limit_seconds=limit))
           PY
 
       - name: Write experiment summary
@@ -203,9 +225,11 @@ jobs:
 
               run = json.loads(path.read_text(encoding="utf-8"))
               config, stats = run["config"], run["stats"]
+              strategy = run.get("strategy", "v2.1")
               print(f"\nRun ID: `{run['run_id']}`", file=summary)
               print("\n| Metric | Value |\n| --- | --- |", file=summary)
               metrics = [
+                  ("Strategy", strategy), ("Prompt version", run["prompt_version"]),
                   ("Model", config["model"]), ("Batch size", config["batch_size"]),
                   ("Thinking mode", config["enable_thinking"]),
                   ("Thinking budget", config["thinking_budget"] or "Provider default"),
@@ -213,8 +237,23 @@ jobs:
                   ("Candidates", stats["candidates"]), ("Scored", stats["successful"]),
                   ("Failed", stats["failed"]), ("Recommended", stats["recommended"]),
                   ("API requests", stats["api_requests"]),
+                  ("Retries", stats["retries"]), ("Batch splits", stats["batch_splits"]),
                   ("Elapsed time (seconds)", stats["elapsed_seconds"]),
               ]
+              metrics += [
+                  ("Configured workers", stats.get("max_workers", 1)),
+                  ("Effective workers", stats.get("effective_workers", int(bool(stats["candidates"])))),
+                  ("Peak in-flight requests", stats.get("peak_in_flight_requests", int(bool(stats["api_requests"])))),
+              ]
+              if strategy == "v3.0":
+                  metrics += [
+                      ("Budget mode", stats["budget_mode"]),
+                      ("Runtime budget (seconds)", stats["max_runtime_seconds"]),
+                      ("Global API request budget", stats["max_api_requests"]),
+                      ("Estimated waves", stats["estimated_waves"]),
+                      ("Peak consecutive API failures", stats["peak_consecutive_api_failures"]),
+                      ("Stop reason", stats["stop_reason"] or "None"),
+                  ]
               for label, value in metrics:
                   print(f"| {label} | {value} |", file=summary)
               for kind, label in (("input", "Input tokens"), ("output", "Output tokens"),
@@ -233,9 +272,27 @@ jobs:
                   for model, count in versions.items():
                       print(f"- <code>{escape(model)}</code>: {count} responses", file=summary)
 
-              print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)
-              for score in range(1, 11):
-                  print(f"| {score} | {stats['score_distribution'][str(score)]} |", file=summary)
+              if strategy == "v3.0":
+                  print("\n### Category counts\n\n| Category | Count |\n| --- | --- |", file=summary)
+                  for category in "ABCD":
+                      print(f"| {category} | {stats['category_counts'][category]} |", file=summary)
+                  print(f"\nHard exclusions: {stats['hard_excluded']}. Low priority: {stats['low_priority']}. "
+                        f"Uncertain: {stats['uncertain']}.", file=summary)
+                  print("\n### Score distributions\n\n| Score | Relevance | Inspiration |", file=summary)
+                  print("| --- | --- | --- |", file=summary)
+                  for score in map(str, range(6)):
+                      print(f"| {score} | {stats['relevance_distribution'][score]} | "
+                            f"{stats['inspiration_distribution'][score]} |", file=summary)
+                  print("\n### Auxiliary field coverage\n", file=summary)
+                  print("| Field | Expected | Available | Missing |\n| --- | --- | --- | --- |", file=summary)
+                  for field, counts in stats["auxiliary_field_coverage"].items():
+                      print(f"| {field} | {counts['expected']} | {counts['available']} | {counts['missing']} |",
+                            file=summary)
+                  print(f"\nPapers with field warnings: {stats['papers_with_field_warnings']}.", file=summary)
+              else:
+                  print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)
+                  for score in range(1, 11):
+                      print(f"| {score} | {stats['score_distribution'][str(score)]} |", file=summary)
 
               print("\n### Failed request reasons", file=summary)
               reasons = Counter(error["reason"] for error in run["request_errors"])
