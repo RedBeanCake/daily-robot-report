@@ -367,7 +367,7 @@ def report_candidates(result, archive):
         paper_id = paper["id"]
         if (paper_id not in seen and paper["announcement_type"] in NEW
                 and paper["announcement_date"] >= state["first_date"]):
-            papers.append({field: paper[field] for field in ("id", "title", "abstract")})
+            papers.append({field: paper[field] for field in ("id", "title", "abstract", "announcement_date")})
             seen.add(paper_id)
     return papers, state
 

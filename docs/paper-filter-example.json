@@ -1,0 +1,165 @@
+{
+  "run_id": "20261209T051554-31aff0a65ea1485382f3895902400bf7",
+  "prompt_version": "paper-filter-v2.1",
+  "config": {
+    "model": "qwen3.7-flash",
+    "batch_size": 4,
+    "temperature": null,
+    "recommendation_threshold": 8,
+    "max_retries": 0
+  },
+  "api_parameters": {
+    "model": "qwen3.7-flash",
+    "response_format": {
+      "type": "json_object"
+    },
+    "timeout": 90,
+    "sdk_max_retries": 0
+  },
+  "batches": [
+    {
+      "batch": "1.1.1",
+      "ids": [
+        "2612.00001"
+      ],
+      "succeeded": true
+    },
+    {
+      "batch": "1.1.2",
+      "ids": [
+        "2612.00002"
+      ],
+      "succeeded": true
+    },
+    {
+      "batch": "1.2.1",
+      "ids": [
+        "2612.00003"
+      ],
+      "succeeded": true
+    },
+    {
+      "batch": "1.2.2",
+      "ids": [
+        "2612.00004"
+      ],
+      "succeeded": false
+    }
+  ],
+  "papers": [
+    {
+      "id": "2612.00001",
+      "title": "Example A",
+      "score": 3,
+      "reason": "Mock 评分，用于展示 JSON 格式",
+      "title_zh": null,
+      "model": "qwen3.7-flash",
+      "prompt_version": "paper-filter-v2.1",
+      "screened_at": "2026-12-09T05:15:54.737351+00:00",
+      "announcement_date": "2026-12-08",
+      "status": "success",
+      "recommended": false
+    },
+    {
+      "id": "2612.00002",
+      "title": "Example B",
+      "score": 7,
+      "reason": "Mock 评分，用于展示 JSON 格式",
+      "title_zh": null,
+      "model": "qwen3.7-flash",
+      "prompt_version": "paper-filter-v2.1",
+      "screened_at": "2026-12-09T05:15:54.737390+00:00",
+      "announcement_date": "2026-12-08",
+      "status": "success",
+      "recommended": false
+    },
+    {
+      "id": "2612.00003",
+      "title": "Example C",
+      "score": 9,
+      "reason": "Mock 评分，用于展示 JSON 格式",
+      "title_zh": "示例论文丙",
+      "model": "qwen3.7-flash",
+      "prompt_version": "paper-filter-v2.1",
+      "screened_at": "2026-12-09T05:15:54.737468+00:00",
+      "announcement_date": "2026-12-08",
+      "status": "success",
+      "recommended": true
+    },
+    {
+      "id": "2612.00004",
+      "title": "Example D",
+      "score": null,
+      "reason": "ValueError: missing indices: [1]",
+      "title_zh": null,
+      "model": "qwen3.7-flash",
+      "prompt_version": "paper-filter-v2.1",
+      "screened_at": "2026-12-09T05:15:54.737511+00:00",
+      "announcement_date": "2026-12-08",
+      "status": "failed",
+      "recommended": false
+    }
+  ],
+  "request_errors": [
+    {
+      "batch": "1",
+      "request": 1,
+      "reason": "ValueError: missing indices: [1, 2, 3, 4]"
+    },
+    {
+      "batch": "1.1",
+      "request": 2,
+      "reason": "ValueError: missing indices: [1, 2]"
+    },
+    {
+      "batch": "1.2",
+      "request": 5,
+      "reason": "ValueError: missing indices: [1, 2]"
+    },
+    {
+      "batch": "1.2.2",
+      "request": 7,
+      "reason": "ValueError: missing indices: [1]"
+    }
+  ],
+  "stats": {
+    "candidates": 4,
+    "successful": 3,
+    "failed": 1,
+    "recommended": 1,
+    "score_distribution": {
+      "1": 0,
+      "2": 0,
+      "3": 1,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 0,
+      "9": 1,
+      "10": 0
+    },
+    "api_requests": 7,
+    "max_api_requests": 7,
+    "retries": 0,
+    "batch_splits": 3,
+    "elapsed_seconds": 0.0,
+    "tokens": {
+      "input": {
+        "total": null,
+        "reported_total": null,
+        "reported_requests": 0
+      },
+      "output": {
+        "total": null,
+        "reported_total": null,
+        "reported_requests": 0
+      },
+      "reasoning": {
+        "total": null,
+        "reported_total": null,
+        "reported_requests": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,260 @@
+"""Score archived arXiv papers with batch-local indices and save complete run records."""
+
+import argparse
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import json
+import math
+import os
+from pathlib import Path
+import re
+from tempfile import NamedTemporaryFile
+import time
+from uuid import uuid4
+
+from arxiv_collector import ARCHIVE, NEW, normalize_id
+
+PROMPT_VERSION = "paper-filter-v2.1"
+HAN = re.compile(r"[\u3400-\u9fff]")
+PROMPT = """你是一个专注于【大模型具身智能】的顶级研究员。请根据标题和摘要给每篇论文打 1—10 分。
+
+✅ 必须保留（相关度 7-10 分）：
+1. Agent、Harness、RSI、自进化等。
+2. VLA (Vision-Language-Action)、WAM (World-Action-Model)、World Models (世界模型)、World Modeling、视频生成。
+3. World-Action Model、Video-Action Model、Diffusion Policy。
+4. 具身 Scaling Laws、跨具身数据集、多模态融合注意力。
+
+🛑 需要剔除（评为 1-6 分）：
+1. 经典控制(PID, MPC)、硬件/软体/步态研究。
+2. 传统导航、路径规划(A*, RRT)、SLAM、传感器标定。
+3. 垂直场景：深海、巡检、无人机/车、攀爬、医疗/手术机器人。
+4. 经典视觉：单纯的人体姿态识别、纯 3D 重建(NeRF/GS)、单纯触觉。
+5. 多智能体协同/集群 (Swarm)、离散任务调度。
+
+📏 打分标准：
+- 9-10 分：核心命题就是上述保留方向，且有新方法或新数据集。
+- 7-8 分：属于保留方向，但为增量改进或纯评测/综述。
+- 1-6 分：未达到保留标准。
+
+仅返回 JSON 对象，顶层只含 papers 数组。每篇输入都必须恰好返回一条评价，
+包括低分论文。每条包含输入的 index（整数）、score（1—10 的整数）和 reason（简洁中文判断理由）。
+score 达到 {threshold} 分时还必须提供 title_zh（中文标题）。其余论文可以省略 title_zh。
+不要生成 arXiv ID 或英文标题。答复前核对每个 index 对应的论文内容，并检查是否覆盖全部输入。
+
+待处理数据：
+"""
+
+
+@dataclass(frozen=True)
+class FilterConfig:
+    model: str = "qwen3.7-flash"
+    batch_size: int = 40
+    temperature: float | None = None
+    recommendation_threshold: int = 8
+    max_retries: int = 2
+
+    def __post_init__(self):
+        if not self.model.strip() or self.batch_size < 1 or self.max_retries < 0:
+            raise ValueError("model is required, batch_size must be positive, and max_retries cannot be negative")
+        if not 1 <= self.recommendation_threshold <= 10:
+            raise ValueError("recommendation_threshold must be in [1, 10]")
+        if self.temperature is not None and (
+            not math.isfinite(self.temperature) or not 0 <= self.temperature <= 2
+        ):
+            raise ValueError("temperature must be in [0, 2]")
+
+
+def load_candidates(path):
+    """Load new and cross-list announcements, keeping the first row for each base ID."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    candidates = {}
+    for paper in data["papers"]:
+        if paper["announcement_type"] not in NEW:
+            continue
+        paper_id, _ = normalize_id(paper["id"])
+        candidates.setdefault(paper_id, {
+            "id": paper_id, "title": paper["title"], "abstract": paper["abstract"],
+            "announcement_date": paper.get("announcement_date") or data.get("announcement_date"),
+        })
+    return list(candidates.values())
+
+
+def validate_response(content, size, threshold):
+    if not isinstance(content, str):
+        raise ValueError("missing JSON response text")
+    data = json.loads(content)
+    if not isinstance(data, dict) or set(data) != {"papers"} or not isinstance(data["papers"], list):
+        raise ValueError("expected an object with a papers array")
+    results = {}
+    for row in data["papers"]:
+        if not isinstance(row, dict) or not {"index", "score", "reason"} <= row.keys():
+            raise ValueError("missing index, score or reason")
+        index, score, reason = row["index"], row["score"], row["reason"]
+        if type(index) is not int or not 1 <= index <= size:
+            raise ValueError(f"index outside 1..{size} or not an integer")
+        if index in results:
+            raise ValueError(f"duplicate index {index}")
+        if type(score) is not int or not 1 <= score <= 10:
+            raise ValueError(f"index {index}: score must be an integer in [1, 10]")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError(f"index {index}: reason must be nonempty text")
+        title_zh = row.get("title_zh")
+        if title_zh is not None and (not isinstance(title_zh, str) or not HAN.search(title_zh)):
+            raise ValueError(f"index {index}: invalid Chinese title")
+        if score >= threshold and title_zh is None:
+            raise ValueError(f"index {index}: recommendation requires a Chinese title")
+        results[index] = {"score": score, "reason": reason.strip(),
+                          "title_zh": title_zh.strip() if title_zh else None}
+    missing = sorted(set(range(1, size + 1)) - results.keys())
+    if missing:
+        raise ValueError(f"missing indices: {missing}")
+    return results
+
+
+def filter_papers(papers, client, config=FilterConfig()):
+    """Evaluate paper mappings with an OpenAI-compatible client and return a JSON-ready run."""
+    started = time.monotonic()
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid4().hex
+    records = []
+    batches = []
+    errors = []
+    usage = {kind: [] for kind in ("input", "output", "reasoning")}
+    requests_count = retries = splits = 0
+    parameters = {"model": config.model, "response_format": {"type": "json_object"}, "timeout": 90}
+    if config.temperature is not None:
+        parameters["temperature"] = config.temperature
+    # Count requests here, including failed attempts, without hidden SDK retries.
+    create = client.with_options(max_retries=0).chat.completions.create
+    attempts_per_batch = 1 + config.max_retries
+    max_requests = sum(
+        (2 * min(config.batch_size, len(papers) - offset) - 1) * attempts_per_batch
+        for offset in range(0, len(papers), config.batch_size)
+    )
+
+    def evaluate(chunk, path):
+        nonlocal requests_count, retries, splits
+        payload = [{"index": index, "title": paper["title"], "abstract": paper["abstract"]}
+                   for index, paper in enumerate(chunk, 1)]
+        prompt = PROMPT.format(threshold=config.recommendation_threshold) + json.dumps(payload, ensure_ascii=False)
+        ids = [paper["id"] for paper in chunk]
+        values = None
+        failure = None
+        invalid_output = False
+        for attempt in range(attempts_per_batch):
+            requests_count += 1
+            retries += int(attempt > 0)
+            received = False
+            try:
+                completion = create(messages=[{"role": "user", "content": prompt}], **parameters)
+                received = True
+                tokens = getattr(completion, "usage", None)
+                details = getattr(tokens, "completion_tokens_details", None)
+                for kind, value in (
+                    ("input", getattr(tokens, "prompt_tokens", None)),
+                    ("output", getattr(tokens, "completion_tokens", None)),
+                    ("reasoning", getattr(details, "reasoning_tokens", None)),
+                ):
+                    if type(value) is int and value >= 0:
+                        usage[kind].append(value)
+                values = validate_response(completion.choices[0].message.content, len(chunk),
+                                           config.recommendation_threshold)
+                break
+            except Exception as error:
+                invalid_output |= received
+                failure = f"{type(error).__name__}: {error}"
+                errors.append({"batch": path, "request": requests_count, "reason": failure})
+                if attempt < config.max_retries:
+                    time.sleep(2 ** min(attempt + 1, 4))
+        if values is None and invalid_output and len(chunk) > 1:
+            splits += 1
+            middle = len(chunk) // 2
+            evaluate(chunk[:middle], f"{path}.1")
+            evaluate(chunk[middle:], f"{path}.2")
+            return
+
+        succeeded = values is not None
+        batches.append({"batch": path, "ids": ids, "succeeded": succeeded})
+        stamp = datetime.now(timezone.utc).isoformat()
+        for index, paper in enumerate(chunk, 1):
+            evaluation = values[index] if succeeded else {"score": None, "reason": failure, "title_zh": None}
+            records.append({
+                "id": paper["id"], "title": paper["title"], **evaluation,
+                "model": config.model, "prompt_version": PROMPT_VERSION, "screened_at": stamp,
+                "announcement_date": paper.get("announcement_date"),
+                "status": "success" if succeeded else "failed",
+                "recommended": succeeded and evaluation["score"] >= config.recommendation_threshold,
+            })
+
+    for number, offset in enumerate(range(0, len(papers), config.batch_size), 1):
+        evaluate(papers[offset:offset + config.batch_size], str(number))
+    scores = {str(score): 0 for score in range(1, 11)}
+    for record in records:
+        if record["status"] == "success":
+            scores[str(record["score"])] += 1
+    successful = sum(scores.values())
+    return {
+        "run_id": run_id, "prompt_version": PROMPT_VERSION, "config": asdict(config),
+        "api_parameters": {**parameters, "sdk_max_retries": 0}, "batches": batches,
+        "papers": records, "request_errors": errors,
+        "stats": {
+            "candidates": len(papers), "successful": successful, "failed": len(papers) - successful,
+            "recommended": sum(paper["recommended"] for paper in records), "score_distribution": scores,
+            "api_requests": requests_count, "max_api_requests": max_requests, "retries": retries,
+            "batch_splits": splits, "elapsed_seconds": round(time.monotonic() - started, 3),
+            "tokens": {kind: {"total": sum(values) if requests_count and len(values) == requests_count else None,
+                              "reported_total": sum(values) if values else None,
+                              "reported_requests": len(values)}
+                       for kind, values in usage.items()},
+        },
+    }
+
+
+def save_run(path, run):
+    """Publish complete JSON atomically and refuse to overwrite an existing run."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            json.dump(run, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+            handle.close()
+            os.link(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    from openai import OpenAI
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    defaults = FilterConfig()
+    parser.add_argument("--model", default=defaults.model)
+    parser.add_argument("--batch-size", type=int, default=defaults.batch_size)
+    parser.add_argument("--temperature", type=float, help="Only set for models that support temperature")
+    parser.add_argument("--recommendation-threshold", type=int, default=defaults.recommendation_threshold)
+    parser.add_argument("--max-retries", type=int, default=defaults.max_retries)
+    args = parser.parse_args(argv)
+    if args.output.resolve() == (ARCHIVE / "delivery.json").resolve():
+        parser.error("--output cannot be the production delivery state")
+    if args.output.exists():
+        parser.error("--output already exists; choose a new file")
+    try:
+        config = FilterConfig(args.model, args.batch_size, args.temperature,
+                              args.recommendation_threshold, args.max_retries)
+        papers = load_candidates(args.input)
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        parser.error(str(error))
+    client = OpenAI(api_key=os.getenv("DASHSCOPE_API_KEY"),
+                    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
+    run = filter_papers(papers, client, config)
+    save_run(args.output, run)
+    stats = run["stats"]
+    print(f"{run['run_id']}: {stats['successful']}/{stats['candidates']} scored; saved to {args.output}")
+    return int(bool(stats["failed"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
