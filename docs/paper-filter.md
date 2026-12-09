@@ -55,7 +55,7 @@ echo "$pilot_dir"
 
 ## 重试与交付
 
-单个批次尝试最多 `1 + max_retries` 次。输出持续无效时二分并重试，直到单篇。仅请求失败时，在有限重试后直接记录失败，避免服务故障时触发整棵拆批树。SDK 自动重试已关闭。设正常分批数为 B，默认请求预算为 `3B + 8` 与拆批理论上限中的较小值，默认筛选时间预算为 `min(900, 90 + 60B)` 秒。263 篇的正式日报按 27 批计算，预算为 89 次请求和 900 秒。可通过 `--max-api-requests` 和 `--max-runtime-seconds` 覆盖。预算耗尽后保留已完成评价，剩余论文以明确的预算耗尽原因落盘。每次发请求前按剩余时间缩小 SDK 超时，SDK 分阶段超时与本地落盘仍可能让总墙钟时间超过预算。
+单个批次尝试最多 `1 + max_retries` 次。输出持续无效时二分并重试，直到单篇。仅请求失败时，在有限重试后直接记录失败，避免服务故障时触发整棵拆批树。SDK 自动重试已关闭。设正常分批数为 B，默认请求预算为 `3B + 8` 与拆批理论上限中的较小值，v2.1 默认筛选时间预算为 `min(900, 90 + 60B)` 秒。263 篇的正式日报按 27 批计算，预算为 89 次请求和 900 秒。可通过 `--max-api-requests` 和 `--max-runtime-seconds` 覆盖。预算耗尽后保留已完成评价，剩余论文以明确的预算耗尽原因落盘。每次发请求前按剩余时间缩小 SDK 超时，SDK 分阶段超时与本地落盘仍可能让总墙钟时间超过预算。
 
 飞书确认成功后，仅合并成功评价的 ID 到正式交付状态，包括低分论文。失败论文可在三公告日窗口内补筛。飞书成功后 Git 推送失败仍可能导致重推。若工作流在提交步骤前失败，本地运行 JSON 可能未进入仓库。
 
@@ -83,7 +83,7 @@ git diff --check
 | `paper_limit` | `40`。填 `all` 使用全部候选 |
 | `temperature` | 留空使用提供方默认值 |
 | `max_api_requests` | 留空由 CLI 按正常分批数计算 |
-| `max_runtime_seconds` | 留空使用 CLI 默认值，手动设置最多 900 秒 |
+| `max_runtime_seconds` | 留空使用自动预算，实验工作流最多 3000 秒 |
 | `enable_thinking` | `default`，也可选 `true` 或 `false` |
 | `thinking_budget` | 留空使用提供方默认值。关闭思考时须留空 |
 | `request_timeout_seconds` | `90` 秒，可设置为正数 |
@@ -162,3 +162,11 @@ CLI 的 `--max-workers` 和手动实验的 `max_workers` 接受 1–10 的整数
 v3.0 和启用并发的 v2.1 记录 `max_workers`、`effective_workers`（配置值与初始批次数的较小值）及 `peak_in_flight_requests`（实际观测峰值），并按请求编号记录批次、尝试序号、SDK 调用耗时和结果。默认串行 v2.1 的 JSON 字段保持兼容。实验 Summary 展示并发数、请求、重试、拆批、耗时和 Token 统计。限流与超时仍按原策略有限重试。托管 GitHub 支持最多 25 个派发输入，当前工作流有 13 个。[GitHub 输入限制](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs)
 
 人工对照实验 H1 复用 G2 的固定 263 篇和其他参数，只把 `max_workers` 改为 3。H1 稳定后再决定是否运行 5 Worker 对照。[G2 串行实验](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48311661582)
+
+### v3.0 动态预算与全局停止
+
+正常请求数为 `ceil(候选数 / 批大小)`。预计轮数为正常请求数除以有效 Worker 数后向上取整，空输入按零轮处理。v3.0 自动时间预算为 `120 + max(90, 单请求超时秒数) × 预计轮数`。默认单请求超时下，263 篇、每批 10 篇采用 1、3、5 个 Worker 时，分别为 2550、930、660 秒。显式 `max_runtime_seconds` 优先。请求额度公式和 v2.1 时间预算沿用原规则。
+
+手动实验工作流外层 Job 上限 60 分钟，模型筛选步骤上限 55 分钟。内部预算超过 3000 秒会在模型请求前报错，可增加 Worker 数或指定较短预算。独立 CLI 不受 Actions 专用上限约束。
+
+v3.0 收到结构化 HTTP 401/403，或连续 API 调用失败达到 `max(5, 2 × 有效 Worker 数)`，会锁定全局停止。API 返回响应即清零连续失败计数，即使后续内容校验失败。停止后不再派发请求，已在途调用仍可结束并保留成功结果。失败论文保留原因，无分类或虚构评分。Summary 和 JSON 记录预算模式、轮数、失败峰值及停止原因。强制终止 Runner 或进程仍可能导致未落盘结果丢失。

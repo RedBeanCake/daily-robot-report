@@ -141,28 +141,58 @@ def validate_response(content, size, threshold):
     return results
 
 
+@dataclass(frozen=True)
+class BudgetPlan:
+    normal_requests: int
+    effective_workers: int
+    estimated_waves: int
+    max_api_requests: int
+    max_runtime_seconds: float
+
+
+def calculate_budget(candidate_count, config):
+    normal_requests = (candidate_count + config.batch_size - 1) // config.batch_size
+    workers = min(config.max_workers, normal_requests)
+    waves = (normal_requests + workers - 1) // workers if workers else 0
+    theoretical_max = (2 * candidate_count - normal_requests) * (1 + config.max_retries)
+    max_requests = min(theoretical_max, config.max_api_requests or (3 * normal_requests + 8))
+
+    if config.max_runtime_seconds is not None:
+        max_runtime = config.max_runtime_seconds
+    elif config.strategy == "v3.0":
+        max_runtime = 120 + max(90, config.request_timeout_seconds) * waves
+    else:
+        max_runtime = min(900, 90 + 60 * normal_requests)
+    return BudgetPlan(normal_requests, workers, waves, max_requests, max_runtime)
+
+
 class RequestBudget:
     """Atomically reserve a request slot and measure active SDK calls."""
 
-    def __init__(self, max_requests, deadline):
+    def __init__(self, max_requests, deadline, failure_threshold=None):
         self.max_requests = max_requests
         self.deadline = deadline
         self.requests_count = 0
         self.in_flight = 0
         self.peak_in_flight = 0
         self.exhausted = None
+        self.stop_reason = None
+        self.failure_threshold = failure_threshold
+        self.consecutive_api_failures = 0
+        self.peak_consecutive_api_failures = 0
         self.lock = Lock()
 
     def _limit(self, remaining):
+        if self.stop_reason is not None:
+            return self.stop_reason
         if self.requests_count >= self.max_requests:
             reason = "API request budget exhausted"
         elif remaining <= 0:
             reason = "screening time budget exhausted"
         else:
             return None
-        if self.exhausted is None:
-            self.exhausted = reason
-        return self.exhausted
+        self.exhausted = self.stop_reason = reason
+        return reason
 
     def limit(self):
         with self.lock:
@@ -181,9 +211,22 @@ class RequestBudget:
                        "timeout": min(timeout_cap, remaining)}
             return (request, now), None
 
-    def finish(self):
+    def finish(self, *, failed, status_code=None):
         with self.lock:
             self.in_flight -= 1
+            if self.failure_threshold is None:
+                return
+            if not failed:
+                self.consecutive_api_failures = 0
+                return
+            self.consecutive_api_failures += 1
+            self.peak_consecutive_api_failures = max(self.peak_consecutive_api_failures, self.consecutive_api_failures)
+            if self.stop_reason is None:
+                if type(status_code) is int and status_code in (401, 403):
+                    self.stop_reason = f"API authentication or permission failure (HTTP {status_code})"
+                elif self.consecutive_api_failures >= self.failure_threshold:
+                    self.stop_reason = f"consecutive API failures reached {self.failure_threshold}"
+            return self.stop_reason
 
 
 @dataclass
@@ -244,13 +287,12 @@ def filter_papers(papers, client, config=FilterConfig()):
     # A fixed-key synchronous OpenAI client reuses its thread-safe HTTP transport.
     # Prepare the wrapper once and share it without mutating client options or closing it.
     create = client.with_options(max_retries=0).chat.completions.create
+    api_key = getattr(client, "api_key", None) if is_v3 else None
     attempts_per_batch = 1 + config.max_retries
-    normal_requests = (len(papers) + config.batch_size - 1) // config.batch_size
-    theoretical_max = (2 * len(papers) - normal_requests) * attempts_per_batch
-    max_requests = min(theoretical_max, config.max_api_requests or (3 * normal_requests + 8))
-    max_runtime = config.max_runtime_seconds or min(900, 90 + 60 * normal_requests)
-    deadline = started + max_runtime
-    budget = RequestBudget(max_requests, deadline)
+    plan = calculate_budget(len(papers), config)
+    deadline = started + plan.max_runtime_seconds
+    failure_threshold = max(5, 2 * plan.effective_workers) if is_v3 else None
+    budget = RequestBudget(plan.max_api_requests, deadline, failure_threshold)
 
     def evaluate(chunk, path, result):
         ids = [paper["id"] for paper in chunk]
@@ -275,14 +317,21 @@ def filter_papers(papers, client, config=FilterConfig()):
             request_id = request["request_id"]
             result.attempts.append(request)
             received = False
+            api_status = None
+            stopped_by_failure = None
             try:
                 try:
                     completion = create(
                         messages=[{"role": "user", "content": prompt}],
                         **{**parameters, "timeout": request["timeout"]},
                     )
+                except BaseException as exc:
+                    api_status = getattr(exc, "status_code", None)
+                    stopped_by_failure = budget.finish(failed=True, status_code=api_status)
+                    raise
+                else:
+                    budget.finish(failed=False)
                 finally:
-                    budget.finish()
                     request["elapsed_seconds"] = round(time.monotonic() - request_started, 3)
                 received = True
                 response_model = getattr(completion, "model", None)
@@ -306,9 +355,19 @@ def filter_papers(papers, client, config=FilterConfig()):
                 break
             except Exception as error:
                 invalid_output |= received
-                failure = f"{type(error).__name__}: {error}"
+                if is_v3 and type(api_status) is int and api_status in (401, 403):
+                    reason = f"{type(error).__name__}: HTTP {api_status}"
+                else:
+                    reason = f"{type(error).__name__}: {error}"
+                    if not received and isinstance(api_key, str) and api_key:
+                        reason = reason.replace(api_key, "[redacted]")
+                failure = stopped_by_failure or reason
                 request["outcome"] = "invalid_response" if received else "api_error"
-                request["error"] = {"batch": path, "request": request_id, "reason": failure}
+                request["error"] = {"batch": path, "request": request_id, "reason": reason}
+                if is_v3 and type(api_status) is int:
+                    request["error"]["status_code"] = api_status
+                if stopped_by_failure:
+                    break
                 if is_v3 and isinstance(error, paper_filter_v3.ValidationError):
                     request["diagnostic"] = {"batch": path, "request": request_id, **error.diagnostic}
         if values is None and invalid_output and len(chunk) > 1:
@@ -351,7 +410,7 @@ def filter_papers(papers, client, config=FilterConfig()):
         (str(number), papers[offset:offset + config.batch_size])
         for number, offset in enumerate(range(0, len(papers), config.batch_size), 1)
     ]
-    workers = min(config.max_workers, len(chunks))
+    workers = plan.effective_workers
     results = run_initial_batches(chunks, workers, evaluate_initial, budget)
     records = [paper for result in results for paper in result.papers]
     batches = [batch for result in results for batch in result.batches]
@@ -383,7 +442,15 @@ def filter_papers(papers, client, config=FilterConfig()):
         run_config.pop("max_workers")  # Preserve the default v2.1 archive schema.
     if is_v3:
         strategy_metadata.update(strategy=config.strategy, validation_diagnostics=diagnostics[:paper_filter_v3.MAX_DIAGNOSTICS])
-        strategy_stats = paper_filter_v3.score_stats(records)
+        strategy_stats = {
+            **paper_filter_v3.score_stats(records),
+            "budget_mode": "auto" if config.max_runtime_seconds is None else "explicit",
+            "normal_requests": plan.normal_requests,
+            "estimated_waves": plan.estimated_waves,
+            "stop_reason": budget.stop_reason,
+            "failure_threshold": failure_threshold,
+            "peak_consecutive_api_failures": budget.peak_consecutive_api_failures,
+        }
     else:
         run_config.pop("strategy")  # Preserve the existing v2.1 archive format.
         scores = Counter(record["score"] for record in records if record["status"] == "success")
@@ -400,8 +467,8 @@ def filter_papers(papers, client, config=FilterConfig()):
         "stats": {
             "candidates": len(papers), "successful": successful, "failed": len(papers) - successful,
             "recommended": sum(paper["recommended"] for paper in records), **strategy_stats, **concurrency_stats,
-            "api_requests": requests_count, "max_api_requests": max_requests,
-            "max_runtime_seconds": max_runtime, "budget_exhausted": budget.exhausted, "retries": retries,
+            "api_requests": requests_count, "max_api_requests": plan.max_api_requests,
+            "max_runtime_seconds": plan.max_runtime_seconds, "budget_exhausted": budget.exhausted, "retries": retries,
             "request_timeout_seconds": {
                 "min": min(request_timeouts, default=None), "max": max(request_timeouts, default=None),
             },
@@ -429,7 +496,7 @@ def save_run(path, run):
             temporary.unlink(missing_ok=True)
 
 
-def main(argv=None):
+def main(argv=None, *, runtime_limit_seconds=None):
     from openai import OpenAI
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -465,6 +532,14 @@ def main(argv=None):
             request_timeout_seconds=args.request_timeout_seconds, strategy=args.strategy, max_workers=args.max_workers,
         )
         papers = load_candidates(args.input)[:args.limit]
+        if runtime_limit_seconds is not None:
+            runtime = calculate_budget(len(papers), config).max_runtime_seconds
+            if runtime > runtime_limit_seconds:
+                raise ValueError(
+                    f"Computed runtime budget ({runtime:g}s) exceeds the Actions limit "
+                    f"({runtime_limit_seconds:g}s). Increase --max-workers or set a shorter "
+                    "--max-runtime-seconds before running this experiment."
+                )
     except (ValueError, OSError, KeyError, TypeError) as error:
         parser.error(str(error))
     client = OpenAI(api_key=os.getenv("DASHSCOPE_API_KEY"),

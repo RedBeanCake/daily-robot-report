@@ -41,7 +41,7 @@ on:
         type: string
         default: '1'
       max_runtime_seconds:
-        description: Filtering time limit in seconds (blank uses the CLI default, max 900)
+        description: Filtering time limit in seconds (blank uses the CLI default, max 3000)
         type: string
       enable_thinking:
         description: DashScope thinking mode
@@ -65,7 +65,9 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 60
+    env:
+      EXPERIMENT_RUNTIME_LIMIT_SECONDS: "3000"
     steps:
       - name: Check out dispatched revision
         uses: actions/checkout@v4
@@ -140,7 +142,7 @@ jobs:
 
           for name, option, lower, upper in (
               ("TEMPERATURE", "--temperature", 0, 2),
-              ("MAX_RUNTIME_SECONDS", "--max-runtime-seconds", 0, 900),
+              ("MAX_RUNTIME_SECONDS", "--max-runtime-seconds", 0, int(os.environ["EXPERIMENT_RUNTIME_LIMIT_SECONDS"])),
           ):
               value = os.environ[name]
               if not value:
@@ -183,7 +185,7 @@ jobs:
 
       - name: Run the paper filter CLI
         id: filter
-        timeout-minutes: 18
+        timeout-minutes: 55
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
@@ -192,14 +194,14 @@ jobs:
           import json
           import os
           from pathlib import Path
-          import subprocess
-          import sys
+          from paper_filter import main
 
           if not os.environ.get("DASHSCOPE_API_KEY"):
               raise SystemExit("The DASHSCOPE_API_KEY repository secret is unavailable")
           path = Path(os.environ["EXPERIMENT_DIR"]) / "args.json"
           args = json.loads(path.read_text(encoding="utf-8"))
-          raise SystemExit(subprocess.run([sys.executable, "-m", "paper_filter", *args]).returncode)
+          limit = int(os.environ["EXPERIMENT_RUNTIME_LIMIT_SECONDS"])
+          raise SystemExit(main(args, runtime_limit_seconds=limit))
           PY
 
       - name: Write experiment summary
@@ -243,6 +245,15 @@ jobs:
                   ("Effective workers", stats.get("effective_workers", int(bool(stats["candidates"])))),
                   ("Peak in-flight requests", stats.get("peak_in_flight_requests", int(bool(stats["api_requests"])))),
               ]
+              if strategy == "v3.0":
+                  metrics += [
+                      ("Budget mode", stats["budget_mode"]),
+                      ("Runtime budget (seconds)", stats["max_runtime_seconds"]),
+                      ("Global API request budget", stats["max_api_requests"]),
+                      ("Estimated waves", stats["estimated_waves"]),
+                      ("Peak consecutive API failures", stats["peak_consecutive_api_failures"]),
+                      ("Stop reason", stats["stop_reason"] or "None"),
+                  ]
               for label, value in metrics:
                   print(f"| {label} | {value} |", file=summary)
               for kind, label in (("input", "Input tokens"), ("output", "Output tokens"),
