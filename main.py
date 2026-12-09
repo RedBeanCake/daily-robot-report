@@ -7,6 +7,9 @@ import re
 import json
 import time
 
+from arxiv_collector import (ARCHIVE, NEW, ArxivClient, collect, date_info as arxiv_date_info,
+                             report_candidates, save_collection, write_json)
+
 # --- 1. 核心配置 ---
 client_llm = OpenAI(
     api_key=os.getenv("DASHSCOPE_API_KEY"),
@@ -27,62 +30,20 @@ CATEGORIES = ['cs.RO']
 FILTER_WARNINGS = []
 
 def scrape_arxiv(category):
-    """抓取 Arxiv 数据，并提取日期前缀和总论文数"""
-    url = f"https://arxiv.org/list/{category}/recent?show=500"
-    headers = {'User-Agent': 'Mozilla/5.0'}
-    last_error = None
-    for attempt in range(1, 4):
-        try:
-            res = requests.get(url, headers=headers, timeout=15)
-            res.raise_for_status()
-            break
-        except Exception as e:
-            last_error = f"{type(e).__name__}: {e}"
-            print(f"[抓取 {category}] 第 {attempt}/3 次失败: {last_error}")
-            if attempt < 3:
-                time.sleep(2 ** attempt)
-    else:
-        FILTER_WARNINGS.append(f"⚠️ 抓取 arXiv {category} 列表连续 3 次失败（{last_error}），本次未获取到任何论文。")
-        return None, 0, []
-
+    """保持原有的日期、数量和论文列表返回接口。"""
     try:
-        soup = BeautifulSoup(res.text, 'html.parser')
-        dls = soup.find_all('dl', id='articles')
-        if not dls:
-            FILTER_WARNINGS.append(f"⚠️ arXiv {category} 页面结构异常（未找到论文列表），可能是页面改版，请检查解析逻辑。")
-            print(FILTER_WARNINGS[-1])
-            return None, 0, []
-
-        # 提取标题日期
-        raw_date_str = soup.find_all('h3')[0].text.strip()
-        # raw_date_str = soup.find_all('h3')[1].text.strip() # yesterday
-        match = re.search(r'^(.*)\(showing \d+ of (\d+) entries', raw_date_str)
-        if match:
-            date_prefix = match.group(1).strip()
-            total_entries = match.group(2)
-        else:
-            date_prefix = raw_date_str
-            total_entries = "0"
-
-        papers = []
-        dt_tags = dls[0].find_all('dt')
-        dd_tags = dls[0].find_all('dd')
-        # dt_tags = dls[1].find_all('dt') # yesterday
-        # dd_tags = dls[1].find_all('dd') # yesterday
-        
-        for dt, dd in zip(dt_tags, dd_tags):
-            link_tag = dt.find('a', title='Abstract')
-            if not link_tag: continue
-            id_str = link_tag.text.replace('arXiv:', '').strip()
-            title = dd.find('div', class_='list-title').text.replace('Title:', '').strip()
-            abstract = dd.find('p', class_='mathjax').text.strip() if dd.find('p', class_='mathjax') else ""
-            papers.append({"id": id_str, "title": title, "abstract": abstract[:1000]})
-        
-        return {"prefix": date_prefix, "total": total_entries}, len(papers), papers
-    except Exception as e:
-        FILTER_WARNINGS.append(f"⚠️ 解析 arXiv {category} 列表出错（{type(e).__name__}: {e}），本次未获取到任何论文。")
-        print(FILTER_WARNINGS[-1])
+        result = collect(ArxivClient(), ARCHIVE, days=1)
+    except RuntimeError as error:
+        FILTER_WARNINGS.append(f"⚠️ arXiv 采集：{error}")
+        print(error)
         return None, 0, []
+    papers = [
+        {field: paper[field] for field in ("id", "title", "abstract")}
+        for paper in result["papers"]
+        if category in paper["categories"] and paper["announcement_type"] in NEW
+    ]
+    return arxiv_date_info(result), len(papers), papers
+
 
 # 单篇论文送入模型的正文预算（字符）。按章节裁剪，实验章节优先保留。
 FULLTEXT_BUDGET = 90000
@@ -602,7 +563,7 @@ def generate_archive_and_index(date_info, arxiv_content):
 
 def send_feishu_notification(text):
     """发送纯文本或简单 Markdown 到飞书"""
-    requests.post(FEISHU_WEBHOOK, json={
+    return requests.post(FEISHU_WEBHOOK, json={
         "msg_type": "text",
         "content": {"text": text}
     })
@@ -619,7 +580,7 @@ if __name__ == "__main__":
         arxiv_content = deep_dive_only(papers_to_process)
         
         # 生成网页并推送（复用原函数）
-        real_info, _, _ = scrape_arxiv(CATEGORIES[0]) 
+        real_info, _, _ = scrape_arxiv(CATEGORIES[0])
         
         if real_info:
             date_info = real_info
@@ -636,13 +597,21 @@ if __name__ == "__main__":
         generate_archive_and_index(date_info, arxiv_content)
     else:
         # --- 模式 B：定时任务执行初筛汇报 ---
-        all_p = {}
-        date_info = None
-        for cat in CATEGORIES:
-            info, _, ps = scrape_arxiv(cat)
-            if info: date_info = info
-            for p in ps: all_p[p['id']] = p
-        
-        # 仅初筛并汇报到飞书
-        report_list = only_filter_and_report(list(all_p.values()), date_info=date_info)
-        send_feishu_notification(report_list)
+        result = collect(ArxivClient(), ARCHIVE)
+        save_collection(ARCHIVE, result)
+        papers, delivery = report_candidates(result, ARCHIVE)
+        warnings = [f"⚠️ arXiv 采集：{warning}" for warning in result["warnings"]]
+        for warning in warnings:
+            print(warning)
+        if len(warnings) > 5:
+            warnings = warnings[:5] + [f"⚠️ 其余 {len(warnings) - 5} 条采集告警见运行日志。"]
+        FILTER_WARNINGS.extend(warnings)
+        report_list = only_filter_and_report(papers, date_info=arxiv_date_info(result))
+        if not papers and warnings:
+            report_list += "\n\n" + "\n".join(warnings)
+        response = send_feishu_notification(report_list)
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("code", payload.get("StatusCode")) != 0:
+            raise RuntimeError("飞书未确认日报送达")
+        write_json(ARCHIVE / "delivery.json", delivery)
