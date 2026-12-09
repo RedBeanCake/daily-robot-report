@@ -59,3 +59,22 @@ git diff --check
 21 项测试通过，保留上一轮 16 项行为覆盖。新增预算耗尽、正式交付隔离和排序一致性回归。真实的 2026-12-08 存档解析出 263 篇唯一候选。用 Mock 客户端按每批 10 篇运行实验，完成全部 263 篇评价，共 27 次模拟请求，原交付文件的哈希保持一致。模型用量为未知。本轮验证未调用真实 LLM，也未发送飞书或发布网页。
 
 编号校验约束模型响应的结构。模型仍可能把对某篇论文的判断写到另一编号上，跨运行评分也可能变化。本阶段未测量真实模型的质量、耗时或 Token 消耗。
+
+## GitHub Actions 手动实验
+
+`Paper Filter Experiment` 只响应手动触发。GitHub 要求该工作流文件先存在于仓库的默认分支，届时才会在 **Actions → Paper Filter Experiment** 显示 **Run workflow**。首次合并前，PR 分支上的新增文件无法单独启用此入口。入口可用后，在 **Run workflow** 中选择受信任的代码分支。筛选器运行该分支的代码，输入由 `archive_ref` 和 `archive_date` 独立指定。
+
+| 参数 | 默认值或可选值 |
+| --- | --- |
+| `model` | `qwen3.7-flash` |
+| `batch_size` | `10` |
+| `archive_date` | `2026-12-08` |
+| `archive_ref` | 固定提交 `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000`。也接受 `refs/heads/分支名` 或 `refs/tags/标签名` |
+| `paper_limit` | `40`。填 `all` 使用全部候选 |
+| `temperature` | 留空使用提供方默认值 |
+| `max_api_requests` | 留空由 CLI 按正常分批数计算 |
+| `max_runtime_seconds` | 留空使用 CLI 默认值，手动设置最多 900 秒 |
+
+工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
+
+工作流只读检出仓库，直接从 Git 提取归档，在 runner 临时目录写入实验结果。正式日报工作流、arXiv 采集、交付状态、飞书和网页发布都不参与实验运行。
