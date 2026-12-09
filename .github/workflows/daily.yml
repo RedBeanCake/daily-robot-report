@@ -10,6 +10,10 @@ on:
         required: false
         default: ''
 
+concurrency:
+  group: daily-robot-report-main
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pages: write
@@ -18,9 +22,10 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
+      - name: Checkout latest main
         uses: actions/checkout@v4 # 升级到 v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python
