@@ -32,6 +32,21 @@ on:
       max_runtime_seconds:
         description: Filtering time limit in seconds (blank uses the CLI default, max 900)
         type: string
+      enable_thinking:
+        description: DashScope thinking mode
+        type: choice
+        default: default
+        options:
+          - default
+          - 'true'
+          - 'false'
+      thinking_budget:
+        description: Positive thinking token budget (optional)
+        type: string
+      request_timeout_seconds:
+        description: Per-request timeout in seconds
+        type: string
+        default: '90'
 
 permissions:
   contents: read
@@ -63,6 +78,9 @@ jobs:
           TEMPERATURE: ${{ inputs.temperature }}
           MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
           MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+          ENABLE_THINKING: ${{ inputs.enable_thinking }}
+          THINKING_BUDGET: ${{ inputs.thinking_budget }}
+          REQUEST_TIMEOUT_SECONDS: ${{ inputs.request_timeout_seconds }}
         run: |
           python - <<'PY'
           from datetime import date
@@ -86,6 +104,19 @@ jobs:
               args += ["--limit", positive_integer("PAPER_LIMIT")]
           if os.environ["MAX_API_REQUESTS"]:
               args += ["--max-api-requests", positive_integer("MAX_API_REQUESTS")]
+
+          thinking = os.environ["ENABLE_THINKING"]
+          if thinking not in ("default", "true", "false"):
+              raise SystemExit("ENABLE_THINKING must be default, true, or false")
+          args += ["--enable-thinking", thinking]
+          if os.environ["THINKING_BUDGET"]:
+              if thinking == "false":
+                  raise SystemExit("THINKING_BUDGET cannot be used when thinking is disabled")
+              args += ["--thinking-budget", positive_integer("THINKING_BUDGET")]
+          timeout = os.environ["REQUEST_TIMEOUT_SECONDS"]
+          if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", timeout) or not 0 < float(timeout) < float("inf"):
+              raise SystemExit("REQUEST_TIMEOUT_SECONDS must be finite and positive")
+          args += ["--request-timeout-seconds", timeout]
 
           for name, option, lower, upper in (
               ("TEMPERATURE", "--temperature", 0, 2),
@@ -157,6 +188,8 @@ jobs:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
         run: |
           python - <<'PY'
+          from collections import Counter
+          from html import escape
           import json
           import os
           from pathlib import Path
@@ -174,6 +207,9 @@ jobs:
               print("\n| Metric | Value |\n| --- | --- |", file=summary)
               metrics = [
                   ("Model", config["model"]), ("Batch size", config["batch_size"]),
+                  ("Thinking mode", config["enable_thinking"]),
+                  ("Thinking budget", config["thinking_budget"] or "Provider default"),
+                  ("Per-request timeout (seconds)", config["request_timeout_seconds"]),
                   ("Candidates", stats["candidates"]), ("Scored", stats["successful"]),
                   ("Failed", stats["failed"]), ("Recommended", stats["recommended"]),
                   ("API requests", stats["api_requests"]),
@@ -190,6 +226,28 @@ jobs:
                       if usage["reported_total"] is not None:
                           value += f" ({usage['reported_total']} reported across {usage['reported_requests']} requests)"
                   print(f"| {label} | {value} |", file=summary)
+
+              versions = run["response_models"]
+              if versions:
+                  print("\n### API-reported models", file=summary)
+                  for model, count in versions.items():
+                      print(f"- <code>{escape(model)}</code>: {count} responses", file=summary)
+
+              print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)
+              for score in range(1, 11):
+                  print(f"| {score} | {stats['score_distribution'][str(score)]} |", file=summary)
+
+              print("\n### Failed request reasons", file=summary)
+              reasons = Counter(error["reason"] for error in run["request_errors"])
+              if not reasons:
+                  print("\nNone.", file=summary)
+              for reason, count in reasons.most_common(10):
+                  excerpt = " ".join(reason.split())
+                  if len(excerpt) > 500:
+                      excerpt = excerpt[:500] + "…"
+                  print(f"- {count} × <code>{escape(excerpt)}</code>", file=summary)
+              if len(reasons) > 10:
+                  print(f"- {len(reasons) - 10} more distinct reasons in the JSON artifact.", file=summary)
           PY
 
       - name: Upload complete ratings JSON

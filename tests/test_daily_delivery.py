@@ -8,7 +8,7 @@ from unittest.mock import patch
 import requests
 
 from arxiv_collector import read_json, write_json
-from paper_filter import FilterConfig, filter_papers
+from paper_filter import FilterConfig
 
 with patch("openai.OpenAI"):
     import main
@@ -63,6 +63,29 @@ class DailyDeliveryTests(unittest.TestCase):
         prompt = model_call.kwargs["messages"][0]["content"]
         return [paper["title"].removeprefix("Test ") for paper in json.loads(prompt.rsplit("待处理数据：", 1)[1])]
 
+    def test_daily_defaults_use_validated_inference_configuration(self):
+        self.result["papers"] = self.result["papers"][:23]
+        self.create.side_effect = self.successful_response
+
+        main.run_daily_report(self.archive)
+
+        calls = self.create.call_args_list
+        self.assertEqual([len(self.submitted_ids(call)) for call in calls], [10, 10, 3])
+        for call in calls:
+            self.assertEqual(call.kwargs["model"], "qwen3.7-flash")
+            self.assertEqual(call.kwargs["extra_body"], {"enable_thinking": False})
+            self.assertEqual(call.kwargs["timeout"], 90)
+
+        [path] = (self.archive.parent / "paper-filter").glob("*.json")
+        run = read_json(path, None)
+        self.assertEqual(run["config"]["recommendation_threshold"], 8)
+        self.assertIsNone(run["config"]["max_api_requests"])
+        self.assertIsNone(run["config"]["max_runtime_seconds"])
+        self.assertEqual(run["stats"]["max_api_requests"], 17)
+        self.assertEqual(run["stats"]["max_runtime_seconds"], 270)
+        self.assertEqual(read_json(self.state_path, None)["ids"], self.ids[:23])
+
+    @patch("main.DAILY_FILTER_CONFIG", FilterConfig(batch_size=40))
     def test_first_run_records_successful_batches_and_next_day_retries_only_failed_ids(self):
         batch1 = list(reversed(self.ids[80:]))
         batch2 = list(reversed(self.ids[40:80]))
@@ -130,7 +153,7 @@ class DailyDeliveryTests(unittest.TestCase):
         self.result["papers"] = self.result["papers"][:3]
         self.create.side_effect = self.successful_response
         config = FilterConfig(batch_size=1, max_api_requests=1)
-        with patch("main.filter_papers", side_effect=lambda papers, client: filter_papers(papers, client, config)):
+        with patch("main.DAILY_FILTER_CONFIG", config):
             main.run_daily_report(self.archive)
 
         self.create.assert_called_once()
@@ -150,7 +173,7 @@ class DailyDeliveryTests(unittest.TestCase):
         with self.assertRaises(requests.HTTPError):
             main.run_daily_report(self.archive)
 
-        self.assertEqual(self.create.call_count, 3)
+        self.assertEqual(self.create.call_count, 12)
         self.assertEqual(self.state_path.read_bytes(), before)
         self.response.json.assert_not_called()
 
@@ -161,7 +184,7 @@ class DailyDeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "飞书未确认日报送达"):
             main.run_daily_report(self.archive)
 
-        self.assertEqual(self.create.call_count, 3)
+        self.assertEqual(self.create.call_count, 12)
         self.assertFalse(self.state_path.exists())
 
 
