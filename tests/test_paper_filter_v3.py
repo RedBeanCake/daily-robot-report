@@ -1,0 +1,164 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from paper_filter import FilterConfig, filter_papers, main
+from paper_filter_v3 import PROMPT_PATH, classify, validate_response
+
+
+def row(index=1, **changes):
+    return {
+        "index": index, "title_zh": "动作建模", "topic": "Action modeling", "contribution": "作者提出动作表示方法",
+        "relevance": 4, "inspiration": 3, "inspiration_reason": "",
+        "excluded": False, "exclude_reason": "", "uncertain": False, "uncertainty_reason": "",
+        **changes,
+    }
+
+
+def response(rows):
+    content = json.dumps({"papers": rows}, ensure_ascii=False)
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+class FilterV3Tests(unittest.TestCase):
+    def setUp(self):
+        self.client = Mock()
+        self.create = self.client.with_options.return_value.chat.completions.create
+        self.papers = [
+            {"id": f"2612.{index:05}", "title": f"Paper {index}", "abstract": f"Full abstract {index}",
+             "announcement_date": "2026-12-08"}
+            for index in range(1, 7)
+        ]
+        self.config = FilterConfig(strategy="v3.0", max_retries=0)
+
+    def test_default_and_explicit_v2_preserve_prompt_and_archive_shape(self):
+        self.create.return_value = response([{"index": 1, "score": 8, "reason": "相关", "title_zh": "论文"}])
+        default = filter_papers(self.papers[:1], self.client)
+        default_prompt = self.create.call_args.kwargs["messages"][0]["content"]
+        explicit = filter_papers(self.papers[:1], self.client, FilterConfig(strategy="v2.1"))
+        self.assertEqual(default_prompt, self.create.call_args.kwargs["messages"][0]["content"])
+        for run in (default, explicit):
+            self.assertEqual(run["prompt_version"], "paper-filter-v2.1")
+            self.assertNotIn("strategy", run)
+            self.assertNotIn("strategy", run["config"])
+            self.assertEqual(run["stats"]["score_distribution"]["8"], 1)
+            self.assertTrue(run["papers"][0]["recommended"])
+            self.assertNotIn("category", run["papers"][0])
+
+    def test_v3_archive_classifies_and_preserves_uncertainty(self):
+        self.create.return_value = response([
+            row(6, relevance=0, inspiration=1),
+            row(1, inspiration=5, inspiration_reason="可迁移动作表示", uncertain=True, uncertainty_reason="评估细节缺失"),
+            row(2, relevance=2, inspiration=4, inspiration_reason="动作条件可用于仿真"),
+            row(3, relevance=2, inspiration=1, uncertain=True, uncertainty_reason="缺少方法细节"),
+            row(4, relevance=None, inspiration=None, excluded=True, exclude_reason="主要贡献是步态控制"),
+            row(5, relevance=3, inspiration=3),
+        ])
+        run = filter_papers(self.papers, self.client, self.config)
+        prompt = self.create.call_args.kwargs["messages"][0]["content"]
+        prefix, payload = prompt.rsplit("\n待处理数据：\n", 1)
+        self.assertEqual(prefix, PROMPT_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(payload), [
+            {"index": i, "title": paper["title"], "abstract": paper["abstract"]}
+            for i, paper in enumerate(self.papers, 1)
+        ])
+        self.assertEqual(run["strategy"], "v3.0")
+        self.assertEqual(run["config"]["strategy"], "v3.0")
+        self.assertEqual(run["prompt_version"], "paper-filter-v3.0")
+        self.assertEqual([p["id"] for p in run["papers"]], [p["id"] for p in self.papers])
+        self.assertEqual([p["title"] for p in run["papers"]], [p["title"] for p in self.papers])
+        self.assertEqual([p["category"] for p in run["papers"]], list("ABCDCD"))
+        self.assertEqual([p["decision"] for p in run["papers"]], [
+            "core_relevant", "technical_inspiration", "general_or_uncertain", "hard_excluded",
+            "general_or_uncertain", "low_priority",
+        ])
+        self.assertTrue(run["papers"][0]["uncertain"])
+        self.assertEqual(run["papers"][0]["contribution"], row()["contribution"])
+        self.assertTrue(all("score" not in p for p in run["papers"]))
+        stats = run["stats"]
+        self.assertNotIn("score_distribution", stats)
+        self.assertEqual(stats["category_counts"], {"A": 1, "B": 1, "C": 2, "D": 2})
+        self.assertEqual(stats["relevance_distribution"], {"0": 1, "1": 0, "2": 2, "3": 1, "4": 1, "5": 0})
+        self.assertEqual(stats["inspiration_distribution"], {"0": 0, "1": 2, "2": 0, "3": 1, "4": 1, "5": 1})
+        self.assertEqual((stats["hard_excluded"], stats["low_priority"], stats["uncertain"]), (1, 1, 2))
+        self.assertEqual((stats["successful"], stats["failed"], stats["recommended"]), (6, 0, 2))
+
+    def test_classification_priority(self):
+        cases = [
+            (row(excluded=True, relevance=None, inspiration=None), ("D", "hard_excluded")),
+            (row(relevance=4, inspiration=5), ("A", "core_relevant")),
+            (row(relevance=3, inspiration=4), ("B", "technical_inspiration")),
+            (row(relevance=0, inspiration=3), ("C", "general_or_uncertain")),
+            (row(relevance=0, inspiration=0, uncertain=True), ("C", "general_or_uncertain")),
+            (row(relevance=2, inspiration=2), ("D", "low_priority")),
+        ]
+        for evaluation, expected in cases:
+            self.assertEqual(classify(evaluation), expected)
+
+    def test_invalid_outputs(self):
+        invalid = [
+            ("duplicate", [row(), row()], 2),
+            ("missing", [row()], 2),
+            ("outside", [row(2)], 1),
+            ("boolean index", [row(True)], 1),
+            ("negative", [row(relevance=-1)], 1),
+            ("above range", [row(inspiration=6)], 1),
+            ("float", [row(relevance=4.0)], 1),
+            ("boolean score", [row(inspiration=True)], 1),
+            ("null non-excluded", [row(relevance=None)], 1),
+            ("excluded score", [row(excluded=True, exclude_reason="步态控制")], 1),
+            ("excluded reason missing", [row(excluded=True, relevance=None, inspiration=None)], 1),
+            ("non-excluded reason", [row(exclude_reason=" 步态控制 ")], 1),
+            ("high inspiration reason", [row(inspiration=4, inspiration_reason=" ")], 1),
+            ("true uncertainty reason", [row(uncertain=True)], 1),
+            ("false uncertainty reason", [row(uncertainty_reason="信息不足")], 1),
+            ("non boolean excluded", [row(excluded=1)], 1),
+            ("non boolean uncertain", [row(uncertain="false")], 1),
+            ("bad title", [row(title_zh="Paper")], 1),
+            ("bad contribution", [row(contribution=" ")], 1),
+            ("bad topic", [row(topic=" ")], 1),
+            ("bad reason type", [row(inspiration_reason=None)], 1),
+            ("missing field", [{k: v for k, v in row().items() if k != "topic"}], 1),
+            ("invented ID", [row(id="2612.00099")], 1),
+            ("invented category", [row(category="A")], 1),
+        ]
+        for name, rows, size in invalid:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                validate_response(json.dumps({"papers": rows}), size)
+        with self.assertRaises(ValueError):
+            validate_response("{malformed", 1)
+
+    def test_validation_retry_and_split_preserve_success_without_classifying_failure(self):
+        self.create.side_effect = [
+            response([row()]), response([row()]), response([row()]),
+            response([row(exclude_reason="矛盾")]), response([row(exclude_reason="矛盾")]),
+        ]
+        with patch("paper_filter.time.sleep"):
+            run = filter_papers(self.papers[:2], self.client, FilterConfig(strategy="v3.0", max_retries=1))
+        stats = run["stats"]
+        self.assertEqual((stats["api_requests"], stats["retries"], stats["batch_splits"]), (5, 2, 1))
+        self.assertEqual((stats["successful"], stats["failed"]), (1, 1))
+        failure = run["papers"][1]
+        self.assertEqual(failure["status"], "failed")
+        self.assertIn("exclude_reason", failure["reason"])
+        self.assertFalse(failure["recommended"])
+        self.assertTrue({"category", "decision", "score", "excluded"}.isdisjoint(failure))
+        self.assertEqual(stats["category_counts"], {"A": 1, "B": 0, "C": 0, "D": 0})
+
+    def test_cli_selects_v3(self):
+        self.create.return_value = response([row()])
+        with TemporaryDirectory() as temp:
+            archive = Path(temp) / "archive.json"
+            output = Path(temp) / "result.json"
+            archive.write_text(json.dumps({"papers": [{**self.papers[0], "announcement_type": "new"}]}))
+            with patch("openai.OpenAI", return_value=self.client):
+                result = main(["--strategy", "v3.0", "--input", str(archive), "--output", str(output)])
+            self.assertEqual(result, 0)
+            self.assertEqual(json.loads(output.read_text())["strategy"], "v3.0")
+
+
+if __name__ == "__main__":
+    unittest.main()

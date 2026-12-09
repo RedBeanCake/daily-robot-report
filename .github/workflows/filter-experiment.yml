@@ -3,6 +3,13 @@ name: Paper Filter Experiment
 on:
   workflow_dispatch:
     inputs:
+      strategy:
+        description: Abstract screening strategy
+        type: choice
+        default: v2.1
+        options:
+          - v2.1
+          - v3.0
       model:
         description: DashScope model name
         type: string
@@ -70,6 +77,7 @@ jobs:
       - name: Validate inputs and extract archive
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-filter-experiment
+          STRATEGY: ${{ inputs.strategy }}
           MODEL: ${{ inputs.model }}
           BATCH_SIZE: ${{ inputs.batch_size }}
           ARCHIVE_DATE: ${{ inputs.archive_date }}
@@ -99,7 +107,10 @@ jobs:
           model = os.environ["MODEL"]
           if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}", model):
               raise SystemExit("MODEL has an invalid format")
-          args = ["--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
+          strategy = os.environ["STRATEGY"]
+          if strategy not in ("v2.1", "v3.0"):
+              raise SystemExit("STRATEGY must be v2.1 or v3.0")
+          args = ["--strategy", strategy, "--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
           if os.environ["PAPER_LIMIT"] != "all":
               args += ["--limit", positive_integer("PAPER_LIMIT")]
           if os.environ["MAX_API_REQUESTS"]:
@@ -203,9 +214,11 @@ jobs:
 
               run = json.loads(path.read_text(encoding="utf-8"))
               config, stats = run["config"], run["stats"]
+              strategy = run.get("strategy", "v2.1")
               print(f"\nRun ID: `{run['run_id']}`", file=summary)
               print("\n| Metric | Value |\n| --- | --- |", file=summary)
               metrics = [
+                  ("Strategy", strategy), ("Prompt version", run["prompt_version"]),
                   ("Model", config["model"]), ("Batch size", config["batch_size"]),
                   ("Thinking mode", config["enable_thinking"]),
                   ("Thinking budget", config["thinking_budget"] or "Provider default"),
@@ -233,9 +246,21 @@ jobs:
                   for model, count in versions.items():
                       print(f"- <code>{escape(model)}</code>: {count} responses", file=summary)
 
-              print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)
-              for score in range(1, 11):
-                  print(f"| {score} | {stats['score_distribution'][str(score)]} |", file=summary)
+              if strategy == "v3.0":
+                  print("\n### Category counts\n\n| Category | Count |\n| --- | --- |", file=summary)
+                  for category in "ABCD":
+                      print(f"| {category} | {stats['category_counts'][category]} |", file=summary)
+                  print(f"\nHard exclusions: {stats['hard_excluded']}. Low priority: {stats['low_priority']}. "
+                        f"Uncertain: {stats['uncertain']}.", file=summary)
+                  print("\n### Score distributions\n\n| Score | Relevance | Inspiration |", file=summary)
+                  print("| --- | --- | --- |", file=summary)
+                  for score in map(str, range(6)):
+                      print(f"| {score} | {stats['relevance_distribution'][score]} | "
+                            f"{stats['inspiration_distribution'][score]} |", file=summary)
+              else:
+                  print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)
+                  for score in range(1, 11):
+                      print(f"| {score} | {stats['score_distribution'][str(score)]} |", file=summary)
 
               print("\n### Failed request reasons", file=summary)
               reasons = Counter(error["reason"] for error in run["request_errors"])

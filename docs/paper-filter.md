@@ -91,3 +91,35 @@ git diff --check
 工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示思考配置、请求超时、完整评分分布、失败原因汇总和用量统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
 
 工作流只读检出仓库，直接从 Git 提取归档，在 runner 临时目录写入实验结果。正式日报工作流、arXiv 采集、交付状态、飞书和网页发布都不参与实验运行。
+
+## v3.0 多维摘要筛选实验
+
+`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
+
+v3.0 从标题和摘要提取主题及作者声称的贡献，分别记录 0–5 的科研相关性和技术启发性，并保存硬性排除与不确定性。Python 按以下优先级分类。
+
+| 优先级 | 条件 | 类别 | 决策 |
+| --- | --- | --- | --- |
+| 1 | 硬性排除 | D | `hard_excluded` |
+| 2 | 相关性至少 4 | A | `core_relevant` |
+| 3 | 技术启发性至少 4 | B | `technical_inspiration` |
+| 4 | 任一维度至少 3，或存在不确定性 | C | `general_or_uncertain` |
+| 5 | 其余论文 | D | `low_priority` |
+
+A、B 类推荐，仍保留原有不确定性标记。D 类区分硬性排除和低优先级。运行失败的论文保留失败原因，分类和评分分布仅统计完成评价的记录。硬性排除论文的两项分数为 `null`，因此也不计入评分分布。旧版推荐阈值只参与 v2.1 的评分和推荐。
+
+### 对照实验参数
+
+在 **Paper Filter Experiment → Run workflow** 中选择 `v3.0`。先设置 `paper_limit=40`，验证后再设置 `paper_limit=all`，使用全部 263 篇。以相同设置选择 `v2.1` 可获得对照组。
+
+| 参数 | 固定值 |
+| --- | --- |
+| `archive_date` | `2026-12-08` |
+| `archive_ref` | `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000` |
+| `model` | `qwen3.7-flash` |
+| `batch_size` | `10` |
+| `enable_thinking` | `false` |
+| `temperature`、`thinking_budget` | 留空 |
+| `request_timeout_seconds` | `90` |
+
+Summary 会按策略显示单分制或双维评分分布。完整 `result.json` 继续作为 Artifact 保存。v3.0 额外记录 `strategy`、每篇论文的完整评价与决策、`category_counts`、`relevance_distribution`、`inspiration_distribution` 及排除、低优先级和不确定标记的数量。本轮仅使用 Mock 验证。
