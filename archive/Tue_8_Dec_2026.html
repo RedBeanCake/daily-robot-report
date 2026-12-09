@@ -4,7 +4,7 @@
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 1 of 253 entries)</title>
+            <title>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 48 of 253 entries)</title>
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
             <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
             <script>
@@ -21,10 +21,709 @@
         </head>
         <body class="markdown-body">
             <a href='../index.html' style='margin-bottom:20px; display:block;'>← 返回主索引</a>
-            <h1>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 1 of 253 entries)</h1>
+            <h1>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 48 of 253 entries)</h1>
             <div id="content"></div>
             
-            <script type="text/markdown" id="raw-markdown">### 1. 🔥 [From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model] (从可编辑任务规则到机器人视频：一种时空代码世界模型)
+            <script type="text/markdown" id="raw-markdown">### 1. 🔥 [Can Today's Communication Technologies Support Tomorrow's Connected and Automated Vehicles?] (今天的通信技术能支持明天的网联自动驾驶汽车吗？)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11668` | [点击跳转](https://arxiv.org/abs/2612.11668)
+
+**0. 论文标题**
+- **英文标题**: Can Today's Communication Technologies Support Tomorrow's Connected and Automated Vehicles?
+- **中文标题**: 今天的通信技术能支持明天的网联自动驾驶汽车吗？
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了统一的应用层协议 IPI 以兼容传统 V2X 消息与自动驾驶协同操作，并在真车上实测了 PC5 直连与 5G Uu 蜂窝网络在不同负载和配置下的性能边界，揭示了现有网络在支持大对象上行传输和混合流量时的局限。
+
+**1. 整体逻辑**
+- **研究任务**: 评估现有两种主流车联网通信路径（LTE C-V2X PC5 直连和 5G NR Uu 蜂窝网络）能否满足未来网联自动驾驶汽车（CAV）对独立小消息（如 J2735 标准消息）和协同大对象（如感知/规划数据流）的通信需求。
+- **研究动机**: 现有的 V2X 标准（如 J2735）只定义了独立消息格式，3GPP/ETSI 只定义了网络层流程，缺乏一个能同时涵盖传统 CV 独立消息和 CAV 强相关协同操作（带状态、有生命周期）的统一应用层契约；同时，现有实证研究缺乏在统一评估标准下对 PC5 和 Uu 两条路径的跨路径对比，无法准确定位两种通信负载的操作边界。
+- **本质改动**: 设计了一个名为 IPI (Intersection Programming Interface) 的统一应用层协议，将无状态的 J2735 消息和有状态的 CAV 协同操作封装在同一个契约下，并基于此在真实车辆上开展了跨路径（PC5 vs Uu）、跨负载、跨配置的受控实证测量。
+- **技术溯源**: 基于 SAE J2735 消息标准、3GPP C-V2X (PC5) 与 5G NR (Uu) 通信标准，以及 TCP/MQTT/UDP 等常规传输层协议。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **协议设计**：提出 IPI 协议，包含“消息配置”（承载独立 J2735 消息，不增加操作状态）和“操作配置”（承载 CAV 协同请求、更新、完成、拒绝等带状态的生命周期）。通过特定路径绑定（PC5 映射为 J2735 区域 UPER 编码，Uu 映射为带长度前缀的 TCP/MQTT/UDP 记录），在两条路径上保持应用语义一致。
+  2. **实证测量系统**：在自动驾驶真车上部署 IPI，连接 PC5 (OBU+RSU) 和 5G Uu (网关+私有 5G 基站) 两条路径。通过控制变量法，系统性测试帧/对象大小、传输方向、传输适配器、无线电条件 (RSRP/SINR)、TDD 配置 (70/20/10 vs 40/40/20) 以及并发流量对通信周期完成率和 RTT 的影响。
+- **关键细节**: 
+  - **PC5 路径**：测试 256B 到 2KB 的完整帧，最远测试距离 469m，受限于厂商接口 4080B 上限。
+  - **Uu 路径**：测试 1KB 到 2MB 的应用对象，使用私有 5G 网络 (40MHz n48 频段，无环境用户干扰)。对比了 TCP、MQTT、Raw UDP 和 Fragmented UDP。测试了 70/20/10 和 40/40/20 两种 TDD 上下行配比。
+  - **测量机制**：由于端点时钟不同步且存在漂移，采用发送端单调时钟测量 RTT。核心指标为在特定 RTT 阈值内的请求完成率（分母包含所有发出的请求，超时或未响应均算失败），以及接收端验证的方向性有效吞吐量。
+- **训练/优化目标**: 非学习类工作。核心机制是通过受控的真车实证测量，寻找不同通信路径在满足特定应用级 RTT 阈值和吞吐量要求时的“操作边界”（Operating boundaries）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **测试环境**：真实自动驾驶车辆与路侧基础设施（包含 Mocar OBU, HUALI RSU, Cisco/Airspan 5G 基站等）。
+  - **对比对象 (Baseline)**：PC5 路径对比不同帧大小和物理距离；Uu 路径对比不同对象大小、传输方向、传输协议 (TCP/MQTT/UDP)、TDD 配置 (70/20/10 vs 40/40/20) 以及是否有背景持续流量。
+- **评价指标**: 特定 RTT 阈值（如 100ms, 500ms, 1s）内的请求完成率，以及接收端验证的方向性有效吞吐量 (Directional goodput)。
+- **主要结果**: 
+  1. **PC5 路径边界**：存在严格的帧大小和覆盖范围联合边界。在 377m 处，2KB 帧的失败率高达 99.2%，而小帧仍能保持高完成率；在 469m 处所有测试帧均失败。
+  2. **5G Uu 路径的方向不对称性**：在 70/20/10 TDD 配置下，500KB 下行对象 p95 RTT 低于 100ms，但同等大小的上行对象 p95 RTT 超过 250ms（TCP 为 258.2ms，MQTT 为 267.3ms）。TCP/MQTT 在 p95 RTT 低于 500ms 时，支持的最大上行对象约为 20KB。
+  3. **TDD 配置的反直觉现象**：将 TDD 上行比例从 20% 增加到 40% (40/40/20 配置)，并未改善大对象上行性能，反而导致 500KB 上行 TCP p95 RTT 从 258ms 激增至 1149ms，且双向持续吞吐量均出现下降。
+  4. **混合流量的惩罚**：持续的上行背景流量（即使实际速率远低于 32Mbps 的视频需求）会显著降低 1KB 短时交互在 100ms 内的完成率（如 MQTT 从 99.70% 降至 40.15%）。
+
+---
+
+
+### 2. 🔥 [SpaVLA: From Explicit 3D Spatial Understanding to Robotic Manipulation] (SpaVLA：从显式3D空间理解到机器人操作)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11628` | [点击跳转](https://arxiv.org/abs/2612.11628)
+
+**0. 论文标题**
+- **英文标题**: SpaVLA: From Explicit 3D Spatial Understanding to Robotic Manipulation
+- **中文标题**: SpaVLA：从显式3D空间理解到机器人操作
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出SpaVLA模型，通过融合3D几何特征并让VLM生成显式空间答案来直接条件化动作生成，大幅提升了机器人在复杂空间约束下的操作成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 提升视觉-语言-动作（VLA）模型的3D空间理解能力，并利用这种理解来指导机器人的精细操作（如根据空间关系准确选择目标物体或放置目的地）。
+- **研究动机**: 现有的VLA模型缺乏细粒度的3D空间理解。现有改进方法（如注入3D位置编码或2D grounding）没有直接监督VLM去表达与操作相关的3D属性和空间关系，导致模型无法准确根据空间约束执行动作。
+- **本质改动**: 将3D几何特征融入VLM骨干网络，并设计了一种“显式空间答案条件化”机制，让VLM先输出明确的目标或目的地答案，再以此直接指导动作专家生成控制指令。
+- **技术溯源**: 基于 Qwen3-VL（视觉语言骨干）、VGGT（3D几何特征提取）、DINOv2（外观特征）、Flow-based action prediction（基于流匹配的动作生成），以及 GPT-6 Astra（作为System 2规划器）。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **几何增强视觉语言表示**：通过几何融合连接器和视觉/几何DeepStack，将VGGT提取的3D几何特征与Qwen3-VL的语义特征进行融合。
+  2. **空间答案条件化动作生成**：采用双流混合Transformer（MoT）作为动作专家，VLM生成的显式空间答案（如解析出“最左边的红罐”）作为上下文，直接输入到动作专家的每一层注意力中。
+  3. **渐进式训练策略**：分三阶段训练，先增强空间QA理解，再适配动作分支，最后联合微调让空间答案的梯度回传更新VLM表示。
+- **关键细节**: 
+  - 输入为多视角RGB图像与操作指令，输出为连续动作块（Action chunk）。
+  - 动作专家使用条件流匹配（Conditional flow matching）从噪声生成动作。
+  - 构建了 **ManiSpatial-565K** 数据集（包含56.5万对与轨迹对齐的空间QA，分为场景空间QA和操作空间QA）。
+  - 提出了 **SimplerEnv-Spatial** 评测基准（包含20个空间指代与推理任务）。
+- **训练/优化目标**: 
+  - 联合损失函数：$\mathcal{L} = \lambda_{\text{text}}\mathcal{L}_{\text{text}} + \lambda_{\text{act}}\mathcal{L}_{\text{act}}$。
+  - $\mathcal{L}_{\text{text}}$ 为文本token的交叉熵损失（用于QA和VQA监督）。
+  - $\mathcal{L}_{\text{act}}$ 为预测动作与目标流速度之间的平均绝对误差（MAE）损失（用于动作预测监督）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与基准**：空间理解基准（MMSI-Bench, MindCube等10个），标准操作基准（SimplerEnv, LIBERO），以及新提出的 SimplerEnv-Spatial。真实世界使用 Franka Research 3 机器人。
+  - **对比对象（Baseline）**：Qwen3-VL, $\pi_{0.5}$, OpenVLA, SpatialVLA, InstructVLA, InternVLA-M1 等。System 2 规划器使用 GPT-6 Astra。
+- **评价指标**: 
+  - 空间/通用理解：准确率（Accuracy）。
+  - 机器人操作：任务成功率（Success rate），在 SimplerEnv 中分为 Visual Matching (VM) 和 Variant Aggregation (VA)。
+- **主要结果**: 
+  - **空间理解**：在 MMSI-Bench 上达到 48.6%，MindCube 上达到 95.1%，在10个空间基准中8个排名第一，且通用多模态理解能力（MMMU, MMBench）未受损。
+  - **仿真操作**：在 SimplerEnv-Spatial 上达到 65.6% 成功率，比最强基线 InternVLA-M1 (37.3%) 高出 28.3%。在标准 SimplerEnv (Google Robot VM) 上达到 83.1%。在 LIBERO 上达到 98.6%。
+  - **真实世界泛化**：在目标位置偏移 >20cm 的设定下，成功率 68.8%（基线 $\pi_{0.5}$ 和 InstructVLA 均为 0.0%）；在遮挡和光照变化下也显著优于基线。
+  - **系统级表现**：作为 GPT-6 的 System 1 执行器，在多步操作任务中达到 69.0% 成功率（InternVLA-M1 为 37.0%），且单集执行时间更短。反事实干预实验证实，生成的空间答案能主动引导目标选择（改错答案会导致机器人去抓错物体）。
+
+---
+
+
+### 3. 🔥 [AnyWM: One World Model Reads Any VLA's Trajectory to Anticipate Hidden Motion] (AnyWM：一个世界模型读取任意VLA的轨迹以预测隐藏运动)
+- **研究机构**: `原文未提及（注：致谢中提及国家自然科学基金和北京市科委资助，推测为国内机构，但正文未明确具体单位名称）`
+- **Arxiv ID**: `2612.11135` | [点击跳转](https://arxiv.org/abs/2612.11135)
+
+**0. 论文标题**
+- **英文标题**: AnyWM: One World Model Reads Any VLA's Trajectory to Anticipate Hidden Motion
+- **中文标题**: AnyWM：一个世界模型读取任意VLA的轨迹以预测隐藏运动
+- **研究机构**: 原文未提及（注：致谢中提及国家自然科学基金和北京市科委资助，推测为国内机构，但正文未明确具体单位名称）
+- **一句话总结**: 提出一个独立的世界模型 AnyWM，把任意 VLA 输出的动作轨迹当作通用语言来解析，通过预测被遮挡物体的未来位置来重新生成动作，无需修改 VLA 本身即可大幅提升动态遮挡任务的成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 解决 VLA 模型在目标物体暂时被遮挡且持续运动时，无法预测其重新出现位置并进行抓取的问题（动态遮挡下的操作任务）。
+- **研究动机**: 现有的动态感知 VLA 或世界模型通常与特定的 VLA 架构绑定。每出一个新 VLA 就要重新训练，或者需要为每个 VLA 单独训练一个动作修正模型，缺乏通用性，无法做到“一个模型适配所有 VLA”。
+- **本质改动**: 把 VLA 输出的动作轨迹（action chunk）看作所有 VLA 共享的“通用语言”。设计了一个独立的世界模型，通过解耦轨迹中的“运动意图”和“VLA 风格”，用单一模型直接重新生成考虑了物体未来位置的动作，从而适配所有 VLA（包括训练时没见过的）。
+- **技术溯源**: 基于 V-JEPA 2.1（视觉特征预测）、Flow-matching DiT（扩散 Transformer，用于轨迹生成）、Mixture of Experts (MoE) 机制（用于运动意图路由）。
+
+**2. 技术拆解**
+- **核心方法**: AnyWM 包含三个核心模块：1) 轨迹意图分解器 (TID)：将 VLA 轨迹切分为短运动片段，通过 MoE 路由提取运动意图，忽略 VLA 的风格差异；2) 场景动态编码：用 V-JEPA 2.1 提取多视角历史视频的视觉特征；3) 指令签名：对语言指令进行哈希处理，区分轨迹相似但任务不同的情况。最后通过 Flow-matching DiT 结合上述条件从噪声生成新轨迹。
+- **关键细节**: 
+  - **输入输出**：输入为 VLA 动作轨迹、多视角历史视频、机器人状态、指令哈希签名；输出为重新生成的动作轨迹。
+  - **TID 细节**：将轨迹按动作维度切分为短片段（token），并加入低频总结 token；使用跨时间和维度的 Attention 交互；使用 MoE（共享专家 + Top-K 路由），根据运动类型而非 VLA 来源处理 token。
+  - **视觉编码**：V-JEPA 2.1 端到端微调（较小学习率），保留空间分辨率不池化，以捕捉局部运动。
+  - **指令签名**：对词、2/3 词短语、带位置标签的词进行哈希，生成固定长度向量，用 MLP 嵌入，避免在世界模型中重复理解语言。
+  - **生成器**：Flow-matching DiT，以 VLA 轨迹为条件（而非初始样本），从噪声生成新轨迹，允许输出与 VLA 原始轨迹差异较大的动作。
+- **训练/优化目标**: 训练时，将同一帧的真人演示轨迹与多个不同 VLA 缓存的轨迹配对并打乱，迫使模型学习轨迹的共性而非特定 VLA 的风格。优化目标为 Flow-matching 的标准生成目标（使生成轨迹逼近真人演示轨迹）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集/基准**：自建仿真基准 Peekaboo（基于 Isaac Lab），包含 33 个任务，目标物体必须穿过遮挡物（隧道）后才能被抓取，涵盖 7 个任务族（Base, Object, Amount, Speed, Obstacle, Memory, Freefall）。
+  - **对比对象**：6 种不同架构的 VLA 模型（$\pi_0$, $\pi_{0.5}$, SmolVLA, X-VLA, Evo-1, GR00T N1.7），分为完全微调（Fully fine-tuned）和极少微调（Barely fine-tuned）两种设置。
+  - **真实环境**：Robotera M7 双臂机器人进行传送带包裹分拣任务。
+- **评价指标**: 任务成功率（Success rate, %）。
+- **主要结果**: 
+  - **仿真表现**：单一 AnyWM 权重提升了所有 6 个 VLA 的表现。完全微调 VLA 平均成功率从 52.9% 提升至 78.2%；极少微调 VLA 从 11.8% 提升至 72.0%（甚至超过了完全微调的单 VLA 表现）。
+  - **零样本泛化**：对训练时未见过的 GR00T N1.7，完全微调下成功率从 69.8% 升至 78.0%；极少微调下从 10.7% 升至 73.2%。Leave-one-out 实验也验证了泛化性。
+  - **消融实验**：TID（基于 MoE 的意图分解）显著优于 Mamba 编码器；VLA 轨迹输入和指令签名输入缺一不可。
+  - **真实机器人**：在传送带包裹分拣任务中，SmolVLA + AnyWM 平均成功率达到 76.7%（单用 SmolVLA 仅 23.3%）。
+
+---
+
+
+### 4. 🔥 [RoboWorld100: Learning and Evaluating Robot World Models from Diverse Play] (RoboWorld100：从多样化玩耍中学习和评估机器人世界模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11069` | [点击跳转](https://arxiv.org/abs/2612.11069)
+
+**0. 论文标题**
+- **英文标题**: RoboWorld100: Learning and Evaluating Robot World Models from Diverse Play
+- **中文标题**: RoboWorld100：从多样化玩耍中学习和评估机器人世界模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了包含104个任务-平台设置的“任务相关 play”数据集 RoboWorld100 及多维评估框架，显著提升了动作条件世界模型的预测质量及其在策略评估与强化学习中的下游表现。
+
+**1. 整体逻辑**
+- **研究任务**: 构建大规模机器人交互数据集与评估框架，用于训练和评估动作条件世界模型（Action-conditioned world models），并验证其作为闭环模拟器在策略评估和强化学习中的有效性。
+- **研究动机**: 1) 现有任务驱动数据交互覆盖率窄，导致世界模型在分布外预测误差大，单纯增加失败案例无法解决覆盖问题；2) 仅靠视觉相似度评估世界模型不可靠，会掩盖运动和任务进展的物理错误。
+- **本质改动**: 引入“任务相关的 play（自由探索）”数据收集范式以扩大交互覆盖，并设计了一套结合视觉、动作和任务进展一致性的多维配对评估协议。
+- **技术溯源**: 基于预训练的动作条件世界模型（Cosmos, GigaWorld, DreamDojo），评估依赖平台特定的逆动力学模型（IDM）和通用奖励模型（Robometer），下游强化学习基于 SAC 和 DSRL 算法。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1) 数据收集：设计涵盖10个交互类别、9个收集平台的微观世界（micro-worlds），由人类操作员进行任务相关的 play，记录成功、失败、无效动作及恢复过程。
+  2) 评估协议：对生成视频和参考视频进行配对评估，计算视觉质量、动作一致性（通过平台特定IDM计算位姿误差）和任务进展一致性（通过Robometer计算进度曲线相似度），并追踪长时程连续 rollout 的稳定性。
+- **关键细节**: 
+  - 规模：104个任务-平台设置，13k条轨迹，包含真实和模拟环境。
+  - 评估细节：IDM使用冻结的SigLIP2视觉编码器；长时程稳定性将轨迹分为早、中、晚三个阶段计算退化程度。
+  - 下游应用：闭环策略评估（固定策略在模拟器中执行）和模型内强化学习（使用SAC+DSRL优化潜在噪声策略，结合Robometer提供的进度奖励和动力学惩罚）。
+- **训练/优化目标**: 
+  - 世界模型训练：保留各模型原生的生成目标，从初始观测和动作序列预测未来帧。
+  - 强化学习目标：最大化Q值，使用KL散度限制潜在噪声策略偏离参考策略；奖励函数包含时间惩罚、Robometer预测的进度奖励以及动力学惩罚（速度、加速度和指令修正代价）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集：RoboWorld100。
+  - 对比对象（Baseline）：Cosmos Nano, Cosmos Edge, GigaWorld, DreamDojo-2B。
+  - 下游测试环境：Tianji 平台上的固定策略成功率估计，以及模型内强化学习（DSRL）和真机迁移测试。
+- **评价指标**: 
+  - 视觉质量：MAE, MSE, PSNR, SSIM, Frame FID, FVD。
+  - 动作一致性：位置误差(mm)、旋转误差(°)、夹爪误差。
+  - 任务进展：Progress Score (0-100)。
+  - 下游指标：与真机成功率的绝对差距（pp），以及真机迁移后的实际成功率。
+- **主要结果**: 
+  - 预测质量：各模型在不同平台和维度上表现各异（如Cosmos Edge视觉更好，Cosmos Nano动作误差更小），证明了多维评估的必要性。
+  - Play数据的效果：在相同训练预算下，使用 Play 数据比 Task-centered 数据全面提升预测质量（如 PSNR 从 18.59 提升至 20.40，位置误差从 15.53mm 降至 12.24mm）。
+  - 策略评估：使用 Play 数据训练的世界模型，其策略成功率估计与真机的平均绝对差距从 40% 降至 15%。
+  - 强化学习与真机迁移：在模型内使用 DSRL 训练后，Play 数据训练的世界模型使真机平均成功率从 26.7%（Base）/ 33.3%（Task-centered）大幅提升至 63.3%。
+
+---
+
+
+### 5. 🔥 [R$^2$SI: Recursive Robot Self-Improvement for Generalizable Embodied Agents] (R$^2$SI：面向可泛化具身智能体的递归机器人自我改进)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11024` | [点击跳转](https://arxiv.org/abs/2612.11024)
+
+**0. 论文标题**
+- **英文标题**: R$^2$SI: Recursive Robot Self-Improvement for Generalizable Embodied Agents
+- **中文标题**: R$^2$SI：面向可泛化具身智能体的递归机器人自我改进
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 R$^2$SI 系统，通过独立的递归 Agent 从历史执行记录中总结经验，持续更新共享的提示词、技能文本和 Python 工具库，在不修改底层模型权重的情况下，显著提升机器人跨任务、跨场景的泛化能力。
+
+**1. 整体逻辑**
+- **研究任务**: 提升具身智能体（机器人 Agent）在跨任务、新物体和新场景下的经验复用与泛化能力。
+- **研究动机**: 现有机器人 Agent 能在当前任务重试，但难以将纠正经验保留并应用到新场景；现有的经验复用方法要么只更新短期记忆，要么局限于特定技能分支，缺乏对全局共享执行框架（提示词、工具实现、演示规则）的跨任务更新机制。
+- **本质改动**: 将经验积累的载体从“模型权重”或“对话历史”转移到“共享执行框架（shared harness）”上，通过一个独立的 Recursion Agent 审查多轮执行记录，对共享的文本指令、Python 工具实现和运行设置进行全局修改与验证。
+- **技术溯源**: 基于 Code-as-Policies (CaP) 范式，使用 GPT-6 Astra 作为推理模型，结合固定的反应式策略模型（reactive policy model），以及检索增强上下文学习（ICL-RAG）机制。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. 解耦任务上下文与共享技能：使用 ICL-RAG 检索相似任务的演示作为具体例子，而共享的 Skills（文本指导）描述操作条件、检查方法和恢复策略。
+  2. 跨回合修改共享框架：Recursion Agent 分析历史执行记录，提出对共享框架的修改（如修改工具代码、文本指导、演示呈现方式）。
+  3. 版本对比与保留：在选定的开发任务上对比候选版本和当前版本，包含回归测试，保留表现更好的版本。
+  4. 基于当前观测执行：Robot Agent 结合当前相机图像和机器人状态，调用 Python 工具，工具参数由当前场景实时计算，而非照搬演示坐标。
+- **关键细节**: 
+  - 输入输出：输入为相机图像（头部和腕部）、机器人关节/夹爪状态、任务指令；输出为 Python 代码（调用工具）和动作。
+  - 模型结构：Robot Agent 使用 GPT-6 Astra（高推理努力），底层结合一个在 RoboDojo 数据上训练的固定反应式策略模型。
+  - 检索机制：ICL-RAG 检索权重为 0.8（文本相似度）+ 0.2（图像相似度），每次检索 1 个源 episode 编译成包含 16 张图像的参考包。
+  - 技能设置：8 个始终加载的 Skills，3 个按需加载的 Skills。
+- **训练/优化目标**: 非传统梯度训练。优化目标是最大化任务完成的 Score（任务进度）和 SR（成功率）。Recursion Agent 通过经验比较（在开发任务上对比候选版本和当前版本的 Score、SR、动作数等）来迭代优化共享框架。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：主要在 RoboDojo 仿真环境评估（包含 46 个变体任务，涵盖 Generalization, Precision, Long-Horizon, Memory 和 8 个 Open 任务）；跨实体迁移在 RoboCasa365 环境（Franka Panda 机械臂）评估。
+  - 对比对象（baseline）：GPT-6 Astra agent baseline，SimplEvo，以及 RoboDojo 官方榜单上的多个模型（如 Era0-Preview, VPP2, WALL-OSS-1.0-lite, PhysicalRSI, EmbodiedEvo, JoyAI-VL, HexaShell-Preview, PyRUA-Lean, SenseNova-RoboRSI, GO-3 Nano Preview, Agent-as-Policy, Q0-Preview, SOLVE 等）。
+- **评价指标**: Score（0-100，衡量原生任务进度）和 SR（Success Rate，成功率百分比）。
+- **主要结果**: 
+  - 在 RoboDojo 上，完整迭代过程将初始系统的 Score 从 56.69 提升至 70.85，SR 达到 63.13%。
+  - 在 8 个未参与修改的 Open 任务上，Score 从 55.00 提升至 69.13，SR 达到 60.00%，验证了跨任务泛化能力。
+  - 消融实验表明：匹配的演示（Demonstrations）对 Precision 和 Long-Horizon 任务有帮助；操作指导（manipulation guidance）对随机布局和 Open 任务有帮助。
+  - 在 RoboCasa365 上（禁用检索和策略调用，适配 Franka Panda 接口），最终库的成功率从初始库的 62% 提升至 72%。
+
+---
+
+
+### 6. 🔥 [W-MoE: Predictive World-Model-Grounded Routing for Residual Flow Skill Experts] (W-MoE：基于世界模型预测的残差流技能专家路由)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11015` | [点击跳转](https://arxiv.org/abs/2612.11015)
+
+**0. 论文标题**
+- **英文标题**: W-MoE: Predictive World-Model-Grounded Routing for Residual Flow Skill Experts
+- **中文标题**: W-MoE：基于世界模型预测的残差流技能专家路由
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出W-MoE框架，利用世界模型预测动作分块的未来潜在后果，实现分块内逐动作位置的残差专家动态路由与自适应执行截断，有效解决长视野操作中跨技能边界的动作失效问题。
+
+**1. 整体逻辑**
+- **研究任务**: 长视野机器人视觉-语言-动作（VLA）策略中的动作分块（Action Chunking）生成与闭环执行控制。
+- **研究动机**: 现有的动作分块策略将整个chunk视为单一序列生成，缺乏位置级别的技能调度。在长视野任务中，一个16步的chunk极易跨越多个技能边界（如从“移动”切换到“抓取”），导致chunk后半段动作基于错误假设而失效。策略亟需解决两个问题：chunk内哪些位置需要修正，以及执行多少步后必须重新规划（replan）。
+- **本质改动**: 摒弃“整个chunk统一修正”或“固定步长截断”的粗放做法，引入世界模型预测整个共享标称计划（nominal plan）的多步潜在后果，以此作为信号在chunk内部为每个动作步动态分配不同的残差修正专家，并根据预测的不确定性动态决定每次实际安全执行的步数。
+- **技术溯源**: 基于 OpenVLA-7B（作为冻结的VLM Backbone）、DINOv2-S（作为视觉教师提取未来潜在目标）、Conditional Rectified Flow（条件流匹配，用于动作与残差生成）。
+
+**2. 技术拆解**
+- **核心方法**: W-MoE (World-Model-Grounded Mixture of Experts) 框架。包含三个核心机制：1) 世界模型预测共享标称计划的多步潜在后果；2) 时间路由器（Temporal Router）基于预测后果为每个动作步硬分配（Hard Top-1）6个残差流专家之一或零残差路由；3) 风险门控执行（Risk-Gated Execution）根据路由熵、动作跳跃等指标截断chunk，只提交安全的前缀。
+- **关键细节**: 
+  - **输入输出**：输入主视角/腕部视角图像、语言指令和 episode 历史记忆；输出16步动作chunk（6维相对运动+1维夹爪概率）。
+  - **模型结构**：冻结的 VLM Backbone 提取特征；Memory Module 处理历史；Nominal Flow 生成16步标称动作；World Model 预测多 horizon（1, 4, 8, 16步）的潜在后果（world tokens 和 pooled summary）；Temporal Router 结合 world tokens 和标称动作进行逐位置路由；Shared Residual Flow Trunk 及 6个专家 head 计算残差动作。
+  - **规模与超参**：chunk 长度固定为16步；6个技能专家（基于动词标签初始化：pick, place, move, open, turn, push）+ 1个无参数零残差路由（bypass）；流匹配积分采用4步显式欧拉法。
+- **训练/优化目标**: 采用三阶段训练。1) 预训练标称流、世界模型和记忆模块（流匹配损失 + 未来/增量潜在对齐损失）；2) 使用 Oracle 路由标签热启动残差专家和路由器（路由交叉熵 + 残差流匹配损失）；3) 联合微调，使用 Straight-through Gumbel-Softmax 逐渐过渡到预测路由。总损失包含标称动作、夹爪、未来潜在、路由、残差、负载均衡和残差大小正则化项。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：LIBERO（Spatial, Object, Goal, Long 四个 suite），CALVIN（ABC → D 协议），以及4个真实世界单臂任务（三块堆叠、擦白板、收集入篮、开抽屉并插入方块）。
+  - **对比对象（Baseline）**：OpenVLA, WorldVLA, $\pi_0$, MemoryVLA, VITA, OpenVLA-OFT, $\pi_{0.5}$, VLA-JEPA, MoDE, AtomicVLA, Seer, VPP, DreamVLA 等。真实世界对比 OpenVLA-OFT。
+- **评价指标**: 
+  - LIBERO：各 suite 及平均成功率（Success Rate）。
+  - CALVIN：SR@k（连续完成 k 个子任务的比例），重点看 SR@5，以及平均完成长度（Avg. Len.）。
+  - 真实世界：各任务及平均成功率。
+- **主要结果**: 
+  - **仿真基准**：在 LIBERO 上平均成功率达 98.0%（Long 达 98.0%），超越 VLA-JEPA (97.2%) 等 baseline。在 CALVIN ABC → D 上，SR@5 达到 82.1%，平均完成长度 4.58，显著优于 DreamVLA (78.1%)。
+  - **真实世界**：平均成功率 62.5%，大幅领先 OpenVLA-OFT 的 43.8%（在擦白板任务上优势最明显，15/20 vs 10/20）。
+  - **消融与机制验证**：未来预测接地（Future-grounded routing）将 CALVIN SR@5 从 70.8% 提升至 77.9%；风险门控执行进一步提升至 82.1%。推理时打乱预测的 future tokens 会导致 LIBERO-Long 成功率从 98.0% 骤降至 88.4%，且路由边界 F1 分数大幅下降，证明 Temporal Router 确实依赖世界模型预测的时间结构，而非仅仅利用当前状态信息。
+
+---
+
+
+### 7. 🔥 [ReEmbody: Cross-Embodiment Robot Learning via Zero-Shot Data Transfer] (ReEmbody：基于零样本数据迁移的跨具身机器人学习)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.11007` | [点击跳转](https://arxiv.org/abs/2612.11007)
+
+**0. 论文标题**
+- **英文标题**: ReEmbody: Cross-Embodiment Robot Learning via Zero-Shot Data Transfer
+- **中文标题**: ReEmbody：基于零样本数据迁移的跨具身机器人学习
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出ReEmbody框架，通过结合任务关系契约与源数据重放证据，利用LLM自动生成并修正目标机器人控制器，从而将源机器人的演示数据零样本转换为目标机器人的同步观测-动作训练数据。
+
+**1. 整体逻辑**
+- **研究任务**: 零样本跨具身数据迁移（将源机器人的演示数据转换为目标机器人可用的训练数据，无需在目标机器人上采集真实演示）。
+- **研究动机**: 机器人数据集虽然在增长，但不同机器人在机械结构、动作接口和相机视角上存在差异，导致源机器人的演示数据无法直接用于训练新机器人（目标具身）。
+- **本质改动**: 不直接迁移末端轨迹或动作，而是将源演示解耦为“任务关系契约”和“交互证据”，利用LLM结合物理仿真反馈生成目标机器人的新控制器，并在目标视角下重新渲染数据。
+- **技术溯源**: 基于大语言模型（GPT-6-Luna）、MuJoCo物理仿真引擎、Blender Cycles渲染器，以及RoboTwin 2.0仿真环境和 $\pi_{0.5}$ 基础策略模型。
+
+**2. 技术拆解**
+- **核心方法**: ReEmbody框架包含三个核心步骤：1) 源交互接地：将预定义的任务族关系契约绑定到重建的源场景物体上，并通过重放源动作提取接触和时序证据；2) 目标控制器生成与修正：由LLM Agent生成目标机器人的控制器，并在物理仿真中根据任务完成度和物理约束（如关节极限、碰撞）反馈进行迭代修正；3) 同步渲染：将验证通过的执行轨迹在目标工作区模型中渲染，生成同步的目标相机观测和动作标签。
+- **关键细节**: 
+  - 输入：源观测与动作、源/目标机器人描述、任务族关系模板、目标工作区模型。
+  - 输出：用于策略微调的目标观测和动作数据。
+  - 规模与设置：真实机器人实验使用AgileX COBOT-Magic作为源，Franka和Astribot S1作为目标；RoboTwin实验使用aloha-agilex作为源，ARX-X5, Franka, UR5-WSG, Piper作为目标。策略微调使用50步动作块（action chunks），30Hz控制频率。
+- **训练/优化目标**: 本文非端到端学习模型，而是基于规则的物理仿真验证与LLM代码生成。核心机制是生成的控制器必须满足任务关系契约（如物体相对位置、事件顺序、保持窗口）和物理约束（关节极限、无碰撞、速度限制），并通过独立重放验证。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与对比对象：真实机器人实验（3个任务，2个目标机器人）；RoboTwin 2.0仿真实验（4个任务，4个目标机器人，共16个任务-具身对）。Baseline包括RoboTwin代码生成（RT）、MimicGen风格迁移、目标具身专家程序（target-body experts）以及直接源策略迁移。
+  - 测试环境：MuJoCo仿真、真实硬件（Franka, Astribot S1）、RoboTwin 2.0仿真。
+- **评价指标**: 控制器执行成功率（Controller success）和学习策略成功率（Learned-policy success）。真实机器人评估20个固定放置，仿真评估50或100个held-out场景/种子。
+- **主要结果**: 
+  - 真实机器人：仅使用ReEmbody生成数据微调的策略，在Franka和Astribot S1上分别达到85.0%和78.3%的平均成功率，无需进一步真实世界训练。
+  - RoboTwin仿真：ReEmbody的控制器平均成功率达67.7%（RT为50.9%）；学习策略平均成功率达51.8%（RT为33.3%）。在Franka上的策略提升最显著（从RT的18.5%提升至46.3%）。
+
+---
+
+
+### 8. 🔥 [JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control] (JAM：一种用于视觉机器人控制的联合嵌入预测动作模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10944` | [点击跳转](https://arxiv.org/abs/2612.10944)
+
+**0. 论文标题**
+- **英文标题**: JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control
+- **中文标题**: JAM：一种用于视觉机器人控制的联合嵌入预测动作模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出JAM模型，将多视角视觉观测压缩为单一状态token，通过共享因果预测器联合学习世界模型与控制策略，在极小参数量下实现了高效、高性能的语言引导机器人控制。
+
+**1. 整体逻辑**
+- **研究任务**: 领域：具身智能/机器人控制；类型：方法创新。具体任务为：多视角、语言引导的机器人控制（根据多视角视觉历史和语言指令直接生成动作）。
+- **研究动机**: 现有的世界动作模型（WAMs）存在两个主要问题：一是通常在固定的视觉表示空间（如预训练VAE）中预测目标，无法适应策略训练；二是依赖昂贵的基于采样的规划（如CEM）来寻找视觉目标，而不是直接进行语言引导控制。此外，单纯的预测目标容易偏向缓慢变化的特征，从而抑制机器人操作所需的快速场景变化信息。
+- **本质改动**: 摒弃固定的视觉表示，将每个多视角观测压缩为单一的状态token（scene token），让视觉编码器、潜在转移预测和动作生成端到端联合训练，共享同一个因果预测器来同时充当世界模型和控制策略。
+- **技术溯源**: 基于联合嵌入预测架构（JEPA）框架，视觉骨干采用 DINOv3，文本编码器采用冻结的 SigLIP，时序建模和动作生成采用 Transformer。
+
+**2. 技术拆解**
+- **核心方法**: 采用共享因果预测器架构。首先通过视觉编码器和聚合器将多视角观测压缩为单一场景状态token。随后，一个因果Transformer同时处理两个分支：世界模型分支（给定动作预测下一状态转移）和策略分支（给定语言指令预测动作chunk和状态转移）。通过联合训练，让视觉表示同时适应动力学预测和动作生成的需求。
+- **关键细节**: 
+  - **输入输出**：输入为多视角RGB观测历史和语言指令（无需本体感受/proprioceptive输入）；输出为动作chunk（如LIBERO的8步OSC动作，RoboTwin的24步位姿目标）。
+  - **模型结构**：DINOv3 ViT提取特征，MLP Aggregator融合多视角特征为单一token（384维或768维）；因果Transformer处理历史状态；动作头使用Transformer decoder并行解码动作chunk。
+  - **规模**：LIBERO任务使用 0.09B 参数模型，RoboTwin任务使用 0.37B 参数模型（均不含冻结的文本编码器）。
+- **训练/优化目标**: 总损失包含四部分：1) **转移损失**（Transition loss，预测潜在速度）；2) **动作损失**（Action loss，动作模仿）；3) **分布正则化**（Subspace VISReg，将特征投影到子空间并正则化为高斯分布，防止特征坍缩）；4) **运动对齐**（Motion alignment，将潜在状态位移与图像差分特征对齐，防止丢失快速变化的操作信息）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：LIBERO（40个单臂语言引导操作任务）和 RoboTwin 2.0（50个双臂操作任务，包含Clean和Random条件）。
+  - **对比对象（Baseline）**：VLA类（OpenVLA, OpenVLA-OFT, $\pi_{0.5}$, SmolVLA, X-VLA, StarVLA-OFT），视频/世界动作模型类（LingBot-VA, Cosmos Policy, Fast-WAM, Motus），潜在预测策略类（LaWAM, JEPA-WAM），以及经典策略（ACT, DP）。
+- **评价指标**: 任务平均成功率（%）和 模型查询延迟（ms）。
+- **主要结果**: 
+  - **LIBERO**：0.09B模型达到 98.4% 的平均成功率，推理延迟仅 25.7ms。比 $\pi_{0.5}$（3.3B）快 10.1 倍，比 Fast-WAM（6.0B）快 20.1 倍，且成功率持平或更优。
+  - **RoboTwin 2.0**：0.37B模型在Clean和Random条件下平均成功率达 84.64%，超越了 3.3B 的 $\pi_{0.5}$（79.75%）。
+  - **消融实验**：证明联合预测目标、运动对齐和多视角融合对最终性能贡献显著；仅用动作模仿（无预测和正则化）的成功率仅为 88.0%，而完整目标达 98.4%。冻结视觉骨干会导致成功率降至 93.9%，说明联合训练视觉特征至关重要。
+
+---
+
+
+### 9. 🔥 [WE-Dream: Generalizable Humanoid World-Action Models with Latent-Action Pretraining and Routed Attention] (WE-Dream：基于隐式动作预训练与路由注意力的泛化人形世界-动作模型)
+- **研究机构**: `WorldEngine AI`
+- **Arxiv ID**: `2612.10741` | [点击跳转](https://arxiv.org/abs/2612.10741)
+
+**领域与类型判断**：本文属于**具身智能/机器人学习**领域，类型为**方法创新与系统工程**。
+
+**0. 论文标题**
+- **英文标题**: WE-Dream: Generalizable Humanoid World-Action Models with Latent-Action Pretraining and Routed Attention
+- **中文标题**: WE-Dream：基于隐式动作预训练与路由注意力的泛化人形世界-动作模型
+- **研究机构**: WorldEngine AI
+- **一句话总结**: 提出了一种16B参数的人形世界-动作基础模型，通过隐式动作预训练从海量人类视频中提取交互知识，并利用路由注意力机制实现无视频生成的高效推理，在真实人形机器人上实现了高性能的全身控制与技能泛化。
+
+**1. 整体逻辑**
+- **研究任务**: 训练人形机器人的全身控制策略（loco-manipulation），使其能执行复杂的长程家庭任务，并泛化到新环境、新物体和未见过的技能组合。
+- **研究动机**: 1) 收集机器人演示数据成本高，人类第一人称视频是 scalable 的数据源，但如何表示动作（如显式手部关键点 vs 隐式动作）以最好地迁移到人形机器人全身控制尚不明确；2) 现有的世界-动作模型（WAMs）在推理时生成未来视频会导致极高的计算成本，难以满足实时全身控制的需求。
+- **本质改动**: 1) 放弃显式的手部关键点（hand-pose）监督，改用从视觉转换中推断的隐式动作（latent-action）作为预训练目标，更好地捕获粗粒度的交互语义和全身协调运动；2) 引入路由注意力（routed attention），在训练时随机混合联合推理（视频+动作）和仅动作推理路径，在部署时彻底切断未来视频的生成，实现高效推理。
+- **技术溯源**: 基于视频生成骨干网络 Wan2.1-I2V-14B（作为共享的世界-动作骨干），结合 Flow-matching 目标，使用 DreamDojo 的 Latent Action Model (LAM) 提取隐式动作，以及 SONIC 控制器进行全身运动控制。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1) **隐式动作预训练 (Latent-Action Pretraining)**：使用冻结的 LAM 从连续视频帧中提取 32 维的隐式动作码作为预训练目标，替代显式手部姿态或无动作的视频预测。
+  2) **路由注意力 (Routed Attention)**：在 DiT 的注意力掩码中设计路由机制。训练时以概率 $p$ 和 $1-p$ 随机选择 action query 是否 attend 到 noisy future video tokens（联合模式 vs 仅动作模式）。推理时固定使用仅动作模式。
+  3) **高效部署系统**：结合 FP8 量化、KV cache 复用、实时分块（Real-time chunking, RTC）以及伪逆引导（pseudo-inverse guidance）实现重叠预测与执行。
+- **关键细节**: 
+  - **模型规模**：16B 参数（基于 Wan2.1-I2V-14B 扩展）。
+  - **输入输出**：输入为语言指令、历史头部相机 RGB 观测、本体感受状态；输出为 80 维的全身动作块（包含 14 维手部关节、2 维颈部、64 维 SONIC 身体隐式命令），action horizon 为 24。
+  - **数据规模**：预训练数据从 2k 小时（EgoDex + EgoVerse）扩展到 10k 小时（加入 EgoWE）。后训练使用 5.07 小时的真实机器人遥操作数据（9个长程家庭任务）。
+  - **硬件配置**：预训练 152 张 H100，后训练 8 张 H100。部署在单张 RTX 5090 上。
+- **训练/优化目标**: 采用 Flow-matching 目标，同时最小化视频和动作的预测速度（velocity）的 MSE 损失。预训练时状态输入为 1 维 dummy，后训练时输入真实的 45 维机器人状态。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与对比对象**：自建 room-scale 真实机器人 benchmark，包含 9 个长程家庭任务。评估分为 ID（分布内）、L1（泛化到新位置/物体/背景）、L2（未见过的技能组合）。对比 Baseline 包括 WAMs (Cosmos3, DreamZero, Fast-WAM, Dit4dit) 和 VLAs ($\Psi_0$, GR00T N1.7, $\pi_{0.5}$)。消融实验对比了 hand-pose、action-free 和 Wan base。
+  - **测试环境**：Unitree G1 人形机器人（配 Dex3-1 灵巧手和 TWIST2 颈部），单卡 RTX 5090 部署。
+- **评价指标**: 成功率 (Success Rate, SR) 和 任务进度 (Task Progress)。
+- **主要结果**: 
+  - **预训练目标消融**：在 2k 小时数据上，latent-action 预训练的 ID 成功率 (81.1%) 比 hand-pose (61.1%) 高 20.0 个百分点，比 action-free (47.8%) 高 33.3 个百分点。
+  - **数据 Scaling**：预训练数据从 2k 扩展到 10k 小时，ID 成功率从 81.1% 提升至 90.0%。
+  - **对比 Baseline**：WE-Dream-10k 在 ID、L1、L2 上分别比最强外部 baseline 高出 42.2、51.7、65.0 个百分点（ID 90.0% vs Cosmos3 47.8%；L1 86.7% vs Cosmos3 35.0%；L2 72.5% vs DreamZero 7.5%）。
+  - **路由注意力与部署**：混合路由训练 (p=0.5) 优于固定路由。Action-only 推理在保持相近成功率（40.0% vs 38.9%）的同时，结合 FP8 和 RTC，将单卡 RTX 5090 上的推理延迟从 751ms 降至 260ms（2.9倍加速），实现 30Hz 连续控制。
+
+---
+
+
+### 10. 🔥 [LinearEWM: Linear-Time Action-Conditioned Embodied World Model as Robot Simulator] (LinearEWM：作为机器人模拟器的线性时间动作条件具身世界模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10559` | [点击跳转](https://arxiv.org/abs/2612.10559)
+
+**0. 论文标题**
+- **英文标题**: LinearEWM: Linear-Time Action-Conditioned Embodied World Model as Robot Simulator
+- **中文标题**: LinearEWM：作为机器人模拟器的线性时间动作条件具身世界模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种基于线性时间动作编码和混合注意力基座的具身世界模型，实现了快速、高保真的三视图闭环机器人模拟，显著提升了下游策略在仿真和真机上的成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 构建一个动作条件的视频世界模型，作为机器人操作的快速闭环模拟器，通过预测头部和双腕相机的未来画面来辅助策略学习。
+- **研究动机**: 物理硬件交互成本高且危险，物理仿真器存在 sim-to-real gap。现有的具身世界模型（如 BWM、WoVR）未能显式将双臂运动与腕部相机视角绑定以保持三视图同步，且生成速度慢、动作跟随精度差，难以满足闭环策略训练的需求。
+- **本质改动**: 设计了统一机器人动作编码（URAE），通过线性复杂度的几何变换和密集光线场将动作显式注入视频 Transformer，并结合混合线性注意力基座和蒸馏技术，在不增加视频 token 数量的前提下实现了高保真、低延迟的三视图同步生成。
+- **技术溯源**: 基于 Sana Video 2.0（混合线性注意力视频基座）、Wan2.2-TI2V、MiniMax H3 等视频生成模型，以及 Flow matching（流匹配）和 DMD（分布匹配蒸馏）技术。
+
+**2. 技术拆解**
+- **核心方法**: 提出统一机器人动作编码（URAE），包含两个几何路径：1) Per-slice RPE（机器人动作位置编码）：将每个 latent slice 的末端位姿转化为射线坐标变换，与 self-attention 并行计算，实现线性复杂度；2) Per-frame Multiview Plücker：计算每帧的密集 Plücker 光线场并对齐到画中画（PIP）latent 网格，作为残差注入，保留 slice 内的运动细节。
+- **关键细节**: 
+  - 输入输出：输入为头部和双腕相机的历史 RGB（拼接为 PIP 格式）、14 维末端执行器状态（EE14）、文本指令；输出为同步的三视图未来视频。
+  - 模型结构：主干采用 Sana Video 2.0（5B 参数，32 层 DiT，包含门控线性注意力和周期性 softmax 块），URAE 作为轻量级适配器（参数量约为基座的 0.2 倍）。
+  - 规模与加速：使用 4 步 DMD 蒸馏，在单卡 RTX 4090 上生成 40 帧 480p 视频约需 1 秒（18.3 FPS）。
+- **训练/优化目标**: 采用 Flow matching（流匹配）。对未来的 latent slice 添加噪声，计算去噪器预测速度与真实速度（噪声与干净 latent 之差）之间的均方误差（MSE）损失。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 视频生成质量：使用 TriWorldBench 基准（基于 RoboTwin），对比 BWM、WoVR+、CausalWM、Ctrl-World 等。
+  - 下游策略与模拟器评估：在 RoboTwin、LIBERO 仿真环境以及 3 个真实机器人双臂任务（Pack phone, Pack box, Refill printer）中评估，对比真实数据 SFT、BWM、WoVR、Human DAgger 等。
+- **评价指标**: 
+  - 视频质量：TWB-Score（聚合 19 项指标）、LPIPS、FID、FVD、FloLPIPS。
+  - 策略评估：任务成功率（Success rate）、任务进度（Task progress）。
+  - 效率：生成帧率（FPS）、推理延迟。
+- **主要结果**: 
+  - 视频质量：在 TriWorldBench 测试集上取得 SOTA 的 TWB-Score（67.63），在时间一致性（领先次优 9.00 分）和轨迹准确率（领先 4.25 分）上优势显著。
+  - 仿真策略提升：在 RoboTwin 上，基于生成视频训练的策略成功率从真实数据的 71.5% 提升至 98.0%（比 BWM 高 3.5%）；在 LIBERO 上，成功率从 88.1% 提升至 96.8%。长序列生成质量（FVD）衰减更慢，生成速度达 72.7 FPS（256x256 分辨率）。
+  - 真机实验：使用 LinearEWM 生成的 rollout 数据（LinearEWM DAgger+）训练策略，在 3 个真机任务上达到 48% 的平均成功率，与使用真实人类接管数据（Human DAgger）的 48% 持平，且平均任务进度更高（85% vs 73%），同时数据生成成本远低于物理采集。
+
+---
+
+
+### 11. 🔥 [e2RUA: Evaluating and Evolving Vision-Language Robot-Use Agents] (e2RUA：评估与演进视觉语言机器人控制智能体)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10501` | [点击跳转](https://arxiv.org/abs/2612.10501)
+
+**0. 论文标题**
+- **英文标题**: e2RUA: Evaluating and Evolving Vision-Language Robot-Use Agents
+- **中文标题**: e2RUA：评估与演进视觉语言机器人控制智能体
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一个将认知探针与闭环执行结合的机器人评估基准 e2RUA，并设计了一个智能体评估器，通过自动诊断和迭代修改执行框架（Harness），在不改变底层VLM的情况下显著提升了双臂机器人的任务成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 评估并改进由视觉语言模型（VLM）驱动的机器人双臂操作控制能力。
+- **研究动机**: 现有评估要么孤立测VQA，要么只看端到端成功率，无法定位失败的具体原因（是感知、理解、规划还是执行出错）；且VLM往往“认知得分高但执行失败”，缺乏细粒度的诊断和自动改进机制。
+- **本质改动**: 将任务对齐的认知探针（Cognitive Probes）与闭环执行交织在同一个 Episode 中，并引入一个基于执行轨迹和能力画像自动迭代修改执行框架（Harness）的智能体评估器（Agentic Evaluator）。
+- **技术溯源**: 基于 Isaac Sim 仿真器和双臂 ARX X5 机器人，任务集继承并扩展自 RoboDojo。评估的底层执行器包括 GPT-6.1 Sol、DeepSeek-V4.1 Flash 等 VLM，评估器使用 GPT-6 Astra。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **e2RUA 基准测试**：设计统一协议，在场景初始化后先询问初始认知探针（感知、理解、规划等），然后进行闭环执行，并在执行的关键检查点插入过程探针，最后结合环境反馈计算任务进度和成功率。
+  2. **智能体评估器 (Agentic Evaluator)**：构建“诊断-修改-验证-评估”闭环。通过分析 VLM 的能力画像和失败轨迹定位瓶颈，自动修改执行框架（包括 Prompt、工具定义、反馈处理和记忆机制），然后让固定的 VLM 执行器使用新框架重新测试。
+- **关键细节**: 
+  - **任务规模**：24个双臂操作任务（17个来自 RoboDojo，7个新增），每个模型391个测试用例，涵盖同分布、视觉/语义/行为分布偏移（OOD）及故障恢复。
+  - **执行框架 (Harness)**：提供基础几何工具（投影、射线求交等）和底层控制命令（reach, fine, gripper, hold），VLM 负责选择目标、手臂、位姿和动作顺序。
+  - **Harness 迭代细节**：例如引入有界伺服控制（bounded servo）避免控制步数浪费；引入持久化 Episode 记忆防止上下文压缩导致的信息丢失；引入动作批处理（action batching）；最终版（H5）将底层度量控制替换为对象级技能（scan, pick, place），并通过手指关节反馈判断是否真实抓取。
+- **训练/优化目标**: 非传统参数训练。优化目标是在固定执行器和测试集上，最大化任务进度（Task Progress, P）和成功率（Success Rate, SR）。评估器通过最大化平均进度来选择和归档最优的 Harness 版本。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：e2RUA 基准（基于 Isaac Sim）。
+  - **对比对象 (Baseline)**：5个 VLM（GPT-6.1 Sol, GPT-6 Luna, DeepSeek-V4.1 Flash, MiniMax-M3.1 Flash, GLM-5.3 Flash）；外部对比包括 RoboDojo-Sim 榜单上的 VLA（如 OpenVLA-OFT, $\pi_{0.5}$, X-VLA, GR00T N1.7）和 WAM（如 OpenWAM-$\alpha$, X-WAM, Fast-WAM）。
+  - **测试环境**：Isaac Sim 仿真环境，双臂 ARX X5 机器人。
+- **评价指标**: 
+  - **执行指标**：任务进度 P（0-100分，部分完成得分，成功100分）和成功率 SR（%）。
+  - **认知指标**：VQA 得分（包含基础感知、任务理解、推理/规划）。
+  - **综合指标**：Overall score（0.7 * 执行 + 0.3 * 认知）。
+- **主要结果**: 
+  - **诊断发现**：VLM 存在严重的“懂但做不到”现象（56个认知全对的 case 中成功率为0）；2D 指向准确（85-91分）但 3D 抓取定位（2cm容差）准确率仅 38-52%；语义能力（规划、理解）与执行进度正相关，而空间能力不相关。
+  - **Harness 演进效果**：经过5轮自动迭代，3个执行器（GPT-6.1 Sol, DeepSeek, MiniMax）的任务进度提升了 13.8–18.9 分，成功率从 0% 提升至 11–19%。
+  - **泛化与 SOTA 对比**：最终的 Harness (H5) 在10个微调任务上的表现超越了大多数 VLA 和 WAM baseline（例如 GPT-6.1 Sol + H5 进度达 27.1，超越 OpenWAM-$\alpha$ 的 21.6），并且在5个未参与微调的任务上也实现了进度和成功率的显著提升。
+
+---
+
+
+### 12. 🔥 [Patch, Don't Retrain: Can LLM Agents Program the Weights of a Complex Robot Policy?] (只打补丁，不重训：LLM智能体能否对复杂机器人策略的权重进行编程？)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10458` | [点击跳转](https://arxiv.org/abs/2612.10458)
+
+**0. 论文标题**
+- **英文标题**: Patch, Don't Retrain: Can LLM Agents Program the Weights of a Complex Robot Policy?
+- **中文标题**: 只打补丁，不重训：LLM智能体能否对复杂机器人策略的权重进行编程？
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种让LLM Agent在不使用梯度的情况下，通过直接编辑VLA模型权重来修复机器人闭环控制缺陷的框架，成功提升了抓取成功率并降低了动作抖动。
+
+**1. 整体逻辑**
+- **研究任务**: 让LLM Agent通过直接修改训练好的视觉-语言-动作（VLA）模型权重，修复机器人在闭环执行中的行为缺陷（如抓取偏移、动作抖动），全程不使用梯度反向传播或重新训练。
+- **研究动机**: VLA模型容易受环境变化影响，传统方法依赖微调或加残差策略。近期研究表明LLM可以直接读写神经网络权重（权重空间编程），但在VLA这种多模态闭环策略中，权重改变的影响只能通过轨迹观察，难以归因，其有效性尚属未知。
+- **本质改动**: 将“权重空间编程”引入具身智能，设计了一套基于Git风格补丁和闭环仿真反馈的LLM Agent系统，直接对VLA模型的权重进行定向修改和验证。
+- **技术溯源**: SmolVLA (450M参数策略)、SigLIP (视觉编码器)、MuJoCo (物理仿真器)、Claude Opus 5.5 (底层LLM)。
+
+**2. 技术拆解**
+- **核心方法**: 构建了一个多Agent协作的权重编辑循环系统。Lead Agent分配任务，Builder Agent提出假设并编写权重修改补丁（Patch），Checker Agent在未见过的场景下验证补丁效果。系统采用Git风格的树状补丁管理，并维护持久化的实验日志和模型结构认知（Model Map）。
+- **关键细节**: 
+  - 输入输出：输入为相机图像和语言指令，输出为50步的动作序列（action chunk）。模型为450M参数的SmolVLA，视觉骨干冻结，动作专家通过10步flow-matching生成动作。
+  - 补丁类型分为三类：Structural（如将未监督的padding通道权重置零）、Routing（通过秩1更新将视觉特征路由到动作专家）、State-dependent（重写少量前馈网络单元，利用门控机制在特定状态下施加修正）。
+  - 测试阶梯（Test ladder）：为节省闭环仿真成本，设计了从离线轨迹分析、物理重放、线性探针、特征干预，到短闭环rollout，最后全量评估的逐级淘汰机制。
+  - 规模：4天内运行11轮，约40个子Agent，生成66个候选补丁，最终保留10个补丁。消耗22.7M tokens和1.1K次仿真评估。
+- **训练/优化目标**: 无传统损失函数。核心机制是通过闭环rollout的标量指标（如动作抖动、抓取偏移量）作为接受测试。优化目标是降低特定行为度量，同时提升任务成功率，且不能以超过预设容忍度的代价破坏已有能力。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：MuJoCo仿真环境中的黄色方块抓取任务。包含20个训练放置点、40个新鲜随机放置点和30个held-out放置点。
+  - 对比对象（baseline）：原始未修改的SmolVLA策略（Original policy）。
+- **评价指标**: 任务成功率（Success rate，在held-out放置点上的成功次数/总次数），动作抖动（Jitter，执行关节命令的二阶差分均值绝对值）。
+- **主要结果**: 
+  - 仿真表现：held-out成功率从 15/60 提升至 49/60；动作抖动从 0.85 降至 0.21（降低约四倍）。
+  - 硬件表现：在初步的真实硬件（SO-101机械臂）测试中，编辑后的策略成功完成了未编辑策略失败的抓取（修正了校准误差）。
+  - 验证结论：权重空间编程在修复模型已部分具备的技能（如校准误差、特征路由）时有效，但无法引入全新的行为（如抓取工作区外物体或新物体部位）。
+
+---
+
+
+### 13. 🔥 [CleanGuide: Clean-Action-Aligned Guidance for Deployment-Time Adaptation of Diffusion Policies] (CleanGuide：面向扩散策略部署时自适应的干净动作对齐引导)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10453` | [点击跳转](https://arxiv.org/abs/2612.10453)
+
+**0. 论文标题**
+- **英文标题**: CleanGuide: Clean-Action-Aligned Guidance for Deployment-Time Adaptation of Diffusion Policies
+- **中文标题**: CleanGuide：面向扩散策略部署时自适应的干净动作对齐引导
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种无需训练的扩散策略部署时自适应方法 CleanGuide，直接在可执行的干净动作空间计算代价加权均值来引导去噪，解决了现有无梯度方法在中间噪声步评估代价导致的失配问题，在保持低推理延迟的同时提升了任务成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 冻结的扩散策略（Diffusion Policies）在部署时面对未见过的目标（如新障碍物、更严格的安全边界或修改后的任务奖励）时的自适应（Deployment-time adaptation）。
+- **研究动机**: 现有的无梯度引导（Gradient-free guidance）方法在中间去噪步（noisy state）对候选动作进行打分和引导，但部署代价（Deployment cost）是定义在最终可执行的干净动作块（clean action chunk）的 rollout 上的。这种“中间噪声状态”与“最终干净动作”之间的错位导致引导代理（proxies）无法真实反映最终动作的代价，从而误导去噪过程。
+- **本质改动**: 将代价评估和引导目标直接对齐到可执行的“干净动作空间”（clean-action space），推导出精确的去噪目标为干净动作的条件均值，并设计了一种感知噪声调度的局部高斯提议分布来高效生成干净动作候选，避免了额外的去噪器调用。
+- **技术溯源**: 基于 Diffusion Policy（如 Diffuser, MPD 等扩散动作策略）、DDPM/DDIM 采样器，以及 MPPI（Model Predictive Path Integral）等无梯度采样控制思想。
+
+**2. 技术拆解**
+- **核心方法**: CleanGuide 方法。首先推导出先验正则化部署目标诱导的精确去噪目标，即当前噪声状态下干净动作的代价加权条件均值（cost-weighted conditional mean）。为了高效估计该均值，利用冻结去噪器的预测均值，结合一个方差随噪声调度（noise schedule）变化的局部高斯分布（schedule-aware local Gaussian proposal），一次性采样出干净动作候选。计算这些候选的 rollout 代价后进行加权平均，将其作为当前步的干净预测输入到反向采样器中。
+- **关键细节**: 
+  - 输入输出：输入当前观测、冻结的扩散去噪器、部署代价函数；输出自适应后的动作块。
+  - 模型结构：冻结的预训练扩散策略（用于2D导航、7-DoF Panda机械臂和MuJoCo连续控制）。
+  - 关键超参：提议分布的方差缩放因子 $\gamma$，温度参数 $\lambda$（控制KL散度与代价的权衡），候选采样数量 $N$（实验中设为64），DDIM 采样步数 $K$（如15步），引导步数窗口 $L$。
+- **训练/优化目标**: 这是一个 training-free（推理时自适应）的方法。其优化目标是最小化先验正则化的部署代价，即最小化期望部署代价加上与预训练策略分布的 KL 散度。在推理时，通过蒙特卡洛采样估计代价加权的干净动作均值来近似该目标，无需计算代价函数的梯度。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与任务：1) 2D 点质量导航（Simple2D, NarrowPassage, U-trap/Empty2D）和 7-DoF Franka Panda 机械臂运动规划（Panda-Spheres3D），应对未见过的障碍物。2) MuJoCo 连续控制任务（Hopper, HalfCheetah, Ant, Swimmer），应对未见过的残差奖励（residual-reward）。
+  - 对比对象（baseline）：Prior（无引导的预训练策略）、GG-DP（基于梯度的引导）、GRACE（无梯度，基于反向状态代理）、DOIT（无梯度，基于 Doob's h-transform）。
+- **评价指标**: 
+  - 运动规划：成功率（Success %）、碰撞率（Collision %）、未到达率（Unreached %）、重规划周期数（Replanning cycles）、绕路率（Detour ratio）、每周期推理时间（Time / cycle）。
+  - MuJoCo：总回报（Total return）、基础任务回报（Base return）、附加回报（Add-on return）、每回合时间（Time / episode）。
+- **主要结果**: 
+  - 2D 导航：在 Simple2D 和 NarrowPassage 达到最高成功率（99% 和 89%），U-trap 达到 100%（并列最高）。相比 GG-DP 和 DOIT，每周期推理时间大幅降低（约降至其 1/3 到 1/2），且在所有环境中绕路率最低。
+  - 7-DoF Panda：成功率最高（79.4%），比次优的 DOIT（78.0%）重规划周期少 26%，绕路率低 20%，每周期和每回合时间分别减少 31% 和 49%。
+  - MuJoCo：在四个任务中均取得无梯度方法中最高的总回报（HalfCheetah 和 Ant 最高，Hopper 和 Swimmer 接近梯度方法 GG-DP），且平均每回合耗时最低（2.28s，优于 GRACE 的 2.39s 和 DOIT 的 3.09s）。
+
+---
+
+
+### 14. 🔥 [KPE-AC: Kinetic Path Energy for Adaptive Chunking in Vision-Language-Action Models] (KPE-AC：基于动力学路径能量的视觉-语言-动作模型自适应分块)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10401` | [点击跳转](https://arxiv.org/abs/2612.10401)
+
+**0. 论文标题**
+- **英文标题**: KPE-AC: Kinetic Path Energy for Adaptive Chunking in Vision-Language-Action Models
+- **中文标题**: KPE-AC：基于动力学路径能量的视觉-语言-动作模型自适应分块
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出利用 Flow-based VLA 单次去噪过程中的动力学路径能量（KPE）和跨块一致性（CCC），在不增加额外推理开销的情况下，自适应决定动作序列的执行长度，从而提升机器人控制成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 在 VLA（视觉-语言-动作）模型推理时，自适应选择动作分块（action chunk）的执行视界（execution horizon），即决定每次生成的动作序列中，实际执行多少个动作后再重新查询策略。
+- **研究动机**: 现有的 VLA 策略通常使用固定的执行视界，这存在明显的 trade-off：短视界控制精确但推理频繁、计算开销大；长视界减少推理但对环境变化响应慢。现有的自适应方法（如 AAC 需要多次采样，AutoHorizon 依赖自注意力）要么额外推理开销大，要么性能提升有限。
+- **本质改动**: 不增加额外的动作采样或策略调用，而是“向内看”，直接利用单次 Flow Matching 去噪生成过程中的速度场变化（动力学路径能量）来评估动作预测的不确定性，结合前后两次规划的一致性来动态调整执行长度。
+- **技术溯源**: 基于 Flow-based VLA（如 $\pi_0$, $\pi_{0.5}$, GR00T N1.5），借鉴了图像生成领域的 Kinetic Path Energy (KPE) 分析。
+
+**2. 技术拆解**
+- **核心方法**: 包含两个核心机制：1) 基于晚期修正 KPE 的候选视界选择；2) 基于跨块一致性（CCC）的视界微调。
+- **关键细节**: 
+  - **Correction KPE (修正KPE)**: 原始 KPE 包含从噪声到动作的整体位移能量。作者减去全路径平均速度（恒定速度参考），得到“修正 KPE”，以消除整体位移带来的干扰，更纯粹地反映生成路径的曲折度。
+  - **Late-stage Correction Energy (晚期修正能量)**: 只累加去噪最后阶段（如最后 5 步）的修正能量作为不确定性信号。能量越大，说明预测越不稳定。
+  - **自适应阈值**: 根据当前 chunk 内能量的最大值和均值计算动态阈值，找到第一个超过阈值的动作位置，将其截断作为候选执行视界。
+  - **Cross-Chunk Consistency (CCC, 跨块一致性)**: 计算当前 chunk 与上一个 chunk 在重叠时间步上的动作差异（归一化 Frobenius 范数）。差异越大，说明跨次规划越不一致，进一步缩短执行视界。
+- **训练/优化目标**: 无需额外训练。推理时直接复用 Flow Matching 去噪过程中已计算的速度场（velocities），计算修正能量和 CCC 差异来调整执行策略。基础 VLA 模型的训练目标仍为标准的 Flow-matching loss。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 仿真环境：RoboCasa (28 个任务，使用 $\pi_{0.5}$)；LIBERO (4 个 suite，使用 $\pi_0, \pi_{0.5}$, GR00T N1.5)。
+  - 真实环境：SO-101 机器人，执行 Pick-and-Place 和 Target Placement 任务（使用微调的 $\pi_{0.5}$）。
+  - Baselines：固定视界 (Fixed horizon)、AAC (每次查询采样 20 个 chunk)、AutoHorizon、随机视界 (Random horizon)。
+- **评价指标**: 任务成功率 (Success Rate %)，以及推理开销指标（每 100 个环境步的策略查询次数、生成的 chunk 数、每步策略耗时）。
+- **主要结果**: 
+  - 在 RoboCasa 上，KPE-AC 达到 49.62% 的平均成功率，显著优于 AAC (42.21%) 和 AutoHorizon (45.90%)。由于每次查询只生成 1 个 chunk，其推理开销（生成的 chunk 数和策略耗时）远低于 AAC。
+  - 在 LIBERO 上，KPE-AC 在 $\pi_0, \pi_{0.5}$, GR00T N1.5 三个 backbone 的 12 个组合中均取得最高平均成功率，证明了方法的跨模型泛化性。
+  - 在真实世界实验中，KPE-AC 在 Pick-and-Place 和 Target Placement 任务中均优于所有固定视界基线和 AutoHorizon，且在分布外（OOD）位置也表现出良好的鲁棒性。
+
+---
+
+
+### 15. 🔥 [VM-VLA: Viewpoint-Robust Monocular Vision-Language-Action Model via Multi-View Representation Learning] (VM-VLA：通过多视角表示学习实现视角鲁棒的单目视觉-语言-动作模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10381` | [点击跳转](https://arxiv.org/abs/2612.10381)
+
+**0. 论文标题**
+- **英文标题**: VM-VLA: Viewpoint-Robust Monocular Vision-Language-Action Model via Multi-View Representation Learning
+- **中文标题**: VM-VLA：通过多视角表示学习实现视角鲁棒的单目视觉-语言-动作模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出VM-VLA，在训练阶段利用多视角和3D先验信息增强单目VLA模型的几何感知与视角鲁棒性，推理时保持单图输入，大幅提升了机器人操作在相机视角偏移下的成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 提升单目视觉-语言-动作（VLA）模型在机器人操作任务中对相机视角变化的鲁棒性。
+- **研究动机**: 现有单目VLA模型高度依赖训练时的固定视角外观线索，对相机位姿变化极其敏感。即使场景和指令不变，视角的微小偏移也会导致性能断崖式下降。而现有的多视角VLA模型虽然鲁棒，但推理时需要多路相机，部署成本高。
+- **本质改动**: 训练时引入多视角和3D几何监督信号，推理时保持标准的单图输入接口。通过数据增强、特征重建和位姿条件化，强迫模型学习视角不变的几何表示，从而在不增加推理成本的前提下解决视角敏感问题。
+- **技术溯源**: 基于主流VLA架构（如OpenVLA、SpatialVLA、$\pi_{0.5}$等），利用预训练3D基础模型（DA3 / Depth Anything 3）进行新视角合成，使用U-Net作为跨视角重建头。
+
+**2. 技术拆解**
+- **核心方法**: 包含三个仅在训练阶段使用的模块：1) 视角增强（数据层）；2) 跨视角重建（表示层）；3) 位姿感知的动作条件化（策略层）。
+- **关键细节**: 
+  - **输入输出**：训练时输入单张RGB图像（从多视角或合成视角中采样）、语言指令和本体状态；输出动作chunk。推理时仅输入单张RGB图像。
+  - **视角增强**：用DA3从多视角观测重建点云，渲染出训练集外的合成新视角，以一定概率替换原图输入，增加训练时的视角多样性。
+  - **跨视角重建**：提取VLM的视觉token，结合目标视角的相对位姿embedding，通过AdaLN-conditioned U-Net预测目标视角的图像，强迫模型理解场景的3D几何结构而非死记特定视角的纹理。
+  - **位姿感知条件化**：将当前输入视角相对于主视角的半径、方位角、俯仰角变化离散化为3分类标签，用线性分类头预测，并将预测的位姿特征注入动作解码器，让策略能根据当前视角自适应调整动作映射。
+- **训练/优化目标**: 总损失函数为动作预测损失 + 跨视角重建损失（L1 + LPIPS） + 位姿分类损失（Cross-Entropy）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与基准**：仿真环境使用 LIBERO（4个任务套件）和 RLBench（10个任务）；真实世界使用 LeRobot SO-101 机械臂和 RealSense 相机（3个任务）。
+  - **对比对象（Baseline）**：OpenVLA, SpatialVLA, $\pi_{0.5}$, CogAct, MoLeVLA。对比了单目训练和多视角训练（训练时随机采样单图）的baseline。
+- **评价指标**: 任务成功率（Success Rate）。分别在原始训练视角和多种未见过的偏移视角（改变半径、方位角、俯仰角）下评估。
+- **主要结果**: 
+  - **LIBERO**：VM-VLA在新视角下的平均成功率达77.3%，而OpenVLA（多视角训练）仅4.5%，$\pi_{0.5}$（多视角训练）仅18.4%。在极端视角偏移下仍保持81.0%的成功率。
+  - **RLBench**：VM-VLA新视角平均成功率42.7%，显著优于baseline（最高为MoLeVLA的18.7%）。
+  - **真实世界**：VM-VLA原始视角成功率86.7%，新视角平均77.8%；而baseline在新视角下成功率普遍低于25%（如$\pi_{0.5}$为25.6%）。
+  - **消融实验**证实，仅增加多视角数据效果有限，必须结合跨视角重建和位姿条件化才能大幅提升新视角下的鲁棒性，且不损害原始视角性能。
+
+---
+
+
+### 16. 🔥 [CARIO: Coding Agents for Long-Horizon Mobile Manipulation] (CARIO：用于长程移动操作的代码智能体)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10357` | [点击跳转](https://arxiv.org/abs/2612.10357)
+
+**0. 论文标题**
+- **英文标题**: CARIO: Coding Agents for Long-Horizon Mobile Manipulation
+- **中文标题**: CARIO：用于长程移动操作的代码智能体
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出“简单智能体，强化工具”的设计CARIO，让通用代码智能体（基于GPT-6-Astra）直接通过丰富的机器人工具接口进行闭环控制，无需特定训练或演示即可完成长程移动操作任务。
+
+**1. 整体逻辑**
+- **研究任务**: 长程移动操作（Long-horizon mobile manipulation），即机器人需要在多个阶段和位置间跨越，执行“观察-行动-检查物理结果-调整”的复杂任务（如清理桌面、收集物品并放置到指定位置）。
+- **研究动机**: 现有的基于大模型的机器人系统通常会在模型外堆砌额外结构（如预训练技能库、固定阶段工作流、专门的工具构建智能体或特定机器人规划器）。作者想探究：如果把机器人特定的努力全部放在“工具接口”上，一个通用的代码智能体单靠自己能走多远？
+- **本质改动**: 摒弃了机器人特定的规划器、固定工作流和跨任务技能库（Simple agent），转而构建提供视觉观测、几何/姿态查询、运动控制和执行反馈的强工具接口（Strong tools），让通用代码智能体自主决定何时观测、执行或写Python代码。
+- **技术溯源**: 基于通用代码智能体（Codex with a frozen GPT-6-Astra model），运行在 BEHAVIOR 仿真环境（R1Pro 机器人配置）及真实轮式双臂移动机器人上。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **Simple agent（简单智能体）**：作为高层闭环策略，不引入特定规划器或状态机。智能体在持久会话中，通过直接调用工具或编写Python代码来控制机器人，自主决定下一步动作。
+  2. **Strong tools（强工具接口）**：提供三大核心能力：
+     - *物理接地 (Physical grounding)*：如 `inspect_pixel` 查询当前基座坐标系下的3D表面点，解决移动后坐标失效问题。
+     - *具身感知 (Embodiment awareness)*：如 `preview_posture` 预览关节姿态和 `review_approaches` 检查运动学可行性，解决目标超出机械臂可达范围的问题。
+     - *执行反馈 (Execution feedback)*：报告运动实际结果（包括中断、到达终点）及动作后的最新图像，解决“动作执行完成但物理目的未达到”（如空抓）的问题。
+  3. **运行时契约 (Runtime Contracts)**：强制当前接地（基于最新观测）、运动前检查（运动学验证）、报告而非裁决（只报告控制器做了什么，不判断任务是否成功）、不自动重放（失败时返回实际到达状态，由智能体决定下一步）。
+- **关键细节**: 
+  - 模型：冻结的 GPT-6-Astra（高推理模式）。
+  - 输入：指令、工具文档、当前观测、对话历史（近200k tokens时压缩为摘要）、工作区文件。
+  - 交互方式：通过结构化请求 `robot(method, arguments_json)` 或通过 `python_vm` 提交Python程序。
+- **训练/优化目标**: 非学习类工作。无任务演示，无特定机器人模型训练。核心机制是通用代码智能体在持久会话中，基于工具反馈进行闭环的“观察-思考-行动-验证”循环。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：BEHAVIOR 仿真环境（前10个任务，每个任务5个实例，共50个episodes）；真实轮式双臂移动机器人；模拟餐厅环境。
+  - Baseline：外部对比包括 RLC, Comet, $\pi_{0.5}$, G0.5, RoboHarness (使用Qwen及手写流程)；控制变量对比为使用相同模型 (GPT-6-Astra) 的 RoboHarness (Astra)；消融实验包括固定工作流 (类似ASPIRE)、去除几何查询、去除身体检查、去除动作后图像。
+- **评价指标**: 任务进度 $Q$ (Task progress $Q$)，完全成功率 (SR)，以及模型调用次数、Token消耗等。
+- **主要结果**: 
+  - 在50个 BEHAVIOR episodes 上，CARIO 平均任务进度 $Q=0.681$，完成25个；相同模型下的 RoboHarness (Astra) $Q=0.520$，完成20个（且后者有手写流程）。CARIO 也超越了使用演示数据微调的端到端策略（最高 $Q=0.348$）。
+  - 消融实验：在10个共享实例上，CARIO ($Q=0.878$) 显著优于固定工作流 ($Q=0.702$，且消耗更多token)。去除动作后图像降至0.644，去除几何查询降至0.725，证明执行反馈和几何查询对闭环控制至关重要。
+  - 真实机器人：在真实轮式双臂机器人上，无干预完成“收集水果到篮子并放到货架”的多阶段任务，3次运行均成功（每次约1小时）。
+  - 餐厅模拟：能处理条件订单和任务切换（如先清理桌子，等客人允许后再上菜）。
+  - 失败分析：主要失败在于空抓（empty grasp）后的恢复（成功率仅63%）以及小关节部件（如铰链盖）操作和长距离户外导航。
+
+---
+
+
+### 17. 🔥 [Code as DAgger: Teaching Robot Policies to Recover through Agentic Coding] (代码即DAgger：通过智能体编程教导机器人策略进行恢复)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10332` | [点击跳转](https://arxiv.org/abs/2612.10332)
+
+**0. 论文标题**
+- **英文标题**: Code as DAgger: Teaching Robot Policies to Recover through Agentic Coding
+- **中文标题**: 代码即DAgger：通过智能体编程教导机器人策略进行恢复
+- **研究机构**: 原文未提及
+- **一句话总结**: [具身智能/方法创新] 提出Code as DAgger框架，利用大模型生成可复用的扰动与恢复代码来自动收集纠错轨迹，从而低成本地训练出具备强OOD恢复能力的通用VLA策略。
+
+**1. 整体逻辑**
+- **研究任务**: 提升端到端机器人策略在模仿学习部署后，面对误差累积导致的分布外（OOD）状态时的错误恢复能力。
+- **研究动机**: 模仿学习策略在rollout时容易因误差累积进入未见过的OOD状态而崩溃。现有的DAgger依赖人工干预，人力成本高；而使用大模型在线指导恢复（如GPT-6 Astra）则带来巨大的推理延迟和Token成本。
+- **本质改动**: 将大模型的在线恢复指导转化为离线生成的“可复用代码教师”，通过代码参数化扰动自动生成海量恢复轨迹，彻底消除数据收集和部署时的重复大模型调用开销。
+- **技术溯源**: 基于 $\pi_{0.5}$ (VLA模型基座)、OpenPI (训练框架)、Codex with GPT-6 Astra (代码生成智能体)、RoboDojo (仿真环境)。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. 失败引导的程序构建：大模型分析任务说明、专家示范和少量失败rollout，识别错误模式，编写包含任务执行、参数化扰动和恢复动作的统一代码程序。
+  2. 恢复轨迹生成：冻结代码后，通过采样不同的扰动参数（如平移方向、位移大小），并行执行代码自动生成大量纠错轨迹。
+  3. 策略训练：将生成的恢复轨迹与原始专家示范混合，训练一个跨任务共享的指令条件机器人策略。
+- **关键细节**: 
+  - 输入输出：输入为外部相机图像、左右腕部相机图像、本体感觉和任务指令；输出为50步动作chunk（执行前20步后重规划）。
+  - 扰动设计：针对特定执行阶段，对物体位姿或机器人构型进行参数化扰动（如3-10cm平移，0-360度旋转），分为早期纠正和失败后恢复。
+  - 数据采样：训练时均匀采样任务、场景条件（Clean/Random）和数据源（专家/恢复），保证24个组等概率采样。
+  - 规模：每个任务/条件100条专家轨迹，1000条代码生成的恢复轨迹。
+- **训练/优化目标**: 基于OpenPI优化 $\pi_{0.5}$ 的条件流匹配（conditional flow-matching）目标（即模仿学习损失 $L_{IL}$）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：RoboDojo仿真环境（6个任务，Clean和Random两种场景条件），以及真实世界双臂AgileX Piper平台（Stack blocks, Stack bowls）。
+  - 对比对象（baseline）：仅使用专家示范训练的 $\pi_{0.5}$ 策略。
+- **评价指标**: 任务成功率（SR, %）、任务得分（Score, 0-100）、恢复成功率（RSR, %）。
+- **主要结果**: 
+  - 仿真任务：相比 $\pi_{0.5}$ baseline，Ours+ 的平均任务成功率从 25.7% 提升至 59.3%，平均恢复成功率从 23.3% 提升至 52.0%。
+  - 真实世界：在Stack blocks和Stack bowls任务上，加入仿真恢复轨迹后，平均成功率从 52% 提升至 70%。
+  - 泛化性：在未见过的3个组合任务上，Ours+ 取得了 28/30 的成功率。
+
+---
+
+
+### 18. 🔥 [From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model] (从可编辑任务规则到机器人视频：一种时空代码世界模型)
 - **研究机构**: `原文未提及`
 - **Arxiv ID**: `2612.10326` | [点击跳转](https://arxiv.org/abs/2612.10326)
 
@@ -32,31 +731,1253 @@
 - **英文标题**: From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model
 - **中文标题**: 从可编辑任务规则到机器人视频：一种时空代码世界模型
 - **研究机构**: 原文未提及
-- **一句话总结**: 提出 ST-CWM 框架，通过统一的有界时空规范来指导机器人动作规划、直接钳制视频生成器的时空潜在特征，并引入三值逻辑审计，解决了视频渲染过程破坏任务时序因果关系的问题。
+- **一句话总结**: 提出了一种时空代码世界模型（ST-CWM），通过统一的有界任务规范来约束上游动作规划、中游冻结渲染器的时空潜变量钳制，以及下游三值逻辑审计，彻底解决了视频生成中渲染时序漂移导致画面违背任务物理逻辑的问题。
 
 **1. 整体逻辑**
-- **研究任务**: 根据可编辑的时序任务规则，生成符合物理和时序因果关系的机器人操作/导航视频，用于策略学习和评估。
-- **研究动机**: 现有的代码世界模型在渲染视频时存在“渲染漂移”。即使物理轨迹合法，渲染时改变事件发生的时间（如炉子提前发光或熄灭）也会破坏动作与视觉线索的因果关系，生成误导性的演示视频。
-- **本质改动**: 引入一个统一的有界时空规范（bounded spatiotemporal specification），在上游指导符号化动作搜索，在下游直接钳制（clamp）冻结视频生成器中未遮挡表面的时空潜在特征，并引入三值逻辑进行跨层级的运行时验证。
-- **技术溯源**: 基于 Mundo H3（视频扩散渲染器）、BDDL（行为域定义语言）、PDDLStream（符号与连续几何结合规划）、ProcTHOR（室内导航环境）、LIBERO（操作环境）、Qwen3-8B（大语言模型）。
+- **研究任务**: 根据可编辑的时空任务规则（如自然语言指令），生成物理轨迹和视觉时序均严格正确的机器人操作与导航视频，用于策略学习和评估。
+- **研究动机**: 现有的代码世界模型（如Mundo、NavCWM）在渲染视频时，即使底层物理轨迹正确，渲染过程（如指示灯亮起、炉子变红的时间）也可能发生时序漂移。这种“渲染漂移”会切断动作与视觉线索的因果关系，导致生成的视频在视觉上违背了原本的任务规则（例如把“先放锅后开火”渲染成了“先开火后放锅”）。
+- **本质改动**: 摒弃了单纯依赖文本提示（text-prompting）或后处理贴图（pixel overlay）的渲染控制方式，用一个严格的“有界时空规范”贯穿上游动作求解、中游潜变量硬钳制（clamping）和下游三值逻辑验证，确保视频生成的因果一致性。
+- **技术溯源**: 基于 Mundo H3（冻结的视频扩散渲染器）、BDDL（行为域定义语言）、PDDLStream（符号与连续几何结合）、ProcTHOR（室内导航环境）、LIBERO（操作环境）以及 Qwen3-8B（用于解析指令的LLM）。
 
 **2. 技术拆解**
-- **核心方法**: ST-CWM 框架。上游将自然语言转化为有界时序规范，通过前缀监控搜索（prefix-monitored search）生成满足时序约束的控制序列；下游在视频生成阶段，计算未遮挡表面的掩码，在 Mundo H3 的时空 VAE 潜在网格中直接钳制（替换）对应单元的潜在特征；最后使用三值 Kleene 逻辑对仿真轨迹、几何代理和生成的 RGB 视频进行联合审计。
+- **核心方法**: 提出 ST-CWM 框架。上游将自然语言解析为有界时空规范，结合场景实体绑定进行前缀监控的动作搜索；下游在冻结的视频生成器中，利用相机投影和遮挡计算，直接对未遮挡表面的时空潜变量（space-time latents）进行硬钳制；最后通过三值运行时验证审计生成的视频。
 - **关键细节**: 
-  - **输入输出**：输入初始校准 RGB 图像、相机参数、BDDL 场景声明、有界时序规则；输出可执行控制、状态轨迹、相机对齐的几何代理、渲染的 RGB 视频。
-  - **时钟与频率**：命令和视频时钟为 24 Hz，物理积分和谓词检查为 240 Hz（每帧 10 个子步）。厨房场景视频总长 664 帧（约 27.6 秒）。
-  - **视频生成与钳制**：使用冻结的 Mundo H3，潜在网格形状为 $T_{lat} \times H_{lat} \times W_{lat}$。通过掩码 $M$ 标记未遮挡的校准表面（如灯或线圈），在去噪步骤中用参考潜在特征 $d$ 替换输入 $z_{in}$，并清除对应的去噪掩码，从而固定表面状态让模型生成周围区域。
-- **训练/优化目标**: 非端到端学习类工作。核心机制是基于形式化时序逻辑（如连续保持 $hold_d(P,t)$ 和到达时间窗口）的符号规划与搜索，以及基于三值运行时验证（Satisfied/Violated/Unknown）的审计机制，不依赖梯度优化。
+  - **输入输出**：输入初始校准RGB图、相机参数、BDDL场景声明、有界时序规则；输出可执行控制、状态轨迹、几何代理、渲染RGB视频。
+  - **时钟与频率**：命令和视频时钟为24Hz，物理积分和谓词检查为240Hz（每帧10个子步）。
+  - **潜变量钳制机制**：计算未遮挡且无移动物体入侵的表面掩码 $M$。在H3的去噪步骤中，将 $M$ 对应的潜变量单元直接替换为参考潜变量（由真实冷热/亮暗片段编码而来），并清除对应的去噪掩码，从而在生成过程中“锁死”表面状态。
+  - **三值验证**：采用Kleene三值逻辑，处理遮挡或无法追踪导致的“未知(U)”状态，避免将不可见区域误判为违反规则。
+- **训练/优化目标**: 非端到端学习类工作。核心机制包括：1) 上游基于满足有界时序子句（如连续保持、到达时间窗）的符号动作搜索；2) 下游基于掩码 $M$ 的潜变量逐元素替换（$z_{in} \leftarrow \text{where}(M, d, z_{context})$）；3) 基于三值逻辑的规则审计。
 
 **3. 实验结果**
 - **实验设置**: 
-  - **数据集与环境**：信号竞技场（Signal arena，两种布局）、ProcTHOR 家具房屋（导航）、LIBERO 厨房（操作，24 个锅具初始姿态）。
-  - **对比对象（Baseline）**：直接选择（LLM 直接输出动作）、普通 H3（Ordinary H3，仅用文本提示）、活动时间文本（Activity-timed text）、热状态文本（Heat-state text）、确定性后渲染像素覆盖（Correct/Opposite overlay）。
-- **评价指标**: 任务规范满足率（Satisfied/Violated/Unknown 三值评估）、信号历史满足数、视频时序保真度（如线圈冷却的 MAE 帧数误差）。
+  - **导航任务**：2个信号竞技场布局，24个任务（包含5种信号历史），对比直接LLM选择动作与ST-CWM求解。
+  - **操作任务**：LIBERO厨房环境，24个摩卡壶初始姿态，44个任务（单次/双次访问），对比拟合场景规划与held-out物理重放。
+  - **渲染保真度**：88个664帧厨房视频，对比普通H3、活动定时文本提示、ST-CWM表面钳制、以及后处理像素覆盖（overlay）。
+- **评价指标**: 三值验证结果（满足S、违反V、未知U）；任务解决率；视频时序误差（MAE，帧级别）。
 - **主要结果**: 
-  - **导航规划**：ST-CWM 在 24 个任务中的 23 个上满足了所有 5 个信号历史，而直接选择仅 13/24（特别是在延迟窗口任务上，ST-CWM 为 11/12，直接选择仅 1/12）。
-  - **操作规划**：拟合场景规划解决了 21/24 单次访问和 23/24 双次访问任务（共 44 个）；但在真实状态开环重放（held-out replay）时，双次访问出现重抓漂移（re-grasp drift），仅 5/24 成功。
-  - **渲染保真度**：在 88 个厨房视频中，活动时间文本相比热状态文本对持续炉火发光无净收益（均为 27/44）。但 ST-CWM 表面钳制将联合信号与响应保真度从 10/24 提升至 19/24，准时线圈冷却从 19/24 提升至 24/24。在 12 个配对种子中，1 秒的冷却延迟偏移误差（MAE）仅为 1.33 帧。
+  - **导航规划**：ST-CWM在24个任务中解决23个（直接选择仅13个），在困难的late windows中解决11/12（直接选择仅1/12），证明形式化解析和求解在复杂时序耦合下远优于LLM直接输出动作。
+  - **操作漂移**：拟合规划解决了21/24单次和23/24双次访问，但在held-out重放中，双次访问仅5/24成功，暴露了开环重新抓取带来的累积漂移问题。
+  - **渲染保真度**：在88个长视频中，增加详细的“活动定时文本”对持久炉子发光没有带来净收益（27/44）。但使用ST-CWM的潜变量钳制，将联合信号与响应保真度从10/24提升至19/24，按时线圈冷却从19/24提升至24/24。在12个配对种子中，追踪1秒延迟的MAE仅为1.33帧，证明了潜变量钳制在控制零位移状态变化（如发光、变色）上的绝对优势。
+
+---
+
+
+### 19. 🔥 [WorldBind: Binding Intent and Consequence for Vision-Language-Action Policies] (WorldBind：在视觉-语言-动作策略中绑定意图与后果)
+- **研究机构**: `南京农业大学（智慧农业学院/人工智能学院）`
+- **Arxiv ID**: `2612.10297` | [点击跳转](https://arxiv.org/abs/2612.10297)
+
+**0. 论文标题**
+- **英文标题**: WorldBind: Binding Intent and Consequence for Vision-Language-Action Policies
+- **中文标题**: WorldBind：在视觉-语言-动作策略中绑定意图与后果
+- **研究机构**: 南京农业大学（智慧农业学院/人工智能学院）
+- **一句话总结**: 这篇工作提出了 WorldBind 框架，核心思路是在 VLA 的动作生成过程中耦合一个预测未来潜在世界状态的“后果”分支，用真实的未来观测来隐式约束动作生成，并结合可靠性感知的运动先验（RAMP）初始化动作流，从而在不显式生成未来图像的情况下，提升长程任务执行和物理轨迹的保真度。
+
+**1. 整体逻辑**
+- **研究任务**: 视觉-语言-动作（VLA）模型控制，即将视觉观察、语言指令和机器人状态映射为连续的可执行动作序列，特别是针对需要精确局部几何、接触演化和长程执行的任务。
+- **研究动机**: 现有 VLA 模型能提取强语义意图，但直接将其转化为动作会丢失物理执行细节。现有引入未来反馈的方法要么显式生成未来图像再去追逐，要么仅将未来信息作为辅助损失，没有将“未来物理变化”作为动作生成的直接内在约束。此外，基于纯高斯噪声的生成式解码在机器人控制中传输路径长、效率低，而纯历史动作初始化又容易传播陈旧或错误的计划。
+- **本质改动**: 提出“Action = Intent + Consequence”原则。不显式渲染未来图像，而是让动作流（Action）与一个预测潜在世界转移的后果流（Consequence）在同一个掩码生成器中耦合训练，用真实未来观测监督后果流，从而隐式约束动作流；同时引入 RAMP 机制，用可靠性过滤的历史动作和噪声混合来初始化动作流。
+- **技术溯源**: 基于 Flow Matching（流匹配）生成式解码框架；VLM 规划器基于 SmolVLM-500M-Instruct；世界状态编码器基于冻结的 V-JEPA2.1 ViT-B/16。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **BindFlow 耦合生成器**：包含语义计划（Semantic Plan）、后果（Consequence）和动作（Action）三个流，通过掩码联合注意力机制进行更新。
+  2. **Consequence 后果流**：在冻结的 V-JEPA2.1 潜在空间中，预测从历史世界状态到未来世界状态的转移。
+  3. **RAMP (可靠性感知运动先验)**：通过预测可靠性权重，将历史动作记忆与高斯噪声混合，作为动作流的初始状态。
+- **关键细节**: 
+  - **输入输出**：输入为当前 RGB 观察、语言指令、机器人状态、历史世界帧和历史动作；输出为长度为 10 的动作块（Action chunk）和对应的未来世界潜在状态。
+  - **模型结构**：VLM 规划器为 0.5B 参数；BindFlow 包含 12 个 block，隐藏层维度 512，8 个注意力头；世界编码器为 80M 参数的 V-JEPA2.1 ViT-B/16。
+  - **三流掩码（Three-stream Mask）**：Semantic Plan 只 attend 自身（封闭意图，防止动作/后果状态泄露回意图表示）；Action 和 Consequence 遵循 horizon-causal 模式，且在同一个 horizon index 上对齐，防止未来信息泄露给 Action 造成捷径依赖。
+- **训练/优化目标**: 联合优化双流 Flow matching 损失（Action 流向示范动作传输，Consequence 流向未来世界潜在状态传输）、Endpoint 损失（确保积分轨迹到达目标）以及 Boundary 损失（惩罚超出机器人有效物理范围的动作）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与任务**：LIBERO 基准（包含 Spatial, Object, Goal, Long 四个子集）；UR5e 真实机器人平面画图任务（画圆、正方形、心形）。
+  - **对比对象（Baseline）**：LIBERO 对比了 DD-VLA, $\pi_0$, $\pi_0$-FAST, SmolVLA, Diffusion Policy 等；UR5e 画图对比了 ACT, Diffusion Policy, $\pi_0$ 系列, SmolVLA-0.5B 等。
+- **评价指标**: 
+  - LIBERO：任务成功率（Task success rate）。
+  - UR5e 画图：N-DTW（归一化动态时间规整，衡量形状级轨迹误差）和 Mean Drift（平均漂移，衡量几何偏差），均为越低越好。
+- **主要结果**: 
+  - **LIBERO**：WorldBind (0.5B) 平均成功率达 96.3，匹配 7B 规模的 DD-VLA (96.4)，远超同量级的 SmolVLA (88.8) 和 VLA-OS (85.6)。在长程任务（Long）上达 92.4，比 $\pi_0$ (85.2) 高 7.2 个点。
+  - **UR5e 画图**：N-DTW 降至 0.037，Mean Drift 降至 0.85 cm。相比最强外部基线 SmolVLA-0.5B，轨迹误差和漂移分别相对降低 32.7% 和 26.1%，物理痕迹保真度显著提升。
+  - **消融实验**：证明性能提升主要来自 Consequence 分支的物理约束（而非单纯增加参数量）；三流掩码对长程任务至关重要（去掉后 Long 任务下降 13.6 个点）；RAMP 初始化显著优于纯噪声和纯历史动作初始化。
+
+---
+
+
+### 20. 🔥 [Game Agents Are Zero-Shot Robot Agents: Gamified Embodiment Alignment for Contact-Rich Manipulation] (游戏智能体即零样本机器人智能体：面向接触密集型操作的具身游戏化对齐)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10228` | [点击跳转](https://arxiv.org/abs/2612.10228)
+
+**0. 论文标题**
+- **英文标题**: Game Agents Are Zero-Shot Robot Agents: Gamified Embodiment Alignment for Contact-Rich Manipulation
+- **中文标题**: 游戏智能体即零样本机器人智能体：面向接触密集型操作的具身游戏化对齐
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出Game2Bot流水线，通过将机器人的感知、视角和控制渲染成3A游戏的形式，使冻结的3D游戏基础模型无需任何机器人数据微调，即可零样本完成接触密集型操作。
+
+**1. 整体逻辑**
+- **研究任务**: 零样本接触密集型机器人操作（Zero-shot contact-rich robotic manipulation）。
+- **研究动机**: 现有的视觉-语言-动作（VLA）模型依赖大量机器人遥操作数据或任务微调。而3D游戏基础模型在海量PC游戏数据上预训练，已具备闭环3D空间对齐和动作分块能力。但直接将游戏模型部署到机器人上会因深度错觉、鼠标抖动自碰撞、按键粘滞等具身接口差异导致0%成功率。
+- **本质改动**: 不微调游戏模型去适应机器人，而是反向构建一套游戏化具身流水线，将机器人的物理状态和感知渲染成游戏画面，让冻结的游戏模型直接“玩”机器人。
+- **技术溯源**: 3D视频游戏基础模型（Lumine 2-9B, Player-1）、视觉语言模型（VLM）、Meta BoxerNet（3D OBB）、DINOv3。
+
+**2. 技术拆解**
+- **核心方法**: 提出Game2Bot四阶段流水线：1) 视觉任务编译器：将VLM符号图转为3个动作原语（move, grasp, release）队列，结合3D OBB进行表面校准；2) 追尾摄像机与AR-HUD：融合双RGB-D生成无遮挡的过肩追尾视角，叠加3D任务标记和QTE按键提示；3) 快慢异步认知引擎：System 1负责5Hz动作解码，边界重置解决按键粘滞，System 2负责非阻塞异步重规划；4) 负载感知执行器：将键鼠动作映射到机器人逆运动学（IK）或操作空间控制（OSC），加入负载感知阻尼和手腕偏航。
+- **关键细节**: 输入为双RGB-D流和任务指令，输出为200ms周期的键鼠动作块（包含6个33ms切片）。基座模型为Lumine 2 (9B)。采用FP8量化和原生多Token预测（MTP, k=2）加速。通过数值意图和夹爪状态翻转来清空历史上下文（边界重置）。
+- **训练/优化目标**: 零训练（Zero training），零策略梯度更新。核心机制是通过工程化的感知渲染（如透视追尾视角、QTE提示）和动作后处理（如负载感知EMA阻尼、边界重置）来对齐具身接口，直接利用冻结模型的自回归生成能力。
+
+**3. 实验结果**
+- **实验设置**: 在10-DoF Robot1（MuJoCo仿真）和LIBERO（7-DoF Franka Panda，包含Spatial/Object/Goal三个子集）上进行测试，共1147个闭环episode。对比基线包括原始游戏模型（Raw Lumine 2, Player-1-35B）、不同视角/提示变体，以及使用特权信息的静态/追尾神谕（Privileged oracles）。
+- **评价指标**: 任务成功率（Success Rate）、对齐误差、自碰撞率、推理延迟（ms）。
+- **主要结果**: 在10-DoF Robot1上零样本完成4阶段货架补货（100%成功率）。在LIBERO上，LIBERO-Spatial达90.0%，LIBERO-Object达70.0%，LIBERO-Goal达50.0%，超越了使用特权信息的神谕基线（68.0%/65.0%）。在RTX PRO 6000上，FP8+MTP将推理延迟降至136-205ms（12.7倍加速），满足5Hz实时控制需求。
+
+---
+
+
+### 21. 🔥 [NeuRobot: Self-Discovery-Driven Policy Evolution for Robot Manipulation with a Fully Autonomous Practice Loop] (NeuRobot：自发现驱动的机器人操作策略进化与全自主实践闭环)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10197` | [点击跳转](https://arxiv.org/abs/2612.10197)
+
+**0. 论文标题**
+- **英文标题**: NeuRobot: Self-Discovery-Driven Policy Evolution for Robot Manipulation with a Fully Autonomous Practice Loop
+- **中文标题**: NeuRobot：自发现驱动的机器人操作策略进化与全自主实践闭环
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出NeuRobot框架，利用单一冻结的VLM同时充当任务提议者和轨迹验证者，构建“提议-执行-验证-改进”的全自主闭环，让机器人在无人类干预下自主发现任务并进化操作策略。
+
+**1. 整体逻辑**
+- **研究任务**: 机器人操作策略的自主进化（Self-evolution），即在无人类标注和预定义任务的情况下，让机器人自主决定练习内容、评估执行结果并提升操作能力。
+- **研究动机**: 现有的策略自进化方法受限于“任务约束”（依赖预定义任务库）和“监督约束”（依赖人工训练的价值模型或特定场景的仿真器规则），导致机器人无法在陌生环境中自主发现任务并获取反馈。
+- **本质改动**: 引入一个共享的冻结视觉语言模型（VLM），同时扮演“场景接地任务提议者”和“完成度感知轨迹验证者”，彻底摆脱对预定义任务集和人工奖励信号的依赖，实现全自主的策略进化。
+- **技术溯源**: 基于预训练的视觉语言模型（具体使用 Qwen3.5-4B），以及机器人基础模型（OpenVLA, OpenVLA-OFT, $\pi_0$, $\pi_{0.5}$）。
+
+**2. 技术拆解**
+- **核心方法**: 构建“提议-执行-验证-改进”（propose–act–verify–improve）认知闭环。VLM根据初始场景和模糊目标生成具体任务指令（Propose）；策略执行任务收集轨迹（Act）；VLM根据指令和时序视觉证据评估任务完成度（Verify）；利用验证结果在仿真中进行强化学习或在真实世界进行监督微调（Improve）。
+- **关键细节**: 
+  - **输入输出**：Proposer输入初始观察和模糊目标，输出自然语言指令；Verifier输入指令和时序帧（初始、中间、终止），输出success/failure/uncertain。
+  - **双重验证策略**：对同一轨迹进行两次独立查询，仅当两次结果一致时才赋予确定标签，否则标记为uncertain，以降低假阳性奖励带来的负面影响。
+  - **规模/超参**：仿真中GRPO的group size为8；默认使用Qwen3.5-4B作为共享VLM。
+- **训练/优化目标**: 
+  - **仿真环境**：使用带掩码的GRPO（masked GRPO）。将验证结果作为二元奖励，uncertain的rollout被掩码（advantage为0），仅利用确定的成功/失败轨迹计算组相对优势并更新策略。
+  - **真实世界**：使用成功过滤的监督微调（success-filtered SFT）。仅挑选验证为success的轨迹，最小化策略原生的flow-matching监督损失。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集/环境**：ManiSkill仿真、RoboTwin仿真、真实机器人平台（Piper机械臂+RealSense相机）。
+  - **对比对象（baseline）**：Base（初始基础策略）、NeuRobot-Verifier（仅使用验证器而不使用自主任务提议的变体）。
+  - **策略骨干**：OpenVLA、OpenVLA-OFT、$\pi_0$、$\pi_{0.5}$。
+- **评价指标**: 任务成功率（%）。仿真中由仿真器状态检查决定，真实世界由人类评估。此外还使用PPV、NPV、准确率和召回率评估验证器质量。
+- **主要结果**: 
+  - **ManiSkill仿真**：NeuRobot使OpenVLA和$\pi_0$在标准指令下的平均成功率分别提升8.57%和12.35%，在开放指令下分别提升11.19%和11.08%，且能泛化到OOD场景。
+  - **RoboTwin仿真**：OpenVLA-OFT和$\pi_0$的平均成功率分别提升12.92%和6.83%。
+  - **真实机器人**：$\pi_{0.5}$在8个任务上的平均成功率从55.32%提升至74.42%（绝对提升19.10%，相对提升34.5%），在OOD场景下的平均成功率提升10%。
+  - **消融实验**：证明引入中间帧的时序证据、双重验证策略、轨迹级验证粒度以及选择合适的VLM（Qwen3.5-4B）均对提升验证质量和最终策略性能至关重要。
+
+---
+
+
+### 22. 🔥 [Between Policy and Controller: Post-Training Position Correction for a Frozen VLA] (策略与控制器之间：冻结VLA的训练后位置修正)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09961` | [点击跳转](https://arxiv.org/abs/2612.09961)
+
+**0. 论文标题**
+- **英文标题**: Between Policy and Controller: Post-Training Position Correction for a Frozen VLA
+- **中文标题**: 策略与控制器之间：冻结VLA的训练后位置修正
+- **研究机构**: 原文未提及
+- **一句话总结**: 在不更新VLA模型权重的前提下，通过在策略和底层控制器之间插入一个基于单步校准模型的位置修正器，利用历史执行误差补偿位置指令，从而有效提升机器人任务的成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 提升视觉-语言-动作（VLA）模型在机器人控制任务中的实际执行成功率，弥合高层策略（Policy）输出指令与底层控制器（Controller）实际执行之间的误差。
+- **研究动机**: VLA策略输出的动作指令在交由底层控制器执行时会产生偏差（例如低增益控制器导致的跟踪误差）。直接重新训练或微调VLA模型成本较高，而现有方法往往忽略了在训练后直接优化“动作-控制器”这一接口的潜力。
+- **本质改动**: 保持VLA模型权重完全冻结，在策略和控制器之间引入一个轻量级的“位置修正器（Position Corrector）”，利用历史执行误差对当前输出的位置指令进行平滑且有界的实时补偿。
+- **技术溯源**: SmolVLA（VLA基座模型），LIBERO Spatial（仿真评估环境）。
+
+**2. 技术拆解**
+- **核心方法**: 设计一个位置修正器模块。该模块仅针对VLA输出的7维动作空间中的3维末端执行器位置变化量进行修改。它利用一个预先校准的单步运动学模型，计算上一时刻指令的预期运动与实际发生运动的偏差，并据此对当前时刻的位置指令进行调整。
+- **关键细节**: 
+  - 输入输出：VLA输出7维（3维位置变化、3维姿态变化、1维夹爪命令）；修正器仅拦截并修改3维位置值。
+  - 核心组件：校准的单步模型（calibrated one-step model），用于估计运动误差。
+  - 控制设置：底层采用低增益控制器（low-gain controller）。
+- **训练/优化目标**: 修正器不涉及端到端的梯度训练，其核心机制是基于校准单步模型的误差反馈，对位置输出进行平滑（smooth）和有界（bounded）的调整，以最小化预期运动与实际运动的偏差。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：LIBERO Spatial 仿真环境中的三个模拟碗放置任务（simulated bowl-placement tasks）。
+  - 对比基线（Baseline）：无位置修正的原始冻结 SmolVLA + 低增益控制器。
+  - 实验规模：300个匹配的测试片段（episodes），划分为10个匹配组进行对比。
+- **评价指标**: 任务成功率（Success rate）。
+- **主要结果**: 引入位置修正器后，任务成功率从 65.0% (195/300) 提升至 71.7% (215/300)。配对增益为 6.67 个百分点（95% Bootstrap 置信区间为 4.33 到 9.33），且在所有 10 个匹配组中，修正器方法均优于无修正基线。验证了在不更新VLA权重的情况下，优化动作-控制器接口能有效提升任务表现。
+
+---
+
+
+### 23. 🔥 [Vicinal Diffusion Policy: Learning Diverse Robot Trajectories with Noise-Gated Action Neighborhoods] (邻域扩散策略：利用噪声门控动作邻域学习多样化的机器人轨迹)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09979` | [点击跳转](https://arxiv.org/abs/2612.09979)
+
+**0. 论文标题**
+- **英文标题**: Vicinal Diffusion Policy: Learning Diverse Robot Trajectories with Noise-Gated Action Neighborhoods
+- **中文标题**: 邻域扩散策略：利用噪声门控动作邻域学习多样化的机器人轨迹
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种纯训练时的改进方法（VDP），通过检索相似观测下的动作作为额外训练目标，并结合噪声感知的门控机制，解决了扩散策略在模仿学习中容易陷入单一行为模式的问题，在不增加推理成本的前提下提升了轨迹多样性和任务成功率。
+
+**1. 整体逻辑**
+- **研究任务**: 机器人模仿学习（行为克隆），具体是让机器人从包含多种有效策略（多模态）的演示数据中学习，使其能针对同一观测生成多样化的合理动作轨迹。
+- **研究动机**: 现有的扩散策略（Diffusion Policy）虽然理论上能表示多模态动作分布，但在实际训练中往往发生模式崩溃（collapse to a single behavior）。原因是标准行为克隆训练只将每个观测与其自身的单一动作片段配对，去噪损失只针对该单一动作计算，导致模型倾向于死记硬背演示动作，无法从同一观测中产生不同的行为。
+- **本质改动**: 在训练阶段打破“一对一”配对，为每个观测检索其“邻域”（相似观测）下的动作作为额外的训练目标。同时设计了一个“噪声感知目标门控”，在高噪声阶段利用这些邻域动作提供多样性监督，在低噪声阶段逐渐过滤掉不匹配的动作，只保留原始动作以保证轨迹精度。
+- **技术溯源**: 基于 Diffusion Policy（扩散策略），借鉴了 Vicinal risk minimization（邻域风险最小化）、Optimal Transport（最优传输）以及噪声感知扩散训练（Noise-aware diffusion training）的相关思想。
+
+**2. 技术拆解**
+- **核心方法**: Vicinal Diffusion Policy (VDP)。包含三个核心组件：1) 构建K近邻动作邻域；2) 噪声感知目标门控；3) 最优传输噪声-动作耦合。
+- **关键细节**: 
+  - **邻域构建**：使用任务特定的描述符（状态任务用标准化状态，图像任务用冻结的ResNet-18特征+PCA降维+本体感觉）计算观测的欧氏距离，为每个anchor样本检索K个（默认K=8）最近邻动作作为候选集。
+  - **噪声门控**：结合当前扩散步的信噪比（SNR）和候选动作与anchor动作的差异（均方误差），计算得分。设定阈值c和低噪声边界τ。当t < τ时，只使用anchor动作；当t >= τ时，保留得分低于c的候选动作，实现从粗到细的目标选择。
+  - **最优传输**：在门控后的候选动作集合中，使用匈牙利算法将候选动作与高斯噪声样本进行一对一匹配（最小化欧氏距离），然后均匀采样一对进行加噪，以构建更简单的生成路径并保留动作模式。
+- **训练/优化目标**: 依然是扩散模型的噪声预测损失（MSE loss），但输入的动作目标变成了经过门控筛选和最优传输匹配后的候选动作。网络架构（1-D U-Net）、噪声调度、采样器等均与标准Diffusion Policy保持一致，不增加推理成本。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与任务**：6个仿真操作任务。高多模态任务：Push-T（图像观测）, Block Push（状态观测）, Kitchen（状态观测）。低多模态任务：Square, Tool Hang, Transport（来自Robomimic，包含状态和图像观测）。
+  - **对比对象（baseline）**：原版 Diffusion Policy (DP)（使用基于CNN的U-Net去噪器，官方配置）。
+- **评价指标**: 
+  - **任务性能**：Push-T的成功率；Block Push的p1和p2平均值；Kitchen的平均完成子任务数（Avg. Tasks）；Robomimic任务的成功率。
+  - **行为多样性**：在多模态状态下评估归一化模式熵（H_bar）、多模式状态数（Multi-mode）、少数类比例（Minority）、Vendi score；在未见状态（held-out states）下评估召回率（Recall）和精确率（Precision）。
+- **主要结果**: 
+  - **任务性能**：VDP在所有设置下匹配或超越了DP。在高多模态任务（Block Push, Kitchen）上提升了平均任务得分，且在低多模态任务上保持了原有的精确执行能力，没有因为引入多样性而掉点。
+  - **行为多样性**：VDP成功恢复了DP发生模式崩溃的多种演示模式。例如在Push-T上，DP几乎总是从同一侧推T型块，而VDP在约三分之一的对称状态下能选择从两侧推；在Block Push和Kitchen上，模式熵和多模式状态数至少翻倍。同时，在未见状态上的精确率（Precision）几乎不变，证明多样性提升没有损害轨迹的末端精度。
+
+---
+
+
+### 24. 🔥 [BO-VLA: Behavior Routing and Object Grounding for Compositional Generalization in Vision-Language-Action Models] (BO-VLA：面向视觉-语言-动作模型组合泛化的行为路由与物体定位)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09814` | [点击跳转](https://arxiv.org/abs/2612.09814)
+
+**0. 论文标题**
+- **英文标题**: BO-VLA: Behavior Routing and Object Grounding for Compositional Generalization in Vision-Language-Action Models
+- **中文标题**: BO-VLA：面向视觉-语言-动作模型组合泛化的行为路由与物体定位
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出一种行为中心的VLA框架，通过低秩专家路由实现行为参数共享，结合物体定位的FiLM调制实现空间执行，显著提升了机器人在未见过的“行为-物体”组合任务上的泛化能力。
+
+**1. 整体逻辑**
+- **研究任务**: 具身智能/机器人操作领域的方法创新。解决视觉-语言-动作（VLA）模型在机器人操作中的组合泛化问题，即让模型能复用已有行为并适应新的物体和空间布局。
+- **研究动机**: 现有VLA模型通常将行为语义和空间执行混在单一网络中。机器人操作本质是组合的（如“拿起”杯子或碗目标相同，但接触策略不同），现有方法难以在迁移行为知识的同时，保留精确执行所需的空间特异性。
+- **本质改动**: 将“行为参数共享”与“空间执行定位”解耦并联合学习。用低秩专家池处理行为复用，用空间特征调制处理物体定位，而不是在单一特征空间里强行拟合两者。
+- **技术溯源**: 基于预训练的 $\pi_{0.5}$ 动作Transformer基座，结合了条件流匹配（conditional flow-matching）、低秩自适应（LoRA思想）、FiLM特征调制以及YOLO目标检测。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **行为引导的专家组合**：用行为模式提示（如“拿起”、“倒水”）和VLM特征通过路由器选择Top-2低秩专家，并用对比学习监督路由偏好，促进相关行为的参数共享。
+  2. **物体定位的FiLM（OG-FiLM）**：利用检测器生成的物体和目标的空间图，通过有界的缩放和偏移系数，逐层调制解码器中的动作查询（action queries）。
+  3. **记忆感知协调器**：利用外部VLM跟踪多阶段任务中的执行进度和物体状态，动态更新当前子任务的行为提示和物体绑定。
+- **关键细节**: 
+  - **专家系统**：8个低秩专家，Top-2路由，秩为16，应用于解码器所有18层的注意力和前馈投影。
+  - **空间图**：YOLO检测器生成Object和Target maps，下采样至8x8网格。
+  - **OG-FiLM**：共享的两层MLP生成scale和shift，通过逐层学习的强度参数控制调制幅度，初始化为0以保护预训练权重。
+  - **参数开销**：新增模块（专家、路由器、OG-FiLM）约54.98M参数，占基座模型（427.93M）的12.85%。
+- **训练/优化目标**: 联合优化策略骨干、路由器、专家因子和空间调制参数。总损失 = 动作模仿损失（基于条件流匹配） + 行为模式对比损失（约束路由偏好） + Switch风格的负载均衡损失。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：LIBERO-Skill（9个未见过的多阶段组合任务）、MESA（140个任务，涵盖分布内、空间、实例、组合、类别泛化）、LIBERO-40（40个域内多任务）。
+  - **对比基线**：$\pi_{0.5}$、SkillNet、OpenPI等SOTA VLA方法。
+- **评价指标**: 聚合回合成功率（Aggregate episode success）和MESA的五个子集等权平均成功率。
+- **主要结果**: 
+  - **LIBERO-Skill**：成功率66.22%，比SkillNet高15.11个百分点，比 $\pi_{0.5}$ 高31.55个百分点。
+  - **MESA**：宏观平均成功率63.18%，比 $\pi_{0.5}$ 高11.18个百分点（在组合和类别泛化上提升最显著）。
+  - **LIBERO-40**：成功率98.55%，比 $\pi_{0.5}$ 的96.85%更高。
+  - **机制验证**：消融实验证明行为路由和空间定位具有互补性；且空间定位（OG-FiLM）在训练阶段（而非仅推理阶段）显著增强了策略学习本身，有效减少了目标混淆和动作不完整的问题。
+
+---
+
+
+### 25. 🔥 [DexWAM: Learning General Dexterous World Action Model from Egocentric Human Data] (DexWAM：从第一人称人类数据学习通用灵巧世界动作模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09718` | [点击跳转](https://arxiv.org/abs/2612.09718)
+
+**0. 论文标题**
+- **英文标题**: DexWAM: Learning General Dexterous World Action Model from Egocentric Human Data
+- **中文标题**: DexWAM：从第一人称人类数据学习通用灵巧世界动作模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 构建了一套将5万小时第一人称人类视频转化为高质量灵巧手数据的流水线，并基于此预训练了世界-动作模型 DexWAM，通过多视角适应等策略实现了向真实灵巧机器人的高效迁移。
+
+**1. 整体逻辑**
+- **研究任务**: 利用大规模第一人称人类视频预训练世界-动作模型（WAM），并迁移到真实机器人上执行复杂的灵巧手操作任务。
+- **研究动机**: 真实机器人灵巧操作数据采集成本极高；而第一人称人类视频虽然数据量大，但存在噪声、缺乏标注、头部运动导致视觉动态不稳定等问题。此外，机器人部署时引入的手腕视角会导致与人类预训练时的多视角观察不匹配，阻碍知识迁移。
+- **本质改动**: 设计了专门的数据清洗与运动学重定向流水线，并在预训练时引入相机外参变化作为统一动作空间的一部分，结合后训练阶段的多视角独立编码和随机手腕视角 dropout，解决人类与机器人之间的视觉和动作域差异。
+- **技术溯源**: 基于 Wan2.2-5B（视频骨干网络）、T5（文本编码器）、Video VAE 和 DiT（扩散 Transformer），采用 Mixture-of-Transformers (MoT) 架构。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **数据流水线**：过滤低质量视频，通过优化算法将人手关键点重定向到 20-DoF 机器人关节空间，并用大模型（Qwen3.7-plus）进行粗到细的分层语言标注。
+  2. **模型架构**：采用 MoT 架构，包含 5B 参数的视频专家和 1B 参数的动作专家（DiT）。使用非对称注意力掩码，让动作 token 能够 attend 到未来的视频 latents，用视觉预测指导动作生成。
+  3. **统一动作空间**：将动作定义为相机坐标系下的手腕相对位姿（9维）、绝对手指关节角（20维）以及相机外参增量（9维），双手共 67 维。
+  4. **三阶段训练**：视频-only预训练 -> 视频-动作联合预训练 -> 机器人后训练。后训练引入多视角独立编码、50%手腕视角 dropout 和训练时 RTC（Real-Time Chunking）。
+- **关键细节**: 
+  - **数据规模**：约 50K 小时。
+  - **模型参数**：视频专家 5.00B，动作专家 1.02B。
+  - **输入输出**：输入 13 帧视频（时间步长 stride=4），预测 24 步动作 chunk。
+  - **硬件平台**：Tianji Gento Luna 双臂系统 + 两个 20-DoF Wuji2 灵巧手，配备 1 个头视角和 2 个手腕视角。
+- **训练/优化目标**: 基于 Flow-matching（流匹配）目标。联合优化视频预测损失和动作预测损失（权重均为 1）。后训练阶段引入训练时 RTC，通过模拟推理延迟（前 d 步动作固定为已提交值），优化时间一致性并减少动作抖动。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **任务与数据**：5个真实世界灵巧操作任务（Stack the Cups, Spray the Flower, Flip the Box, Grasp Test Tubes, Sort Objects by Category）。每个任务收集 150 条遥操作轨迹用于微调。
+  - **对比对象 (Baseline)**：$\pi_{0.5}$（VLA模型）和 OpenWAM-$\alpha$（WAM模型）。
+- **评价指标**: 最终成功率 (SR) 和 归一化进度得分 (PSR，衡量子任务完成比例)。
+- **主要结果**: 
+  - **绝对性能**：DexWAM 在所有 5 个任务上均显著优于两个 baseline。例如在 Sort Objects by Category 任务中，DexWAM 的 SR 为 65%、PSR 为 0.875，而 $\pi_{0.5}$ 仅为 0% 和 0.250。
+  - **数据效率**：有预训练的模型仅需 50 条机器人数据微调，效果即优于无预训练模型使用 150 条数据微调（如 Stacking 任务中 SR 从 50% 提升至 80%）。
+  - **泛化能力**：在物体变化、背景变化、布局变化等 OOD（分布外）设置下，DexWAM 展现出最强的鲁棒性，且性能随预训练数据规模增加而提升。
+  - **实时性与消融**：在 Spray the Flower 任务中，采用训练时 RTC 策略，平均执行时间降至 2.92s/chunk，且 SR 达到 90%，优于同步执行（7.00s, 65%）和推理时 RTC（3.17s, 75%）。多视角独立编码配合 50% 手腕视角 dropout 取得了最佳的多视角适应效果。
+
+---
+
+
+### 26. 🔥 [Zero-Shot Control from Latent World Models via Compiled Transition Memory] (基于编译转移记忆的潜在世界模型零样本控制)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09657` | [点击跳转](https://arxiv.org/abs/2612.09657)
+
+**0. 论文标题**
+- **英文标题**: Zero-Shot Control from Latent World Models via Compiled Transition Memory
+- **中文标题**: 基于编译转移记忆的潜在世界模型零样本控制
+- **研究机构**: 原文未提及
+- **一句话总结**: 【领域：强化学习/机器人控制；类型：方法创新】提出JEPA-CTS方法，将JEPA世界模型的测试时多步rollout替换为对历史真实转移记录的图编译与值迭代求解，实现了无奖励数据下的零样本控制，消除了长视野规划误差并大幅降低计算成本。
+
+**1. 整体逻辑**
+- **研究任务**: 基于无奖励离线数据和冻结的潜在世界模型（JEPA风格），实现像素观测下的零样本目标导向控制。
+- **研究动机**: 现有的JEPA控制方法依赖测试时规划（如CEM），需要逐步rollout预测器来优化动作序列。这导致三个问题：1) 预测误差随视野长度累积；2) 每次新任务都要重新搜索，无法复用；3) 无法提前判断数据是否支持到达目标的路径（缺乏可达性保证）。
+- **本质改动**: 放弃多步rollout预测器，改为将历史真实转移记录“编译”成一个经验马尔可夫决策过程（Empirical MDP），将控制问题转化为在该图上的单次值迭代求解与动作检索。
+- **技术溯源**: 基于JEPA风格的潜在世界模型（如LeWM、DINO-WM等），主要实例使用了带有SIGReg正则化的LeWM模型。
+
+**2. 技术拆解**
+- **核心方法**: JEPA-CTS (Compile-Then-Solve) 框架。分为三步：1) 编译（Compile）：利用潜在空间的距离阈值合并等价状态，仅用数据中真实发生的动作转移构建图的边，形成经验MDP；2) 求解（Solve）：将新任务转化为节点级奖励，通过稀疏值迭代求解最优策略；3) 执行（Act）：根据当前观测检索图中的状态，直接重放记录的动作块，预测器仅用于可选的单步校验。
+- **关键细节**: 
+  - 状态抽象：使用跨轨迹的1-NN距离分位数（如q25或q75）作为合并半径$\epsilon$，将距离小于$\epsilon$的潜在状态合并为抽象节点。
+  - 连通性构建：边仅由数据中实际发生的$\kappa$步转移构成，绝不使用基于距离的近似边（防止跨越物理屏障“伪造”可达性）。
+  - 离线门控（Offline gates）：在编译阶段进行多项检查（如位置探针、合并扩散、跨墙合并计数、可达性神谕等），确保图拓扑忠实于真实动力学。
+  - 执行机制：采用“提交-重检索”机制，执行一段动作块后重新定位，避免策略抖动。
+- **训练/优化目标**: 本文方法本身无训练过程（冻结上游模型）。上游LeWM模型的优化目标为预测损失加上SIGReg各向同性正则化。JEPA-CTS的求解目标是经验MDP上的贝尔曼最优（通过值迭代求解经验后继测度）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：使用LeWM官方无奖励离线数据集，涵盖四个像素控制领域（TwoRoom, Reacher, Cube, PushT），以及jepa-wms套件（PointMaze, Wall）。
+  - 对比对象（Baseline）：匹配的CEM规划器（在相同冻结骨干上运行）、IMWM、GCBC、GCIQL等。
+- **评价指标**: 目标到达成功率（Success rate）、每回合计算成本（Cost per episode）、陷阱测试中的诱惑率（Lure rate，即被潜在距离更近但不可达的假目标吸引的比例）。
+- **主要结果**: 
+  - 在16个“骨干-领域”设置中，JEPA-CTS的成功率全面超越匹配的CEM baseline（例如在TwoRoom上从85.3%提升至99.3%）。
+  - 在潜在距离陷阱测试中，JEPA-CTS的成功率从2.5%大幅提升至45.7%，诱惑率从62.3%降至16.7%，证明其不会因预测误差被局部假目标误导。
+  - 计算效率极高：每次决策的计算成本比CEM降低约100倍，且编译一次图后可跨任务复用。
+  - 零样本迁移能力：支持目标图像、程序化奖励、密集距离等多种奖励接口，无需额外训练即可处理多目标、避障等复杂任务目标。
+
+---
+
+
+### 27. 🔥 [DEWM: Disentangling Physical Dynamics from Sensor Thresholds in Event-Based World Models for Robotic Manipulation] (DEWM：在机器人操作的事件世界模型中解耦物理动态与传感器阈值)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09639` | [点击跳转](https://arxiv.org/abs/2612.09639)
+
+**0. 论文标题**
+- **英文标题**: DEWM: Disentangling Physical Dynamics from Sensor Thresholds in Event-Based World Models for Robotic Manipulation
+- **中文标题**: DEWM：在机器人操作的事件世界模型中解耦物理动态与传感器阈值
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了解耦物理动态与相机对比度阈值的事件世界模型 DEWM 及 EventManip 基准，解决了事件相机灵敏度变化导致机器人操作预测严重漂移的问题。
+
+**1. 整体逻辑**
+- **研究任务**: 构建对事件相机对比度阈值（灵敏度）变化鲁棒的机器人操作世界模型，用于准确的物理动态预测和闭环控制规划。
+- **研究动机**: 事件相机的触发率同时受物体物理速度和相机对比度阈值影响。现有世界模型将两者混淆，导致在未见阈值下预测严重漂移；而免重建的对比模型（如 JEPA）为了追求不变性，退化为常数预测，无法跟踪运动物体。
+- **本质改动**: 将隐状态显式解耦为与阈值无关的“物理动态状态”和表征灵敏度的“传感器因子”，并通过跨阈值成对训练和多尺度位移损失，强制物理预测在不同阈值下保持一致。
+- **技术溯源**: 基于循环隐状态空间模型（RSSM，如 DreamerV3 系列的基础架构），结合事件相机视觉表征（如 Voxel grid、EST 等）。
+
+**2. 技术拆解**
+- **核心方法**: 提出 DEWM (Disentangled Event World Model)。核心机制包括：1) 活跃像素事件率归一化；2) 跨阈值成对训练与状态解耦；3) 跨视图交换计数解码；4) 多尺度位移与门控方向开环预测。
+- **关键细节**: 
+  - **输入输出**：输入为事件流和机器人动作；输出为物理状态（位置、速度）和事件计数。
+  - **模型结构**：隐状态分为物理状态 $z_t=(d_t, s_t)$ 和传感器因子 $u_t$。推理/开环预测时丢弃 $u_t$，仅用 $z_t$ 演化。
+  - **数据规模**：提出的 EventManip 基准包含 1823 种操作条件、9115 条事件流，涵盖 5 种对比度阈值、100/1600Hz 双采样率及反事实动作分支。
+  - **归一化**：仅在活跃像素（触发事件的像素）上计算对数相对事件率，消除全局增益缩放影响，统一不同采样率。
+- **训练/优化目标**: 总损失 $\mathcal{L}_{DEWM} = \mathcal{L}_{rssm} + \mathcal{L}_{inv} + \mathcal{L}_{obs} + \mathcal{L}_{roll}$。
+  - $\mathcal{L}_{inv}$：跨视图物理状态（连续/离散）和单步转移的对齐损失，以及共享边缘图预测，确保物理状态跨阈值一致。
+  - $\mathcal{L}_{obs}$ (含 $\mathcal{L}_{swap}$)：跨视图交换计数解码损失（用 A 视图的物理状态 + B 视图的传感器因子预测 B 视图的事件数），保留细粒度运动线索并防止同视图增益泄漏。
+  - $\mathcal{L}_{roll}$：多尺度向量位移损失和 tanh 门控的余弦方向对齐损失，防止机械臂运动干扰导致的物体过冲或静止漂移。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：作者提出的 EventManip 基准，真实的 EVIMO2 (Prophesee Gen3) 数据集，以及 ManiSkill3 闭环推送环境。
+  - **对比对象 (Baseline)**：DreamerV3-DR, SPR, EST+Voxel, Event-SSM, SAST, Denoised-MDP, JEPA+VICReg。
+- **评价指标**: 位置/速度均方根误差 (RMSE)、未见阈值漂移 (Unseen-$C$ Drift)、反事实动作分支误差与决策遗憾 (CF-Branch RMSE/Regret)、闭环控制终端距离与成功率。
+- **主要结果**: 
+  - **阈值鲁棒性**：在 100Hz 测试集上，DEWM 将未见阈值漂移降至 0.29 cm（比 baseline 降低 2.3–3.4 倍）。
+  - **动作规划**：在反事实动作分支 (CF-Branch) 测试中，轨迹误差降至 8.15 cm，跨阈值分支偏移仅 0.22 cm，动作排序准确率达 100.0%。
+  - **真实相机泛化**：在真实 EVIMO2 数据上，事件稀疏化和噪声导致的 3D 漂移降至 1.33–1.59 cm（baseline 为 3.02–9.84 cm）。
+  - **闭环控制**：在 ManiSkill3 闭环推送中，终端距离误差降至 4.97 cm，成功率 92.2%，跨阈值结果漂移比 baseline 降低 23%–27%。
+
+---
+
+
+### 28. 🔥 [Credit Where Credit Is Due: Milestone-Guided Reinforcement Learning for Vision-Language-Action Models] (该给奖励就给奖励：面向视觉-语言-动作模型的里程碑引导强化学习)
+- **研究机构**: `原文未提及具体机构名称，由澳大利亚研究委员会（ARC）资助`
+- **Arxiv ID**: `2612.09598` | [点击跳转](https://arxiv.org/abs/2612.09598)
+
+**0. 论文标题**
+- **英文标题**: Credit Where Credit Is Due: Milestone-Guided Reinforcement Learning for Vision-Language-Action Models
+- **中文标题**: 该给奖励就给奖励：面向视觉-语言-动作模型的里程碑引导强化学习
+- **研究机构**: 原文未提及具体机构名称，由澳大利亚研究委员会（ARC）资助
+- **一句话总结**: 提出 ESC 框架，在 VLA 模型的 RL 后训练中引入基于 VLM 验证器的里程碑奖励机制，解决长视野任务中稀疏终端奖励导致的样本效率低和信用分配延迟问题。
+
+**1. 整体逻辑**
+- **研究任务**: 视觉-语言-动作（VLA）模型的强化学习后训练（RL post-training），用于机器人长视野操作任务。
+- **研究动机**: 现有 VLA 的 RL 后训练多依赖稀疏的终端任务结果奖励。这导致两个问题：一是样本效率低，失败的 rollout 中即使有中间进展（partial successes）也拿不到正反馈；二是信用分配延迟，成功的 rollout 中，中间动作的奖励要等到轨迹结束才给，导致优势函数（advantage）难以准确归因到具体动作上。
+- **本质改动**: 把长视野任务拆解为语义里程碑，用 VLM 作为验证器在 rollout 中实时判定里程碑的完成及具体时间，在完成的当下直接给奖励，并根据策略对各个里程碑的掌握程度动态调整奖励权重。
+- **技术溯源**: 基于 VLA 模型（$\pi_0$, $\pi_{0.5}$, OpenVLA-OFT），强化学习算法（PPO, GRPO, Flow-SDE），以及视觉语言模型（Qwen3-VL-4B-Instruct 作为验证器，Gemini 2.5 Pro 用于生成里程碑定义）。
+
+**2. 技术拆解**
+- **核心方法**: ESC (Every Step Counts) 框架。包含三个核心模块：1）在线优化循环，交替进行环境交互收集轨迹和策略优化；2）证据构建与里程碑验证，提取关键帧和活动摘要，用 VLM 判断里程碑是否完成及完成时间；3）自适应奖励分配，根据近期完成率动态调整各里程碑的奖励预算。
+- **关键细节**: 
+  - **输入输出**: 验证器的输入包括多模态上下文（时间戳关键帧结合第三人称和第一人称视角、机器人活动摘要、目标物体参考图）；输出为每个里程碑的完成状态及最早完成的关键帧索引。
+  - **模型结构**: 策略模型为 $\pi_0$、$\pi_{0.5}$（基于 Flow-SDE）或 OpenVLA-OFT。验证器为基于 Qwen3-VL-4B-Instruct 用 LoRA 微调的 VLM，在 RL 训练中保持冻结。
+  - **规模与超参**: 验证器 LoRA rank=16。RL 训练步数在 LIBERO 上为 100-250 步，RoboTwin 上为 50 步；每步收集 512-1024 条 rollout。
+- **训练/优化目标**: 
+  - **验证器**: 交叉熵损失，预测里程碑完成状态和帧索引。
+  - **策略优化**: PPO 算法，最大化期望折扣回报。总奖励由终端任务成功奖励（1或0）和里程碑奖励组成。里程碑奖励权重与近期完成率成反比（自适应分配），且奖励在验证器预测的完成时刻发放，以提供时间对齐的信用分配。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**: LIBERO（Spatial, Object, Goal, Long）和 RoboTwin 2.0（Pick Dual Bottles, Handover Block, Stack Bowls Two）。
+  - **对比对象（baseline）**: SFT 策略，以及 VLA RL 方法（在 LIBERO 上对比 $\pi_{RL}$ 的 PPO/GRPO，在 RoboTwin 上对比 SimpleVLA-RL 的 GRPO 和 PPO）。
+- **评价指标**: 任务成功率（Task success rates），学习曲线（衡量样本效率和训练稳定性）。验证器额外评估误报率（False completion）、时间误差（Timing error）和精确匹配率（Exact match）。
+- **主要结果**: 
+  - ESC 在所有设置下均取得最高成功率。在 LIBERO-Long 上，$\pi_{0.5}$ 达到 88.0%（比最强 baseline PPO 的 81.2% 高 6.8%）；在 RoboTwin 上平均提升 6.0%。
+  - 学习曲线显示 ESC 收敛更快、性能波动更小，样本效率和训练稳定性显著提升。
+  - 消融实验证明：关键帧对验证器最重要；自适应奖励分配和时间对齐对最终性能和防止训练崩溃至关重要。
+  - 信用分配分析表明，ESC 能准确给失败 rollout 中的中间成功动作分配正优势，给导致失败的动作分配负优势，而 baseline（如 GRPO）往往给整条失败轨迹分配相同的负优势。
+
+---
+
+
+### 29. 🔥 [Learning First-Order Symbolic Visual World Models for Multi-Skill Robot Manipulation] (学习用于多技能机器人操作的一阶符号视觉世界模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09464` | [点击跳转](https://arxiv.org/abs/2612.09464)
+
+**0. 论文标题**
+- **英文标题**: Learning First-Order Symbolic Visual World Models for Multi-Skill Robot Manipulation
+- **中文标题**: 学习用于多技能机器人操作的一阶符号视觉世界模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种直接从RGB-D图像和不透明技能ID中学习一阶STRIPS符号世界模型的框架，无需预定义物体掩码或技能参数，实现了从3物体训练场景到4-6物体复杂场景的零样本长程规划。
+
+**1. 整体逻辑**
+- **研究任务**: 机器人操作中的长程任务规划与跨场景泛化（具体为：从视觉观察和交互数据中学习一阶符号世界模型，用于多技能机器人操作）。
+- **研究动机**: 现有一阶符号世界模型通常依赖预定义的物体状态或带有显式物体参数的技能。从原始视觉交互中直接学习这些抽象表示（无需预提取物体或技能到物体的绑定）仍是一个未解决的挑战。
+- **本质改动**: 抛弃了对预分割物体或显式技能参数的依赖，直接从原始RGB-D状态转移和不透明的技能ID出发，自动发现物体、学习解耦的离散表示，并通过约束优化联合归纳出谓词、提升算子（lifted operators）和目标绑定条件。
+- **技术溯源**: 基于 DINOv2（用于物体发现特征）、FSQ（Finite Scalar Quantization，用于离散编码）、VICReg（用于不变性表征学习）、CP-SAT（约束规划求解器）以及 STRIPS（经典符号规划框架）。
+
+**2. 技术拆解**
+- **核心方法**: 采用三阶段流水线从底层视觉转移归纳高层符号模型：1) 物体发现：利用背景静止先验和DINOv2特征从RGB-D中无监督分割物体掩码；2) 离散物体编码：将每个物体编码为动态（随技能改变）和不变（外观/身份）两部分离散码；3) 符号模型学习：利用CP-SAT从离散转移数据中求解对象谓词、目标绑定规则和提升的STRIPS算子。
+- **关键细节**: 
+  - 输入输出：输入为RGB-D观察和不透明离散技能ID；输出一阶STRIPS世界模型（包含离散状态、对象谓词、提升算子及目标绑定规则）。
+  - 模型结构：物体发现模块（训练后冻结）；共享卷积编码器结合FSQ量化；CP-SAT求解器。
+  - 规模与设置：训练集包含3个物体的场景（160个episode，4592次转移，34种不透明技能）；测试集为4-6个物体的未见场景。
+- **训练/优化目标**: 
+  - 动态编码：前向动力学损失（预测技能引起的改变）+ 逆向技能预测损失（防止编码坍塌），配合EMA教师模型。
+  - 不变编码：VICReg对齐损失（跨视图保持同一物体身份一致）+ 帧内边界损失（区分同帧不同物体）。
+  - 符号学习：CP-SAT以最小化转移误差和允许缺失技能的加权和为目标，通过奥卡姆剃刀原则倾向于更简单的模型（更少的schema和前提条件）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集与环境：MuJoCo仿真环境（UR16e机械臂，固定俯视RGB-D相机带深度噪声）。包含34种抓取、放置和推动技能。训练场景为3个物体（YCB罐头/果冻盒+不可抓取的宽饼干盒）。
+  - 对比对象（baseline）：Greedy search（贪心搜索，每次只移动一个物体到目标）和 Monotonic BFS（单调BFS，禁止移动已到达目标的物体）。
+- **评价指标**: 有效计划发现率（Valid Plans）、开环仿真执行成功率（Sim SR）、精确的下一步状态转移准确率。
+- **主要结果**: 
+  - 在66个未见过的4-6物体任务（共198个实例）上，Full BFS找到有效计划的比例达99.0%（196/198），开环执行成功率达87.4%（173/198），在最难的6物体布局上达91.7%（44/48）。
+  - 对比baseline：Greedy仅解决30/198，Monotonic BFS解决124/198（完全无法处理需要把已到位物体挪开的Pocket Trap任务）。Full BFS证明了学习到的算子成功捕获了“抓取-推动”耦合的非单调规划能力。
+  - 数据效率：仅需40个episode（总数据的1/4）即可达到94.0%的转移准确率和96.5%的有效计划率，表明大部分数据主要用于学习可靠的视觉物体编码，而非符号规则本身。
+
+---
+
+
+### 30. 🔥 [RoboMOPD: Interaction-Efficient Multi-Teacher On-Policy Distillation for Flow-Based Vision-Language-Action Models] (RoboMOPD：面向基于流的视觉-语言-动作模型的交互高效多教师在线策略蒸馏)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09185` | [点击跳转](https://arxiv.org/abs/2612.09185)
+
+**0. 论文标题**
+- **英文标题**: RoboMOPD: Interaction-Efficient Multi-Teacher On-Policy Distillation for Flow-Based Vision-Language-Action Models
+- **中文标题**: RoboMOPD：面向基于流的视觉-语言-动作模型的交互高效多教师在线策略蒸馏
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出RoboMOPD框架，通过轨迹复用和自适应预算分配，在严格受限的机器人交互预算下，将多个任务特定的VLA专家模型高效融合为单一共享策略。
+
+**1. 整体逻辑**
+- **研究任务**: 将多个针对特定任务后训练（SFT或RL）的视觉-语言-动作（VLA）专家模型（specialists）融合（consolidate）为一个共享的多任务VLA策略。
+- **研究动机**: 现有VLA模型通常需要任务特定的后训练，导致能力碎片化。在闭环机器人控制中，通过在线策略蒸馏（OPD）融合这些专家时面临两个痛点：1）机器人环境交互（rollout）成本极高，限制了每轮可收集的轨迹和监督信号；2）不同任务组学习进度不一，统一分配交互预算会导致落后任务无法有效学习。
+- **本质改动**: 利用基于流的VLA（flow-based VLAs）中“环境交互”与“条件动作生成”解耦的结构特性，设计了轨迹复用（无需新交互即可多次更新）和轨迹分配（根据师生差距动态倾斜预算）机制，大幅提升交互效率并兼顾落后任务。
+- **技术溯源**: 基于Flow-based VLA（如 $\pi_{0.5}$、GR00T N1.5）、Flow-OPD（流在线策略蒸馏），并使用了RLinf和PACE提供的开源专家模型。
+
+**2. 技术拆解**
+- **核心方法**: 提出RoboMOPD框架，核心包含任务路由的分析KL流蒸馏（Task-routed analytic-KL flow distillation），并结合两个提效机制：轨迹复用（Rollout reuse）和轨迹分配（Rollout allocation）。
+- **关键细节**: 
+  - **输入输出**：输入为视觉、本体感觉和语言指令（条件 $o_t$），输出为动作块（action chunk）。
+  - **模型结构**：学生模型和教师模型（冻结的specialists）均为基于流的VLA，通过条件ODE从噪声积分生成动作。
+  - **轨迹复用**：保留已收集的observations，在一轮内进行 $R$ 次学生更新。每次更新前，用更新后的学生重新采样flow states并刷新教师目标，无需重新执行环境rollout。
+  - **轨迹分配**：计算每个任务组师生成功率的差距（gap），将差距平方后归一化作为优先级，动态调整各组的rollout配额和训练查询（query）份额，使预算向落后组倾斜。
+- **训练/优化目标**: 最小化任务路由的分析KL散度损失（Analytic KL loss）。通过比较学生和教师在相同flow state下预测的速度场（velocity）构建辅助高斯分布，计算闭式KL散度，本质是带时间步权重的速度场MSE损失（对教师梯度截断）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与环境**：RoboTwin 2.0（4个双臂任务，使用 $\pi_{0.5}$ SFT专家）和 LIBERO（4个suite共40个任务，使用 GR00T N1.5 RL专家）。
+  - **对比对象（Baseline）**：Standard MOPD（标准多教师在线策略蒸馏，采用均匀分配且 $R=1$）。
+- **评价指标**: 区间平均成功率（Interval-averaged success rate）和 平均最大师生成功率差距（Average maximum teacher-student success-rate gap）。
+- **主要结果**: 
+  - 在RoboTwin 2.0上，相同轨迹预算下，RoboMOPD的区间平均成功率比Standard MOPD提高15.8个百分点，平均最大师生差距降低26.5个百分点（相对降低约40.4%）。
+  - 在LIBERO上，区间平均成功率提高6.2个百分点，平均最大师生差距降低14.0个百分点（相对降低约40.1%）。
+  - 消融实验表明，轨迹复用（Reuse）主要提升了各任务组的整体平均成功率；轨迹分配（Allocation）主要帮助落后任务组追赶，显著降低了最大师生差距。
+
+---
+
+
+### 31. 🔥 [EvoTac-VLA: Unifying Interaction Foresight and Contact Dynamics Awareness for Visuotactile Manipulation] (EvoTac-VLA：统一交互前瞻与接触动态感知的视触觉操作)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09116` | [点击跳转](https://arxiv.org/abs/2612.09116)
+
+**0. 论文标题**
+- **英文标题**: EvoTac-VLA: Unifying Interaction Foresight and Contact Dynamics Awareness for Visuotactile Manipulation
+- **中文标题**: EvoTac-VLA：统一交互前瞻与接触动态感知的视触觉操作
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 EvoTac-VLA，通过在动作专家内部引入非对称注意力的视触觉前瞻 token，并结合受 3D 力监督的触觉历史动态专家，解决了现有视触觉操作模型在快速接触转换时缺乏未来预判和历史力趋势感知的问题。
+
+**1. 整体逻辑**
+- **研究任务**: 视觉-触觉-语言-动作（VTLA）模型在接触密集型机器人操作（contact-rich manipulation）中的策略学习。
+- **研究动机**: 现有 VTLA 策略仅依赖瞬时观测进行反应式动作预测，在快速接触转换时存在两个致命缺陷：1）缺乏对未来接触演化的预判，导致轨迹漂移或卡死；2）缺乏对历史接触动态的感知，单帧静态触觉无法分辨接触力是正在加载还是卸载（物理接触具有非马尔可夫性）。
+- **本质改动**: 将动作生成置于统一的“交互演化空间（IES）”中，在动作专家内部直接耦合未来的视触觉前瞻预测与历史触觉动态编码，让动作去噪过程能直接读取未来交互表示并感知历史力趋势，而不是单纯依赖当前帧做反应。
+- **技术溯源**: 基于多专家（multi-expert）架构，模型初始化自 FTP-1；视觉和触觉的未来预测监督目标分别由冻结的 V-JEPA2 和 AnyTouch2 编码器提供。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **预测动作专家（PAE）**：在 Action Expert 内部嵌入可学习的视觉和触觉前瞻 token（in-expert foresight）。采用非对称注意力掩码，允许去噪动作 token 单向读取前瞻 token，防止动作去噪的随机噪声污染前瞻预测。
+  2. **触觉动态理解专家（TDUE）**：独立编码短期触觉历史，通过预测 3D 接触力（F）及其时间变化率（ΔF）进行辅助监督，提取物理接触动态趋势。
+- **关键细节**: 
+  - PAE 将前瞻 token 与带噪动作 token 拼接，经过 L 层 Transformer。前瞻 token 分别通过交叉注意力读取 Vision-Language Expert 和 Tactile Expert 的特征。推理时不需要未来观测。
+  - TDUE 将历史触觉帧加上可学习的时间嵌入后，通过双向自注意力处理。推理时丢弃辅助预测头，无需力传感器。
+- **训练/优化目标**: 
+  - 总损失 = 动作去噪损失（Flow-matching） + 视觉前瞻 MSE 损失 + 触觉前瞻 MSE 损失 + 3D 力 SmoothL1 损失 + 力变化 SmoothL1 损失。
+  - 前瞻预测的监督目标来自冻结的 V-JEPA2（视觉）和 AnyTouch2（触觉）提取的未来帧特征表示。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **仿真基准**：UniVTAC（6个任务）和 OpenViTac（8个任务），使用模拟 GelSight Mini 传感器。
+  - **真实世界**：5个接触密集型任务（如拔钥匙、擦黑板、按吐司键等），使用 RealMan RM65-B 机械臂和 Xense G1-WS 传感器，视觉输入限制为腕部相机。
+  - **Baselines**：FTP-1, SimpleTouch, OpenVTLA, π0.5, Tactile-VLA, TacForcing, DreamTacVLA 等。
+- **评价指标**: 任务成功率（Success rate, %）。
+- **主要结果**: 
+  - **UniVTAC**：平均成功率 83.50%，比基线 FTP-1（66.67%）高出 16.83 个百分点；在需要精细接触的非抓取子集上达 83.00%。
+  - **OpenViTac**：平均成功率 70.16%，比 FTP-1（60.66%）高 9.50 个百分点，在三个插入任务上表现最好。
+  - **真实世界**：5个任务平均成功率 77.3%，比 FTP-1（52.0%）高 25.3 个百分点。在擦黑板和抓取芯片等需要精细力控的任务上提升尤为显著。
+
+---
+
+
+### 32. 🔥 [JEV-WAM: In-Context Learning from Human Ego Demonstrations] (JEV-WAM：从人类第一人称演示中进行上下文学习)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.09104` | [点击跳转](https://arxiv.org/abs/2612.09104)
+
+**0. 论文标题**
+- **英文标题**: JEV-WAM: In-Context Learning from Human Ego Demonstrations
+- **中文标题**: JEV-WAM：从人类第一人称演示中进行上下文学习
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出JEV-WAM框架，将人类和机器人演示统一编码为动作空间的虚拟夹爪序列，并利用VLM进行语义分段选择，实现了仅用机器人数据训练即可零样本泛化到人类裸手视频的单次演示模仿。
+
+**1. 整体逻辑**
+- **研究任务**: 跨具身上下文模仿学习（给定一个人类裸手的第一人称演示视频，固定权重的机器人在自己的场景中执行该任务）。
+- **研究动机**: 现有方法存在两个痛点：1）具身鸿沟，接受人类视频的方法需要海量的人机配对数据来弥合像素空间的差异；2）语义与物理混淆，现有模型让单一网络同时跟踪高层任务进度和控制底层运动，导致长程任务表现差。
+- **本质改动**: 在动作空间（而非像素空间）弥合具身鸿沟，将人手和机器人统一编码为虚拟夹爪序列；同时将语义（任务进度跟踪）与物理（动作执行）解耦，分别由VLM和World Action Model处理。
+- **技术溯源**: 基于 Qwen3.5-4B (VLM), Wan2.2-TI2V-5B (World Action Model), 以及现成的3D手部运动估计器。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1) 提出EGO表示法，将人手和机器人末端统一表示为虚拟平行夹爪的位姿和开合度，并在抓取/释放等关键事件附近密集采样。
+  2) 提出JEV模块，一个与EGO对齐的VLM，在闭环中根据当前观测和任务描述选择下一个要模仿的动作片段。
+  3) 提出片段条件WAM，基于JEV选出的片段，预测未来视频帧并解码动作。
+- **关键细节**: 
+  - EGO：通过3D手部重建提取关键点定义虚拟夹爪，编码为29维向量（包含身份、全局位姿、双臂相对位姿、开合度），每个序列最多32个样本。
+  - JEV：基于Qwen3.5-4B，通过4层Transformer编码器将EGO对齐到VLM视觉特征空间，使用LoRA微调进行交叉熵分类，从混合了干扰项的候选池中选择正确片段。
+  - WAM：基于Wan2.2-TI2V-5B，包含视频分支（预测未来3秒256x256帧）和动作专家（30层Transformer，解码60步末端位姿）。
+  - 训练数据：仅使用独立的机器人轨迹对（一对提供EGO，另一对提供帧和动作），完全不需要人机配对数据。
+- **训练/优化目标**: 
+  - JEV对齐阶段：点级余弦对齐损失 + InfoNCE对比损失 + EGO重建损失。
+  - JEV选择阶段：交叉熵损失。
+  - WAM：视频分支和动作分支的条件流匹配损失（Flow-matching），分两阶段训练（先分别训练，再联合训练）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 仿真数据集：RoboTwin 2.0，使用30个任务（17,452个机器人轨迹窗口）训练。
+  - 真实机器人：单臂Tianji机器人，使用1小时遥操作机器人数据进行后训练。
+  - 对比基线：演示条件基线（ICRT, Vid2Robot, Zero-WAM, HOST），语言条件基线（$\pi_{0.5}$, LingBot-VA）。
+- **评价指标**: 任务成功率（Success rate %），目标跟随率（Follow rate），错误目标率（Wrong target rate），以及片段选择准确率（Selection accuracy）。
+- **主要结果**: 
+  - 仿真未见场景：JEV-WAM平均成功率63.1%，比最强演示基线HOST（46.9%）高16.2个百分点。
+  - 仿真未见任务：平均成功率36.4%，比HOST高15.0个百分点。
+  - 真实机器人零样本迁移：在无任何人类训练数据的情况下，使用未标定的人类裸手视频，成功率55.8%，保留了90%的机器人演示成功率；而像素条件基线仅保留约三分之一。即使给HOST和Zero-WAM增加240个人机配对视频，其成功率（44.2%和40.0%）仍低于JEV-WAM。
+
+---
+
+
+### 33. 🔥 [KIWI: An Adaptive Robot Policy with Key-Interval World Imagination] (KIWI：一种具备关键区间世界想象能力的自适应机器人策略)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08995` | [点击跳转](https://arxiv.org/abs/2612.08995)
+
+**0. 论文标题**
+- **英文标题**: KIWI: An Adaptive Robot Policy with Key-Interval World Imagination
+- **中文标题**: KIWI：一种具备关键区间世界想象能力的自适应机器人策略
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种动作块级别的路由机制，让机器人在执行任务时只在涉及接触或精细交互的“关键区间”开启世界模型预测未来，从而在保持高成功率的同时大幅降低推理延迟。
+
+**1. 整体逻辑**
+- **研究任务**: 具身机器人操作（根据视觉观察和语言指令生成闭环控制动作）。
+- **研究动机**: 现有的世界动作模型（WAM）在推理时，每个动作块（action chunk）都会计算未来场景预测，计算开销很大。但实际上，自由空间运动不需要预测未来，只有在接触或精细交互（即“关键区间”）时才需要依赖未来信息。
+- **本质改动**: 将世界模型的计算从“全局无脑开启”改为“按需动态开启”。通过一个轻量级预测器，为每个动作块做路由决策，决定是走直接动作路径还是未来条件路径。
+- **技术溯源**: 基于视觉-语言-动作（VLA）模型架构；多模态骨干网络初始化自 RynnBrain；World Expert (WE) 和 VAE 基于 Sana-600M 扩散 Transformer 变体。
+
+**2. 技术拆解**
+- **核心方法**: 引入关键区间预测器（KIP）进行动作块级别的路由。KIP 根据 VLM 提取的共享 token 预测当前动作块是否处于关键区间。若是，则激活 World Expert (WE) 预测未来场景特征，并将其中间层的 Key 和 Value 注入 Action Expert (AE)；若否，则跳过 WE，直接由 AE 生成动作。
+- **关键细节**: 
+  - **输入输出**：输入当前及历史 RGB 图像、语言指令、本体感觉状态；输出 32 步的动作块。
+  - **模型结构**：VLM 编码器生成 64 个共享 token。KIP 是一个仅 1.58M 参数的轻量 Transformer head。WE 和 AE 均为 28 层的 Transformer。
+  - **世界特征提取**：WE 在训练时的监督目标包括未来 RGB、深度和光流（深度和光流由 Depth Anything 3 和 SEA-RAFT 生成伪标签），但在推理时不输出图像，只输出中间层的 KV 供 AE 拼接。
+  - **路由机制**：KIP 预测 chunk 内每个时间偏移（offset）处于关键区间的概率，按时间偏移加权求和，超过设定阈值 $\theta$ 则开启 WE。
+- **训练/优化目标**: 
+  - **动作生成损失**：基于 Flow matching，每个观察样本复制多份，一半走直接路径，一半走未来条件路径，共享 encoder 和 WE 的前向传播。
+  - **世界预测损失**：WE 预测未来 RGB、深度、光流的 flow-matching 损失。
+  - **路由损失**：KIP 预测关键区间的二元交叉熵损失（BCE），标签由多模态大模型（如 GPT-6.1 Sol）自动标注。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **仿真环境**：RoboTwin 2.0（双臂操作，50个任务），DexJoCo（灵巧手，11个任务）。
+  - **真实环境**：DexHoldem（4个灵巧手操作任务，ShadowHand + UR10e 机械臂）。
+  - **对比基线**：$\pi_0$, $\pi_{0.5}$, 4D-WAM, GigaBrain-0.7, FastWAM, WLA-0，以及 KIWI 的无路由变体 Always On（始终开启 WE）和 Always Off（始终关闭 WE）。
+- **评价指标**: 任务成功率（Success Rate）；在真实机器人中还包括场景保持成功率（SPSR）、任务完成率（TCR）和场景破坏率（DR）；推理延迟（Latency per chunk）。
+- **主要结果**: 
+  - **RoboTwin 2.0**：KIWI 平均成功率达 68.20%，匹配 Always On (67.23%)，且优于依赖额外具身预训练的 GigaBrain-0.7 (67.36%)。WE 调用率仅为 47.34%，额外推理延迟降低 55.0%。
+  - **DexJoCo**：成功率 42.8%，接近 Always On (43.3%)，WE 调用率为 37.6%。
+  - **真实机器人 DexHoldem**：场景保持成功率 (SPSR) 达到 55%，任务完成率 (TCR) 达到 60%，大幅领先 WLA-0 (均为 15%)，且场景破坏率从 40% 降至 15%。
+
+---
+
+
+### 34. 🔥 [SteeringRSI: Self-Improving Steering for Persistent Deployment of Generalist Robot Policies] (SteeringRSI：面向通用机器人策略持久部署的自我改进推理时引导)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08756` | [点击跳转](https://arxiv.org/abs/2612.08756)
+
+**0. 论文标题**
+- **英文标题**: SteeringRSI: Self-Improving Steering for Persistent Deployment of Generalist Robot Policies
+- **中文标题**: SteeringRSI：面向通用机器人策略持久部署的自我改进推理时引导
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 SteeringRSI 系统，通过动作、策略和技能三级演化，将推理时引导的经验蒸馏为可复用技能，使冻结的通用机器人策略能在跨任务持久部署中自我改进并零样本适应新任务。
+
+**1. 整体逻辑**
+- **研究任务**: 在推理时（inference-time）对冻结的通用机器人策略进行引导（steering），使其适应不同的部署任务，并实现跨任务的持久部署（persistent deployment）。
+- **研究动机**: 现有的推理时引导方法通常针对单次部署独立进行，遇到相似任务时需重新付出适应成本。通用机器人策略的长期部署需要能够积累和复用之前的引导经验，避免重复试错。
+- **本质改动**: 将单次部署的独立引导转变为跨任务的持久引导。通过三级演化机制，将部署过程中积累的引导经验抽象、蒸馏为与具体任务无关的可复用“引导技能”，供后续任务直接检索和复用。
+- **技术溯源**: 基于冻结的通用机器人策略（如 RDT-1B、$\pi_{0.5}$、VPP2），结合了进化引导（Evolutionary Steering）、具身递归自我改进（Agentic robot RSI / harness RSI）思想，以及视觉语言模型/世界模型等基座提供的打分与预测能力。
+
+**2. 技术拆解**
+- **核心方法**: SteeringRSI 框架包含三个层级的演化机制：
+  1) 动作演化（Action Evolution）：在每个动作块内，使用进化引导（ES）对冻结策略生成的候选动作进行打分、选择、加噪和去噪，使其向任务目标演化。
+  2) 策略演化（Steering Evolution）：在任务的多次 rollout 中，利用执行反馈进行分层失败诊断（任务级、阶段级、动作级），局部修改引导策略（如引导奖励、转移规则），并通过闭环验证接受改进。
+  3) 技能演化（Skill Evolution）：跨任务将验证有效的策略修改抽象为“引导技能”（将特定物体/关键点替换为操作角色），存入共享技能库，在新任务中根据物理条件检索并复用。
+- **关键细节**: 
+  - 输入输出：输入为任务上下文（观测和指令），输出为执行的动作块。
+  - 策略结构：引导策略由多个有序阶段组成，每个阶段包含执行模式（是否使用 ES）、关键点、打分奖励、完成条件等。
+  - 技能结构：包含失败标识、阶段与物理条件、引导变化描述、应用模板和参数（角色绑定）。
+  - 关键机制：动作演化中生成 M 个候选，进行 K 代演化；使用径向基函数（RBF）排斥项在早期保持候选多样性。
+- **训练/优化目标**: 非端到端训练。优化目标是最大化跨 N 个任务的期望任务成功率。动作层面通过最大化引导奖励（steering reward）优化候选动作；策略层面通过闭环验证（要求修改后的策略在里程碑和整体任务表现上均优于父策略）来优化引导策略。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 仿真基准：LIBERO-Pro（评估 RDT-1B 和 $\pi_{0.5}$）和 RoboDojo（评估 VPP2）。
+  - 物理平台：X-Trainer 双臂平台和 Unitree 人形机器人（评估 $\pi_{0.5}$）。
+  - 对比基线：无引导的基础策略（Base）、V-GPS、VLS、VLA-Pilot。
+- **评价指标**: 任务成功率（Success rate %）、相对 VLA-Pilot 的推理墙钟时间（wall-clock time）、以及跨任务/跨平台的零样本成功率（zero-shot success）。
+- **主要结果**: 
+  - 仿真表现：SteeringRSI 在三个冻结策略上均取得最高平均成功率。RDT-1B 平均成功率 35.8%（比最强基线高 29.8%），$\pi_{0.5}$ 为 26.6%（高 8.8%），VPP2 为 60.0%（高 30.0%）。在 RDT-1B 和 $\pi_{0.5}$ 上，推理速度比 VLA-Pilot 快 1.62 倍和 1.85 倍。
+  - 策略演化效果：通过反馈修改策略，RDT-1B 在 Object-Swap 任务的成功率从 11% 提升至 50%，$\pi_{0.5}$ 从 15% 提升至 42%。
+  - 技能复用：在保留任务（held-out tasks）上，继承技能的 RDT-1B 在目标任务策略更新前，零样本成功率达到 41.7%（24次中成功10次）。
+  - Sim-to-Real 迁移：在物理机器人上，使用仿真衍生的技能库比空库的零样本成功率显著提升。X-Trainer 和 Unitree 的综合成功率从 35% (14/40) 提升至 65% (26/40)。
+
+---
+
+
+### 35. 🔥 [SG2Dex: Transferring Gripper VLAs to Dexterous Hands via Selective Adaptation] (SG2Dex：通过选择性适应将夹爪VLA迁移至灵巧手)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08689` | [点击跳转](https://arxiv.org/abs/2612.08689)
+
+**领域与类型**: 具身智能/机器人学，方法创新（跨具身迁移学习/后训练框架）
+
+**0. 论文标题**
+- **英文标题**: SG2Dex: Transferring Gripper VLAs to Dexterous Hands via Selective Adaptation
+- **中文标题**: SG2Dex：通过选择性适应将夹爪VLA迁移至灵巧手
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出SG2Dex后训练框架，通过解耦动作建模和选择性表征蒸馏，将预训练的平行夹爪VLA策略高效迁移到数据稀缺的灵巧手操作任务中。
+
+**1. 整体逻辑**
+- **研究任务**: 将预训练的平行夹爪视觉-语言-动作（VLA）大模型迁移到多指灵巧手操作任务，解决灵巧手数据稀缺的问题。
+- **研究动机**: 平行夹爪数据丰富（超百万轨迹），而灵巧手数据极少且形态各异。直接微调会导致预训练知识丢失或适配不佳。研究发现跨具身迁移存在不对称性：机械臂运动高度可迁移，而灵巧手控制需要大量具身特异性适配；同时，末端执行器更换改变了观测特征，全参数微调容易破坏预训练阶段学到的通用多模态表征。
+- **本质改动**: 在动作层面解耦机械臂和灵巧手的动作表征并设计非对称注意力机制，在特征层面引入选择性表征蒸馏，实现“该保留的保留，该适配的适配”。
+- **技术溯源**: 基于预训练的VLA模型 $\pi_{0.5}$（底层为PaliGemma VLM + 动作专家），采用Flow Matching（流匹配）动作生成范式。
+
+**2. 技术拆解**
+- **核心方法**: 提出SG2Dex框架，包含两个核心模块：1) 解耦动作建模（DAM）：分离机械臂和手的动作表征，引入非对称交叉组件注意力；2) 选择性表征蒸馏（SRD）：使用冻结的预训练模型作为软锚点，通过余弦相似度在选定的浅层VLM特征上进行蒸馏。
+- **关键细节**: 
+  - **DAM**：将动作tokenizer和decoder分解为独立的臂和手两部分。使用RoPE位置编码保证同一时间步的臂和手token共享位置索引。在Action Expert中，手token可以attend到臂token（利用可迁移的臂上下文），但臂token不能attend到手token（防止新适配的手动作干扰预训练的臂先验）。
+  - **SRD**：冻结预训练模型作为Anchor，输入原始观测；可训练模型输入经过随机增强的观测。在VLM的第3层（共18层）计算特征，使用余弦相似度（而非L2距离）作为蒸馏损失，保留特征方向但允许模长变化。
+  - **规模/超参**：基于18层VLM backbone，SRD权重 $w_{SRD}=0.01$，在warmup阶段后开启。
+- **训练/优化目标**: 混合损失函数 $\mathcal{L} = \mathcal{L}_{flow} + w_{SRD} \cdot \mathcal{L}_{SRD}$。其中 $\mathcal{L}_{flow}$ 是原有的流匹配（Flow-matching）损失，$\mathcal{L}_{SRD}$ 是选择性表征蒸馏损失。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**: 原文未提及具体公开数据集名称，使用自采的真实机器人操作数据。
+  - **硬件平台**: AgiBot GO-1（双臂7-DoF + 6-DoF Inspire手）和 Franka-LEAP（单臂7-DoF + 16-DoF LEAP手）。
+  - **任务**: GO-1上5个任务（抽屉操作、碗堆叠、抽纸、放书、擦白板），Franka上2个任务（毛绒玩具抓取放置、插花）。
+  - **对比对象（baseline）**: $\pi_{0.5}$ Direct Post-training（直接微调）、DexGraspVLA（分层VLA+扩散策略）、Being-H0.5（跨具身VLA）。
+- **评价指标**: 基于阶段的完成度得分（stage-based completion score）。每个trial根据完成的最远阶段打分，在15个不同配置上取平均，比二值成功率更能反映多步任务的进展。
+- **主要结果**: 
+  - SG2Dex在所有任务上均优于所有baseline。相比直接微调 $\pi_{0.5}$，平均得分提升超过2.5倍（绝对得分提升0.41）。
+  - 相比DexGraspVLA，平均绝对得分提升0.29。
+  - 相比使用大规模人类和机器人数据预训练的Being-H0.5，SG2Dex在碗堆叠（0.42->0.69）和抽纸（0.40->0.56）等任务上显著更好，且在Franka-LEAP的高自由度任务上也取得优势。
+  - 消融实验证明：DAM和SRD均带来显著提升；非对称注意力比双向注意力平均得分高0.43（有效避免了臂手动作不同步）；SRD在浅层（第3层）使用余弦相似度效果最好。
+
+---
+
+
+### 36. 🔥 [ESM-VLA: Event-Linked Spatial Memory for Hierarchical Robot Manipulation in Simulation] (ESM-VLA：用于仿真中层次化机器人操作的事件链接空间记忆)
+- **研究机构**: `智联利源（重庆）科技有限公司 (Zhilian Liyuan (Chongqing) Technology Co., Ltd.)`
+- **Arxiv ID**: `2612.08651` | [点击跳转](https://arxiv.org/abs/2612.08651)
+
+**0. 论文标题**
+- **英文标题**: ESM-VLA: Event-Linked Spatial Memory for Hierarchical Robot Manipulation in Simulation
+- **中文标题**: ESM-VLA：用于仿真中层次化机器人操作的事件链接空间记忆
+- **研究机构**: 智联利源（重庆）科技有限公司 (Zhilian Liyuan (Chongqing) Technology Co., Ltd.)
+- **一句话总结**: [领域：具身智能/机器人操作 | 类型：方法创新/系统工程] 提出了一种带事件链接空间记忆和子任务绑定的层次化VLA框架，解决了机器人执行历史依赖指令时，目标状态易被新交互事件覆盖的问题。
+
+**1. 整体逻辑**
+- **研究任务**: 机器人操作中的历史依赖指令执行（例如“把物体放回第二次移动前的位置”），需要根据过去的特定事件状态来确定当前的操作目标。
+- **研究动机**: 现有的VLA模型在处理这类指令时，如果执行过程中物体再次被移动（产生新事件），系统重新解析指令时会将目标错误地更新为最新状态，导致无法准确还原到指令最初指定的历史状态。
+- **本质改动**: 引入“事件链接的对象版本表示”和“子任务级参考绑定”机制。将历史目标锚定在特定的交互事件上，并在整个子任务执行期间锁定该引用，防止被后续的新事件覆盖。
+- **技术溯源**: 基于VLA（视觉-语言-动作）框架，结合了层次化系统（如RT-H）和空间记忆机制（如MemoryVLA），底层执行采用了Diffusion Policy（扩散策略）和Waypoint Executor。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. 事件链接的对象版本表示：记忆模块记录对象轨迹、历史版本集合和事件索引。每个交互事件（如重定位）关联事件前后的对象3D空间版本。
+  2. 约束检索与绑定：语义规划器生成结构化查询，解析器根据事件索引选择特定的历史版本，并生成“绑定（Binding）”，在子任务期间锁定该历史引用。
+  3. 几何目标编译：将绑定的历史引用转换为绝对位置或相对位移（基于当前锚点）的几何目标条件，输入给底层执行器。
+- **关键细节**: 
+  - 输入：RGB-D图像、机器人本体状态（proprioceptive state）。
+  - 记忆结构：包含对象轨迹、版本集合（记录ID、时间、3D位置等）和事件索引。事件检测基于物体位移（移动>12mm开始，连续两次<3.5mm稳定，总位移>20mm确认重定位）。
+  - 规划器：使用Qwen兼容文本API（qwen3.8-flash）解析指令生成结构化查询。
+  - 执行器：包含脚本化的Waypoint Executor和基于Diffusion Policy的学习型执行器（L-Geo使用数值条件，L-Text使用文本序列化条件）。
+- **训练/优化目标**: 学习型执行器采用条件去噪目标，损失函数为预测噪声与真实噪声的MSE（平移通道权重1.5，夹爪权重2，最后30%数据采样权重2.5），动作块（action chunk）长度为16。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 环境/数据集：ManiSkill 3/SAPIEN仿真环境，固定基座Panda机械臂，桌面4个彩色立方体。使用仿真器内部条件生成器构建的历史依赖任务。
+  - 对比对象（Baseline）：S0（仅当前状态上下文），S1（无索引的固定步长快照，上限400个），S2（本文事件链接方法）。学习型策略对比L-Geo（数值条件）和L-Text（文本序列化条件）。
+- **评价指标**: 平面末端合规率（Planar endpoint compliance，即末端XY平面误差≤3.5cm的试验比例），以及中位平面误差。
+- **主要结果**: 
+  - 历史目标定位（T2任务）：S2在40次试验中40/40合规（中位误差0.7cm），S1为16/40（中位误差15.4cm），S0为0/40。
+  - 参考保持（扰动实验）：引入新事件后，保留原始绑定的方法10/12合规（中位误差0.7cm），重新解析的方法0/12合规（中位误差23.8cm）。
+  - 学习型接口探索（Reduced-horizon）：L-Geo达到9/20合规（中位误差3.6cm），L-Text为1/20合规（中位误差19.7cm）。Full-horizon两者均为0/20。
+
+---
+
+
+### 37. 🔥 [RAPID-WAM: Rethinking the World-Action Interface for Compact Action Decoding] (RAPID-WAM：重新思考世界-动作接口以实现紧凑的动作解码)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08628` | [点击跳转](https://arxiv.org/abs/2612.08628)
+
+**0. 论文标题**
+- **英文标题**: RAPID-WAM: Rethinking the World-Action Interface for Compact Action Decoding
+- **中文标题**: RAPID-WAM：重新思考世界-动作接口以实现紧凑的动作解码
+- **研究机构**: 原文未提及
+- **一句话总结**: 发现世界模型特征对动作预测的贡献高度不均，通过设计轻量级的任务条件查询接口，将冗余的世界特征压缩为紧凑条件，在大幅提升机器人控制鲁棒性的同时实现了数倍的推理加速。
+
+**1. 整体逻辑**
+- **研究任务**: 基于视频预训练世界模型的机器人控制（World Action Models, WAMs），具体解决世界模型特征到动作解码器的信息传递与接口设计问题。
+- **研究动机**: 现有WAMs依赖庞大的动作专家和密集的世界-动作交互（如共享注意力），导致动作解码器计算负担极重。特征干预实验表明，动作预测对世界特征的依赖高度不均匀，仅保留约1/4最敏感的特征即可维持接近全量访问的性能，说明现有全量特征传递存在严重冗余。
+- **本质改动**: 摒弃动作解码器直接通过注意力机制搜索全量空间世界特征的做法，在世界骨干网络和动作解码器之间插入一个轻量级接口，利用任务条件查询（task-conditioned queries）提前读取并压缩多深度的世界特征，生成紧凑的控制条件。
+- **技术溯源**: 基于视频预训练世界模型 `Wan2.2-TI2V-5B`（Fast-WAM家族使用）；动作解码器采用轻量级的 `ActionDiM`（基于HDP3架构），并验证了与 `ActionDiT` 的兼容性；主要对比基线为 `Fast-WAM` 及其变体（action-only, IDM, joint formulations）。
+
+**2. 技术拆解**
+- **核心方法**: 提出轻量级世界-动作接口（World-Action Interface）。接口包含按深度读取（Per-depth Readout）和条件聚合机制。使用语言、本体感觉和深度嵌入生成查询向量，通过交叉注意力从世界模型的多个选定层提取特征，将其压缩为固定宽度的深度特定条件和全局条件。动作解码器仅接收这些紧凑条件进行去噪生成，不再直接关注空间世界token。
+- **关键细节**: 
+  - **输入输出**：输入为当前观测（图像）、语言指令和本体感觉；输出为动作块（action chunk）。
+  - **模型结构**：世界骨干网络提取多深度隐藏状态；接口默认读取5个均匀分布的层（如第6, 12, 18, 24, 30层），每层使用8个查询（queries），条件宽度256；动作解码器（ActionDiM）包含8个block，宽度256，动作 horizon 为32。
+  - **规模**：动作侧总参数约15.68M（包含6.01M的接口参数和9.66M的解码器参数），远小于Fast-WAM的1.02B动作专家。
+- **训练/优化目标**: 联合优化世界骨干、接口和动作解码器。损失函数为动作的 Flow-matching loss（预测流场以积分生成动作）与视频预测 loss 的加权和。动作梯度通过接口反向传播至世界骨干，使世界表示及其读取方式共同适应控制任务。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**：LIBERO, LIBERO-Plus（零样本鲁棒性测试）, RoboCasa-24 Human-50, RoboTwin 2.0, 以及真实双臂机器人任务。
+  - **对比对象**：VLA方法（OpenVLA, $\pi_0$, UniVLA等），WAM方法（Motus, LingBot-VA, DiT4DiT, Fast-WAM等）。主要Baseline为Fast-WAM家族。
+- **评价指标**: 任务成功率（Success rate, %），传递的世界条件元素数量，动作阶段计算量（GFLOPs），端到端推理延迟（ms）。
+- **主要结果**: 
+  - **性能提升**：在LIBERO上平均成功率达98.8%（Fast-WAM为97.6%）；在LIBERO-Plus上零样本成功率从49.7%大幅提升至70.7%；在RoboCasa上从42.3%提升至55.8%；真实机器人任务平均成功率从38.75%提升至47.50%。
+  - **效率提升（默认action-only设置）**：传递给动作解码器的世界条件元素从 18,063,360 个锐减至 1,536 个（压缩 11,760 倍）；动作阶段 FLOPs 减少 268.6 倍；端到端推理延迟从 384.61 ms 降至 84.81 ms（加速 4.53 倍）。
+
+---
+
+
+### 38. 🔥 [RoVLA: Hierarchical Ground-and-Align Post-Training for Video-Pretrained VLAs] (RoVLA：面向视频预训练VLA的分层落地与对齐后训练)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08606` | [点击跳转](https://arxiv.org/abs/2612.08606)
+
+**0. 论文标题**
+- **英文标题**: RoVLA: Hierarchical Ground-and-Align Post-Training for Video-Pretrained VLAs
+- **中文标题**: RoVLA：面向视频预训练VLA的分层落地与对齐后训练
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出一种两阶段纯离线后训练框架，先用混合数据与域随机化将视频预训练VLA落地到目标机器人动作空间，再通过Flow偏好对齐解决闭环执行的误差累积问题，在极少demo下实现了SOTA的仿真与真机操控性能。
+
+**1. 整体逻辑**
+- **研究任务**: [具身智能/VLA领域的方法创新] 将视频预训练的视觉-语言-动作（VLA）基础模型适配到目标机器人，用极少量的目标机器人演示数据实现可靠的连续动作控制。
+- **研究动机**: 视频预训练VLA在适配目标机器人时面临两个断层：一是“基础到控制断层”，视频先验未对齐目标机器人的观测和动作空间，且少量目标demo容易导致过拟合、丧失泛化性；二是“闭环一致性断层”，传统行为克隆在闭环执行时容易因误差累积而崩溃，且现有方法要么把两个问题混在一起优化，要么依赖额外的奖励/价值网络/在线交互。
+- **本质改动**: 将目标机器人的适配解耦为两个有先后依赖的阶段：先用“具身落地（EG）”解决观测/动作空间的Grounding问题，再用“Flow偏好对齐（FPA）”解决闭环执行的一致性问题，全程纯离线且无需Critic。
+- **技术溯源**: 基于视频预训练的视觉-语言基础模型（与ViPRA共享骨干），动作解码器采用连续Flow Matching，结合BridgeData V2等大规模机器人数据集。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. 具身落地（Embodied Grounding, EG）：混合使用广泛的机器人轨迹（保留动作监督）和有限的目标demo（提供目标观测/动作映射），并对目标观测施加域随机化（Domain Randomization）防止过拟合，通过Flow Matching优化策略。
+  2. Flow偏好对齐（Flow Preference Alignment, FPA）：在EG得到的策略基础上，对同一输入采样多个随机Flow假设（不同噪声和时间步），计算它们与专家Flow的误差。只优化那些误差小于平均值的“好”假设，同时引入一个冻结的参考策略做距离约束，防止策略在优化中跑偏。
+- **关键细节**: 
+  - 输入输出：输入为两帧第三人称RGB图像历史+语言指令；输出为14步的7维末端执行器增量动作（7D delta end-effector control）。
+  - EG阶段：每个minibatch中广泛机器人数据和目标demo数量1:1混合；目标数据做光照、背景、纹理等域随机化，但保留物体身份和交互语义。
+  - FPA阶段：每个样本生成G=4个随机Flow假设；参考策略无梯度且周期性从训练策略更新（类似DPO中的reference model机制）。
+- **训练/优化目标**: 
+  - EG：标准的Flow Matching速度预测均方误差损失（MSE）。
+  - FPA：偏好损失（只计算一致性得分高于均值的假设的误差，使用stop-gradient） + 参考约束损失（训练策略与参考策略在相同噪声状态下的预测MSE）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 仿真：LIBERO-10基准（10个长视野语言条件操控任务）。
+  - 真机：Franka Panda机械臂，仅用固定第三人称RGB相机和语言指令，4个任务（杯子放盘子、双杯子放篮子、叠碗、放碗并关抽屉），每个任务50个遥操作demo。
+  - Baselines：OpenVLA, pi0, pi0.5 (RGB-only和Full inputs), UniVLA, ViPRA, PALM。
+- **评价指标**: 
+  - 仿真：平均成功率（Average success rate）。
+  - 真机：完全成功率（Full success，完成整个指令）和累计部分成功率（Cumulative partial success，至少完成一个中间子目标）。
+- **主要结果**: 
+  - 仿真：在LIBERO-10上达到93.8%成功率，大幅领先pi0.5 (89.2%), PALM (91.8%), UniVLA (92.0%) 和 ViPRA (73.8%)。
+  - 真机：在仅用第三人称RGB的设定下，Full success达61.7%，Partial success达78.3%。不仅远超同输入的pi0.5 (30.0% / 40.0%)，甚至击败了使用腕部相机和本体感觉等全量输入的pi0.5 (42.5% / 65.0%)。
+  - 消融实验证明EG主要提升视觉泛化（如叠碗任务），FPA主要提升长视野闭环执行稳定性（如关抽屉任务），两者结合效果最佳。
+
+---
+
+
+### 39. 🔥 [EdgeWAM: An Efficient One-Step World Action Model for Low-Cost Edge Device Manipulation] (EdgeWAM：一种用于低成本边缘设备操作的高效单步世界动作模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08581` | [点击跳转](https://arxiv.org/abs/2612.08581)
+
+**领域与类型**：机器人操作 / 具身智能（方法创新 / 系统工程）
+
+**0. 论文标题**
+- **英文标题**: EdgeWAM: An Efficient One-Step World Action Model for Low-Cost Edge Device Manipulation
+- **中文标题**: EdgeWAM：一种用于低成本边缘设备操作的高效单步世界动作模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 通过裁剪视频骨干网络深层冗余参数、引入分组动态层混合机制和单步动作解码器，将基于视频生成的世界动作模型压缩加速，使其能在低成本边缘设备上实现实时的双臂操作。
+
+**1. 整体逻辑**
+- **研究任务**: 在资源受限的低成本边缘设备上部署基于视频生成的世界动作模型（WAM），实现实时的机器人双臂操作。
+- **研究动机**: 现有的WAM虽然物理先验强，但全深度的视频骨干网络占用大量内存，且动作解码器（如ActionDiT）的迭代去噪过程占据了80%以上的推理延迟，导致无法在边缘设备上实时部署。
+- **本质改动**: 发现视频骨干网络的深层参数对动作生成是冗余的，推理时只保留浅层网络；同时用单步MLP解码器替换多步迭代的动作解码器，并结合训练时的隐式空间监督来弥补浅层网络空间感知能力的不足。
+- **技术溯源**: 基于预训练的视频生成模型 Wan2.2-5B (Wan2.2-TI2V-5B)，以及 umT5 文本编码器和视频 VAE。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **骨干网络裁剪**：推理时丢弃深层DiT blocks，只保留前16个浅层blocks。
+  2. **分组动态层混合（GDLM）**：将保留的blocks分组，组内共享投影、交叉注意力和LayerNorm参数，通过门控机制动态融合各层特征。
+  3. **仅训练时的空间监督**：训练时利用当前帧的伪RGB点云图（pointmap）通过冻结的VAE提取空间监督信号，引导浅层网络学习空间几何信息，推理时不增加开销。
+  4. **运动学感知的单步动作解码器**：用轻量级MLP直接输出连续动作，并引入前向运动学（FK）位姿损失来纠正关节空间损失的各向同性问题。
+- **关键细节**: 
+  - **输入输出**：输入为多视角RGB图像、文本指令和本体感觉状态；输出为动作序列（action chunk）。
+  - **模型结构**：基于Wan2.2-5B的VideoDiT，训练用满30层，推理只用前16层。GDLM默认组大小m=2（即每2个相邻block共享一套参数）。
+  - **规模**：推理时模型参数量约2.8B。
+- **训练/优化目标**: 
+  - 总损失：$\mathcal{L} = \mathcal{L}_{\text{video}} + \mathcal{L}_{\text{action}} + \lambda_{\text{pose}}\mathcal{L}_{\text{pose}} + \lambda_{\text{spatial}}\mathcal{L}_{\text{spatial}}$。
+  - $\mathcal{L}_{\text{video}}$：未来帧的视频流匹配（flow-matching）损失。
+  - $\mathcal{L}_{\text{spatial}}$：当前帧伪RGB点云图的掩码潜在空间MSE损失（仅训练时计算，利用第30层输出计算梯度回传）。
+  - $\mathcal{L}_{\text{pose}}$：基于前向运动学（FK）计算的末端执行器位姿损失（用于绝对关节角控制的任务）。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与对比对象**：仿真环境使用 RoboTwin 2.0 C2C、LIBERO 和 LIBERO-Plus 基准。对比的 Baseline 包括 VLA 策略（$\pi_0$, $\pi_{0.5}$, X-VLA）和 WAM 策略（X-WAM, UniWAM, Fast-WAM, Light-WAM, Faster-WAM）。
+  - **测试环境与负载**：真实世界测试使用 AgileX PiPER 双臂平台，部署在 NVIDIA Jetson Orin NX 16GB 边缘设备上。
+- **评价指标**: 任务成功率（Success Rate）、推理延迟（Latency）、显存占用（Memory）。
+- **主要结果**: 
+  - **仿真性能**：在 RoboTwin 2.0 C2C 上平均成功率达 80.4%，LIBERO 上 98.9%，LIBERO-Plus 上 73.6%，均达到或接近 SOTA。
+  - **效率提升**：在 H800 上推理延迟仅 25.4~26.3 ms，比 Fast-WAM 快 11.2 倍，显存占用降至 6.0~7.4 GB。
+  - **边缘部署**：在 Jetson Orin NX 上，结合 TensorRT FP16 和 CUDA Graph 优化，单步动作块推理延迟降至 122.0 ms，显存占用 6.0 GB，比 $\pi_{0.5}$ 快 8.6 倍，且成功率与 $\pi_{0.5}$ 相当。
+
+---
+
+
+### 40. 🔥 [Curating Synthetic Robot Data via Replay Consistency in Learned Dynamics] (通过学习动力学中的重放一致性来筛选合成机器人数据)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08489` | [点击跳转](https://arxiv.org/abs/2612.08489)
+
+**0. 论文标题**
+- **英文标题**: Curating Synthetic Robot Data via Replay Consistency in Learned Dynamics
+- **中文标题**: 通过学习动力学中的重放一致性来筛选合成机器人数据
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出了一种基于“重放一致性误差”的数据筛选框架，通过在学习到的前向动力学模型中重放伪动作并对比视频估计状态，有效清洗由视频模型生成的合成机器人轨迹，显著提升下游策略性能。
+
+**1. 整体逻辑**
+- **研究任务**: 从视频生成模型和逆向动力学模型（IDM）生成的合成机器人轨迹中，筛选出高质量的轨迹用于行为克隆（Behavior Cloning）策略训练。
+- **研究动机**: 现有的合成轨迹存在两类致命错误：一是视频模型可能生成物理上不合理（不符合机器人动力学）的运动；二是逆向动力学模型可能标注伪动作不准确。现有的基于视觉语言模型（VLM）的筛选方法只能评估视频表面的合理性，无法验证伪动作的准确性；而基于启发式规则的方法又无法评估视频质量。直接拿这些“脏数据”训练会严重拖累策略性能。
+- **本质改动**: 抛弃了依赖VLM打分或真实机器人试错的传统思路，转而利用学习到的前向动力学模型（Forward Dynamics Model）进行“思想实验”：将伪动作输入前向模型进行重放，计算重放状态与从生成视频中估计出的机器人状态之间的差异（即重放一致性误差），以此作为衡量数据质量的硬指标。
+- **技术溯源**: 视频生成与状态估计基座采用 Cosmos 3 / Cosmos-Predict 2；前向动力学模型采用 GRU；下游策略采用 Diffusion Policy 和 $\pi_{0.5}$。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **状态空间重放一致性**：为了避免前向动力学模型在像素级生成的误差干扰，将比较转移到机器人本体感知状态空间（如末端执行器位姿、关节角）。先用状态估计模型从生成视频中提取伪状态，再用前向动力学模型根据伪动作预测下一状态，计算两者的归一化距离。
+  2. **分块（Chunk-wise）重放**：为了防止前向动力学模型的误差在长序列自回归中累积，每隔 $n$ 步（文中 $n=16$）将前向模型的输入重置为从视频中估计出的状态，分块计算误差。
+  3. **Best-of-N 筛选**：对同一任务生成 $N$ 条候选轨迹，计算各自的重放一致性误差，保留误差最小的 $M$ 条轨迹用于训练。
+- **关键细节**: 
+  - **输入输出**：视频模型输入初始帧和语言指令，输出未来帧；IDM和状态估计模型输入视频帧，输出动作序列和状态序列；前向动力学模型输入前16步的历史状态和动作，输出下一状态。
+  - **模型结构**：视频/IDM/状态估计基于 Flow Matching 目标微调 Cosmos 3；前向动力学模型使用单层 GRU（hidden size 256）。
+  - **关键超参**：分块大小 $n=16$；状态距离计算包含位置、旋转和夹爪状态的归一化 $\ell_2$ 距离。
+- **训练/优化目标**: 
+  - 视频模型、IDM、状态估计模型：使用 Flow Matching 损失（预测去噪方向）。
+  - 前向动力学模型：预测下一机器人状态（最小化预测状态与真实状态的误差）。
+  - 筛选机制：计算预测状态与视频估计状态的归一化 $\ell_2$ 距离，距离越小代表轨迹越合理。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与环境**：仿真环境 RoboCasa365（3个任务，每任务20条专家演示+900条随机脚本数据）；真机环境 DROID setup（Franka Research 3，2个任务，500条随机脚本数据，无专家演示）。
+  - **对比对象（Baseline）**：DreamGenBench (基于Qwen3.8-27B评估视频物理合理性), VideoPhy-2-AutoEval, Robometer (基于任务进度预测), IDM disagreement (两个IDM预测动作的差异)。
+- **评价指标**: 下游策略在仿真和真机任务中的成功率（Success Rate），以及重放一致性误差与真实动作标注误差的皮尔逊相关系数。
+- **主要结果**: 
+  - **性能提升**：在仿真中，加入全部合成数据使成功率从51%降至41%，而使用本文方法筛选后的数据使成功率提升至67%（比全量合成数据平均高26%，比纯专家演示高16%）。在真机中，仅使用筛选后的合成数据训练 $\pi_{0.5}$，比使用全量合成数据成功率平均高57%。
+  - **Baseline对比**：在仿真中比 IDM disagreement baseline 平均高12%。VLM类baseline由于无法评估动作标注准确性，效果不佳。
+  - **机制验证**：分析表明，重放一致性误差与动作标注误差高度正相关（Pearson r > 0.94），且能敏锐捕捉违反机器人动力学的视频（如加速视频）。消融实验证明，状态空间比较和分块计算缺一不可（去掉状态空间比较成功率从67%降至41%，去掉分块降至55%）。
+
+---
+
+
+### 41. 🔥 [Remember Where It Was: Language-Indexed Spatial Memory for Embodied Instruction Following] (记住它在哪：用于具身指令跟随的语言索引空间记忆)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08462` | [点击跳转](https://arxiv.org/abs/2612.08462)
+
+**0. 论文标题**
+- **英文标题**: Remember Where It Was: Language-Indexed Spatial Memory for Embodied Instruction Following
+- **中文标题**: 记住它在哪：用于具身指令跟随的语言索引空间记忆
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出语言索引空间记忆框架（LISM），通过区分历史语言在指令中是指代目标物体还是目标位置，并结合当前场景验证，解决了具身智能在处理物体遮挡、移动或历史位置引用时的指令跟随难题。
+
+**1. 整体逻辑**
+- **研究任务**: 具身指令跟随（Embodied Instruction Following），具体为在长视野、部分可观测环境下，执行包含历史空间经验引用的自然语言指令。
+- **研究动机**: 现有具身记忆机制（如语义地图、情景检索）通常将历史空间证据聚合或泛化检索，未区分历史语言在指令中的两种不同功能：一是用于识别目标物体（如“拿之前电脑旁边的杯子”），二是用于指定目标位置（如“把它放回原处”）。这种角色混淆导致智能体在物体移动或需要返回原位时产生接地歧义和执行失败。
+- **本质改动**: 将空间记忆进行语言索引，并显式建模历史证据的“指代（Referent）”与“目标（Goal）”双重角色，根据角色决定使用物体的当前状态还是历史状态，同时引入记忆与当前感知的验证机制以防止执行过期记忆。
+- **技术溯源**: 基于具身指令跟随基准（ALFRED, TEACh, ReALFRED），结合了语义空间记忆（如FILM）、反馈感知机制（如CAPEAM/PRED）以及视觉语言模型（如Qwen2.5-VL, LLaVA-NeXT）。
+
+**2. 技术拆解**
+- **核心方法**: 语言索引空间记忆（LISM）。包含四个核心机制：1) 以物体为中心的空间记忆写入与身份关联；2) 语言索引的记忆检索，提取目标、关系约束、接地角色和时间先验；3) 角色感知的历史接地，根据角色输出当前或历史空间坐标；4) 记忆-感知验证，通过能量函数评估候选动作在当前场景的可行性。
+- **关键细节**: 
+  - **输入输出**: 输入为RGB-D观测、智能体位姿和自然语言指令；输出为高层动作序列。
+  - **模型结构**: 记忆表示为动态图，节点为持久化物体（包含空间均值/协方差、语义、语言对齐embedding及时间轨迹），边为空间关系。语言编码器输出查询元组。
+  - **规模与超参**: 检索温度设为0.07，Top-K=5，关联/别名/关系阈值分别为0.55/0.60/0.40。
+- **训练/优化目标**: 联合损失函数，包含动作选择损失（负对数似然）、历史轨迹检索损失、关系预测损失和角色分类损失。检索损失中引入硬负样本（同场景且共享目标类别或关系锚点）以增强细粒度区分能力。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**: ALFRED (test-unseen), TEACh (EDH unseen), ReALFRED (test-unseen)，以及作者构建的历史引用诊断集（包含视外引用、物体移动、返回原位）。
+  - **对比对象**: 标准指令跟随（Seq2Seq, FILM等）、记忆/反馈感知智能体（CAPEAM, PRED等）、LLM/VLM规划器（LLM-Planner, ThinkBot等）、语言可查询空间/情景记忆系统（VLMaps, ConceptGraphs, 3DLLM-Mem等）。
+- **评价指标**: 
+  - **标准任务**: SR (Success Rate), GC (Goal-Condition Success Rate)。
+  - **历史引用特定指标**: HRR (Historical Reference Resolution), HGL (Historical Goal Localization), Role Accuracy, Rel-R (Relation Recall), MPC (Memory-Perception Consistency)。
+- **主要结果**: 
+  - 在标准基准上，LISM-VLM变体在SR上比最佳基线最高提升7.49个点（TEACh），在MPC上最高提升16.53个点。
+  - 在历史引用诊断集上，LISM-VLM的Role Accuracy达到82.27%（提升14.85），MPC达到77.82%（提升16.53），显著优于3DLLM-Mem等基线。
+  - 消融实验证实，移除历史轨迹、关系记忆、角色感知接地和记忆-感知验证均会导致对应核心指标（如HGL、Rel-R、Role Accuracy、MPC）大幅下降，验证了各模块的必要性。
+
+---
+
+
+### 42. 🔥 [A Twin Knows What Pixels Don't: Video Generators as Physically Grounded Robot World Models] (数字孪生知道像素不知道的事：视频生成器作为物理接地的机器人世界模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08422` | [点击跳转](https://arxiv.org/abs/2612.08422)
+
+**0. 论文标题**
+- **英文标题**: A Twin Knows What Pixels Don't: Video Generators as Physically Grounded Robot World Models
+- **中文标题**: 数字孪生知道像素不知道的事：视频生成器作为物理接地的机器人世界模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 TwinWM 框架，在训练时利用数字孪生提供物理接触状态和反事实轨迹来校准视频生成器，测试时仅用视觉和动作输入，大幅提升了机器人操作任务中世界模型的物理预测精度和策略评估能力。
+
+**1. 整体逻辑**
+- **研究任务**: 构建用于机器人操作（manipulation）的动作条件视频世界模型，以学习机器人动力学。
+- **研究动机**: 纯基于像素重建的世界模型在机器人操作中难以准确捕捉物理接触。物理接触在图像中占比极小，几毫米的偏差就会导致抓取失败，且真实演示数据只记录了单一执行结果，缺乏反事实数据，导致模型难以准确学习接触动力学。
+- **本质改动**: 训练阶段引入校准的数字孪生提供物理接地（真实接触状态和反事实轨迹），测试阶段仅依赖相机图像和关节动作；将视频生成器改造为多视角世界模型，并设计基于孪生偏好的优化算法（TwinPO）进行对齐。
+- **技术溯源**: 33B 参数规模的视频-音频生成器（video-audio generator）、LoRA、Flow-DPO。
+
+**2. 技术拆解**
+- **核心方法**: 提出 TwinWM（Twin World Model）和 TwinPO（Twin Preference Optimization）。训练时，在数字孪生中执行与真实机器人相同的动作（包括真实机器人未执行的反事实编辑），生成平衡轨迹和真实接触状态。通过将关节动作注入立体音频通道，把 33B 视频-音频生成器适配为相机感知的多视角世界模型。TwinPO 从预测视角中恢复 3D 夹爪和物体运动，利用接触加权的 Flow-DPO 更新模型。
+- **关键细节**: 
+  - 基座模型：33B 视频-音频生成器。
+  - 动作注入：通过立体音频通道（stereo audio pathway）注入关节动作。
+  - 模型微调：使用 rank-128 的 LoRA 适配器。
+  - 硬件平台：AgileX Piper 工作站，暗光环境下的 Franka FR3 机械臂。
+- **训练/优化目标**: Twin Preference Optimization (TwinPO)。具体使用接触加权的 Flow-DPO（contact-weighted Flow-DPO）作为优化目标，利用数字孪生提供的 ground-truth 接触状态和反事实轨迹进行对齐优化。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 测试环境/数据集：自建的 AgileX Piper 工作站；暗光 Franka FR3 环境（仅 33 个真实演示）；来自 Interactive World Simulator 的四个外部真实机器人基准（涵盖刚性、可变形、颗粒和平面推动任务）。
+  - 对比基线：TwinWM (SFT)（即仅使用监督微调的版本）。
+- **评价指标**: 放置召回率（placement recall）、真实图像召回率（real-image recall）、抓取偏移提升曲线误差（grasp-offset lift-curve error）、闭环渲染偏差（closed-loop rendering bias）、策略排名相关性（Spearman's $\rho$）、反事实准确率（counterfactual accuracy）、真实机器人一致性（real-robot agreement）、闭环错误放置率（closed-loop false placements）、孪生中策略成功率（realized policy success in the twin）。
+- **主要结果**: 
+  - 在 AgileX Piper 上，相比 TwinWM (SFT)，TwinWM 将保留放置召回率从 48.1% 提升至 64.8%，真实图像召回率提升 5 倍（10.0% 到 50.0%），抓取偏移误差降低 73%，闭环渲染偏差减半，五策略排名相关性从 $\rho=0.616$ 提升至 0.895。
+  - 在四个外部基准上，TwinWM 在刚性、可变形、颗粒和平面推动任务中均一致提升了反事实准确率。
+  - 在暗光 Franka FR3 上（仅 33 个演示），暗光真实机器人一致性从 55.0% 提升至 85.0%，闭环错误放置率从 56.5% 降至 0.0%，孪生中策略成功率提升三倍（7.1% 到 21.4%），并实现了具有统计学意义的九策略排名（$\rho=0.77$, 95% CI $[0.12, 0.89]$）。
+
+---
+
+
+### 43. 🔥 [Action-Efficient Planning with Memory-Augmented Latent World Models] (基于记忆增强潜在世界模型的动作高效规划)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08301` | [点击跳转](https://arxiv.org/abs/2612.08301)
+
+**0. 论文标题**
+- **英文标题**: Action-Efficient Planning with Memory-Augmented Latent World Models
+- **中文标题**: 基于记忆增强潜在世界模型的动作高效规划
+- **研究机构**: 原文未提及
+- **一句话总结**: 这是一篇机器人控制与世界模型领域的方法创新工作，核心贡献是在潜在世界模型外部引入一个12KiB的动作门控记忆模块，利用执行过程中的预测误差进行在线更新，从而在动作预算受限时显著减少机器人达到目标所需的动作步数。
+
+**1. 整体逻辑**
+- **研究任务**: 基于潜在世界模型（Latent World Models）的机器人视觉目标规划与测试时自适应（Test-time adaptation），解决部署时遇到新物体或表面导致环境动态变化时的模型预测控制问题。
+- **研究动机**: 现有的测试时自适应方法（如直接更新模型权重的 AdaJEPA）在动作预算稀缺时，权重更新无法足够快地改变决策以节省动作步数，导致早期规划效率低下，浪费了大量动作去试错。
+- **本质改动**: 不直接修改预训练权重，而是在模型外部增加一个由动作门控的小型可写记忆模块。每执行5个动作根据预测误差更新记忆，并在重新规划时让候选动作动态控制记忆修正对预测的注入强度，实现更快速的在线适应。
+- **技术溯源**: 基于 AdaJEPA（潜在世界模型基座），使用 ResNet 图像编码器和 Transformer 预测器；规划算法采用交叉熵方法（CEM，采样规划）和梯度规划（Gradient planning）。
+
+**2. 技术拆解**
+- **核心方法**: 动作门控记忆（Action-gated memory）。包含写入和读取两个过程：
+  1. **写入**：每执行5个动作，利用最近的动作块和观测结果计算预测误差，通过 Adam 优化器更新外部记忆。
+  2. **读取**：在重新规划时，每个候选动作通过门控函数计算增益，缩放对应注意力头的记忆向量，经现有的输出投影映射为修正项后，加到注意力输出上。
+- **关键细节**: 
+  - 记忆模块大小为 12 KiB（存储 6,144 个 16 位精度的值，每个预测层和注意力头对应一个向量）。
+  - 门控函数为 $g_h(a) = 1 + \tanh((e(a) - e(0))^\top p_h)$，其中 $e(a)$ 是候选动作嵌入，$e(0)$ 是零指令嵌入，$p_h$ 是由对立推挤动作嵌入得到的固定方向。
+  - 每次重新规划前固定执行 5 个动作。
+- **训练/优化目标**: 使用 AdaJEPA 的潜在预测损失（latent prediction loss）进行单步 Adam 更新。联合控制器在同一个反向传播中同时更新编码器头、最终预测器组件和外部记忆。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与环境**：模拟推物体任务（7种物体形状，基于 PushObj/Push-T/DINO-WM 变体）；PointMaze 导航任务（包含默认、低质量 low-mass、高阻尼 high-damping 三种动态设置）。
+  - **对比基线**：AdaJEPA（仅更新权重）、冻结权重的 AdaJEPA（禁用/启用写入）、以及无门控的共享记忆（shared memory）。
+- **评价指标**: 在给定动作预算（如50步、100步、150步）内成功达到的目标数量（早期成功率）；每次尝试平均消耗的动作数（动作效率）。
+- **主要结果**: 
+  1. **推物体任务**：在50步时，加入记忆使采样规划器（CEM）多达成约12%的目标（两组分别多达成55和54个）；在150步总预算下，平均每次尝试节省 3-4 个动作。
+  2. **冻结权重实验**：在模型权重完全冻结的情况下，仅启用记忆写入在 L-block 和 square 目标上，比禁用写入在 CEM 下节省 29.45 个动作，在梯度规划下节省 19.45 个动作。在 I-block 上，冻结+写入在100步时达成 71 个目标，显著优于禁用写入的 38 个，也略优于 AdaJEPA 权重更新的 63 个。
+  3. **PointMaze 任务**：记忆仅在低质量（low-mass）设置下的早期（50步）带来提升（多达成8个目标），在100步总预算下与基线表现基本持平（363 vs 365）。
+  4. **消融实验**：动作门控（gated）比固定强度的共享记忆（shared）在节省动作上略有优势；但在给予充分调参预算后，仅更新权重的基线在总动作消耗上可能优于联合更新，说明记忆的核心优势在于早期快速适应。
+
+---
+
+
+### 44. 🔥 [From a Few Demos to the Whole Table: Active Noise Maps for Spatial Generalization of VLA Policies] (从少量演示到整个桌面：用于VLA策略空间泛化的主动噪声图)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08215` | [点击跳转](https://arxiv.org/abs/2612.08215)
+
+**0. 论文标题**
+- **英文标题**: From a Few Demos to the Whole Table: Active Noise Maps for Spatial Generalization of VLA Policies
+- **中文标题**: 从少量演示到整个桌面：用于VLA策略空间泛化的主动噪声图
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 AIMS-VLA 框架，通过从少量人类演示中拟合可复用的“噪声票据”并结合贝叶斯主动探索，在不微调冻结的流匹配 VLA 模型权重的情况下，大幅提升其在未见物体位置上的空间泛化能力。
+
+**1. 整体逻辑**
+- **研究任务**: 提升冻结的视觉-语言-动作（VLA）模型在目标物体位置发生分布外（OOD）变化时的空间泛化能力，即让机械臂能在桌面任意位置成功接近并操作物体。
+- **研究动机**: 基于流匹配（flow-based）的 VLA 模型（如 $\pi_{0.5}$）对物体位置非常敏感。位置改变会导致早期“接近（approach）”阶段的动作偏差，使机器人无法到达能触发后续操作技能的状态。由于动作是从初始噪声生成的，改变初始噪声可以改变轨迹从而调整接近动作，但不同噪声干预的有效性高度依赖物体的空间位置。
+- **本质改动**: 不更新 VLA 模型权重，而是将少量人类演示蒸馏成紧凑的“噪声票据（noise tickets）”来干预初始噪声，并利用贝叶斯高斯过程主动探索来学习这些票据的空间有效性地图，在部署时根据物体位置动态选择最合适的噪声干预。
+- **技术溯源**: 基于流匹配 VLA 模型 $\pi_{0.5}$，结合了高斯过程（Gaussian Process）、知识梯度（Knowledge Gradient）主动学习，以及 FlowDAgger 等噪声空间引导思路。
+
+**2. 技术拆解**
+- **核心方法**: AIMS-VLA（Active Noise Maps for Spatial Generalization of VLA Policies）框架。核心包含三步：1) 从演示中拟合两阶段噪声票据；2) 构建共享的贝叶斯高斯过程可达性地图；3) 基于知识梯度的主动探索与票据获取策略。
+- **关键细节**: 
+  - **噪声票据**：利用已有演示计算噪声敏感性雅可比矩阵，提取主导特征向量构成共享噪声基。将演示分为“主运动”和“最终对齐”两阶段，在噪声基上拟合系数。执行时先使用主运动噪声，当水平距离不再减小时切换到对齐噪声，之后恢复标准高斯采样。
+  - **贝叶斯可达性地图**：使用高斯过程建模每个票据在不同空间位置的接近误差。模型包含共享空间项和票据独立项，能预测任意位置被当前或潜在新票据覆盖的概率。
+  - **主动探索**：使用知识梯度策略选择下一个探索位置，最大化期望工作空间覆盖率。若现有票据和基础策略在某位置均失败，则请求新的人类演示并拟合新票据。
+  - **规模/超参**：噪声维度 $D=320$（动作块步长 $H=10$，维度 $d=32$），保留 $r=3$ 个敏感性方向。
+- **训练/优化目标**: 
+  - **票据拟合**：最小化拟合噪声生成的末端执行器位移与演示中实际位移的 L2 距离。
+  - **探索目标**：最大化期望工作空间覆盖率（Expected coverage gain），通过蒙特卡洛采样评估不同位置带来的覆盖率增量。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与环境**：仿真使用 LIBERO 套件（78个单步任务，分 Kitchen/Living Room/Study），在 5cm 间距的密集网格上评估。真机使用 Franka Research 3 机器人，执行约束零件拆卸和主板拆卸任务（CPU Fan, GPU, RAM）。
+  - **对比对象（Baseline）**：冻结的 $\pi_{0.5}$ 基础策略、LoRA-SFT、LoRA-DAgger、FlowDAgger。
+- **评价指标**: 完整任务成功率（Full-task success rate），以及每个任务的平均交互次数（包含演示、纠正和纯放置测试）。
+- **主要结果**: 
+  - **仿真**：AIMS-VLA 整体成功率达 82.70%，比基础 $\pi_{0.5}$ (26.70%) 提升 56.00 个百分点，比最强 baseline FlowDAgger (61.36%) 高 21.34 个百分点。平均每个任务仅需约 6 个新演示（总交互 19.95 次），而 baseline 用满了 30 次交互预算。
+  - **真机**：在 30 个未见位置测试，AIMS-VLA 整体成功率 71.94%，比基础策略 (19.72%) 提升 52.22 个百分点，平均每个任务仅需 5.83 个新演示。
+  - **消融实验**：两阶段票据（61.50%）显著优于单阶段；共享高斯过程模型（82.70%）优于独立模型（67.70%）；知识梯度主动选点优于随机选点（45.82%）。
+
+---
+
+
+### 45. 🔥 [OrchardWorld-Sim: Physics-Grounded Action-Conditioned World Models for Robotic Apple Harvesting in Digital Orchards] (OrchardWorld-Sim：基于物理的动作条件世界模型用于数字果园机器人苹果采摘)
+- **研究机构**: `Oregon State University (俄勒冈州立大学)`
+- **Arxiv ID**: `2612.08044` | [点击跳转](https://arxiv.org/abs/2612.08044)
+
+**0. 论文标题**
+- **英文标题**: OrchardWorld-Sim: Physics-Grounded Action-Conditioned World Models for Robotic Apple Harvesting in Digital Orchards
+- **中文标题**: OrchardWorld-Sim：基于物理的动作条件世界模型用于数字果园机器人苹果采摘
+- **研究机构**: Oregon State University (俄勒冈州立大学)
+- **一句话总结**: 在GPU加速的物理仿真果园中训练了一个动作条件世界模型，让机器人在执行采摘前能预测物理结果（如脱落、碰撞）并主动放弃低价值目标，从而在仿真中显著提升采摘成功率并降低树枝碰撞。
+
+**1. 整体逻辑**
+- **研究任务**: 农业机器人在复杂果园环境中执行物理交互（苹果采摘）前的动作选择与决策规划。
+- **研究动机**: 真实果园中收集物理交互数据成本高、季节性强且难以安全复现；现有的“检测即采摘”策略是反应式的（reactive），容易因为枝叶遮挡、树枝阻挡或果实附着不稳导致采摘失败、果实掉落或损坏树枝。
+- **本质改动**: 将采摘决策从“检测即执行”的盲目策略，改为“先预测后执行”的规划策略。通过动作条件世界模型预测不同动作带来的多物理量结果，并引入主动放弃（skip）机制，在动作执行前评估收益与风险。
+- **技术溯源**: 基于 OrchardBench 仿真器、NVIDIA Newton (GPU加速物理仿真引擎)、Transformer (用于视觉与状态特征融合)。
+
+**2. 技术拆解**
+- **核心方法**: 构建了物理接口的数字果园工作流（OrchardWorld-Sim），通过随机化动作和检查点恢复（checkpoint-restored）生成干预性轨迹数据；训练了一个 15.4M 参数的动作条件潜在动力学模型（Action-conditioned latent-dynamics model），预测执行动作后的多种物理结果，并基于安全加权效用函数进行动作排序和阈值截断（abstention）。
+- **关键细节**: 
+  - **输入**: 腕部 RGB-D 图像 (72×96)、目标中心 RGB-D 裁剪图 (64×64)、54维机器人及探测器状态向量（无真实果实位姿等特权信息）。
+  - **动作空间**: 6个离散动作（中心/左/右采摘，左/右重新定位，跳过）。
+  - **模型结构**: 两个视觉 tokenizer 和一个状态 token 经 4层 8头 Transformer (width 256) 融合得到潜在状态，再通过动作调制的转移模型预测下一状态和多个输出头。
+  - **数据规模**: 20,394 个有效决策，来自 4,880 棵随机化树木。
+- **训练/优化目标**: 多任务损失函数。二分类结果（脱落、可见性、接触、损坏、成功）使用加权二元交叉熵（BCE），连续结果（位移、时间、接触次数）使用 Huber 损失，深度图使用 L1 损失。离线训练后使用 Platt scaling 进行概率校准，使放弃阈值具有可解释性。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集**: 基于 OrchardBench 生成的仿真交互数据集，按树木生成种子（seed）严格划分训练/验证/测试集，保证数据不泄露。
+  - **对比对象 (baseline)**: detect-and-pick（检测即采摘）、reactive retry（失败后重试）、selective detector（基于检测器特征的阈值选择策略），以及无图像/无动作输入的消融模型、TD-MPC2、V-JEPA 2 等。
+  - **测试环境**: 16 个未见过的程序化树木生成种子，全仿真环境。
+- **评价指标**: 
+  - **离线预测**: AUROC, AP (Average Precision), ECE (Expected Calibration Error)。
+  - **闭环控制**: 每次尝试的采摘成功率、树枝接触率、每分钟采摘果实数（吞吐量）、安全加权回报。
+  - **反事实评估**: 检查点恢复后的 Oracle regret, Best-action rate, Within-state concordance。
+- **主要结果**: 
+  - **离线预测**: RGB-D+State 模型在果实脱落预测上 AUROC 达 0.778（优于 detector-only baseline 的 0.664），采摘成功 AP 达 0.469（优于 baseline 的 0.245）。
+  - **闭环控制**: 校准后的规划器在 16 个未见种子上实现了 56.4% 的采摘成功率（baseline detect-and-pick 为 33.1%），同时将树枝接触率从 61.6% 降至 37.4%。
+  - **机制验证**: 性能提升主要来自于模型主动“跳过(skip)”了 64.4% 的低价值决策，而非底层抓取原语的提升。反事实分析表明，虽然中心采摘平均最好，但在 14.6% 的状态下侧面采摘才是最优，模型能较好地排序同一状态下的不同动作（concordance 0.735）。
+  - **局限性说明**: 所有结果均为纯仿真，未进行 sim-to-real 迁移验证；仿真中近距离抓取使用了真实位置，降低了定位误差的敏感度，真实物理机器人的表现可能打折扣。
+
+---
+
+
+### 46. 🔥 [PhysTune: Closed-Loop Physical Alignment of Autoregressive Motion Diffusion] (PhysTune：自回归运动扩散的闭环物理对齐)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10992` | [点击跳转](https://arxiv.org/abs/2612.10992)
+
+**0. 论文标题**
+- **英文标题**: PhysTune: Closed-Loop Physical Alignment of Autoregressive Motion Diffusion
+- **中文标题**: PhysTune：自回归运动扩散的闭环物理对齐
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 PhysTune 方法，将自回归运动扩散模型置于物理仿真闭环中，通过在动作块（chunk）级别进行 PPO 微调并冻结最后一步去噪，显著提升了生成动作的物理可执行性，解决了长序列生成和人物交互中的穿模、脚滑及执行失败问题。
+
+**1. 整体逻辑**
+- **研究任务**: 文本到动作生成（T2M）和人-物交互（HOI）任务中的物理对齐（Physical Alignment），即让扩散模型生成的运动学动作计划能够被物理控制器在仿真环境中精准执行。
+- **研究动机**: 纯运动学扩散模型生成的动作常违反物理约束或超出控制器能力，导致跟踪误差在长序列中累积，破坏精细接触（如手物交互）。现有方法要么只微调控制器（单向对齐），要么使用固定预测器或序列级奖励微调生成器，难以将执行失败的信用（credit）准确分配给具体的动作块（chunk）和物理状态。
+- **本质改动**: 摒弃了以往在单个去噪步（denoising step）上计算似然比和进行 PPO 裁剪的做法，将每个运动块（motion chunk）视为强化学习中的单一动作，在 chunk 级别统一进行策略优化，并通过固定最后一步去噪转移来大幅降低估计方差。
+- **技术溯源**: 基于自回归运动扩散模型（如 DiP、InterDiff）、PPO 强化学习算法，以及基于物理的跟踪控制器（如 PHC、InterMimic）。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **Chunk 级别 PPO**：将中间去噪状态视为隐变量，利用重要性采样（importance sampling）推导整个去噪轨迹的似然比，作为 chunk 动作的无偏估计器，并在 chunk 级别统一应用 PPO 裁剪。
+  2. **帧级非对称 Critic**：引入帧级别的 Critic 网络，同时接收规划器的条件状态和物理控制器的物理状态，用于更精准地估计每个 chunk 的优势（advantage）。
+  3. **方差降低设计**：通过理论分析证明最后一步去噪转移对似然比方差的贡献最大，因此直接冻结最后一步去噪转移为预训练模型。
+- **关键细节**: 
+  - 输入为文本条件或物体点云及历史动作帧，输出为 $L$ 帧的动作块（如 DiP 生成 40 帧，InterDiff 生成 25 帧）。
+  - 扩散模型包含 10 个去噪步。
+  - 奖励设计包含物理对齐奖励（减少执行与计划误差）和参考动作模仿奖励（防止奖励黑客，保持动作多样性）。
+- **训练/优化目标**: 最小化执行动作与计划动作之间的 L2 误差。优化目标为基于 chunk 级别优势估计的 PPO 裁剪代理目标函数（clipped surrogate objective），当裁剪生效时，通过指示函数将对应样本的梯度置零。
+
+**3. 实验结果**
+- **实验设置**: 
+  - 数据集：T2M 使用 HumanML3D，HOI 使用 OMOMO。
+  - 对比对象（Baseline）：不微调的基线、微调控制器的方法（BRIC, CLoSD）、微调规划器的方法（RobotMDM, DPPO）。
+- **评价指标**: 
+  - 成功率（Success rate / Execution rate）、R-Precision、FID、Diversity、MM-Dist。
+  - 物理与平滑度指标：Peak Jerk (PJ)、AUJ、穿模 (Pen)、悬浮 (Float)、脚滑 (Skate)。
+  - HOI 专属指标：接触成功率 (Succ. INT)、MPJPE、物体姿态跟踪误差 ($E_o$)。
+- **主要结果**: 
+  - 在 T2M 任务上，PhysTune 的执行成功率达到 0.684，比 DPPO（0.364）大幅提升 32 个百分点，R-Prec 也显著提升，且物理伪影（如悬浮、脚滑）大幅减少，动作过渡更平滑。
+  - 在 HOI 任务上，PhysTune 的成功率（0.824）比 DPPO（0.788）提升约 8 个百分点，接触成功率（Succ. INT）达到最高（0.781）。
+  - PhysTune 与控制器自适应方法（如 CLoSD, BRIC）结合进行双向对齐时，能取得 SOTA 效果（如 T2M 成功率达 0.851），证明生成器对齐与控制器训练是互补的。
+  - 消融实验证实，冻结最后一步去噪转移能将似然比方差降低一个数量级（如 T2M 中从 0.056 降至 0.014），显著提升了训练稳定性和最终性能。
+
+---
+
+
+### 47. 🔥 [Bridge-WAM: Bridging Predictive World Modeling and One-Step Vision-Language-Action Control] (Bridge-WAM：桥接预测性世界模型与单步视觉-语言-动作控制)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10340` | [点击跳转](https://arxiv.org/abs/2612.10340)
+
+**0. 论文标题**
+- **英文标题**: Bridge-WAM: Bridging Predictive World Modeling and One-Step Vision-Language-Action Control
+- **中文标题**: Bridge-WAM：桥接预测性世界模型与单步视觉-语言-动作控制
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 Bridge-WAM 框架，通过引入仅用于训练的预测性视觉监督、双分支 MeanFlow 区间学习以及以当前上下文为中心的源分布，实现了 VLA 模型的高成功率单步动作生成，在保持高任务成功率的同时大幅降低了推理延迟。
+
+**1. 整体逻辑**
+- **研究任务**: 视觉-语言-动作（VLA）模型在机器人操作任务中的策略推理与控制，即根据语言指令和当前多视角视觉观测，直接生成机器人动作序列（Action chunk）。
+- **研究动机**: 现有的基于流匹配（Flow matching）或扩散模型的 VLA 策略通常需要多步迭代采样（如 10 步）来生成动作，导致推理延迟高，不满足物理部署的实时性要求；而单纯减少生成步数（如强行单步生成）又会导致任务成功率显著下降。此外，单纯的动作模仿学习缺乏对物体和空间关系未来变化的显式监督，表征能力受限。
+- **本质改动**: 将预测性视觉监督（仅在训练时作为辅助信号）与动作生成结合，并通过 MeanFlow 区间速度学习和以当前观测为中心的源分布初始化，使动作专家能够在单步内完成高质量的动作生成。部署时直接丢弃视觉预测分支，实现零额外计算开销的单步推理。
+- **技术溯源**: 基于预训练的 $\pi$ 系列 VLA 模型（如 $\pi_{0.5}$、$\pi_0$），结合了 Fast-WAM（仅训练时的视觉协同训练原则）、MeanFlow（区间平均速度学习）和 WarmPrior（动作上下文初始化）的思想，并使用 LoRA 进行参数高效微调。
+
+**2. 技术拆解**
+- **核心方法**: 
+  1. **共享上下文与分离预测**：在预训练 VLA 中增加一个图像专家（预测未来视觉 token）和动作专家（预测动作块）。两者共享当前观测的上下文前缀，但通过特定的注意力掩码（Attention mask）隔离后缀。这使得视觉监督能更新共享上下文参数，而不会将未来视觉 token 引入动作推理路径。
+  2. **上下文中心的源分布（Context-Centered Sources）**：基于时间连续性，将未来观测的生成起点（高斯源）锚定在当前视觉隐变量上，将动作的生成起点锚定在可用的历史动作上下文上，替代传统的独立标准高斯噪声，降低少步预测的难度。
+  3. **双分支 MeanFlow 学习**：动作和图像专家均学习 MeanFlow 的区间平均速度（Interval velocities），而非瞬时速度，从而支持单步直接预测目标分布。
+- **关键细节**: 
+  - **输入输出**：输入为多相机图像、语言指令和当前本体感觉；输出为未来 $H$ 步的动作块。
+  - **模型结构**：前缀编码器处理当前观测和指令；后缀分为动作分支和视觉分支。视觉分支预测多个未来时间步（Multi-horizon）的视觉 token。
+  - **训练调度**：分两阶段。Stage 1 进行点流对齐（令区间 $r=t$），适应新增的时间模块；Stage 2 引入非零区间（$r<t$）进行真正的区间学习。
+  - **部署机制**：推理时仅保留前缀和动作专家，跳过图像专家评估。单步生成时动作专家调用次数（NFE）为 1。
+- **训练/优化目标**: 
+  - 联合优化动作和视觉分支的 MeanFlow 区间速度回归损失。通过带动态权重的回归目标进行优化，权重根据预测误差自适应调整。视觉分支的目标和权重均使用 Stop-gradient（停梯度）处理，确保不反向传播到未来帧的编码器，仅通过共享前缀参数间接优化动作策略。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与基准**：仿真使用 LIBERO（包含 Spatial, Object, Goal, Long 四个子集）和 RoboTwin 2.0（双臂操作，50 个任务）；真实世界使用自采的纸杯抓取放置任务（50 条演示）。
+  - **对比对象（Baseline）**：官方 $\pi_{0.5}$ (10步)、LoRA 微调的 $\pi_{0.5}$ (10步)、MolmoAct2 (8步)、$\pi_0$ (10步)、SmolVLA (10步)、VLA-JEPA (7步)、X-VLA (10步)。
+  - **测试环境**：仿真在 RTX 3090 GPU 上运行；真实机器人使用六轴 Piper 机械臂和两个 Orbbec Dabai 相机。
+- **评价指标**: 
+  - 任务成功率（Success rate, %）。
+  - 推理延迟（Median full-pipeline latency / Mean policy inference latency, ms），包含图像处理、前缀计算和流推理的完整流水线时间。
+  - 动作专家调用次数（NFE）。
+- **主要结果**: 
+  - **LIBERO 仿真**：Bridge-WAM 单步（NFE=1）平均成功率达 98.5%，中位全流水线延迟为 174.471 ms。相比 10 步 LoRA $\pi_{0.5}$（成功率 86.75%，延迟 526.721 ms），成功率提升 11.75 个百分点，延迟降低 66.9%（3.02 倍加速）。该单步结果仅比 8 步的 MolmoAct2（98.75%）低 0.25%。
+  - **消融实验**：移除视觉专家、MeanFlow 或视觉源中心，成功率分别下降至 95.75%、97.00% 和 97.25%，验证了各组件的必要性。
+  - **RoboTwin 双臂**：在 50 个任务上的宏平均成功率为 56.0%。
+  - **真实机器人**：在纸杯任务中，Bridge-WAM 成功率 90%（18/20），平均推理延迟 176.36 ms；相比 $\pi_{0.5}$ 的 95% 成功率和 536.84 ms 延迟，牺牲了 1 次成功换取了 67.1% 的延迟降低，验证了单步部署在实际物理系统中的可行性与延迟优势。
+
+---
+
+
+### 48. 🔥 [Harness4D: Closed-Loop 4D Perception, Physical Verification, and Interaction-Specific Refinement for Agentic Monocular Real2Sim] (Harness4D：用于智能体单目Real2Sim的闭环4D感知、物理验证与交互特定细化)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.08678` | [点击跳转](https://arxiv.org/abs/2612.08678)
+
+**0. 论文标题**
+- **英文标题**: Harness4D: Closed-Loop 4D Perception, Physical Verification, and Interaction-Specific Refinement for Agentic Monocular Real2Sim
+- **中文标题**: Harness4D：用于智能体单目Real2Sim的闭环4D感知、物理验证与交互特定细化
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 Harness4D 系统，通过结合 4D 视觉基础模型与代码 Agent，并引入 SHA-256 门控的全时间线物理验证器，实现了从单目视频到无穿透、无包含错误且可编辑的 Blender 4D 仿真场景的自动生成。
+
+**1. 整体逻辑**
+- **研究任务**: 单目视频到可编辑 4D 仿真场景的重建（Real2Sim），要求生成包含水密网格、关节、碰撞壳和关键帧的 Blender `.blend` 文件，且无需人工干预。
+- **研究动机**: 现有 Real2Sim 方法存在致命缺陷：4DGS 缺乏水密碰撞几何且新视角有浮点；纯代码 Agent 缺乏深度和物理重叠感知，导致严重的物体穿透（78%）和实体包含作弊（17%）；现有方法无法验证全时间线的物理拓扑，且开环的后处理修补无法修复结构拓扑错误（如空心杯子变成实心）。
+- **本质改动**: 将单目 4D Real2Sim 转化为基于证据的闭环程序合成与物理验证问题。核心在于让 4D 视觉模型（提供度量相机和表面跟踪）与代码 Agent（提供物体永久性和运动学先验）互补，并引入严格的闭环物理验证和回滚机制，确保生成的场景在物理和渲染上都是合法的。
+- **技术溯源**: 基于 VGGT-1B（度量点图）、SAM 2.1（分割）、CoTracker3（跟踪）等 4D 感知工具，以及多模态代码 Agent（gpt-6-astra / GPT-6.2-Sol），评估对齐 MVOIK-4D 和 BVB 等基准。
+
+**2. 技术拆解**
+- **核心方法**: 框架分为两阶段。Stage I (Harness4D v2) 是闭环 4D 生成，Agent 在沙盒中调用 `obs4d`（带 NaN 遮挡账本的诚实感知）、`track4d` 和 `check4d`（全时间线验证器）生成原生 `bpy` 代码。Stage II 是冻结父本细化与回滚，从 SHA-256 锁定的 v2 结果分支，进行模块化编辑（FTCD）和遮挡记忆修复，若导致全局指标退化则通过 Meta-Harness 回滚。此外，针对切割、按压、抓取设计了专用的几何内核。
+- **关键细节**: 
+  - `obs4d` 感知：使用深度不连续侵蚀去除飞点，用 NaN 账本记录遮挡区间，绝不伪造被遮挡物体的坐标。采用 12+4 事件采样（12 个全局锚点 + 4 个高价值过渡峰，如运动极值或遮挡进出点）。
+  - `check4d` 验证器包含四项检查：1) 按实体组分组的 BVH 穿透检测（排除静态接缝误报）；2) 6 射线 Jordan-Brouwer 实体包含检测（防止实心圆柱吞没小球）；3) 真实 RGB 背景一致性（关闭透明渲染以防背景作弊）；4) CIE Lab 边界对比度审计。
+  - Stage II 的 FTCD 指 Contact（接触偏移）、Deform（形变缩放）、Framing（相机轨道与比例）、Texture（颜色与曝光）。
+- **训练/优化目标**: 非端到端学习。优化目标是生成能通过 `check4d` 四项物理与渲染验证的 Blender 代码。Stage II 的优化目标是通过源相机证据打分函数 $S(b)$ 最大化 IoU 和 Edge F1，同时惩罚颜色误差和遮挡误差，若最高分低于阈值（0.003）则强制回滚到父本。
+
+**3. 实验结果**
+- **实验设置**: 使用 MVOIK-4D 数据集的四个不相交子集（Drive-20, Core-20, Fruit-Cut 12, Press-6+Grasp-2）。对比 Baseline 包括 Mini-BVB、HAT-4D、L4GM、AHa-3D 以及开环版本。系统测试在 H200/A6000 环境下，限制每个 clip 3 美元/12 轮 API 预算。
+- **评价指标**: 3D 多视图几何（Masked PSNR/LPIPS）、时空动态（V-JEPA 2.1）、因果语义（Dual-VQA）、物理有效性（`check4d` 的组间穿透率和 6 射线实体包含率）。
+- **主要结果**: 
+  - 在 Drive-20 上，Harness4D v2 将组间穿透率从 Baseline 的 78.23% 暴降至 9.48%（16/20 场景为 0），实体包含作弊从 17.71% 降至 0.42%。
+  - 视觉与语义指标提升：Masked PSNR 提升 +0.69 dB，V-JEPA 2.1 从 0.853 提升至 0.900，Dual-VQA 准确率保持 98.08%。
+  - 在 Core-20 上，Relation 和 Deform 评分显著优于 Mini-BVB 和 L4GM，FVD 降至 441.1。
+  - Stage II 的消融证明，冻结父本回滚机制有效避免了局部编辑（如曝光调整）导致的全局物理穿透增加；特定机制内核（如水果切割、按压）显著降低了接触间隙和滑动误差（如按压间隙从 2.06% 降至 0.93%）。
 
 ---
 </script>
