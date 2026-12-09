@@ -47,6 +47,8 @@ class FilterV3Tests(unittest.TestCase):
             self.assertEqual(run["stats"]["score_distribution"]["8"], 1)
             self.assertTrue(run["papers"][0]["recommended"])
             self.assertNotIn("category", run["papers"][0])
+            self.assertNotIn("field_warnings", run["papers"][0])
+            self.assertNotIn("auxiliary_field_warnings", run["stats"])
 
     def test_v3_archive_classifies_and_preserves_uncertainty(self):
         self.create.return_value = response([
@@ -67,7 +69,7 @@ class FilterV3Tests(unittest.TestCase):
         ])
         self.assertEqual(run["strategy"], "v3.0")
         self.assertEqual(run["config"]["strategy"], "v3.0")
-        self.assertEqual(run["prompt_version"], "paper-filter-v3.0.1")
+        self.assertEqual(run["prompt_version"], "paper-filter-v3.0.2")
         self.assertEqual([p["id"] for p in run["papers"]], [p["id"] for p in self.papers])
         self.assertEqual([p["title"] for p in run["papers"]], [p["title"] for p in self.papers])
         self.assertEqual([p["category"] for p in run["papers"]], list("ABCDCD"))
@@ -119,11 +121,8 @@ class FilterV3Tests(unittest.TestCase):
             ("false uncertainty reason", [row(uncertainty_reason="信息不足")], 1),
             ("non boolean excluded", [row(excluded=1)], 1),
             ("non boolean uncertain", [row(uncertain="false")], 1),
-            ("bad title", [row(title_zh="Paper")], 1),
-            ("bad contribution", [row(contribution=" ")], 1),
-            ("bad topic", [row(topic=" ")], 1),
             ("bad reason type", [row(inspiration_reason=None)], 1),
-            ("missing field", [{k: v for k, v in row().items() if k != "topic"}], 1),
+            ("missing field", [{k: v for k, v in row().items() if k != "exclude_reason"}], 1),
             ("invented ID", [row(id="2612.00099")], 1),
             ("invented category", [row(category="A")], 1),
         ]
@@ -132,6 +131,97 @@ class FilterV3Tests(unittest.TestCase):
                 validate_response(json.dumps({"papers": rows}), size)
         with self.assertRaises(ValueError):
             validate_response("{malformed", 1)
+
+    def test_auxiliary_failures_in_ten_paper_batches_never_retry(self):
+        papers = [
+            {**self.papers[0], "id": f"2612.{index:05}", "title": f"Paper {index}"}
+            for index in range(1, 11)
+        ]
+        baseline = [row(index) for index in range(1, 11)]
+        baseline[1].update(relevance=2, inspiration=5, inspiration_reason="可迁移动作表示")
+        baseline[2].update(relevance=0, inspiration=0, uncertain=True, uncertainty_reason="缺少细节")
+        baseline[3].update(excluded=True, exclude_reason="机器人步态控制")
+
+        single = [paper.copy() for paper in baseline]
+        single[0]["title_zh"] = "English paper title"
+        mixed = [paper.copy() for paper in baseline]
+        missing = object()
+        cases = [
+            {"title_zh": ("English title", "no_chinese_characters")},
+            {"title_zh": ("Another paper", "no_chinese_characters"),
+             "topic": (None, "null_value"), "contribution": (42, "invalid_type")},
+            {"title_zh": (missing, "missing"), "topic": ("  ", "empty_string"),
+             "contribution": ("English contribution", "no_chinese_characters")},
+            {"title_zh": (None, "null_value"), "topic": (missing, "missing"),
+             "contribution": (missing, "missing")},
+            {"title_zh": ("", "empty_string"), "topic": ([], "invalid_type"),
+             "contribution": (None, "null_value")},
+            {"title_zh": ("  ", "empty_string"), "topic": ("", "empty_string"),
+             "contribution": ("", "empty_string")},
+            {"title_zh": ({"title": "secret"}, "invalid_type"), "contribution": (" ", "empty_string")},
+            {}, {}, {},
+        ]
+        mixed_warnings = []
+        for paper, fields in zip(mixed, cases):
+            expected = []
+            for field, (value, reason) in fields.items():
+                if value is missing:
+                    del paper[field]
+                else:
+                    paper[field] = value
+                expected.append({"field": field, "reason": reason})
+            mixed_warnings.append(expected)
+
+        control = validate_response(json.dumps({"papers": baseline}), 10)
+        for rows, warnings, counts, affected in (
+            (single, [[{"field": "title_zh", "reason": "no_chinese_characters"}]] + [[] for _ in range(9)],
+             {"title_zh": 1, "topic": 0, "contribution": 0}, 1),
+            (mixed, mixed_warnings, {"title_zh": 7, "topic": 5, "contribution": 6}, 7),
+        ):
+            with self.subTest(affected=affected):
+                self.create.reset_mock()
+                self.create.return_value = response(rows)
+                run = filter_papers(papers, self.client, FilterConfig(strategy="v3.0", batch_size=10))
+                self.create.assert_called_once()
+                stats = run["stats"]
+                self.assertEqual((stats["successful"], stats["failed"]), (10, 0))
+                self.assertEqual((stats["api_requests"], stats["retries"], stats["batch_splits"]), (1, 0, 0))
+                self.assertEqual(stats["auxiliary_field_warnings"], counts)
+                self.assertEqual(stats["papers_with_field_warnings"], affected)
+                self.assertEqual(stats["normalized_papers"], 1)
+                self.assertEqual(run["request_errors"], [])
+                self.assertEqual(run["validation_diagnostics"], [])
+                for index, (paper, expected) in enumerate(zip(run["papers"], warnings), 1):
+                    self.assertEqual(paper["field_warnings"], expected)
+                    self.assertEqual(paper["title"], f"Paper {index}")
+                    self.assertEqual(paper["status"], "success")
+                    for field in ("relevance", "inspiration", "excluded", "uncertain",
+                                  "category", "decision", "recommended"):
+                        self.assertEqual(paper[field], control[index][field])
+                    for field in ("title_zh", "topic", "contribution"):
+                        value = None if any(w["field"] == field for w in expected) else baseline[index - 1][field]
+                        self.assertEqual(paper[field], value)
+                self.assertNotIn("secret", json.dumps(run))
+
+    def test_core_errors_still_retry_and_discard_intermediate_auxiliary_warnings(self):
+        missing = row(2)
+        del missing["inspiration"]
+        cases = [
+            [row(1), row(1)], [row(1)], [row(1), row(3)], [row(1), missing],
+            [row(1), row(2, relevance=6)], [row(1), row(2, inspiration=True)],
+            [row(1), row(2, exclude_reason="步态控制")],
+            [row(1), row(2, inspiration=4)], [row(1), row(2, uncertain=True)],
+        ]
+        for invalid in cases:
+            with self.subTest(invalid=invalid), patch("paper_filter.time.sleep"):
+                self.create.reset_mock()
+                invalid[0]["title_zh"] = "English title"
+                self.create.side_effect = [response(invalid), response([row(1), row(2)])]
+                run = filter_papers(self.papers[:2], self.client, FilterConfig(strategy="v3.0", max_retries=1))
+                self.assertEqual((run["stats"]["api_requests"], run["stats"]["retries"]), (2, 1))
+                self.assertEqual(run["stats"]["successful"], 2)
+                self.assertEqual(run["stats"]["papers_with_field_warnings"], 0)
+                self.assertEqual(len(run["validation_diagnostics"]), 1)
 
     def test_normalizes_excluded_integer_scores_and_empty_placeholders_without_retry(self):
         self.create.return_value = response([

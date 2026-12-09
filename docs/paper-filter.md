@@ -94,7 +94,7 @@ git diff --check
 
 ## v3.0 多维摘要筛选实验
 
-`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.1.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
+`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.2.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
 
 v3.0 从标题和摘要提取主题及作者声称的贡献，分别记录 0–5 的科研相关性和技术启发性，并保存硬性排除与不确定性。Python 按以下优先级分类。
 
@@ -124,4 +124,14 @@ A、B 类推荐，仍保留原有不确定性标记。D 类区分硬性排除和
 
 Summary 会按策略显示单分制或双维评分分布。完整 `result.json` 继续作为 Artifact 保存。v3.0 额外记录 `strategy`、每篇论文的完整评价与决策、`category_counts`、`relevance_distribution`、`inspiration_distribution` 及排除、低优先级和不确定标记的数量。本轮仅使用 Mock 验证。
 
-v3.0 策略的当前 Prompt 版本为 `paper-filter-v3.0.1`。运行统计中的 `normalizations` 分字段记录归一化次数，`normalized_papers` 记录受影响的成功评价数量。单次运行最多保存 20 条 `validation_diagnostics`，内容包括请求、批次、字段、类型及必要的安全值。自由文本只记录长度，完整模型响应不存档。
+v3.0 策略的当前 Prompt 版本为 `paper-filter-v3.0.2`。历史实验可对照 [v3.0.1 Prompt](../prompts/paper-filter-v3.0.1.md)。运行统计中的 `normalizations` 分字段记录归一化次数，`normalized_papers` 记录受影响的成功评价数量。单次运行最多保存 20 条 `validation_diagnostics`，内容包括请求、批次、字段、类型及必要的安全值。自由文本只记录长度，完整模型响应不存档。
+
+### v3.0 辅助字段警告
+
+编号、评分、排除、不确定标记及其理由按核心规则校验。辅助字段 `title_zh`、`topic` 和 `contribution` 可省略。缺失、空值、类型错误和空字符串统一归档为 `null`。中文标题及贡献描述还需含中文字符。原始英文标题仍保存在 `title` 中。
+
+每条成功评价都有 `field_warnings`。没有警告时使用空数组。警告原因使用 `missing`、`null_value`、`invalid_type`、`empty_string` 或 `no_chinese_characters`，例如 `{"field":"title_zh","reason":"no_chinese_characters"}`。警告仅记录字段与原因，不影响分类、推荐或成功状态。
+
+`stats.auxiliary_field_warnings` 按字段统计最终成功记录中的警告，`stats.papers_with_field_warnings` 统计受影响的论文数。中间失败响应的辅助字段问题不计入统计。Actions Summary 展示同样的计数。
+
+下一次人工全量实验选择 `feat/filter-strategy-v3` 和 `v3.0`，按上表指定固定归档与模型，另外设置 `paper_limit=all`、`max_api_requests=60` 和 `max_runtime_seconds=900`。

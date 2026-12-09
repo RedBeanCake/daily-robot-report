@@ -5,15 +5,15 @@ import json
 from pathlib import Path
 import re
 
-PROMPT_VERSION = "paper-filter-v3.0.1"
+PROMPT_VERSION = "paper-filter-v3.0.2"
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / f"{PROMPT_VERSION}.md"
 HAN = re.compile(r"[\u3400-\u9fff]")
-TEXT_FIELDS = (
-    "title_zh", "topic", "contribution", "inspiration_reason", "exclude_reason", "uncertainty_reason",
-)
-FIELDS = {"index", "relevance", "inspiration", "excluded", "uncertain", *TEXT_FIELDS}
-
+CORE_TEXT_FIELDS = ("inspiration_reason", "exclude_reason", "uncertainty_reason")
 SCORE_FIELDS = ("relevance", "inspiration")
+REQUIRED_FIELDS = {"index", "excluded", "uncertain", *SCORE_FIELDS, *CORE_TEXT_FIELDS}
+OPTIONAL_FIELDS = ("title_zh", "topic", "contribution")
+ALLOWED_FIELDS = REQUIRED_FIELDS | set(OPTIONAL_FIELDS)
+
 EMPTY_REASONS = {"", "-", "--", "—", "–", "n/a", "na", "none", "null", "无", "不适用", "无排除原因", "未排除"}
 MAX_DIAGNOSTICS = 20
 
@@ -54,6 +54,28 @@ def classify(evaluation):
     return "D", "low_priority"
 
 
+def normalize_auxiliary_fields(row, evaluation):
+    warnings = []
+    for field in OPTIONAL_FIELDS:
+        value = row.get(field)
+        if field not in row:
+            reason = "missing"
+        elif value is None:
+            reason = "null_value"
+        elif not isinstance(value, str):
+            reason = "invalid_type"
+        elif not value.strip():
+            reason = "empty_string"
+        elif field in ("title_zh", "contribution") and not HAN.search(value):
+            reason = "no_chinese_characters"
+        else:
+            evaluation[field] = value.strip()
+            continue
+        evaluation[field] = None
+        warnings.append({"field": field, "reason": reason})
+    evaluation["field_warnings"] = warnings
+
+
 def validate_response(content, size):
     if not isinstance(content, str):
         raise ValidationError("missing JSON response text", "response", content)
@@ -69,25 +91,19 @@ def validate_response(content, size):
     for row in data["papers"]:
         if not isinstance(row, dict):
             raise ValidationError("expected a paper object", "paper", row)
-        if missing_fields := FIELDS - row.keys():
+        if missing_fields := REQUIRED_FIELDS - row.keys():
             field = min(missing_fields)
             raise ValidationError(f"missing paper field: {field}", field)
-        if row.keys() - FIELDS:
+        if row.keys() - ALLOWED_FIELDS:
             raise ValidationError("unexpected paper fields", "paper", row)
         index = row["index"]
         if type(index) is not int or not 1 <= index <= size:
             raise ValidationError(f"index outside 1..{size} or not an integer", "index", index)
         if index in results:
             raise ValidationError(f"duplicate index {index}", "index", index, index=index)
-        for field in TEXT_FIELDS:
+        for field in CORE_TEXT_FIELDS:
             if not isinstance(row[field], str):
                 raise ValidationError(f"index {index}: {field} must be a string", field, row[field], index=index)
-        for field in ("title_zh", "contribution"):
-            if not HAN.search(row[field]):
-                raise ValidationError(f"index {index}: expected Chinese text in {field}", field, row[field], index=index)
-        if not row["topic"].strip():
-            raise ValidationError(f"index {index}: topic must be nonempty", "topic", row["topic"], index=index)
-
         for field in ("excluded", "uncertain"):
             if type(row[field]) is not bool:
                 raise ValidationError(f"index {index}: {field} must be a boolean", field, row[field], index=index)
@@ -116,7 +132,11 @@ def validate_response(content, size):
             raise ValidationError(f"index {index}: uncertainty_reason must match uncertain",
                                   "uncertainty_reason", reason, index=index)
 
-        evaluation = {key: value.strip() if isinstance(value, str) else value for key, value in row.items()}
+        evaluation = {
+            key: row[key].strip() if key in CORE_TEXT_FIELDS else row[key]
+            for key in REQUIRED_FIELDS
+        }
+        normalize_auxiliary_fields(row, evaluation)
         normalized = []
         if excluded:
             for field in SCORE_FIELDS:
@@ -144,7 +164,10 @@ def score_stats(records):
     categories = Counter(paper["category"] for paper in successes)
     decisions = Counter(paper["decision"] for paper in successes)
     normalized = Counter(field for paper in successes for field in paper.get("normalized_fields", ()))
+    field_warnings = Counter(warning["field"] for paper in successes for warning in paper["field_warnings"])
     stats = {
+        "auxiliary_field_warnings": {field: field_warnings[field] for field in OPTIONAL_FIELDS},
+        "papers_with_field_warnings": sum(bool(paper["field_warnings"]) for paper in successes),
         "normalizations": {field: normalized[field] for field in (*SCORE_FIELDS, "exclude_reason")},
         "normalized_papers": sum("normalized_fields" in paper for paper in successes),
         "category_counts": {category: categories[category] for category in "ABCD"},
