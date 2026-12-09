@@ -358,18 +358,31 @@ def save_collection(archive, result):
             write_json(path, data)
 
 
+def ordered_candidates(papers, *, first_date=None, processed=()):
+    """Prefer the most recent eligible announcement, then the highest paper version."""
+    ranked = []
+    for paper in papers:
+        day = paper.get("announcement_date") or ""
+        if paper["announcement_type"] not in NEW or (first_date and day < first_date):
+            continue
+        paper_id, embedded_version = normalize_id(paper["id"])
+        version = paper.get("version") or embedded_version or 0
+        ranked.append(((day, paper_id, version), paper))
+    chosen = {}
+    seen = set(processed)
+    for (_, paper_id, _), paper in sorted(ranked, key=lambda item: item[0], reverse=True):
+        if paper_id not in seen and paper_id not in chosen:
+            chosen[paper_id] = {
+                "id": paper_id, "title": paper["title"], "abstract": paper["abstract"],
+                "announcement_date": paper.get("announcement_date"),
+            }
+    return list(chosen.values())
+
+
 def report_candidates(result, archive):
     # Suppress historical bootstrap rows. Subsequent runs can deliver previously missed days.
     state = read_json(archive / "delivery.json", {"first_date": result["dates"][-1], "ids": []})
-    seen = set(state["ids"])
-    papers = []
-    for paper in reversed(result["papers"]):
-        paper_id = paper["id"]
-        if (paper_id not in seen and paper["announcement_type"] in NEW
-                and paper["announcement_date"] >= state["first_date"]):
-            papers.append({field: paper[field] for field in ("id", "title", "abstract")})
-            seen.add(paper_id)
-    return papers, state
+    return ordered_candidates(result["papers"], first_date=state["first_date"], processed=state["ids"]), state
 
 
 def date_info(result):

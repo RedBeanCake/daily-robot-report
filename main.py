@@ -4,11 +4,11 @@ import datetime
 from openai import OpenAI
 import os
 import re
-import json
 import time
 
 from arxiv_collector import (ARCHIVE, NEW, ArxivClient, collect, date_info as arxiv_date_info,
                              report_candidates, save_collection, write_json)
+from paper_filter import FilterConfig, filter_papers, save_run
 
 # --- 1. 核心配置 ---
 client_llm = OpenAI(
@@ -16,6 +16,13 @@ client_llm = OpenAI(
     base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
 )
 FEISHU_WEBHOOK = os.getenv("FEISHU_WEBHOOK")
+DAILY_FILTER_CONFIG = FilterConfig(
+    model="qwen3.7-flash",
+    batch_size=10,
+    enable_thinking="false",
+    request_timeout_seconds=90,
+    recommendation_threshold=8,
+)
 
 repo_full_name = os.getenv('GITHUB_REPOSITORY', 'owner/repo')
 repo_owner = os.getenv('GITHUB_REPOSITORY_OWNER', 'owner')
@@ -182,68 +189,11 @@ def _remove_title_placeholders(report):
         report,
     )
 
-def _extract_json_array(text):
-    """从模型输出中提取 JSON 数组。
-
-    先尝试整体解析（配合 json_object 模式返回的 {"papers": [...]}），
-    再退回括号匹配。不用贪婪正则，避免输出含多个数组时从第一个 [
-    吞到最后一个 ] 导致解析失败。
-    """
-    if not text:
-        return None
-    try:
-        obj = json.loads(text)
-        if isinstance(obj, list):
-            return obj
-        if isinstance(obj, dict):
-            for value in obj.values():
-                if isinstance(value, list):
-                    return value
-    except json.JSONDecodeError:
-        pass
-
-    start = text.find('[')
-    while start != -1:
-        depth = 0
-        for pos in range(start, len(text)):
-            if text[pos] == '[':
-                depth += 1
-            elif text[pos] == ']':
-                depth -= 1
-                if depth == 0:
-                    try:
-                        return json.loads(text[start:pos + 1])
-                    except json.JSONDecodeError:
-                        break
-        start = text.find('[', start + 1)
-    return None
-
-
-def _filter_chunk_with_retry(prompt, batch_no, chunk_size, attempts=3):
-    """调用模型做初筛，失败重试。全部失败返回 None 以便上层记账。"""
-    for attempt in range(1, attempts + 1):
-        try:
-            completion = client_llm.chat.completions.create(
-                model="qwen3.7-flash",  # qwen-flash, qwen3.6-plus, qwen3-max, qwen3.5-flash
-                messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"},
-            )
-            res = completion.choices[0].message.content
-            parsed = _extract_json_array(res)
-            if parsed is not None:
-                return parsed
-            reason = "输出无法解析为 JSON 数组"
-        except Exception as e:
-            reason = f"{type(e).__name__}: {e}"
-
-        print(f"[初筛批次 {batch_no}] 第 {attempt}/{attempts} 次失败（{chunk_size} 篇）: {reason}")
-        if attempt < attempts:
-            time.sleep(2 ** attempt)
-    return None
-
-
-def only_filter_and_report(papers, date_info=None, *, batch_results=None):
-    """返回初筛报告，并可记录每批输入 ID 及其筛选结果。"""
+def only_filter_and_report(papers, date_info=None, *, config, batch_results=None, output_dir=None):
+    """筛选论文并生成原格式日报。"""
+    run = filter_papers(papers, client_llm, config)
+    if output_dir is not None:
+        save_run(output_dir / f"{run['run_id']}.json", run)
     actual_date = (date_info or {}).get("prefix", "未知")
     total_entries = (date_info or {}).get("total", "未知")
     run_time = (
@@ -258,59 +208,16 @@ def only_filter_and_report(papers, date_info=None, *, batch_results=None):
     if not papers:
         return date_header + "今日无新论文。"
 
-    all_filtered_papers = []
-    batches = {} if batch_results is None else batch_results
-    for i in range(0, len(papers), 40):
-        chunk = papers[i:i+40]
-        
-        filter_prompt = f"""你是一个专注于【大模型具身智能】的顶级研究员。请从以下论文中筛选出符合要求的论文，并为它们打分（1-10分，10分为极度相关）。
-
-        ✅ 必须保留（相关度 7-10 分）：
-        1. Agent、Harness、RSI、自进化等。
-        2. VLA (Vision-Language-Action)、WAM (World-Action-Model)、World Models (世界模型)、World Modeling、视频生成。
-        3. World-Action Model、Video-Action Model、Diffusion Policy。
-        4. 具身 Scaling Laws、跨具身数据集、多模态融合注意力。
-        
-        🛑 需要剔除（直接丢弃，不要输出）：
-        1. 经典控制(PID, MPC)、硬件/软体/步态研究。
-        2. 传统导航、路径规划(A*, RRT)、SLAM、传感器标定。
-        3. 垂直场景：深海、巡检、无人机/车、攀爬、医疗/手术机器人。
-        4. 经典视觉：单纯的人体姿态识别、纯 3D 重建(NeRF/GS)、单纯触觉。
-        5. 多智能体协同/集群 (Swarm)、离散任务调度。
-
-        📏 打分标准（只输出 7 分及以上的论文）：
-        - 9-10 分：核心命题就是上述保留方向，且有新方法或新数据集。
-        - 7-8 分：属于保留方向，但为增量改进或纯评测/综述。
-        - 7 分以下：不要出现在输出里。
-
-        ⚠️ 输出极其严格限制：仅输出一个 JSON 对象，不要输出任何解释文字、不要用 markdown 代码块包裹。
-        对象只含 papers 一个键，值为数组：
-        {{
-          "papers": [
-            {{
-              "id": "论文ID",
-              "title_en": "英文原题",
-              "title_zh": "中文翻译标题",
-              "score": 9
-            }}
-          ]
-        }}
-        id 必须逐字复制待处理数据中的原值，不要改写、补全或凭空生成。
-        若本批没有任何符合要求的论文，返回 {{"papers": []}}，不要附加任何说明。
-
-        待处理数据：
-        {json.dumps(chunk)}
-        """
-        
-        batch_no = i // 40 + 1
-        parsed = _filter_chunk_with_retry(filter_prompt, batch_no, len(chunk))
-        ids = [paper["id"] for paper in chunk]
-        succeeded = parsed is not None
+    batches = {}
+    for batch in run["batches"]:
+        batch_no = batch["batch"]
+        ids = batch["ids"]
+        succeeded = batch["succeeded"]
         batches[batch_no] = {"succeeded": succeeded, "ids": ids}
         outcome = "成功" if succeeded else "失败"
         print(f"[初筛批次 {batch_no}] {outcome}：{', '.join(ids)}")
-        if succeeded:
-            all_filtered_papers.extend(parsed)
+    if batch_results is not None:
+        batch_results.update(batches)
 
     failed_batches = {number: batch["ids"] for number, batch in batches.items() if not batch["succeeded"]}
     if failed_batches:
@@ -322,8 +229,7 @@ def only_filter_and_report(papers, date_info=None, *, batch_results=None):
         )
         print(FILTER_WARNINGS[-1])
 
-    # 过滤出 8 分以上的作为建议
-    recommendations = [p for p in all_filtered_papers if p.get('score', 0) >= 8]
+    recommendations = [paper for paper in run["papers"] if paper["recommended"]]
     if not recommendations:
         no_result = date_header + "今日无高分精选论文。"
         if FILTER_WARNINGS:
@@ -584,7 +490,10 @@ def run_daily_report(archive):
         warnings = warnings[:5] + [f"⚠️ 其余 {len(warnings) - 5} 条采集告警见运行日志。"]
     FILTER_WARNINGS.extend(warnings)
     batches = {}
-    report_list = only_filter_and_report(papers, date_info=arxiv_date_info(result), batch_results=batches)
+    report_list = only_filter_and_report(
+        papers, date_info=arxiv_date_info(result), config=DAILY_FILTER_CONFIG, batch_results=batches,
+        output_dir=archive.parent / "paper-filter",
+    )
     if not papers and warnings:
         report_list += "\n\n" + "\n".join(warnings)
     response = send_feishu_notification(report_list)
