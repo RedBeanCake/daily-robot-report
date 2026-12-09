@@ -15,11 +15,12 @@ import time
 from uuid import uuid4
 
 from arxiv_collector import ordered_candidates
-from paper_signal_sources import alphaxiv, arxiv, github, huggingface, radar
+from paper_signal_sources import alphaxiv, arxiv, github, huggingface, project_page, radar
 from paper_signal_sources.http_utils import HttpBudget, SourceError, utc_now
 from paper_signal_sources.resources import combine_links, text_links
 
 SOURCES = ("arxiv", "huggingface", "alphaxiv", "radar", "github")
+PROVIDERS = SOURCES + (project_page.NAME,)
 EXTERNAL = {"huggingface": "huggingface", "alphaxiv": "alphaxiv_hot", "radar": "radar_recent_picks"}
 
 
@@ -46,7 +47,7 @@ class Config:
             value = getattr(self, name)
             if not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and positive")
-        if not self.providers or set(self.providers) - set(SOURCES):
+        if not self.providers or set(self.providers) - set(PROVIDERS):
             raise ValueError("select one or more supported providers")
 
 
@@ -76,6 +77,8 @@ def missing_record(source, status):
         return {"hot_feed_status": status, "hot_rank": None, "likes": None, "views": None, "comments_count": None}
     if source == "radar":
         return {"status": status, "in_curated": None, "in_recent_picks": None, "rating": None}
+    if source == project_page.NAME:
+        return {"status": status, "pages": []}
     return {"status": status, "repository_candidates": []}
 
 
@@ -100,6 +103,8 @@ def coverage_stats(papers, providers, repositories, extras):
     repo_discoveries = {}
     repo_states = Counter()
     roles = Counter()
+    legacy_states, legacy_roles = Counter(), Counter()
+    changes = []
     for p in papers:
         pid = p["id"]
         a, h, x, r, g = (p[source] for source in SOURCES)
@@ -137,6 +142,13 @@ def coverage_stats(papers, providers, repositories, extras):
         for repo in g["repository_candidates"]:
             repo_states[repo["association_status"]] += 1
             roles[repo["role"]] += 1
+            legacy_states[repo["legacy_association_status"]] += 1
+            legacy_roles[repo["legacy_role"]] += 1
+            if (repo["association_status"], repo["role"]) != (repo["legacy_association_status"], repo["legacy_role"]):
+                changes.append({"paper_id": pid, "repository_key": repo["repository_key"],
+                                "previous_status": repo["legacy_association_status"],
+                                "status": repo["association_status"], "previous_role": repo["legacy_role"],
+                                "role": repo["role"], "evidence": repo["evidence"]})
     has_link = {p["id"] for p in papers if p["resource_links"]}
     any_hit = set().union(has_link, *hits.values())
     external_ids = {name: {entry["id"] for entry in rows} for name, rows in extras.items()}
@@ -166,6 +178,10 @@ def coverage_stats(papers, providers, repositories, extras):
             "unique_repositories_by_first_source": dict(Counter(repo_discoveries.values())),
             "repository_statuses": dict(Counter(r["status"] for r in repositories.values())),
             "associations": dict(repo_states), "roles": dict(roles),
+            "association_comparison": {
+                "legacy_status_counts": dict(legacy_states), "legacy_role_counts": dict(legacy_roles),
+                "changed": len(changes), "changes": changes,
+            },
             "stars": number_stats((r["stars"] for r in repositories.values()), len(repositories)),
         },
         "alphaxiv": {"hot_rank": number_stats((p["alphaxiv"]["hot_rank"] for p in papers), count_papers),
@@ -192,7 +208,8 @@ def redact(value, secrets):
     return value
 
 
-def collect_signals(papers, input_data, config=Config(), *, github_token=None, alpha_key=None, session_factory=None):
+def collect_signals(papers, input_data, config=Config(), *, github_token=None, alpha_key=None, session_factory=None,
+                    project_client_factory=project_page.ProjectClient):
     started = time.monotonic()
     at = utc_now()
     papers = papers[:config.limit]
@@ -211,6 +228,10 @@ def collect_signals(papers, input_data, config=Config(), *, github_token=None, a
         "radar": budget.source("radar", radar.HOST, caps["radar"], redirect_hosts=(radar.LEGACY_HOST,)),
         "github": budget.source("github", "api.github.com", caps["github"], github_token),
     }
+    if project_page.NAME in config.providers:
+        github_http = clients.pop("github")
+        clients[project_page.NAME] = budget.source(project_page.NAME, "", project_page.REQUEST_CAP)
+        clients["github"] = github_http
     try:
         for source, http in clients.items():
             status = "disabled" if source not in config.providers else "not_checked"
@@ -228,6 +249,11 @@ def collect_signals(papers, input_data, config=Config(), *, github_token=None, a
                         observed, info, extras[EXTERNAL[source]] = alphaxiv.collect(papers, http)
                     elif source == "radar":
                         observed, info, extras[EXTERNAL[source]] = radar.collect(papers, http)
+                    elif source == project_page.NAME:
+                        observed, info = project_page.collect(
+                            papers, {pid: combine_links(rows) for pid, rows in links.items()},
+                            project_client_factory(budget), config.max_workers,
+                        )
                     else:
                         observed, info, repositories = github.collect(
                             papers, {pid: combine_links(rows) for pid, rows in links.items()}, http)
@@ -258,6 +284,12 @@ def collect_signals(papers, input_data, config=Config(), *, github_token=None, a
     rows = list(records.values())
     valid = any(row["status"] in {"success", "partial"} for row in providers.values())
     stats = coverage_stats(rows, providers, repositories, extras)
+    if project_page.NAME in providers:
+        stats["coverage"][project_page.NAME] = sum(
+            any(page["status"] in {"parsed", "no_resources", "possible_dynamic"}
+                for page in row[project_page.NAME]["pages"])
+            for row in rows
+        )
     stats.update(budget.stats(), elapsed_seconds=round(time.monotonic() - started, 3),
                  provider_statuses=dict(Counter(p["status"] for p in providers.values())))
     result = {
@@ -309,7 +341,9 @@ def summary(result):
                                      ("archived_comments", "api_supplemented", "queried_batches")}},
         "HF": {**stats["huggingface"], **{k: result["providers"]["huggingface"].get(k) for k in
                                         ("daily_total", "daily_matches", "paper_info_matches", "paper_info_unfinished", "query_dates")}},
-        "GitHub": stats["github"],
+        "GitHub": {**stats["github"], "association_comparison": {
+            key: value for key, value in stats["github"]["association_comparison"].items() if key != "changes"
+        }},
         "alphaXiv": {**stats["alphaxiv"], **{k: result["providers"]["alphaxiv"].get(k) for k in
                                             ("authentication", "requested_limit", "actual_returned_count",
                                              "verified_arxiv_ids", "hot_feed_status")}},
@@ -321,6 +355,8 @@ def summary(result):
                                                              "provider_intersections", "exclusive_coverage",
                                                              "external_counts", "external_intersections")},
     }
+    if project_page.NAME in result["providers"]:
+        metrics["Project pages"] = result["providers"][project_page.NAME]
     for name, values in metrics.items():
         lines.extend([f"### {name}", "", "```json", json.dumps(values, ensure_ascii=False, indent=2), "```", ""])
     return "\n".join(lines)
@@ -332,7 +368,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--archive-ref")
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--providers", nargs="+", choices=SOURCES, default=SOURCES)
+    parser.add_argument("--providers", nargs="+", choices=PROVIDERS, default=SOURCES)
     defaults = Config()
     for name in ("hf_lookback_days", "hf_max_paper_requests", "max_requests", "max_runtime_seconds",
                  "request_timeout_seconds", "max_workers"):

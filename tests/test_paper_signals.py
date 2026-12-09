@@ -218,7 +218,10 @@ class PaperSignalTests(unittest.TestCase):
         by_repo = {r["repository_key"]: r for r in result[P1]["repository_candidates"]}
         self.assertEqual(by_repo["org/new"]["association_status"], "verified")
         self.assertEqual(by_repo["org/new"]["role"], "paper_implementation_candidate")
-        self.assertEqual(by_repo["org/other"]["role"], "dependency")
+        self.assertEqual(by_repo["org/other"]["legacy_role"], "dependency")
+        self.assertEqual(by_repo["org/other"]["legacy_association_status"], "rejected")
+        self.assertEqual(by_repo["org/other"]["role"], "unknown")
+        self.assertEqual(by_repo["org/other"]["association_status"], "unverified")
         self.assertEqual(result[P2]["repository_candidates"][0]["association_status"], "unverified")
         self.assertEqual(github.relation(paper(), f"Project page template. Citation: {P1}", {})[:2],
                          ("rejected", "paper_related"))
