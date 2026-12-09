@@ -257,9 +257,11 @@ jobs:
                   for score in map(str, range(6)):
                       print(f"| {score} | {stats['relevance_distribution'][score]} | "
                             f"{stats['inspiration_distribution'][score]} |", file=summary)
-                  print("\n### Auxiliary field warnings\n\n| Field | Count |\n| --- | --- |", file=summary)
-                  for field, count in stats["auxiliary_field_warnings"].items():
-                      print(f"| {field} | {count} |", file=summary)
+                  print("\n### Auxiliary field coverage\n", file=summary)
+                  print("| Field | Expected | Available | Missing |\n| --- | --- | --- | --- |", file=summary)
+                  for field, counts in stats["auxiliary_field_coverage"].items():
+                      print(f"| {field} | {counts['expected']} | {counts['available']} | {counts['missing']} |",
+                            file=summary)
                   print(f"\nPapers with field warnings: {stats['papers_with_field_warnings']}.", file=summary)
               else:
                   print("\n### Score distribution\n\n| Score | Count |\n| --- | --- |", file=summary)

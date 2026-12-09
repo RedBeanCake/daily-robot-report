@@ -69,7 +69,7 @@ class FilterV3Tests(unittest.TestCase):
         ])
         self.assertEqual(run["strategy"], "v3.0")
         self.assertEqual(run["config"]["strategy"], "v3.0")
-        self.assertEqual(run["prompt_version"], "paper-filter-v3.0.2")
+        self.assertEqual(run["prompt_version"], "paper-filter-v3.0.3")
         self.assertEqual([p["id"] for p in run["papers"]], [p["id"] for p in self.papers])
         self.assertEqual([p["title"] for p in run["papers"]], [p["title"] for p in self.papers])
         self.assertEqual([p["category"] for p in run["papers"]], list("ABCDCD"))
@@ -171,12 +171,14 @@ class FilterV3Tests(unittest.TestCase):
                     paper[field] = value
                 expected.append({"field": field, "reason": reason})
             mixed_warnings.append(expected)
+        mixed_warnings[2] = [{"field": "contribution", "reason": "no_chinese_characters"}]
+        mixed_warnings[3] = []
 
         control = validate_response(json.dumps({"papers": baseline}), 10)
         for rows, warnings, counts, affected in (
             (single, [[{"field": "title_zh", "reason": "no_chinese_characters"}]] + [[] for _ in range(9)],
              {"title_zh": 1, "topic": 0, "contribution": 0}, 1),
-            (mixed, mixed_warnings, {"title_zh": 7, "topic": 5, "contribution": 6}, 7),
+            (mixed, mixed_warnings, {"title_zh": 5, "topic": 3, "contribution": 5}, 6),
         ):
             with self.subTest(affected=affected):
                 self.create.reset_mock()
@@ -199,9 +201,54 @@ class FilterV3Tests(unittest.TestCase):
                                   "category", "decision", "recommended"):
                         self.assertEqual(paper[field], control[index][field])
                     for field in ("title_zh", "topic", "contribution"):
-                        value = None if any(w["field"] == field for w in expected) else baseline[index - 1][field]
+                        degraded = (rows is mixed and field in cases[index - 1]) or any(
+                            w["field"] == field for w in expected
+                        )
+                        value = None if degraded else baseline[index - 1][field]
                         self.assertEqual(paper[field], value)
                 self.assertNotIn("secret", json.dumps(run))
+
+    def test_tiered_auxiliary_fields_and_coverage(self):
+        def omitted(paper, *fields):
+            return {key: value for key, value in paper.items() if key not in fields}
+
+        cases = [
+            row(1),
+            row(2, relevance=3, inspiration=4, inspiration_reason="可迁移"),
+            omitted(row(3, relevance=3), "title_zh", "topic"),
+            omitted(row(4, relevance=2, inspiration=2), "title_zh", "topic", "contribution"),
+            omitted(row(5, excluded=True, exclude_reason="步态控制"), "title_zh", "topic", "contribution"),
+            omitted(row(6, topic=None), "title_zh"),
+            omitted(row(7, relevance=3, title_zh="英文外附中文", topic=[]), "contribution"),
+            row(8, relevance=2, inspiration=2, title_zh=None, topic=None, contribution=None),
+            row(9, relevance=2, inspiration=2, topic="可保留", contribution="额外贡献"),
+            row(10, relevance=1, inspiration=2, uncertain=True, uncertainty_reason="缺少机制",
+                title_zh="Extra English text", topic=None, inspiration_reason="额外依据"),
+        ]
+        papers = [{**self.papers[0], "id": f"2612.{n:05}"} for n in range(10)]
+        self.create.return_value = response(cases)
+        run = filter_papers(papers, self.client, FilterConfig(strategy="v3.0", batch_size=10))
+        self.create.assert_called_once()
+        stats = run["stats"]
+        self.assertEqual((stats["successful"], stats["retries"], stats["batch_splits"]), (10, 0, 0))
+        self.assertEqual(run["request_errors"], [])
+        self.assertEqual([p["category"] for p in run["papers"]], list("ABCDDACDDC"))
+        self.assertEqual(stats["auxiliary_field_coverage"], {
+            "title_zh": {"expected": 3, "available": 2, "missing": 1},
+            "topic": {"expected": 3, "available": 2, "missing": 1},
+            "contribution": {"expected": 6, "available": 5, "missing": 1},
+        })
+        self.assertEqual(stats["auxiliary_field_warnings"], {"title_zh": 1, "topic": 1, "contribution": 1})
+        self.assertEqual(stats["papers_with_field_warnings"], 2)
+        self.assertEqual(stats["normalized_papers"], 1)
+        for n in (1, 2, 3, 4, 5, 8, 9, 10):
+            self.assertEqual(run["papers"][n - 1]["field_warnings"], [])
+        self.assertEqual(run["papers"][6]["title_zh"], "英文外附中文")
+        self.assertIsNone(run["papers"][6]["topic"])
+        self.assertEqual(run["papers"][8]["contribution"], "额外贡献")
+        self.assertIsNone(run["papers"][9]["title_zh"])
+        self.assertEqual(run["papers"][9]["inspiration_reason"], "额外依据")
+        self.assertTrue(run["papers"][9]["uncertain"])
 
     def test_core_errors_still_retry_and_discard_intermediate_auxiliary_warnings(self):
         missing = row(2)
@@ -210,7 +257,8 @@ class FilterV3Tests(unittest.TestCase):
             [row(1), row(1)], [row(1)], [row(1), row(3)], [row(1), missing],
             [row(1), row(2, relevance=6)], [row(1), row(2, inspiration=True)],
             [row(1), row(2, exclude_reason="步态控制")],
-            [row(1), row(2, inspiration=4)], [row(1), row(2, uncertain=True)],
+            [row(1), row(2, inspiration=4)], [row(1), row(2, relevance=3, inspiration=4)],
+            [row(1), row(2, relevance=0, inspiration=0, uncertain=True)],
         ]
         for invalid in cases:
             with self.subTest(invalid=invalid), patch("paper_filter.time.sleep"):
@@ -221,6 +269,8 @@ class FilterV3Tests(unittest.TestCase):
                 self.assertEqual((run["stats"]["api_requests"], run["stats"]["retries"]), (2, 1))
                 self.assertEqual(run["stats"]["successful"], 2)
                 self.assertEqual(run["stats"]["papers_with_field_warnings"], 0)
+                self.assertEqual(run["stats"]["auxiliary_field_coverage"]["title_zh"],
+                                 {"expected": 2, "available": 2, "missing": 0})
                 self.assertEqual(len(run["validation_diagnostics"]), 1)
 
     def test_normalizes_excluded_integer_scores_and_empty_placeholders_without_retry(self):

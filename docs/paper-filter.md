@@ -94,7 +94,7 @@ git diff --check
 
 ## v3.0 多维摘要筛选实验
 
-`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.2.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
+`--strategy v3.0` 使用 [完整 v3.0 Prompt](../prompts/paper-filter-v3.0.3.md)。默认策略为 `v2.1`，沿用原有单分制和 JSON 结构。两种策略共用标题和完整摘要输入、候选顺序、请求预算、重试和拆批机制。
 
 v3.0 从标题和摘要提取主题及作者声称的贡献，分别记录 0–5 的科研相关性和技术启发性，并保存硬性排除与不确定性。Python 按以下优先级分类。
 
@@ -124,14 +124,29 @@ A、B 类推荐，仍保留原有不确定性标记。D 类区分硬性排除和
 
 Summary 会按策略显示单分制或双维评分分布。完整 `result.json` 继续作为 Artifact 保存。v3.0 额外记录 `strategy`、每篇论文的完整评价与决策、`category_counts`、`relevance_distribution`、`inspiration_distribution` 及排除、低优先级和不确定标记的数量。本轮仅使用 Mock 验证。
 
-v3.0 策略的当前 Prompt 版本为 `paper-filter-v3.0.2`。历史实验可对照 [v3.0.1 Prompt](../prompts/paper-filter-v3.0.1.md)。运行统计中的 `normalizations` 分字段记录归一化次数，`normalized_papers` 记录受影响的成功评价数量。单次运行最多保存 20 条 `validation_diagnostics`，内容包括请求、批次、字段、类型及必要的安全值。自由文本只记录长度，完整模型响应不存档。
+历史实验可对照 [v3.0.1 Prompt](../prompts/paper-filter-v3.0.1.md)。运行统计中的 `normalizations` 分字段记录归一化次数，`normalized_papers` 记录受影响的成功评价数量。单次运行最多保存 20 条 `validation_diagnostics`，内容包括请求、批次、字段、类型及必要的安全值。自由文本只记录长度，完整模型响应不存档。
 
 ### v3.0 辅助字段警告
 
 编号、评分、排除、不确定标记及其理由按核心规则校验。辅助字段 `title_zh`、`topic` 和 `contribution` 可省略。缺失、空值、类型错误和空字符串统一归档为 `null`。中文标题及贡献描述还需含中文字符。原始英文标题仍保存在 `title` 中。
 
-每条成功评价都有 `field_warnings`。没有警告时使用空数组。警告原因使用 `missing`、`null_value`、`invalid_type`、`empty_string` 或 `no_chinese_characters`，例如 `{"field":"title_zh","reason":"no_chinese_characters"}`。警告仅记录字段与原因，不影响分类、推荐或成功状态。
+仅预期辅助字段降级时才记录警告。每条成功评价都有 `field_warnings`。没有警告时使用空数组。警告原因使用 `missing`、`null_value`、`invalid_type`、`empty_string` 或 `no_chinese_characters`，例如 `{"field":"title_zh","reason":"no_chinese_characters"}`。警告仅记录字段与原因，不影响分类、推荐或成功状态。
 
 `stats.auxiliary_field_warnings` 按字段统计最终成功记录中的警告，`stats.papers_with_field_warnings` 统计受影响的论文数。中间失败响应的辅助字段问题不计入统计。Actions Summary 展示同样的计数。
 
-下一次人工全量实验选择 `feat/filter-strategy-v3` 和 `v3.0`，按上表指定固定归档与模型，另外设置 `paper_limit=all`、`max_api_requests=60` 和 `max_runtime_seconds=900`。
+此前 v3.0.2 人工全量实验选择 `feat/filter-strategy-v3` 和 `v3.0`，按上表指定固定归档与模型，另外设置 `paper_limit=all`、`max_api_requests=60` 和 `max_runtime_seconds=900`。
+
+### v3.0.3 分级输出与覆盖率
+
+当前 v3.0 策略使用 [v3.0.3 Prompt](../prompts/paper-filter-v3.0.3.md)。[v3.0.2](../prompts/paper-filter-v3.0.2.md) 和 [v3.0.1](../prompts/paper-filter-v3.0.1.md) 保留用于对照。科研兴趣、排除规则、评分语义、分类和不确定性判断沿用 v3.0.2。
+
+| 类别 | 预期辅助字段 | 文本生成目标 |
+| --- | --- | --- |
+| A、B | `title_zh`、`topic`、`contribution` | 贡献约 50–80 字。启发性至少 4 时，启发理由约 60–100 字 |
+| C | `contribution` | 一句约 20–40 字 |
+| D，低优先级 | 无 | 省略辅助字段 |
+| D，硬性排除 | 无 | 排除理由约 20–40 字 |
+
+字数只用于指导模型写作。核心理由和评分仍按现有规则校验。Python 先分类，再按类别计算预期辅助字段。非预期字段省略、为空或无效时归档为 `null`，无警告。模型额外返回的有效辅助内容仍保留。覆盖率只计预期字段，且 `expected = available + missing`。
+
+下一次人工对照使用 `feat/filter-strategy-v3` 和 `v3.0`，沿用上表的固定日期、归档版本、模型和推理配置，设 `paper_limit=40`、`max_api_requests=12`、`max_runtime_seconds=180`。本轮的 Mock 结果用于验证结构和请求次数，真实 Token 消耗与判断质量待人工实验。

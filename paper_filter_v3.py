@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-PROMPT_VERSION = "paper-filter-v3.0.2"
+PROMPT_VERSION = "paper-filter-v3.0.3"
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / f"{PROMPT_VERSION}.md"
 HAN = re.compile(r"[\u3400-\u9fff]")
 CORE_TEXT_FIELDS = ("inspiration_reason", "exclude_reason", "uncertainty_reason")
@@ -13,6 +13,12 @@ SCORE_FIELDS = ("relevance", "inspiration")
 REQUIRED_FIELDS = {"index", "excluded", "uncertain", *SCORE_FIELDS, *CORE_TEXT_FIELDS}
 OPTIONAL_FIELDS = ("title_zh", "topic", "contribution")
 ALLOWED_FIELDS = REQUIRED_FIELDS | set(OPTIONAL_FIELDS)
+EXPECTED_AUXILIARY_FIELDS = {
+    "A": OPTIONAL_FIELDS,
+    "B": OPTIONAL_FIELDS,
+    "C": ("contribution",),
+    "D": (),
+}
 
 EMPTY_REASONS = {"", "-", "--", "—", "–", "n/a", "na", "none", "null", "无", "不适用", "无排除原因", "未排除"}
 MAX_DIAGNOSTICS = 20
@@ -54,7 +60,7 @@ def classify(evaluation):
     return "D", "low_priority"
 
 
-def normalize_auxiliary_fields(row, evaluation):
+def normalize_auxiliary_fields(row, evaluation, expected_fields):
     warnings = []
     for field in OPTIONAL_FIELDS:
         value = row.get(field)
@@ -72,7 +78,8 @@ def normalize_auxiliary_fields(row, evaluation):
             evaluation[field] = value.strip()
             continue
         evaluation[field] = None
-        warnings.append({"field": field, "reason": reason})
+        if field in expected_fields:
+            warnings.append({"field": field, "reason": reason})
     evaluation["field_warnings"] = warnings
 
 
@@ -136,7 +143,6 @@ def validate_response(content, size):
             key: row[key].strip() if key in CORE_TEXT_FIELDS else row[key]
             for key in REQUIRED_FIELDS
         }
-        normalize_auxiliary_fields(row, evaluation)
         normalized = []
         if excluded:
             for field in SCORE_FIELDS:
@@ -150,6 +156,7 @@ def validate_response(content, size):
             evaluation["normalized_fields"] = normalized
 
         category, decision = classify(evaluation)
+        normalize_auxiliary_fields(row, evaluation, EXPECTED_AUXILIARY_FIELDS[category])
         results[index] = {**evaluation, "category": category, "decision": decision,
                           "recommended": category in ("A", "B")}
     missing = sorted(set(range(1, size + 1)) - results.keys())
@@ -165,7 +172,13 @@ def score_stats(records):
     decisions = Counter(paper["decision"] for paper in successes)
     normalized = Counter(field for paper in successes for field in paper.get("normalized_fields", ()))
     field_warnings = Counter(warning["field"] for paper in successes for warning in paper["field_warnings"])
+    coverage = {}
+    for field in OPTIONAL_FIELDS:
+        expected = sum(count for category, count in categories.items() if field in EXPECTED_AUXILIARY_FIELDS[category])
+        missing = field_warnings[field]
+        coverage[field] = {"expected": expected, "available": expected - missing, "missing": missing}
     stats = {
+        "auxiliary_field_coverage": coverage,
         "auxiliary_field_warnings": {field: field_warnings[field] for field in OPTIONAL_FIELDS},
         "papers_with_field_warnings": sum(bool(paper["field_warnings"]) for paper in successes),
         "normalizations": {field: normalized[field] for field in (*SCORE_FIELDS, "exclude_reason")},
