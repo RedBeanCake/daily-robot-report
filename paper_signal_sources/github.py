@@ -55,13 +55,16 @@ def lookup(key, http):
     anonymous = False
     try:
         try:
-            data = http.json(API + key)
+            data = http.json(API + key, query_path="repository")
         except SourceError as error:
-            if not http.token or error.status not in {"permission_error", "authentication_error", "not_found"}:
+            auth_errors = {"permission_error", "authentication_error"}
+            can_fallback = (error.status in auth_errors | {"not_found"}
+                            or (error.status == "provider_stopped" and error.reason in auth_errors))
+            if not http.token or not can_fallback:
                 raise
             result["token_status"] = error.status
             anonymous = True
-            data = http.json(API + key, authenticated=False)
+            data = http.json(API + key, authenticated=False, query_path="repository")
         if not isinstance(data, dict):
             raise SourceError("invalid_payload")
         canonical = github_key(f"https://github.com/{data.get('full_name', '')}")
@@ -69,7 +72,10 @@ def lookup(key, http):
             raise SourceError("invalid_payload")
     except SourceError as error:
         result.update(status="not_found_or_inaccessible" if error.status in {"not_found", "permission_error"}
-                      else "not_checked" if error.status == "budget_exhausted" else "error", error=error.status)
+                      else "not_checked" if error.status in {"budget_exhausted", "provider_stopped"} else "error",
+                      error=error.status)
+        if error.reason:
+            result["stop_reason"] = error.reason
         return key, result, anonymous
     result.update({field: text(data.get(field)) for field in FIELDS})
     for field in ("id", "stargazers_count", "forks_count"):
@@ -79,15 +85,15 @@ def lookup(key, http):
         license_data, dict
     ) else None
     for field in ("archived", "fork"):
-        if type(result[field]) is not bool:
-            result[field] = None
+        value = data.get(field)
+        result[field] = value if type(value) is bool else None
     result.update(status="accessible", stars=count(data.get("stargazers_count")), collected_at=utc_now())
     return canonical, result, anonymous
 
 
 def fetch_readme(key, http, anonymous):
     try:
-        data = http.json(API + key + "/readme", authenticated=not anonymous, max_bytes=600_000)
+        data = http.json(API + key + "/readme", authenticated=not anonymous, max_bytes=600_000, query_path="readme")
         if not isinstance(data, dict) or data.get("encoding") != "base64" or not isinstance(data.get("content"), str):
             raise SourceError("invalid_payload")
         encoded = "".join(data["content"].split())

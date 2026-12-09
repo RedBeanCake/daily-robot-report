@@ -53,10 +53,12 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
         day = (today - timedelta(days=offset)).isoformat()
         seen = set()
         page_status = "success"
+        end_reason = "empty_page"
         pages = 0
         for page in range(5):
             try:
-                items = http.json(f"{BASE}/api/daily_papers", params={"date": day, "limit": 100, "p": page})
+                items = http.json(f"{BASE}/api/daily_papers", params={"date": day, "limit": 100, "p": page},
+                                  query_path="daily_feed")
                 if not isinstance(items, list):
                     raise SourceError("invalid_payload")
                 pages += 1
@@ -77,16 +79,15 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
                     daily.setdefault(pid, {**metadata(row, pid, version, at), "hf_daily_date": day})
                     appearances.setdefault(pid, []).append(day)
                 if not new:
-                    page_status = "repeated_page" if seen else "invalid_payload"
-                    break
-                if len(items) < 100:
+                    end_reason = page_status = "repeated_page" if seen else "invalid_payload"
                     break
             except SourceError as error:
-                page_status = error.status
+                end_reason = page_status = error.status
                 break
         else:
-            page_status = "page_limit"
-        dates.append({"date": day, "pages": pages, "status": page_status, "valid_ids": len(seen)})
+            end_reason = page_status = "page_limit"
+        dates.append({"date": day, "pages": pages, "status": page_status, "valid_ids": len(seen),
+                      "complete": page_status == "success", "end_reason": end_reason})
 
     complete = bool(dates) and all(d["status"] == "success" for d in dates)
     unmatched_status = "not_in_daily_feed" if complete else "not_checked" if not dates else "error"
@@ -100,7 +101,7 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
     def paper_info(pid):
         at = utc_now()
         try:
-            payload = http.json(f"{BASE}/api/papers/{pid}")
+            payload = http.json(f"{BASE}/api/papers/{pid}", query_path="paper_info")
             if not isinstance(payload, dict):
                 raise SourceError("invalid_payload")
             row = unpack(payload)
@@ -110,6 +111,8 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
             return pid, {"paper_status": "found", "source": "paper_info", **metadata(row, pid, identity[1], at)}
         except SourceError as error:
             status = error.status if error.status in {"not_found", "rate_limited", "budget_exhausted"} else "error"
+            if error.status == "provider_stopped":
+                return pid, {"paper_status": "not_checked", "error": error.status, "stop_reason": error.reason}
             return pid, {"paper_status": status, "error": error.status, "collected_at": at}
 
     pending = [p["id"] for p in papers if p["id"] not in daily][:paper_limit]
@@ -132,7 +135,7 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
     ids = {p["id"] for p in papers}
     outside = [{"id": pid, "source": "huggingface_daily", "daily_dates": appearances[pid], **entry}
                for pid, entry in daily.items() if pid not in ids]
-    good = any(d["status"] == "success" for d in dates) or any(
+    good = bool(daily) or any(d["status"] == "success" for d in dates) or any(
         r["paper_status"] in {"not_found", "found"} for r in records.values()
     )
     incomplete = any(d["status"] != "success" for d in dates) or any(
@@ -142,5 +145,7 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
             "query_dates": dates, "daily_total": len(daily), "daily_entries": sum(d["valid_ids"] for d in dates),
             "daily_matches": len(ids & daily.keys()), "paper_info_matches": sum(
                 r["paper_status"] == "found" for r in fallback.values()
-            ), "paper_info_candidates": len(pending), "source_url": f"{BASE}/api/daily_papers"}
+            ), "paper_info_candidates": len(pending), "paper_info_unfinished": sum(
+                r["paper_status"] not in {"not_found", "found"} for r in records.values()
+            ), "source_url": f"{BASE}/api/daily_papers"}
     return records, info, outside

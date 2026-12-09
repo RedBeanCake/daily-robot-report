@@ -295,12 +295,12 @@ class PaperSignalTests(unittest.TestCase):
         items = {"items": [{"arxiv": P1, "code": ["https://github.com/org/repo"], "topics": ["vla"]},
                            {"arxiv": P2, "rating": 1, "added": "2026-11-01"}]}
         body = (f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Another</title>'
-                f'<id>{radar.BASE}e/arxiv-{P1}.html</id><updated>2026-12-08T00:00:00Z</updated></entry>'
-                f'<entry><id>{radar.BASE}e/arxiv-{P3}.html</id></entry></feed>').encode()
+                f'<id>https://embodied-ai-radar.com/e/arxiv-{P1}.html</id><updated>2026-12-08T00:00:00Z</updated></entry>'
+                f'<entry><id>https://hu-zlatan.github.io/embodied-ai-radar/e/arxiv-{P3}.html</id></entry></feed>').encode()
         for curated in (items, {"unexpected": True}):
             budget, _ = self.budget(lambda _, url, __: Reply(curated) if url == radar.CURATED else Reply(body))
             records, info, outside = radar.collect([paper(), paper(P2)],
-                                                   budget.source("radar", "hu-zlatan.github.io", 10))
+                                                   budget.source("radar", "embodied-ai-radar.com", 10, redirect_hosts=("hu-zlatan.github.io",)))
             self.assertTrue(records[P1]["in_recent_picks"])
             self.assertFalse(records[P2]["in_recent_picks"])
             self.assertIsNone(records[P1]["rating"])
@@ -308,6 +308,162 @@ class PaperSignalTests(unittest.TestCase):
             self.assertEqual(info["picks_coverage"]["first_added_date"], "2026-12-08")
             self.assertEqual(info["status"], "success" if curated is items else "partial")
             self.assertIs(records[P2]["in_curated"], True if curated is items else None)
+
+    def test_radar_uses_curated_slug_and_preserves_trusted_source_url(self):
+        official = "https://embodied-ai-radar.com/e/robot-paper.html"
+        legacy = "https://hu-zlatan.github.io/embodied-ai-radar/e/robot-paper.html"
+        unknown = "https://embodied-ai-radar.com/e/unknown.html"
+        items = {"items": [{"arxiv": P1, "id": "robot-paper", "page": official}]}
+
+        def server(_, url, __):
+            if url == radar.CURATED:
+                return Reply(items)
+            atom = (f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>{legacy}</id></entry>'
+                    f'<entry><id>{unknown}</id></entry>'
+                    f'<entry><id>https://foreign.invalid/e/arxiv-{P2}.html</id></entry></feed>')
+            return Reply(atom.encode())
+
+        budget, _ = self.budget(server)
+        records, info, _ = radar.collect([paper(), paper(P2)], budget.source("radar", "embodied-ai-radar.com", 10))
+        self.assertTrue(records[P1]["in_recent_picks"])
+        self.assertEqual(records[P1]["source_url"], legacy)
+        self.assertIsNone(records[P2]["in_recent_picks"])
+        self.assertEqual(info["picks_unmapped_entries"], 2)
+        self.assertEqual(info["picks_status"], "partial_unmapped_entries")
+
+    def test_radar_legacy_redirect_and_nonempty_unparsed_feed_diagnostic(self):
+        previous = "https://hu-zlatan.github.io/embodied-ai-radar/picks.xml"
+        official = "https://embodied-ai-radar.com/picks.xml"
+        body = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry>'
+                b'<id>https://embodied-ai-radar.com/e/unknown.html</id></entry></feed>')
+        calls = Counter()
+
+        def server(_, url, kwargs):
+            calls[url] += 1
+            self.assertNotIn("Authorization", kwargs["headers"])
+            if url == radar.CURATED:
+                return Reply({"items": []})
+            if url == official and calls[url] == 1:
+                return Reply(status=404)
+            if url == previous:
+                return Reply(status=301, headers={"Location": official})
+            return Reply(body)
+
+        budget, transport = self.budget(server)
+        records, info, _ = radar.collect(
+            [paper()], budget.source("radar", "embodied-ai-radar.com", 10, redirect_hosts=("hu-zlatan.github.io",))
+        )
+        self.assertEqual(info["picks_url"], official)
+        self.assertEqual(info["picks_status"], "unparsed_entries")
+        self.assertIn("No Atom entries", info["picks_diagnostic"])
+        self.assertEqual(info["picks_total"], 1)
+        self.assertIsNone(records[P1]["in_recent_picks"])
+        self.assertEqual(len(transport.calls), 4)
+
+    def test_github_boolean_fields_preserve_only_actual_booleans(self):
+        for values, expected in (
+            ({"archived": True, "fork": False}, (True, False)),
+            ({"archived": False, "fork": True}, (False, True)),
+            ({}, (None, None)),
+            ({"archived": "false", "fork": 1}, (None, None)),
+        ):
+            with self.subTest(values=values):
+                data = repo("org/repo", 0)
+                del data["archived"], data["fork"]
+                data.update(values)
+                budget, _ = self.budget(lambda *_: Reply(data))
+                _, record, _ = github.lookup("org/repo", budget.source("github", "api.github.com", 3))
+                self.assertIs(record["archived"], expected[0])
+                self.assertIs(record["fork"], expected[1])
+
+    def test_hf_short_pages_continue_and_page_cap_preserves_incomplete_status(self):
+        for truncated in (False, True):
+            with self.subTest(truncated=truncated):
+                def server(_, url, kwargs):
+                    page = kwargs["params"]["p"]
+                    pid = [P1, P2, "2612.20003", "2612.20004", "2612.20005"][page]
+                    return Reply([] if page >= 2 and not truncated else [{"paper": {"id": pid, "upvotes": 0}}])
+
+                budget, transport = self.budget(server)
+                records, info, _ = huggingface.collect(
+                    [paper(P1), paper(P2), paper(P3)], budget.source("hf", "huggingface.co", 20),
+                    days=1, paper_limit=0, workers=1, today=date(2026, 12, 8),
+                )
+                self.assertEqual(len(transport.calls), 5 if truncated else 3)
+                self.assertEqual(records[P2]["daily_feed_status"], "found")
+                self.assertEqual(info["query_dates"][0]["end_reason"], "page_limit" if truncated else "empty_page")
+                self.assertIs(info["query_dates"][0]["complete"], not truncated)
+                self.assertEqual(records[P3]["daily_feed_status"], "error" if truncated else "not_in_daily_feed")
+
+    def test_provider_failures_stop_new_work_and_other_sources_continue(self):
+        def server(_, url, kwargs):
+            if url.endswith("/api/daily_papers"):
+                return Reply([] if kwargs["params"]["p"] else [{"paper": {"id": P1, "upvotes": 1}}])
+            if url.startswith("https://huggingface.co/"):
+                return Reply(status=503)
+            if url == radar.CURATED:
+                return Reply({"items": [{"arxiv": P1, "rating": 1}]})
+            return Reply(b'<feed xmlns="http://www.w3.org/2005/Atom"/>')
+
+        transport = Transport(server)
+        run = collect_signals(
+            [paper(P1)] + [paper(f"2612.{i:05}") for i in range(50)], {},
+            Config(providers=("huggingface", "radar"), hf_lookback_days=1, max_workers=5),
+            session_factory=lambda: transport,
+        )
+        self.assertEqual(run["providers"]["huggingface"]["stop_reason"], "consecutive_transport_failures:5")
+        self.assertGreaterEqual(run["providers"]["huggingface"]["http_requests"], 7)
+        self.assertLessEqual(run["providers"]["huggingface"]["http_requests"], 11)
+        self.assertEqual(run["providers"]["huggingface"]["unfinished_queries"], 50)
+        self.assertEqual(run["providers"]["huggingface"]["paper_info_unfinished"], 50)
+        self.assertEqual(run["papers"][0]["huggingface"]["upvotes"], 1)
+        self.assertEqual(run["providers"]["radar"]["http_requests"], 2)
+        self.assertEqual(run["papers"][0]["radar"]["rating"], 1)
+        self.assertTrue(any(p["huggingface"]["paper_status"] == "not_checked" for p in run["papers"]))
+        self.assertTrue(all(p["huggingface"]["paper_status"] != "not_found" for p in run["papers"]))
+
+    def test_scope_permissions_and_404_or_429_do_not_trip_provider_streak(self):
+        counts = Counter()
+
+        def server(_, url, __):
+            counts[url] += 1
+            if url.endswith("/api/daily_papers"):
+                return Reply(status=401)
+            if url.endswith(P1):
+                return Reply(status=404)
+            if counts[url] == 1:
+                return Reply(status=429, headers={"Retry-After": "1"})
+            return Reply({"id": P2, "upvotes": 0})
+
+        budget, _ = self.budget(server)
+        http = budget.source("hf", "huggingface.co", 30)
+        records, info, _ = huggingface.collect([paper(P1), paper(P2)], http, days=4, paper_limit=2, workers=1)
+        self.assertEqual(counts["https://huggingface.co/api/daily_papers"], 1)
+        self.assertEqual(info["query_dates"][1]["status"], "provider_stopped")
+        self.assertEqual(records[P1]["paper_status"], "not_found")
+        self.assertEqual(records[P2]["upvotes"], 0)
+        self.assertEqual(records[P2]["daily_feed_status"], "error")
+        self.assertEqual(http.counts()["stopped_paths"], {"daily_feed:anonymous": "authentication_error"})
+        self.assertIsNone(http.counts()["stop_reason"])
+
+    def test_not_found_resets_consecutive_transport_failures(self):
+        sequence = iter([requests.Timeout] * 4 + [404] + [requests.ConnectionError] * 4 + [200])
+
+        def server(*_):
+            value = next(sequence)
+            if isinstance(value, type):
+                raise value("untrusted network details")
+            return Reply({}, status=value)
+
+        budget, transport = self.budget(server)
+        http = budget.source("test", "huggingface.co", 20)
+        for expected in ["timeout"] * 4 + ["not_found"] + ["connection_error"] * 4:
+            with self.assertRaisesRegex(SourceError, expected):
+                http.json("https://huggingface.co/test", retries=0)
+        self.assertEqual(http.json("https://huggingface.co/test", retries=0), {})
+        self.assertEqual(len(transport.calls), 10)
+        self.assertIsNone(http.counts()["stop_reason"])
+        self.assertEqual(http.counts()["unfinished_queries"], 8)
 
     def test_global_rate_limits_time_and_response_size(self):
         budget, transport = self.budget(lambda *_: Reply(status=429, headers={"Retry-After": "9000"}))
@@ -395,8 +551,10 @@ class PaperSignalTests(unittest.TestCase):
             if host == "export.arxiv.org":
                 return Reply(atom([(P1 + "v1", "Code: https://github.com/org/repo/tree/main")]))
             if host == "huggingface.co":
-                return Reply([{"paper": {"id": P1, "githubRepo": "https://github.com/org/repo", "upvotes": 0}},
-                              {"paper": {"id": outside_id, "upvotes": 1}}])
+                return Reply([] if kwargs["params"]["p"] else [
+                    {"paper": {"id": P1, "githubRepo": "https://github.com/org/repo", "upvotes": 0}},
+                    {"paper": {"id": outside_id, "upvotes": 1}},
+                ])
             if url == radar.CURATED:
                 return Reply(curated)
             if url == radar.PICKS:

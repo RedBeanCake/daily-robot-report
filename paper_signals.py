@@ -204,33 +204,36 @@ def collect_signals(papers, input_data, config=Config(), *, github_token=None, a
     providers, extras, repositories = {}, {name: [] for name in EXTERNAL.values()}, {}
     caps = {"arxiv": max(3, 3 * math.ceil(len(papers) / 50)), "huggingface": 350, "alphaxiv": 10,
             "radar": 10, "github": 250}
+    clients = {
+        "arxiv": budget.source("arxiv", "export.arxiv.org", caps["arxiv"], interval=3),
+        "huggingface": budget.source("huggingface", "huggingface.co", caps["huggingface"]),
+        "alphaxiv": budget.source("alphaxiv", "api.alphaxiv.org", caps["alphaxiv"], alpha_key),
+        "radar": budget.source("radar", radar.HOST, caps["radar"], redirect_hosts=(radar.LEGACY_HOST,)),
+        "github": budget.source("github", "api.github.com", caps["github"], github_token),
+    }
     try:
-        for source in SOURCES:
+        for source, http in clients.items():
             status = "disabled" if source not in config.providers else "not_checked"
             observed, info = {}, {"status": status}
             if papers and source in config.providers:
                 try:
                     if source == "arxiv":
-                        observed, info, _ = arxiv.collect(papers, budget.source(source, "export.arxiv.org", caps[source],
-                                                                               interval=3))
+                        observed, info, _ = arxiv.collect(papers, http)
                     elif source == "huggingface":
                         observed, info, extras[EXTERNAL[source]] = huggingface.collect(
-                            papers, budget.source(source, "huggingface.co", caps[source]), days=config.hf_lookback_days,
+                            papers, http, days=config.hf_lookback_days,
                             paper_limit=config.hf_max_paper_requests, workers=config.max_workers,
                         )
                     elif source == "alphaxiv":
-                        observed, info, extras[EXTERNAL[source]] = alphaxiv.collect(
-                            papers, budget.source(source, "api.alphaxiv.org", caps[source], alpha_key))
+                        observed, info, extras[EXTERNAL[source]] = alphaxiv.collect(papers, http)
                     elif source == "radar":
-                        observed, info, extras[EXTERNAL[source]] = radar.collect(
-                            papers, budget.source(source, "hu-zlatan.github.io", caps[source]))
+                        observed, info, extras[EXTERNAL[source]] = radar.collect(papers, http)
                     else:
                         observed, info, repositories = github.collect(
-                            papers, {pid: combine_links(rows) for pid, rows in links.items()},
-                            budget.source(source, "api.github.com", caps[source], github_token))
+                            papers, {pid: combine_links(rows) for pid, rows in links.items()}, http)
                 except (SourceError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
                     info = {"status": "error", "error": getattr(error, "status", "invalid_payload")}
-            providers[source] = {**info, **budget.source(source, "", caps[source]).counts()}
+            providers[source] = {**info, **http.counts()}
             for pid, record in records.items():
                 row = dict(observed.get(pid, missing_record(source, info["status"])))
                 links[pid].extend(row.pop("links", []))
@@ -291,12 +294,13 @@ def summary(result):
         f"Status: **{result['status']}** · {stats['candidate_count']} candidates · {stats['signal_records']} signal records",
         f"Fully checked: {stats['fully_checked']} · At least one signal or link: {stats['at_least_one_signal']}",
         f"No observed signal: {stats['no_observed_signal']} ({stats['no_signal_incomplete']} incomplete)",
-        "", "| Provider | Status | Paper coverage | Requests | Retries | Rate limits |",
-        "| --- | --- | ---: | ---: | ---: | ---: |",
+        "", "| Provider | Status | Paper coverage | Requests | Retries | Rate limits | Unfinished | Stop |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for name, source in result["providers"].items():
+        stopped = source["stop_reason"] or ", ".join(f"{path}: {reason}" for path, reason in source["stopped_paths"].items())
         lines.append(f"| {name} | {source['status']} | {stats['coverage'][name]} | {source['http_requests']} | "
-                     f"{source['retries']} | {source['rate_limits']} |")
+                     f"{source['retries']} | {source['rate_limits']} | {source['unfinished_queries']} | {stopped or 'none'} |")
     lines.extend(["", f"Total: {stats['http_requests']} HTTP requests, {stats['retries']} retries, "
                   f"{stats['rate_limits']} rate limits, {stats['elapsed_seconds']}s. "
                   f"Global budget stop: {stats['budget_exhausted'] or 'none'}.", ""])
@@ -304,14 +308,15 @@ def summary(result):
         "arXiv": {**stats["arxiv"], **{k: result["providers"]["arxiv"].get(k) for k in
                                      ("archived_comments", "api_supplemented", "queried_batches")}},
         "HF": {**stats["huggingface"], **{k: result["providers"]["huggingface"].get(k) for k in
-                                        ("daily_total", "daily_matches", "paper_info_matches", "query_dates")}},
+                                        ("daily_total", "daily_matches", "paper_info_matches", "paper_info_unfinished", "query_dates")}},
         "GitHub": stats["github"],
         "alphaXiv": {**stats["alphaxiv"], **{k: result["providers"]["alphaxiv"].get(k) for k in
                                             ("authentication", "requested_limit", "actual_returned_count",
                                              "verified_arxiv_ids", "hot_feed_status")}},
         "Radar": {**stats["radar"], **{k: result["providers"]["radar"].get(k) for k in
                                       ("curated_total", "picks_total", "curated_matches", "picks_matches",
-                                       "curated_valid_ids", "picks_valid_ids", "picks_coverage")}},
+                                       "curated_valid_ids", "picks_valid_ids", "picks_coverage",
+                                       "picks_unmapped_entries", "picks_diagnostic")}},
         "Resource and overlap counts": {k: stats[k] for k in ("new_resource_counts", "resource_paper_counts",
                                                              "provider_intersections", "exclusive_coverage",
                                                              "external_counts", "external_intersections")},
