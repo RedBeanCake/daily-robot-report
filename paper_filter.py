@@ -2,7 +2,8 @@
 
 import argparse
 from collections import Counter
-from dataclasses import asdict, dataclass
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -11,6 +12,7 @@ import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
+from threading import Lock
 import time
 from uuid import uuid4
 
@@ -63,8 +65,11 @@ class FilterConfig:
     thinking_budget: int | None = None
     request_timeout_seconds: float = 90
     strategy: str = "v2.1"
+    max_workers: int = 1
 
     def __post_init__(self):
+        if type(self.max_workers) is not int or not 1 <= self.max_workers <= 10:
+            raise ValueError("max_workers must be an integer in [1, 10]")
         if self.strategy not in STRATEGIES:
             raise ValueError("strategy must be v2.1 or v3.0")
         if not self.model.strip() or self.batch_size < 1 or self.max_retries < 0:
@@ -136,6 +141,84 @@ def validate_response(content, size, threshold):
     return results
 
 
+class RequestBudget:
+    """Atomically reserve a request slot and measure active SDK calls."""
+
+    def __init__(self, max_requests, deadline):
+        self.max_requests = max_requests
+        self.deadline = deadline
+        self.requests_count = 0
+        self.in_flight = 0
+        self.peak_in_flight = 0
+        self.exhausted = None
+        self.lock = Lock()
+
+    def _limit(self, remaining):
+        if self.requests_count >= self.max_requests:
+            reason = "API request budget exhausted"
+        elif remaining <= 0:
+            reason = "screening time budget exhausted"
+        else:
+            return None
+        if self.exhausted is None:
+            self.exhausted = reason
+        return self.exhausted
+
+    def limit(self):
+        with self.lock:
+            return self._limit(self.deadline - time.monotonic())
+
+    def reserve(self, timeout_cap, batch, attempt):
+        with self.lock:
+            now = time.monotonic()
+            remaining = self.deadline - now
+            if reason := self._limit(remaining):
+                return None, reason
+            self.requests_count += 1
+            self.in_flight += 1
+            self.peak_in_flight = max(self.peak_in_flight, self.in_flight)
+            request = {"request_id": self.requests_count, "batch": batch, "attempt": attempt,
+                       "timeout": min(timeout_cap, remaining)}
+            return (request, now), None
+
+    def finish(self):
+        with self.lock:
+            self.in_flight -= 1
+
+
+@dataclass
+class BatchResult:
+    papers: list = field(default_factory=list)
+    batches: list = field(default_factory=list)
+    attempts: list = field(default_factory=list)
+    splits: int = 0
+
+
+def run_initial_batches(chunks, workers, evaluate, budget):
+    if workers <= 1:
+        return [evaluate(chunk, path) for path, chunk in chunks]
+
+    results = [None] * len(chunks)
+    next_position = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        running = {}
+        while True:
+            while next_position < len(chunks) and len(running) < workers and not budget.limit():
+                path, chunk = chunks[next_position]
+                running[pool.submit(evaluate, chunk, path)] = next_position
+                next_position += 1
+            if not running:
+                break
+            finished, _ = wait(running, return_when=FIRST_COMPLETED)
+            for task in finished:
+                results[running.pop(task)] = task.result()
+    # A reached budget is irreversible. The same evaluator writes clear failures
+    # for unscheduled batches without starting requests.
+    for position, (path, chunk) in enumerate(chunks[next_position:], next_position):
+        results[position] = evaluate(chunk, path)
+    return results
+
+
 def filter_papers(papers, client, config=FilterConfig()):
     """Evaluate paper mappings with an OpenAI-compatible client and return a JSON-ready run."""
     started = time.monotonic()
@@ -147,14 +230,6 @@ def filter_papers(papers, client, config=FilterConfig()):
         prompt_version = PROMPT_VERSION
         prompt_prefix = PROMPT.format(threshold=config.recommendation_threshold)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid4().hex
-    records = []
-    batches = []
-    errors = []
-    diagnostics = []
-    usage = {kind: [] for kind in ("input", "output", "reasoning")}
-    response_models = Counter()
-    request_timeouts = []
-    requests_count = retries = splits = 0
     parameters = {"model": config.model, "response_format": {"type": "json_object"},
                   "timeout": config.request_timeout_seconds}
     thinking = {}
@@ -166,7 +241,8 @@ def filter_papers(papers, client, config=FilterConfig()):
         parameters["extra_body"] = thinking
     if config.temperature is not None:
         parameters["temperature"] = config.temperature
-    # Count requests here, including failed attempts, without hidden SDK retries.
+    # A fixed-key synchronous OpenAI client reuses its thread-safe HTTP transport.
+    # Prepare the wrapper once and share it without mutating client options or closing it.
     create = client.with_options(max_retries=0).chat.completions.create
     attempts_per_batch = 1 + config.max_retries
     normal_requests = (len(papers) + config.batch_size - 1) // config.batch_size
@@ -174,85 +250,79 @@ def filter_papers(papers, client, config=FilterConfig()):
     max_requests = min(theoretical_max, config.max_api_requests or (3 * normal_requests + 8))
     max_runtime = config.max_runtime_seconds or min(900, 90 + 60 * normal_requests)
     deadline = started + max_runtime
-    budget_exhausted = None
+    budget = RequestBudget(max_requests, deadline)
 
-    def budget_limit():
-        if requests_count >= max_requests:
-            return "API request budget exhausted"
-        if time.monotonic() >= deadline:
-            return "screening time budget exhausted"
-        return None
-
-    def evaluate(chunk, path):
-        nonlocal requests_count, retries, splits, budget_exhausted
+    def evaluate(chunk, path, result):
         ids = [paper["id"] for paper in chunk]
         values = None
         failure = None
         invalid_output = False
         for attempt in range(attempts_per_batch):
-            if limit := budget_limit():
-                budget_exhausted = failure = limit
+            if limit := budget.limit():
+                failure = limit
                 break
             if not attempt:
                 payload = [{"index": index, "title": paper["title"], "abstract": paper["abstract"]}
                            for index, paper in enumerate(chunk, 1)]
-                prompt = prompt_prefix + json.dumps(
-                    payload, ensure_ascii=False
-                )
+                prompt = prompt_prefix + json.dumps(payload, ensure_ascii=False)
             else:
                 time.sleep(min(2 ** min(attempt, 4), max(0, deadline - time.monotonic())))
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                budget_exhausted = failure = "screening time budget exhausted"
+            reservation, limit = budget.reserve(config.request_timeout_seconds, path, attempt + 1)
+            if limit:
+                failure = limit
                 break
-            requests_count += 1
-            retries += int(attempt > 0)
+            request, request_started = reservation
+            request_id = request["request_id"]
+            result.attempts.append(request)
             received = False
-            timeout = min(config.request_timeout_seconds, remaining)
-            request_timeouts.append(timeout)
             try:
-                completion = create(
-                    messages=[{"role": "user", "content": prompt}],
-                    **{**parameters, "timeout": timeout},
-                )
+                try:
+                    completion = create(
+                        messages=[{"role": "user", "content": prompt}],
+                        **{**parameters, "timeout": request["timeout"]},
+                    )
+                finally:
+                    budget.finish()
+                    request["elapsed_seconds"] = round(time.monotonic() - request_started, 3)
                 received = True
                 response_model = getattr(completion, "model", None)
                 if isinstance(response_model, str) and response_model.strip():
-                    response_models[response_model] += 1
+                    request["model"] = response_model
                 tokens = getattr(completion, "usage", None)
                 details = getattr(tokens, "completion_tokens_details", None)
-                for kind, value in (
-                    ("input", getattr(tokens, "prompt_tokens", None)),
-                    ("output", getattr(tokens, "completion_tokens", None)),
-                    ("reasoning", getattr(details, "reasoning_tokens", None)),
-                ):
-                    if type(value) is int and value >= 0:
-                        usage[kind].append(value)
+                request["usage"] = {
+                    kind: value for kind, value in (
+                        ("input", getattr(tokens, "prompt_tokens", None)),
+                        ("output", getattr(tokens, "completion_tokens", None)),
+                        ("reasoning", getattr(details, "reasoning_tokens", None)),
+                    ) if type(value) is int and value >= 0
+                }
                 content = completion.choices[0].message.content
                 if is_v3:
                     values = paper_filter_v3.validate_response(content, len(chunk))
                 else:
                     values = validate_response(content, len(chunk), config.recommendation_threshold)
+                request["outcome"] = "success"
                 break
             except Exception as error:
                 invalid_output |= received
                 failure = f"{type(error).__name__}: {error}"
-                errors.append({"batch": path, "request": requests_count, "reason": failure})
+                request["outcome"] = "invalid_response" if received else "api_error"
+                request["error"] = {"batch": path, "request": request_id, "reason": failure}
                 if is_v3 and isinstance(error, paper_filter_v3.ValidationError):
-                    if len(diagnostics) < paper_filter_v3.MAX_DIAGNOSTICS:
-                        diagnostics.append({"batch": path, "request": requests_count, **error.diagnostic})
+                    request["diagnostic"] = {"batch": path, "request": request_id, **error.diagnostic}
         if values is None and invalid_output and len(chunk) > 1:
-            if limit := budget_limit():
-                budget_exhausted = failure = limit
+            if limit := budget.limit():
+                failure = limit
             else:
-                splits += 1
+                result.splits += 1
                 middle = len(chunk) // 2
-                evaluate(chunk[:middle], f"{path}.1")
-                evaluate(chunk[middle:], f"{path}.2")
+                evaluate(chunk[:middle], f"{path}.1", result)
+                evaluate(chunk[middle:], f"{path}.2", result)
                 return
 
         succeeded = values is not None
-        batches.append({"batch": path, "ids": ids, "succeeded": succeeded})
+        result.batches.append({"batch": path, "ids": ids, "succeeded": succeeded})
         stamp = datetime.now(timezone.utc).isoformat()
         for index, paper in enumerate(chunk, 1):
             if succeeded:
@@ -264,7 +334,7 @@ def filter_papers(papers, client, config=FilterConfig()):
             recommended = succeeded and (
                 evaluation["recommended"] if is_v3 else evaluation["score"] >= config.recommendation_threshold
             )
-            records.append({
+            result.papers.append({
                 "id": paper["id"], "title": paper["title"], **evaluation,
                 "model": config.model, "prompt_version": prompt_version, "screened_at": stamp,
                 "announcement_date": paper.get("announcement_date"),
@@ -272,13 +342,47 @@ def filter_papers(papers, client, config=FilterConfig()):
                 "recommended": recommended,
             })
 
-    for number, offset in enumerate(range(0, len(papers), config.batch_size), 1):
-        evaluate(papers[offset:offset + config.batch_size], str(number))
+    def evaluate_initial(chunk, path):
+        result = BatchResult()
+        evaluate(chunk, path, result)
+        return result
+
+    chunks = [
+        (str(number), papers[offset:offset + config.batch_size])
+        for number, offset in enumerate(range(0, len(papers), config.batch_size), 1)
+    ]
+    workers = min(config.max_workers, len(chunks))
+    results = run_initial_batches(chunks, workers, evaluate_initial, budget)
+    records = [paper for result in results for paper in result.papers]
+    batches = [batch for result in results for batch in result.batches]
+    attempts = sorted((request for result in results for request in result.attempts),
+                      key=lambda request: request["request_id"])
+    errors = [request["error"] for request in attempts if "error" in request]
+    diagnostics = [request["diagnostic"] for request in attempts if "diagnostic" in request]
+    response_models = Counter(request["model"] for request in attempts if "model" in request)
+    request_timeouts = [request["timeout"] for request in attempts]
+    usage = {
+        kind: [request["usage"][kind] for request in attempts if kind in request.get("usage", {})]
+        for kind in ("input", "output", "reasoning")
+    }
+    requests_count = len(attempts)
+    retries = sum(request["attempt"] > 1 for request in attempts)
+    splits = sum(result.splits for result in results)
     successful = sum(record["status"] == "success" for record in records)
     run_config = asdict(config)
     strategy_metadata = {}
+    concurrency_stats = {}
+    if is_v3 or config.max_workers > 1:
+        concurrency_stats = {"max_workers": config.max_workers, "effective_workers": workers,
+                             "peak_in_flight_requests": budget.peak_in_flight}
+        strategy_metadata["requests"] = [
+            {field: request[field] for field in ("request_id", "batch", "attempt", "elapsed_seconds", "outcome")}
+            for request in attempts
+        ]
+    else:
+        run_config.pop("max_workers")  # Preserve the default v2.1 archive schema.
     if is_v3:
-        strategy_metadata.update(strategy=config.strategy, validation_diagnostics=diagnostics)
+        strategy_metadata.update(strategy=config.strategy, validation_diagnostics=diagnostics[:paper_filter_v3.MAX_DIAGNOSTICS])
         strategy_stats = paper_filter_v3.score_stats(records)
     else:
         run_config.pop("strategy")  # Preserve the existing v2.1 archive format.
@@ -295,9 +399,9 @@ def filter_papers(papers, client, config=FilterConfig()):
         "papers": records, "request_errors": errors, "response_models": dict(response_models),
         "stats": {
             "candidates": len(papers), "successful": successful, "failed": len(papers) - successful,
-            "recommended": sum(paper["recommended"] for paper in records), **strategy_stats,
+            "recommended": sum(paper["recommended"] for paper in records), **strategy_stats, **concurrency_stats,
             "api_requests": requests_count, "max_api_requests": max_requests,
-            "max_runtime_seconds": max_runtime, "budget_exhausted": budget_exhausted, "retries": retries,
+            "max_runtime_seconds": max_runtime, "budget_exhausted": budget.exhausted, "retries": retries,
             "request_timeout_seconds": {
                 "min": min(request_timeouts, default=None), "max": max(request_timeouts, default=None),
             },
@@ -337,6 +441,7 @@ def main(argv=None):
     parser.add_argument("--batch-size", type=int, default=defaults.batch_size)
     parser.add_argument("--temperature", type=float, help="Only set for models that support temperature")
     parser.add_argument("--recommendation-threshold", type=int, default=defaults.recommendation_threshold)
+    parser.add_argument("--max-workers", type=int, choices=range(1, 11), default=defaults.max_workers)
     parser.add_argument("--max-retries", type=int, default=defaults.max_retries)
     parser.add_argument("--max-api-requests", type=int)
     parser.add_argument("--max-runtime-seconds", type=float)
@@ -357,7 +462,7 @@ def main(argv=None):
             recommendation_threshold=args.recommendation_threshold, max_retries=args.max_retries,
             max_api_requests=args.max_api_requests, max_runtime_seconds=args.max_runtime_seconds,
             enable_thinking=args.enable_thinking, thinking_budget=args.thinking_budget,
-            request_timeout_seconds=args.request_timeout_seconds, strategy=args.strategy,
+            request_timeout_seconds=args.request_timeout_seconds, strategy=args.strategy, max_workers=args.max_workers,
         )
         papers = load_candidates(args.input)[:args.limit]
     except (ValueError, OSError, KeyError, TypeError) as error:

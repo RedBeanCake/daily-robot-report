@@ -36,6 +36,10 @@ on:
       max_api_requests:
         description: Request limit (blank uses the CLI default)
         type: string
+      max_workers:
+        description: Maximum concurrent API requests
+        type: string
+        default: '1'
       max_runtime_seconds:
         description: Filtering time limit in seconds (blank uses the CLI default, max 900)
         type: string
@@ -86,6 +90,7 @@ jobs:
           TEMPERATURE: ${{ inputs.temperature }}
           MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
           MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+          MAX_WORKERS: ${{ inputs.max_workers }}
           ENABLE_THINKING: ${{ inputs.enable_thinking }}
           THINKING_BUDGET: ${{ inputs.thinking_budget }}
           REQUEST_TIMEOUT_SECONDS: ${{ inputs.request_timeout_seconds }}
@@ -113,6 +118,10 @@ jobs:
           args = ["--strategy", strategy, "--model", model, "--batch-size", positive_integer("BATCH_SIZE")]
           if os.environ["PAPER_LIMIT"] != "all":
               args += ["--limit", positive_integer("PAPER_LIMIT")]
+          workers = os.environ["MAX_WORKERS"]
+          if not re.fullmatch(r"[1-9]|10", workers):
+              raise SystemExit("MAX_WORKERS must be an integer in [1, 10]")
+          args += ["--max-workers", workers]
           if os.environ["MAX_API_REQUESTS"]:
               args += ["--max-api-requests", positive_integer("MAX_API_REQUESTS")]
 
@@ -226,7 +235,13 @@ jobs:
                   ("Candidates", stats["candidates"]), ("Scored", stats["successful"]),
                   ("Failed", stats["failed"]), ("Recommended", stats["recommended"]),
                   ("API requests", stats["api_requests"]),
+                  ("Retries", stats["retries"]), ("Batch splits", stats["batch_splits"]),
                   ("Elapsed time (seconds)", stats["elapsed_seconds"]),
+              ]
+              metrics += [
+                  ("Configured workers", stats.get("max_workers", 1)),
+                  ("Effective workers", stats.get("effective_workers", int(bool(stats["candidates"])))),
+                  ("Peak in-flight requests", stats.get("peak_in_flight_requests", int(bool(stats["api_requests"])))),
               ]
               for label, value in metrics:
                   print(f"| {label} | {value} |", file=summary)

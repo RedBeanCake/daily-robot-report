@@ -150,3 +150,15 @@ Summary 会按策略显示单分制或双维评分分布。完整 `result.json` 
 字数只用于指导模型写作。核心理由和评分仍按现有规则校验。Python 先分类，再按类别计算预期辅助字段。非预期字段省略、为空或无效时归档为 `null`，无警告。模型额外返回的有效辅助内容仍保留。覆盖率只计预期字段，且 `expected = available + missing`。
 
 下一次人工对照使用 `feat/filter-strategy-v3` 和 `v3.0`，沿用上表的固定日期、归档版本、模型和推理配置，设 `paper_limit=40`、`max_api_requests=12`、`max_runtime_seconds=180`。本轮的 Mock 结果用于验证结构和请求次数，真实 Token 消耗与判断质量待人工实验。
+
+### 实验批次并发
+
+CLI 的 `--max-workers` 和手动实验的 `max_workers` 接受 1–10 的整数，默认 1。保持原候选顺序和批次划分，按初始批次滚动调度线程。每个初始批次内的重试与递归拆批仍串行。主线程按输入位置归并，结果和拆批路径的归档顺序与串行一致。空输入或单个初始批次无需线程池。
+
+全局锁一次性检查请求额度和剩余时间，分配唯一请求编号并登记在途状态，网络请求在锁外进行。重试退避后重新检查两个预算。每次调用的超时取配置上限和剩余全局时间两者中的较小值。预算耗尽后，未执行批次记录失败原因，已开始的调用允许结束。HTTP 分阶段超时、在途调用和归档开销可使墙钟时间超过预算。
+
+工作线程共用准备好的固定密钥同步 OpenAI 客户端，SDK 自动重试保持为 0。验证环境使用 OpenAI SDK 3.66.0 的 HTTPX2 2.18.1 客户端，其 `Client` 文档明确允许线程共享。工作线程共享连接池，运行期间不修改客户端配置或关闭客户端。[OpenAI SDK 客户端](https://github.com/openai/openai-python/blob/main/src/openai/_client.py) · [HTTPX2](https://github.com/pydantic/httpx2)
+
+v3.0 和启用并发的 v2.1 记录 `max_workers`、`effective_workers`（配置值与初始批次数的较小值）及 `peak_in_flight_requests`（实际观测峰值），并按请求编号记录批次、尝试序号、SDK 调用耗时和结果。默认串行 v2.1 的 JSON 字段保持兼容。实验 Summary 展示并发数、请求、重试、拆批、耗时和 Token 统计。限流与超时仍按原策略有限重试。托管 GitHub 支持最多 25 个派发输入，当前工作流有 13 个。[GitHub 输入限制](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs)
+
+人工对照实验 H1 复用 G2 的固定 263 篇和其他参数，只把 `max_workers` 改为 3。H1 稳定后再决定是否运行 5 Worker 对照。[G2 串行实验](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48311661582)
