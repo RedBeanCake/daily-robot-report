@@ -1,0 +1,76 @@
+
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 1 of 253 entries)</title>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+            <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+            <script>
+                window.MathJax = {
+                    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+                    options: { skipHtmlTags: ['script', 'style', 'textarea'] }
+                };
+            </script>
+            <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+            <style>
+                .markdown-body { box-sizing: border-box; min-width: 200px; max-width: 980px; margin: 0 auto; padding: 45px; }
+                @media (max-width: 767px) { .markdown-body { padding: 15px; } }
+            </style>
+        </head>
+        <body class="markdown-body">
+            <a href='../index.html' style='margin-bottom:20px; display:block;'>← 返回主索引</a>
+            <h1>🤖 具身大模型简报 - Tue, 8 Dec 2026 (VLA: 1 of 253 entries)</h1>
+            <div id="content"></div>
+            
+            <script type="text/markdown" id="raw-markdown">### 1. 🔥 [From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model] (从可编辑任务规则到机器人视频：一种时空代码世界模型)
+- **研究机构**: `原文未提及`
+- **Arxiv ID**: `2612.10326` | [点击跳转](https://arxiv.org/abs/2612.10326)
+
+**0. 论文标题**
+- **英文标题**: From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model
+- **中文标题**: 从可编辑任务规则到机器人视频：一种时空代码世界模型
+- **研究机构**: 原文未提及
+- **一句话总结**: 提出 ST-CWM 框架，通过统一的有界时空规范来指导机器人动作规划、直接钳制视频生成器的时空潜在特征，并引入三值逻辑审计，解决了视频渲染过程破坏任务时序因果关系的问题。
+
+**1. 整体逻辑**
+- **研究任务**: 根据可编辑的时序任务规则，生成符合物理和时序因果关系的机器人操作/导航视频，用于策略学习和评估。
+- **研究动机**: 现有的代码世界模型在渲染视频时存在“渲染漂移”。即使物理轨迹合法，渲染时改变事件发生的时间（如炉子提前发光或熄灭）也会破坏动作与视觉线索的因果关系，生成误导性的演示视频。
+- **本质改动**: 引入一个统一的有界时空规范（bounded spatiotemporal specification），在上游指导符号化动作搜索，在下游直接钳制（clamp）冻结视频生成器中未遮挡表面的时空潜在特征，并引入三值逻辑进行跨层级的运行时验证。
+- **技术溯源**: 基于 Mundo H3（视频扩散渲染器）、BDDL（行为域定义语言）、PDDLStream（符号与连续几何结合规划）、ProcTHOR（室内导航环境）、LIBERO（操作环境）、Qwen3-8B（大语言模型）。
+
+**2. 技术拆解**
+- **核心方法**: ST-CWM 框架。上游将自然语言转化为有界时序规范，通过前缀监控搜索（prefix-monitored search）生成满足时序约束的控制序列；下游在视频生成阶段，计算未遮挡表面的掩码，在 Mundo H3 的时空 VAE 潜在网格中直接钳制（替换）对应单元的潜在特征；最后使用三值 Kleene 逻辑对仿真轨迹、几何代理和生成的 RGB 视频进行联合审计。
+- **关键细节**: 
+  - **输入输出**：输入初始校准 RGB 图像、相机参数、BDDL 场景声明、有界时序规则；输出可执行控制、状态轨迹、相机对齐的几何代理、渲染的 RGB 视频。
+  - **时钟与频率**：命令和视频时钟为 24 Hz，物理积分和谓词检查为 240 Hz（每帧 10 个子步）。厨房场景视频总长 664 帧（约 27.6 秒）。
+  - **视频生成与钳制**：使用冻结的 Mundo H3，潜在网格形状为 $T_{lat} \times H_{lat} \times W_{lat}$。通过掩码 $M$ 标记未遮挡的校准表面（如灯或线圈），在去噪步骤中用参考潜在特征 $d$ 替换输入 $z_{in}$，并清除对应的去噪掩码，从而固定表面状态让模型生成周围区域。
+- **训练/优化目标**: 非端到端学习类工作。核心机制是基于形式化时序逻辑（如连续保持 $hold_d(P,t)$ 和到达时间窗口）的符号规划与搜索，以及基于三值运行时验证（Satisfied/Violated/Unknown）的审计机制，不依赖梯度优化。
+
+**3. 实验结果**
+- **实验设置**: 
+  - **数据集与环境**：信号竞技场（Signal arena，两种布局）、ProcTHOR 家具房屋（导航）、LIBERO 厨房（操作，24 个锅具初始姿态）。
+  - **对比对象（Baseline）**：直接选择（LLM 直接输出动作）、普通 H3（Ordinary H3，仅用文本提示）、活动时间文本（Activity-timed text）、热状态文本（Heat-state text）、确定性后渲染像素覆盖（Correct/Opposite overlay）。
+- **评价指标**: 任务规范满足率（Satisfied/Violated/Unknown 三值评估）、信号历史满足数、视频时序保真度（如线圈冷却的 MAE 帧数误差）。
+- **主要结果**: 
+  - **导航规划**：ST-CWM 在 24 个任务中的 23 个上满足了所有 5 个信号历史，而直接选择仅 13/24（特别是在延迟窗口任务上，ST-CWM 为 11/12，直接选择仅 1/12）。
+  - **操作规划**：拟合场景规划解决了 21/24 单次访问和 23/24 双次访问任务（共 44 个）；但在真实状态开环重放（held-out replay）时，双次访问出现重抓漂移（re-grasp drift），仅 5/24 成功。
+  - **渲染保真度**：在 88 个厨房视频中，活动时间文本相比热状态文本对持续炉火发光无净收益（均为 27/44）。但 ST-CWM 表面钳制将联合信号与响应保真度从 10/24 提升至 19/24，准时线圈冷却从 19/24 提升至 24/24。在 12 个配对种子中，1 秒的冷却延迟偏移误差（MAE）仅为 1.33 帧。
+
+---
+</script>
+            <script>
+                const rawMdElement = document.getElementById('raw-markdown');
+                if (rawMdElement) {
+                    document.getElementById('content').innerHTML = marked.parse(rawMdElement.textContent);
+                    // 渲染后触发公式排版
+                    if (window.MathJax && window.MathJax.typesetPromise) {
+                        window.MathJax.typesetPromise();
+                    }
+                }
+                function copySources() { /* 原代码保持不变 */ }
+            </script>
+        </body>
+        </html>
+        
