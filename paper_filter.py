@@ -1,6 +1,7 @@
 """Score archived arXiv papers with batch-local indices and save complete run records."""
 
 import argparse
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -15,6 +16,7 @@ from uuid import uuid4
 
 from arxiv_collector import ARCHIVE, ordered_candidates
 
+THINKING_MODES = ("default", "true", "false")
 PROMPT_VERSION = "paper-filter-v2.1"
 HAN = re.compile(r"[\u3400-\u9fff]")
 PROMPT = """你是一个专注于【大模型具身智能】的顶级研究员。请根据标题和摘要给每篇论文打 1—10 分。
@@ -55,6 +57,9 @@ class FilterConfig:
     max_retries: int = 2
     max_api_requests: int | None = None
     max_runtime_seconds: float | None = None
+    enable_thinking: str = "default"
+    thinking_budget: int | None = None
+    request_timeout_seconds: float = 90
 
     def __post_init__(self):
         if not self.model.strip() or self.batch_size < 1 or self.max_retries < 0:
@@ -72,6 +77,17 @@ class FilterConfig:
             not math.isfinite(self.max_runtime_seconds) or self.max_runtime_seconds <= 0
         ):
             raise ValueError("max_runtime_seconds must be finite and positive")
+
+        if self.enable_thinking not in THINKING_MODES:
+            raise ValueError("enable_thinking must be default, true, or false")
+        if self.thinking_budget is not None:
+            if type(self.thinking_budget) is not int or self.thinking_budget <= 0:
+                raise ValueError("thinking_budget must be a positive integer")
+            if self.enable_thinking == "false":
+                raise ValueError("thinking_budget requires thinking to be enabled or left at default")
+        if (type(self.request_timeout_seconds) not in (int, float)
+                or not math.isfinite(self.request_timeout_seconds) or self.request_timeout_seconds <= 0):
+            raise ValueError("request_timeout_seconds must be finite and positive")
 
 
 def load_candidates(path):
@@ -123,8 +139,18 @@ def filter_papers(papers, client, config=FilterConfig()):
     batches = []
     errors = []
     usage = {kind: [] for kind in ("input", "output", "reasoning")}
+    response_models = Counter()
+    request_timeouts = []
     requests_count = retries = splits = 0
-    parameters = {"model": config.model, "response_format": {"type": "json_object"}, "timeout": 90}
+    parameters = {"model": config.model, "response_format": {"type": "json_object"},
+                  "timeout": config.request_timeout_seconds}
+    thinking = {}
+    if config.enable_thinking != "default":
+        thinking["enable_thinking"] = config.enable_thinking == "true"
+    if config.thinking_budget is not None:
+        thinking["thinking_budget"] = config.thinking_budget
+    if thinking:
+        parameters["extra_body"] = thinking
     if config.temperature is not None:
         parameters["temperature"] = config.temperature
     # Count requests here, including failed attempts, without hidden SDK retries.
@@ -169,12 +195,17 @@ def filter_papers(papers, client, config=FilterConfig()):
             requests_count += 1
             retries += int(attempt > 0)
             received = False
+            timeout = min(config.request_timeout_seconds, remaining)
+            request_timeouts.append(timeout)
             try:
                 completion = create(
                     messages=[{"role": "user", "content": prompt}],
-                    **{**parameters, "timeout": min(parameters["timeout"], remaining)},
+                    **{**parameters, "timeout": timeout},
                 )
                 received = True
+                response_model = getattr(completion, "model", None)
+                if isinstance(response_model, str) and response_model.strip():
+                    response_models[response_model] += 1
                 tokens = getattr(completion, "usage", None)
                 details = getattr(tokens, "completion_tokens_details", None)
                 for kind, value in (
@@ -229,12 +260,15 @@ def filter_papers(papers, client, config=FilterConfig()):
              "abstract_sha256": sha256(paper["abstract"].encode("utf-8")).hexdigest()}
             for paper in papers
         ],
-        "papers": records, "request_errors": errors,
+        "papers": records, "request_errors": errors, "response_models": dict(response_models),
         "stats": {
             "candidates": len(papers), "successful": successful, "failed": len(papers) - successful,
             "recommended": sum(paper["recommended"] for paper in records), "score_distribution": scores,
             "api_requests": requests_count, "max_api_requests": max_requests,
             "max_runtime_seconds": max_runtime, "budget_exhausted": budget_exhausted, "retries": retries,
+            "request_timeout_seconds": {
+                "min": min(request_timeouts, default=None), "max": max(request_timeouts, default=None),
+            },
             "batch_splits": splits, "elapsed_seconds": round(time.monotonic() - started, 3),
             "tokens": {kind: {"total": sum(values) if requests_count and len(values) == requests_count else None,
                               "reported_total": sum(values) if values else None,
@@ -273,6 +307,9 @@ def main(argv=None):
     parser.add_argument("--max-retries", type=int, default=defaults.max_retries)
     parser.add_argument("--max-api-requests", type=int)
     parser.add_argument("--max-runtime-seconds", type=float)
+    parser.add_argument("--enable-thinking", choices=THINKING_MODES, default=defaults.enable_thinking)
+    parser.add_argument("--thinking-budget", type=int)
+    parser.add_argument("--request-timeout-seconds", type=float, default=defaults.request_timeout_seconds)
     parser.add_argument("--limit", type=int, help="Use the first N candidates in production order")
     args = parser.parse_args(argv)
     if args.limit is not None and args.limit < 1:
@@ -282,9 +319,13 @@ def main(argv=None):
     if args.output.exists():
         parser.error("--output already exists; choose a new file")
     try:
-        config = FilterConfig(args.model, args.batch_size, args.temperature,
-                              args.recommendation_threshold, args.max_retries,
-                              args.max_api_requests, args.max_runtime_seconds)
+        config = FilterConfig(
+            model=args.model, batch_size=args.batch_size, temperature=args.temperature,
+            recommendation_threshold=args.recommendation_threshold, max_retries=args.max_retries,
+            max_api_requests=args.max_api_requests, max_runtime_seconds=args.max_runtime_seconds,
+            enable_thinking=args.enable_thinking, thinking_budget=args.thinking_budget,
+            request_timeout_seconds=args.request_timeout_seconds,
+        )
         papers = load_candidates(args.input)[:args.limit]
     except (ValueError, OSError, KeyError, TypeError) as error:
         parser.error(str(error))

@@ -194,6 +194,75 @@ class PaperFilterTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in daily], ["2612.11668", "2612.11656"])
         self.assertEqual(daily[1]["abstract"], "Version two")
 
+    def test_thinking_modes_send_only_explicit_dashscope_fields(self):
+        cases = [
+            ({}, None),
+            ({"enable_thinking": "true", "thinking_budget": 512},
+             {"enable_thinking": True, "thinking_budget": 512}),
+            ({"enable_thinking": "false"}, {"enable_thinking": False}),
+            ({"thinking_budget": 512}, {"thinking_budget": 512}),
+        ]
+        for options, expected in cases:
+            with self.subTest(options=options):
+                completion = response([evaluation(1)])
+                completion.model = "qwen3.7-flash-snapshot"
+                self.create.return_value = completion
+                config = FilterConfig(**options)
+                run = filter_papers(self.papers[:1], self.client, config)
+                self.assertNotIn("enable_thinking", self.create.call_args.kwargs)
+                self.assertNotIn("thinking_budget", self.create.call_args.kwargs)
+                if expected is None:
+                    self.assertNotIn("extra_body", self.create.call_args.kwargs)
+                    self.assertNotIn("extra_body", run["api_parameters"])
+                else:
+                    self.assertEqual(self.create.call_args.kwargs["extra_body"], expected)
+                    self.assertEqual(run["api_parameters"]["extra_body"], expected)
+                self.assertEqual(run["response_models"], {"qwen3.7-flash-snapshot": 1})
+
+    def test_invalid_inference_configuration_is_rejected(self):
+        cases = [
+            {"enable_thinking": "maybe"},
+            {"enable_thinking": True},
+            {"enable_thinking": "false", "thinking_budget": 10},
+            {"thinking_budget": 0},
+            {"thinking_budget": 2.5},
+            {"thinking_budget": True},
+            {"request_timeout_seconds": 0},
+            {"request_timeout_seconds": True},
+            {"request_timeout_seconds": float("inf")},
+            {"request_timeout_seconds": float("nan")},
+        ]
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                FilterConfig(**kwargs)
+
+    def test_configured_request_timeout_is_capped_by_remaining_time(self):
+        config = FilterConfig(batch_size=1, request_timeout_seconds=120, max_runtime_seconds=160)
+        now = 0
+
+        def score(**params):
+            nonlocal now
+            now += 80
+            return response([evaluation(1)])
+
+        self.create.side_effect = score
+        with patch("paper_filter.time.monotonic", side_effect=lambda: now):
+            run = filter_papers(self.papers, self.client, config)
+        self.assertEqual([call.kwargs["timeout"] for call in self.create.call_args_list], [120, 80])
+        self.assertEqual(run["config"]["request_timeout_seconds"], 120)
+        self.assertEqual(run["stats"]["request_timeout_seconds"], {"min": 80, "max": 120})
+        self.assertEqual(run["stats"]["budget_exhausted"], "screening time budget exhausted")
+
+    def test_unsupported_thinking_parameter_is_preserved_as_api_failure(self):
+        self.create.side_effect = RuntimeError("This model does not support enable_thinking")
+        config = FilterConfig(enable_thinking="false", max_retries=1)
+        run = filter_papers(self.papers[:1], self.client, config)
+        self.assertEqual(self.create.call_count, 2)
+        for call in self.create.call_args_list:
+            self.assertEqual(call.kwargs["extra_body"], {"enable_thinking": False})
+        self.assertIn("does not support enable_thinking", run["papers"][0]["reason"])
+        self.assertIn("does not support enable_thinking", run["request_errors"][0]["reason"])
+
     def test_cli_uses_config_and_leaves_delivery_state_untouched(self):
         def score(**params):
             return response([evaluation(p["index"], 7, title_zh="实验标题") for p in inputs(params)])
@@ -215,7 +284,8 @@ class PaperFilterTests(unittest.TestCase):
                 self.assertEqual(main([
                     "--input", str(input_path), "--output", str(output_path), "--model", "test-model",
                     "--batch-size", "2", "--temperature", "0.2", "--recommendation-threshold", "7",
-                    "--max-retries", "0",
+                    "--max-retries", "0", "--enable-thinking", "true", "--thinking-budget", "256",
+                    "--request-timeout-seconds", "120.5",
                 ]), 0)
                 network.assert_not_called()
             self.assertEqual(state_path.read_text(), '{"ids":["existing"]}')
@@ -224,6 +294,8 @@ class PaperFilterTests(unittest.TestCase):
         for call in self.create.call_args_list:
             self.assertEqual(call.kwargs["model"], "test-model")
             self.assertEqual(call.kwargs["temperature"], 0.2)
+            self.assertEqual(call.kwargs["extra_body"], {"enable_thinking": True, "thinking_budget": 256})
+            self.assertEqual(call.kwargs["timeout"], 120.5)
         self.assertEqual(run["stats"]["recommended"], 3)
         self.assertEqual(run["config"]["max_retries"], 0)
 

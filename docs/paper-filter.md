@@ -37,9 +37,19 @@ python -m paper_filter --input "$pilot_dir/input.json" --limit 40 \
 echo "$pilot_dir"
 ```
 
+### 思考模式与请求超时
+
+- `--enable-thinking default` 沿用服务端行为，省略请求中的 `enable_thinking`。设为 `true` 或 `false` 时，通过 DashScope OpenAI 兼容接口的 `extra_body` 发送布尔值。
+- `--thinking-budget 512` 可选，必须为正整数，通过 `extra_body` 发送。显式关闭思考时禁止同时设置该值。模型不支持这些参数时，请求错误照常记录。
+- `--request-timeout-seconds 120` 设置单次请求超时，默认 90 秒。每次调用实际使用该值和剩余筛选时间预算中的较小值。
+
+例如，比较关闭思考后每批 40 篇的表现时，可在固定 40 篇预实验命令中加入 `--enable-thinking false --request-timeout-seconds 120`，并选择新输出文件。正式日报仍使用服务端思考默认值和 90 秒单请求上限。
+
+[DashScope 思考模式](https://help.aliyun.com/zh/model-studio/deep-thinking) · [OpenAI 兼容接口](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)
+
 ## 存档与统计
 
-正式日报将评分存档写入 `data/paper-filter/<run_id>.json`，沿用工作流现有的 Git 持久化步骤。每次运行有独立 ID，记录全部分数、理由、失败原因、模型、Prompt 版本、时间、配置、请求次数和重试统计。失败记录的 `score` 是 `null`。`inputs` 按实际输入顺序列出基础 ID，以及标题和摘要各自的 UTF-8 SHA-256。CLI 还记录来源、输出路径和样本上限。用量字段中的 `total` 仅在该指标覆盖本轮全部请求时填写，`reported_total` 和 `reported_requests` 保留服务端实际返回的部分数据。思考 Token 可能已计入输出 Token。
+正式日报将评分存档写入 `data/paper-filter/<run_id>.json`，沿用工作流现有的 Git 持久化步骤。每次运行有独立 ID，记录全部分数、理由、失败原因、模型、Prompt 版本、时间、配置、请求次数和重试统计。失败记录的 `score` 是 `null`。`inputs` 按实际输入顺序列出基础 ID，以及标题和摘要各自的 UTF-8 SHA-256。CLI 还记录来源、输出路径和样本上限。运行 JSON 包含思考模式、思考预算、超时配置及实际使用的超时范围。`response_models` 汇总 API 返回的模型标识，服务端可能仅返回模型别名。用量字段中的 `total` 仅在该指标覆盖本轮全部请求时填写，`reported_total` 和 `reported_requests` 保留服务端实际返回的部分数据。思考 Token 可能已计入输出 Token。
 
 [完整评分 JSON 示例](paper-filter-example.json) 由四篇合成论文和 Mock 模型生成，展示 3 分、7 分、9 分与失败状态，及批次拆分和未知用量。
 
@@ -56,7 +66,7 @@ python -m unittest discover -s tests -v
 git diff --check
 ```
 
-21 项测试通过，保留上一轮 16 项行为覆盖。新增预算耗尽、正式交付隔离和排序一致性回归。真实的 2026-12-08 存档解析出 263 篇唯一候选。用 Mock 客户端按每批 10 篇运行实验，完成全部 263 篇评价，共 27 次模拟请求，原交付文件的哈希保持一致。模型用量为未知。本轮验证未调用真实 LLM，也未发送飞书或发布网页。
+25 项测试通过，包含预算耗尽、正式交付隔离、排序一致性及思考参数与超时回归。真实的 2026-12-08 存档解析出 263 篇唯一候选。用 Mock 客户端按每批 10 篇运行实验，完成全部 263 篇评价，共 27 次模拟请求，原交付文件的哈希保持一致。模型用量为未知。本轮验证未调用真实 LLM，也未发送飞书或发布网页。
 
 编号校验约束模型响应的结构。模型仍可能把对某篇论文的判断写到另一编号上，跨运行评分也可能变化。本阶段未测量真实模型的质量、耗时或 Token 消耗。
 
@@ -74,7 +84,10 @@ git diff --check
 | `temperature` | 留空使用提供方默认值 |
 | `max_api_requests` | 留空由 CLI 按正常分批数计算 |
 | `max_runtime_seconds` | 留空使用 CLI 默认值，手动设置最多 900 秒 |
+| `enable_thinking` | `default`，也可选 `true` 或 `false` |
+| `thinking_budget` | 留空使用提供方默认值。关闭思考时须留空 |
+| `request_timeout_seconds` | `90` 秒，可设置为正数 |
 
-工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
+工作流使用已有 `DASHSCOPE_API_KEY`，手动运行会产生模型费用。若比较批大小 40 和 10，请保持归档日期、归档提交和论文上限一致。运行页面的 **Summary** 展示思考配置、请求超时、完整评分分布、失败原因汇总和用量统计，**Artifacts** 提供完整评分 JSON，保留 14 天。若部分论文失败，运行会保留失败状态，已生成的 JSON 仍可下载。若运行在 JSON 写入前停止，则没有可上传的评分文件。
 
 工作流只读检出仓库，直接从 Git 提取归档，在 runner 临时目录写入实验结果。正式日报工作流、arXiv 采集、交付状态、飞书和网页发布都不参与实验运行。
