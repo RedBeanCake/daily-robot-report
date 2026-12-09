@@ -242,8 +242,8 @@ def _filter_chunk_with_retry(prompt, batch_no, chunk_size, attempts=3):
     return None
 
 
-def only_filter_and_report(papers, date_info=None):
-    """仅执行初筛，返回高分 ID 列表"""
+def only_filter_and_report(papers, date_info=None, *, batch_results=None):
+    """返回初筛报告，并可记录每批输入 ID 及其筛选结果。"""
     actual_date = (date_info or {}).get("prefix", "未知")
     total_entries = (date_info or {}).get("total", "未知")
     run_time = (
@@ -259,7 +259,7 @@ def only_filter_and_report(papers, date_info=None):
         return date_header + "今日无新论文。"
 
     all_filtered_papers = []
-    failed_batches = []
+    batches = {} if batch_results is None else batch_results
     for i in range(0, len(papers), 40):
         chunk = papers[i:i+40]
         
@@ -304,16 +304,20 @@ def only_filter_and_report(papers, date_info=None):
         
         batch_no = i // 40 + 1
         parsed = _filter_chunk_with_retry(filter_prompt, batch_no, len(chunk))
-        if parsed is None:
-            failed_batches.append((batch_no, len(chunk)))
-        else:
+        ids = [paper["id"] for paper in chunk]
+        succeeded = parsed is not None
+        batches[batch_no] = {"succeeded": succeeded, "ids": ids}
+        outcome = "成功" if succeeded else "失败"
+        print(f"[初筛批次 {batch_no}] {outcome}：{', '.join(ids)}")
+        if succeeded:
             all_filtered_papers.extend(parsed)
 
+    failed_batches = {number: batch["ids"] for number, batch in batches.items() if not batch["succeeded"]}
     if failed_batches:
-        lost = sum(n for _, n in failed_batches)
+        lost = sum(len(ids) for ids in failed_batches.values())
         FILTER_WARNINGS.append(
             f"⚠️ 初筛有 {len(failed_batches)} 批失败（批次 "
-            f"{', '.join(str(b) for b, _ in failed_batches)}），"
+            f"{', '.join(str(b) for b in failed_batches)}），"
             f"约 {lost} 篇论文未被筛选，本次结果不完整。"
         )
         print(FILTER_WARNINGS[-1])
@@ -568,6 +572,35 @@ def send_feishu_notification(text):
         "content": {"text": text}
     })
     
+def run_daily_report(archive):
+    FILTER_WARNINGS.clear()
+    result = collect(ArxivClient(), archive)
+    save_collection(archive, result)
+    papers, delivery = report_candidates(result, archive)
+    warnings = [f"⚠️ arXiv 采集：{warning}" for warning in result["warnings"]]
+    for warning in warnings:
+        print(warning)
+    if len(warnings) > 5:
+        warnings = warnings[:5] + [f"⚠️ 其余 {len(warnings) - 5} 条采集告警见运行日志。"]
+    FILTER_WARNINGS.extend(warnings)
+    batches = {}
+    report_list = only_filter_and_report(papers, date_info=arxiv_date_info(result), batch_results=batches)
+    if not papers and warnings:
+        report_list += "\n\n" + "\n".join(warnings)
+    response = send_feishu_notification(report_list)
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("code", payload.get("StatusCode")) != 0:
+        raise RuntimeError("飞书未确认日报送达")
+
+    processed = set(delivery["ids"])
+    for batch in batches.values():
+        if batch["succeeded"]:
+            processed.update(batch["ids"])
+    delivery["ids"] = sorted(processed)
+    write_json(archive / "delivery.json", delivery)
+
+
 if __name__ == "__main__":
     target_ids_str = os.getenv("TARGET_IDS", "")
     
@@ -596,22 +629,4 @@ if __name__ == "__main__":
         # }
         generate_archive_and_index(date_info, arxiv_content)
     else:
-        # --- 模式 B：定时任务执行初筛汇报 ---
-        result = collect(ArxivClient(), ARCHIVE)
-        save_collection(ARCHIVE, result)
-        papers, delivery = report_candidates(result, ARCHIVE)
-        warnings = [f"⚠️ arXiv 采集：{warning}" for warning in result["warnings"]]
-        for warning in warnings:
-            print(warning)
-        if len(warnings) > 5:
-            warnings = warnings[:5] + [f"⚠️ 其余 {len(warnings) - 5} 条采集告警见运行日志。"]
-        FILTER_WARNINGS.extend(warnings)
-        report_list = only_filter_and_report(papers, date_info=arxiv_date_info(result))
-        if not papers and warnings:
-            report_list += "\n\n" + "\n".join(warnings)
-        response = send_feishu_notification(report_list)
-        response.raise_for_status()
-        payload = response.json()
-        if payload.get("code", payload.get("StatusCode")) != 0:
-            raise RuntimeError("飞书未确认日报送达")
-        write_json(ARCHIVE / "delivery.json", delivery)
+        run_daily_report(ARCHIVE)

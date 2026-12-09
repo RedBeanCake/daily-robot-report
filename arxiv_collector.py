@@ -369,7 +369,6 @@ def report_candidates(result, archive):
                 and paper["announcement_date"] >= state["first_date"]):
             papers.append({field: paper[field] for field in ("id", "title", "abstract")})
             seen.add(paper_id)
-    state["ids"] = sorted(seen)
     return papers, state
 
 
