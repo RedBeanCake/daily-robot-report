@@ -141,8 +141,6 @@
 - uncertain：是否存在影响筛选判断的信息不足，布尔值。
 - uncertainty_reason：不确定的具体原因；确定时填写空字符串。
 
-对于硬性排除论文，将 relevance 和 inspiration 设置为 null，并提供明确的 exclude_reason。
-
-所有非排除论文必须具有有效的 relevance 和 inspiration 整数评分。
+所有论文可以统一填写 0—5 的整数评分。硬性排除论文的 relevance 和 inspiration 也允许填写 null，并必须提供明确的 exclude_reason。程序会将硬性排除论文的两项评分统一归档为 null。
 
 严格依据输入标题和摘要进行评价。不得自行编造作者、论文编号、实验数据、开源情况、会议接收情况及论文未提供的其他事实。

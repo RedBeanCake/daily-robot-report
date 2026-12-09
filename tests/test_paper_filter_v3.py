@@ -67,7 +67,7 @@ class FilterV3Tests(unittest.TestCase):
         ])
         self.assertEqual(run["strategy"], "v3.0")
         self.assertEqual(run["config"]["strategy"], "v3.0")
-        self.assertEqual(run["prompt_version"], "paper-filter-v3.0")
+        self.assertEqual(run["prompt_version"], "paper-filter-v3.0.1")
         self.assertEqual([p["id"] for p in run["papers"]], [p["id"] for p in self.papers])
         self.assertEqual([p["title"] for p in run["papers"]], [p["title"] for p in self.papers])
         self.assertEqual([p["category"] for p in run["papers"]], list("ABCDCD"))
@@ -109,7 +109,9 @@ class FilterV3Tests(unittest.TestCase):
             ("float", [row(relevance=4.0)], 1),
             ("boolean score", [row(inspiration=True)], 1),
             ("null non-excluded", [row(relevance=None)], 1),
-            ("excluded score", [row(excluded=True, exclude_reason="步态控制")], 1),
+            ("excluded invalid score", [row(excluded=True, relevance=6, exclude_reason="步态控制")], 1),
+            ("excluded boolean score", [row(excluded=True, inspiration=True, exclude_reason="步态控制")], 1),
+            ("excluded placeholder", [row(excluded=True, exclude_reason="N/A")], 1),
             ("excluded reason missing", [row(excluded=True, relevance=None, inspiration=None)], 1),
             ("non-excluded reason", [row(exclude_reason=" 步态控制 ")], 1),
             ("high inspiration reason", [row(inspiration=4, inspiration_reason=" ")], 1),
@@ -130,6 +132,52 @@ class FilterV3Tests(unittest.TestCase):
                 validate_response(json.dumps({"papers": rows}), size)
         with self.assertRaises(ValueError):
             validate_response("{malformed", 1)
+
+    def test_normalizes_excluded_integer_scores_and_empty_placeholders_without_retry(self):
+        self.create.return_value = response([
+            row(1, excluded=True, relevance=5, inspiration=4, exclude_reason="主要贡献是步态控制"),
+            row(2, excluded=True, relevance=None, inspiration=0, exclude_reason="机械结构设计"),
+            row(3, exclude_reason="  N/A  "),
+            row(4, exclude_reason=" "),
+        ])
+        run = filter_papers(self.papers[:4], self.client, FilterConfig(strategy="v3.0"))
+        self.create.assert_called_once()
+        self.assertEqual(run["stats"]["failed"], 0)
+        self.assertEqual(run["stats"]["retries"], 0)
+        self.assertEqual(run["stats"]["batch_splits"], 0)
+        self.assertEqual(run["stats"]["normalizations"], {"relevance": 1, "inspiration": 2, "exclude_reason": 2})
+        self.assertEqual(run["stats"]["normalized_papers"], 4)
+        for paper in run["papers"][:2]:
+            self.assertEqual(paper["decision"], "hard_excluded")
+            self.assertIsNone(paper["relevance"])
+            self.assertIsNone(paper["inspiration"])
+        self.assertEqual(run["papers"][2]["exclude_reason"], "")
+        self.assertEqual(run["papers"][2]["category"], "A")
+        self.assertEqual(run["validation_diagnostics"], [])
+
+    def test_failure_diagnostics_capture_safe_values_and_distinguish_errors(self):
+        credential = "sk-private-credential"
+        self.create.side_effect = [
+            response([row(excluded=True, relevance=6, exclude_reason="步态控制")]),
+            response([row(excluded=True, exclude_reason="N/A")]),
+            response([row(exclude_reason=f"步态控制 {credential}" + "x" * 1000)]),
+        ]
+        run = filter_papers(self.papers[:3], self.client, FilterConfig(strategy="v3.0", batch_size=1, max_retries=0))
+        first, second, third = run["validation_diagnostics"]
+        self.assertEqual((first["field"], first["raw_value"]), ("relevance", 6))
+        self.assertEqual((second["field"], second["placeholder"]), ("exclude_reason", "n/a"))
+        self.assertGreater(third["length"], 1000)
+        self.assertNotIn("raw_value", third)
+        self.assertIn("conflicts", run["request_errors"][2]["reason"])
+        self.assertNotIn(credential, json.dumps(run))
+        self.assertLess(len(json.dumps(run["validation_diagnostics"])), 500)
+
+    def test_failure_diagnostics_are_capped_without_losing_request_errors(self):
+        self.create.return_value = response([row(relevance=-1)])
+        run = filter_papers(self.papers * 4, self.client, FilterConfig(strategy="v3.0", batch_size=1, max_retries=0))
+        self.assertEqual(len(run["validation_diagnostics"]), 20)
+        self.assertEqual(len(run["request_errors"]), 24)
+        self.assertEqual(run["stats"]["failed"], 24)
 
     def test_validation_retry_and_split_preserve_success_without_classifying_failure(self):
         self.create.side_effect = [

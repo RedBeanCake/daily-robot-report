@@ -150,6 +150,7 @@ def filter_papers(papers, client, config=FilterConfig()):
     records = []
     batches = []
     errors = []
+    diagnostics = []
     usage = {kind: [] for kind in ("input", "output", "reasoning")}
     response_models = Counter()
     request_timeouts = []
@@ -237,6 +238,9 @@ def filter_papers(papers, client, config=FilterConfig()):
                 invalid_output |= received
                 failure = f"{type(error).__name__}: {error}"
                 errors.append({"batch": path, "request": requests_count, "reason": failure})
+                if is_v3 and isinstance(error, paper_filter_v3.ValidationError):
+                    if len(diagnostics) < paper_filter_v3.MAX_DIAGNOSTICS:
+                        diagnostics.append({"batch": path, "request": requests_count, **error.diagnostic})
         if values is None and invalid_output and len(chunk) > 1:
             if limit := budget_limit():
                 budget_exhausted = failure = limit
@@ -274,7 +278,7 @@ def filter_papers(papers, client, config=FilterConfig()):
     run_config = asdict(config)
     strategy_metadata = {}
     if is_v3:
-        strategy_metadata["strategy"] = config.strategy
+        strategy_metadata.update(strategy=config.strategy, validation_diagnostics=diagnostics)
         strategy_stats = paper_filter_v3.score_stats(records)
     else:
         run_config.pop("strategy")  # Preserve the existing v2.1 archive format.
