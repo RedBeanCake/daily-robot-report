@@ -1,0 +1,160 @@
+name: Paper Signals Experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_date:
+        description: Archive date (YYYY-MM-DD)
+        type: string
+        default: '2026-12-08'
+      archive_ref:
+        description: Full commit SHA containing the archive
+        type: string
+        default: '2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000'
+      paper_limit:
+        description: Positive candidate limit, or all
+        type: string
+        default: 'all'
+      hf_lookback_days:
+        description: UTC dates to check in HF Daily Papers
+        type: string
+        default: '7'
+      hf_max_paper_requests:
+        description: HF exact-ID fallback candidate limit
+        type: string
+        default: '300'
+      max_requests:
+        description: Global HTTP attempt budget
+        type: string
+        default: '1000'
+      max_runtime_seconds:
+        description: Global time budget in seconds (up to 1200)
+        type: string
+        default: '900'
+      request_timeout_seconds:
+        description: Per-request timeout in seconds
+        type: string
+        default: '15'
+      max_workers:
+        description: Maximum HF lookup workers
+        type: string
+        default: '5'
+      providers:
+        description: Space-separated provider names
+        type: string
+        default: 'arxiv huggingface alphaxiv radar github'
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install requests beautifulsoup4
+      - name: Validate inputs and extract archive
+        env:
+          RUN_DIR: ${{ runner.temp }}/paper-signals
+          ARCHIVE_REF: ${{ inputs.archive_ref }}
+          ARCHIVE_DATE: ${{ inputs.archive_date }}
+          PAPER_LIMIT: ${{ inputs.paper_limit }}
+          HF_LOOKBACK_DAYS: ${{ inputs.hf_lookback_days }}
+          HF_MAX_PAPER_REQUESTS: ${{ inputs.hf_max_paper_requests }}
+          MAX_REQUESTS: ${{ inputs.max_requests }}
+          MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+          REQUEST_TIMEOUT_SECONDS: ${{ inputs.request_timeout_seconds }}
+          MAX_WORKERS: ${{ inputs.max_workers }}
+          PROVIDERS: ${{ inputs.providers }}
+        run: |
+          python - <<'PY'
+          from datetime import date
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          from paper_signals import Config
+
+          def number(key):
+              value = os.environ[key]
+              if not re.fullmatch(r"[0-9]{1,6}", value):
+                  raise SystemExit(f"{key} must be a decimal integer")
+              return int(value)
+
+          ref = os.environ["ARCHIVE_REF"]
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+              raise SystemExit("ARCHIVE_REF must be a full commit SHA")
+          day = os.environ["ARCHIVE_DATE"]
+          if date.fromisoformat(day).isoformat() != day:
+              raise SystemExit("Expected canonical ARCHIVE_DATE")
+          option_names = ("hf_lookback_days", "hf_max_paper_requests", "max_requests", "max_runtime_seconds",
+                          "request_timeout_seconds", "max_workers")
+          options = {key: number(key.upper()) for key in option_names}
+          if options["max_runtime_seconds"] > 1200:
+              raise SystemExit("MAX_RUNTIME_SECONDS must be at most 1200")
+          limit = None if os.environ["PAPER_LIMIT"] == "all" else number("PAPER_LIMIT")
+          providers = tuple(os.environ["PROVIDERS"].split())
+          Config(limit=limit, providers=providers, **options)
+          directory = Path(os.environ["RUN_DIR"])
+          directory.mkdir()
+          archive = directory / "archive.json"
+          archive.write_bytes(subprocess.check_output(["git", "show", f"{ref}:data/arxiv/{day}.json"]))
+          args = ["--input", str(archive), "--output", str(directory / "signals.json"), "--archive-ref", ref]
+          if limit is not None:
+              args.extend(("--limit", str(limit)))
+          for key, value in options.items():
+              args.extend(("--" + key.replace("_", "-"), str(value)))
+          args.extend(("--providers", *providers))
+          (directory / "args.json").write_text(json.dumps(args))
+          PY
+      - name: Collect external evidence
+        id: signals
+        timeout-minutes: 25
+        env:
+          RUN_DIR: ${{ runner.temp }}/paper-signals
+          ALPHAXIV_API_KEY: ${{ secrets.ALPHAXIV_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from paper_signals import main
+          args = json.loads((Path(os.environ["RUN_DIR"]) / "args.json").read_text())
+          raise SystemExit(main(args))
+          PY
+      - name: Write experiment summary
+        if: ${{ always() && steps.signals.outcome != 'skipped' && steps.signals.outcome != '' }}
+        env:
+          RUN_DIR: ${{ runner.temp }}/paper-signals
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from paper_signals import summary
+
+          path = Path(os.environ["RUN_DIR"]) / "signals.json"
+          report = summary(json.loads(path.read_text())) if path.is_file() else (
+              "## Paper external signals\n\nNo signals JSON was produced. See the collection step."
+          )
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as handle:
+              handle.write(report + "\n")
+          PY
+      - name: Upload signal records
+        if: ${{ always() && steps.signals.outcome != 'skipped' && steps.signals.outcome != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-signals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/paper-signals/signals.json
+          if-no-files-found: warn
+          retention-days: 14

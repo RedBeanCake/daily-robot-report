@@ -158,6 +158,9 @@ def parse_atom(xml):
             "version": version, "abstract": entry.findtext(ATOM + "summary", "").strip(),
             "submitted_at": entry.findtext(ATOM + "published"),
             "updated_at": entry.findtext(ATOM + "updated"),
+            "comment": entry.findtext(ARXIV + "comment", "").strip() or None,
+            "journal_ref": entry.findtext(ARXIV + "journal_ref", "").strip() or None,
+            "comment_metadata_status": "checked",
         }
     return papers
 
@@ -168,6 +171,11 @@ def merge(paper, other):
     for field in ("abstract", "rss_announcement_date", "submitted_at", "updated_at"):
         if not paper[field]:
             paper[field] = other[field]
+    for field in ("comment", "journal_ref", "comment_observed_at"):
+        if field in other and (field not in paper or not paper[field]):
+            paper[field] = other[field]
+    if other.get("comment_metadata_status") == "checked":
+        paper["comment_metadata_status"] = "checked"
     if (paper["announcement_type"] == "recent"
             or other["announcement_type"] in {"new", "cross"} and paper["announcement_type"] not in NEW):
         paper["announcement_type"] = other["announcement_type"]
@@ -296,6 +304,7 @@ def collect(client, archive, days=3, through=None):
             warnings.append(f"API batch {start // 50 + 1} ({len(batch)} IDs): {error}")
             continue
         latest = {pid: record for (pid, _), record in sorted(records.items(), key=lambda item: item[0][1] or 0)}
+        observed_at = datetime.now(timezone.utc).isoformat()
         for pid, version in batch:
             record = records.get((pid, version)) if version else latest.get(pid)
             if not record:
@@ -303,8 +312,9 @@ def collect(client, archive, days=3, through=None):
                 continue
             for paper in pending[pid, version]:
                 for field, value in record.items():
-                    if not paper[field]:
+                    if not paper.get(field):
                         paper[field] = value
+                paper.setdefault("comment_observed_at", observed_at)
                 paper["sources"] = sorted(set(paper["sources"]) | {"api"})
 
     for (day, _, announced_version), paper in candidates.items():
@@ -316,6 +326,9 @@ def collect(client, archive, days=3, through=None):
         # Only claim an announcement version when the official source or RSS identified it.
         paper["announcement_version"] = announced_version
         paper.setdefault("collected_at", collected_at)
+        paper.setdefault("comment", None)
+        paper.setdefault("journal_ref", None)
+        paper.setdefault("comment_metadata_status", "not_checked")
         key = paper["id"], paper["version"]
         if key in rows_by_day[day]:
             saved = rows_by_day[day][key]
@@ -358,7 +371,7 @@ def save_collection(archive, result):
             write_json(path, data)
 
 
-def ordered_candidates(papers, *, first_date=None, processed=()):
+def ordered_candidates(papers, *, first_date=None, processed=(), include_metadata=False):
     """Prefer the most recent eligible announcement, then the highest paper version."""
     ranked = []
     for paper in papers:
@@ -370,12 +383,15 @@ def ordered_candidates(papers, *, first_date=None, processed=()):
         ranked.append(((day, paper_id, version), paper))
     chosen = {}
     seen = set(processed)
-    for (_, paper_id, _), paper in sorted(ranked, key=lambda item: item[0], reverse=True):
+    for (_, paper_id, version), paper in sorted(ranked, key=lambda item: item[0], reverse=True):
         if paper_id not in seen and paper_id not in chosen:
-            chosen[paper_id] = {
-                "id": paper_id, "title": paper["title"], "abstract": paper["abstract"],
-                "announcement_date": paper.get("announcement_date"),
-            }
+            if include_metadata:
+                chosen[paper_id] = {**paper, "id": paper_id, "version": version or None}
+            else:
+                chosen[paper_id] = {
+                    "id": paper_id, "title": paper["title"], "abstract": paper["abstract"],
+                    "announcement_date": paper.get("announcement_date"),
+                }
     return list(chosen.values())
 
 
