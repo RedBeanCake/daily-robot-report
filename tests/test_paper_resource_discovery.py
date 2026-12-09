@@ -4,13 +4,14 @@ from pathlib import Path
 import socket
 from unittest import TestCase
 from unittest.mock import Mock, patch
+from urllib.parse import urlsplit
 
 from paper_filter import load_candidates
-from paper_signal_sources import github, project_page
+from paper_signal_sources import github, project_page, radar
 from paper_signal_sources.http_utils import HttpBudget, SourceError
 from paper_signal_sources.resources import make_link, text_links
 from paper_signals import Config, collect_signals, digest, load_archive, summary
-from test_paper_signals import P1, P2, Reply, Transport, paper, repo
+from test_paper_signals import P1, P2, P3, Reply, Transport, atom, paper, repo, rpc
 
 BASE = "https://robot.example/"
 
@@ -243,6 +244,167 @@ class ProjectTests(TestCase):
         self.assertEqual(stats["http_visited_pages"], 2)
         self.assertEqual([call[0] for call in calls], ["robot.example", "other.example"])
         self.assertEqual(budget.stats()["rate_limits"], 1)
+
+    def test_resource_roles_preserve_candidates_without_counting_references_as_own_resources(self):
+        pages = {
+            "/ambiguous": b"""
+              <a href="./overview">Model</a>
+              <a href="./navigation">Dataset</a>
+              <a href="https://arxiv.org/abs/2612.10001">Model</a>
+              <a href="https://doi.org/10.1000/paper">Dataset</a>
+              <a href="https://openreview.net/forum?id=paper">Data</a>
+              <a href="https://huggingface.co/papers/2612.10001">Model Paper</a>
+              <a href="https://huggingface.co/models?search=robot">Models</a>
+              <div>Base model: <a href="https://huggingface.co/another/base">Weights</a></div>
+              <a href="https://huggingface.co/another/base/tree/main">Model</a>
+              <p>Reference dataset: <a href="https://huggingface.co/datasets/another/bench">Data</a></p>
+              <a href="https://github.com/another/lib">Code dependency</a>
+              <a href="https://huggingface.co/another/reproduction">Third-party Model</a>
+            """,
+            "/resources": b"""
+              <a href="https://huggingface.co/lab/robot">Model</a>
+              <a href="https://huggingface.co/datasets/lab/robot">Dataset</a>
+              <a href="./release/policy.safetensors">Weights</a>
+              <a href="./release/rollouts.parquet">Dataset</a>
+            """,
+        }
+        _, client, calls = fake_project(lambda _, path: WebReply(pages[path]))
+        sources = {pid: [make_link(BASE + name, "arxiv_comment", "now", "project")]
+                   for pid, name in ((P1, "ambiguous"), (P2, "resources"))}
+        records, stats = project_page.collect([paper(), paper(P2)], sources, client, 1)
+        ambiguous = [item["evidence"][0] for item in records[P1]["links"]]
+        self.assertEqual([(e["resource_type"], e["resource_role"]) for e in ambiguous], [
+            ("unknown", "unknown"), ("unknown", "unknown"),
+            ("reference", "reference"), ("reference", "reference"),
+            ("reference", "reference"), ("reference", "reference"),
+            ("unknown", "unknown"), ("model", "base_model"), ("dataset", "reference"),
+            ("github_repository", "dependency"), ("model", "third_party"),
+        ])
+        self.assertEqual([e.get("candidate_resource_type") for e in ambiguous[:6]],
+                         ["model", "dataset", None, None, None, None])
+        self.assertEqual([e["resource_role"] for e in records[P1]["links"][7]["evidence"]],
+                         ["base_model", "paper_resource_candidate"])
+        released = [item["evidence"][0] for item in records[P2]["links"]]
+        self.assertEqual([e["resource_type"] for e in released], ["model", "dataset", "model", "dataset"])
+        self.assertTrue(all(e["resource_role"] == "paper_resource_candidate"
+                            and e["association_status"] == "unverified" for e in released))
+        self.assertEqual(stats["coverage_gain"], {"github_repository": 1, "model": 2, "dataset": 2})
+        self.assertEqual(stats["paper_resource_candidate_coverage"],
+                         {"github_repository": 0, "model": 1, "dataset": 1, "code": 0})
+        self.assertEqual([call[4] for call in calls], ["/ambiguous", "/resources"])
+
+
+class ProjectCompletionTests(TestCase):
+    def run_signals(self, papers, html_by_path, *, enabled=True, max_requests=1000):
+        def api(_, url, kwargs):
+            host = urlsplit(url).hostname
+            if host == "export.arxiv.org":
+                return Reply(atom([(p["id"] + "v1", None) for p in papers]))
+            if host == "huggingface.co":
+                return Reply([] if kwargs["params"]["p"] else [{"paper": {"id": p["id"]}} for p in papers])
+            if host == "api.alphaxiv.org":
+                request = kwargs["json"]
+                if request["method"] == "notifications/initialized":
+                    return Reply(b"", status=202)
+                payload = {
+                    "initialize": {"protocolVersion": "2025-06-18", "capabilities": {}},
+                    "tools/list": {"tools": [{"name": "get_hot_feed"}]},
+                    "tools/call": {"structuredContent": {"items": []}},
+                }
+                return rpc(request, payload[request["method"]])
+            if url == radar.CURATED:
+                return Reply({"items": []})
+            if url == radar.PICKS:
+                return Reply(b'<feed xmlns="http://www.w3.org/2005/Atom"/>')
+            self.fail(f"Unexpected API request {url}")
+
+        calls = []
+
+        def factory(budget):
+            self.assertTrue(enabled)
+            return project_page.ProjectClient(
+                budget, resolver=lambda *_a, **_kw: resolve(["93.184.216.34"]),
+                connection_factory=lambda host, addr, timeout: WebConnection(
+                    host, addr, timeout, lambda _, path: html_by_path[path], calls),
+            )
+
+        defaults = Config()
+        providers = defaults.providers + ((project_page.NAME,) if enabled else ())
+        transport = Transport(api)
+        run = collect_signals(papers, {}, Config(hf_lookback_days=1, max_requests=max_requests,
+                                                 providers=providers, max_workers=1),
+                              alpha_key="mock-alpha-key", session_factory=lambda: transport, project_client_factory=factory)
+        self.assertTrue(all(run["providers"][name]["status"] in {"success", "not_checked"}
+                            for name in defaults.providers))
+        return run, calls
+
+    def test_all_project_pages_failed_even_though_the_base_checks_completed(self):
+        inputs = [paper(abstract=f"Project page: {BASE}missing"),
+                  paper(P2, abstract="Project page: https://127.0.0.1/private")]
+        run, calls = self.run_signals(inputs, {"/missing": WebReply(status=503)})
+        self.assertEqual(run["status"], "partial")
+        self.assertEqual(run["providers"]["project_page"]["status"], "error")
+        self.assertEqual(run["stats"]["fully_checked"], 0)
+        self.assertEqual(run["stats"]["project_page_checks"], {"complete": 0, "no_candidates": 0, "incomplete": 2})
+        self.assertEqual([p["project_page"]["pages"][0]["status"] for p in run["papers"]], ["http_error", "unsafe_target"])
+        self.assertEqual(len(calls), 1)
+
+    def test_partial_project_pages_require_all_candidates_per_paper(self):
+        inputs = [paper(abstract=f"Project page: {BASE}good. Project page: {BASE}bad"),
+                  paper(P2, abstract=f"Project page: {BASE}good"), paper(P3)]
+        run, calls = self.run_signals(inputs, {"/good": WebReply(b"<html/>"), "/bad": WebReply(status=404)})
+        self.assertEqual(run["status"], "partial")
+        self.assertEqual(run["stats"]["fully_checked"], 2)
+        self.assertEqual(run["stats"]["project_page_checks"], {"complete": 1, "no_candidates": 1, "incomplete": 1})
+        self.assertEqual([p["project_page"]["status"] for p in run["papers"]], ["incomplete", "complete", "no_candidates"])
+        self.assertEqual(run["papers"][1]["project_page"]["pages"][0]["status"], "no_resources")
+        self.assertEqual(len(calls), 2)
+
+    def test_no_project_candidates_complete_without_requesting_pages(self):
+        run, calls = self.run_signals([paper()], {})
+        self.assertEqual(run["status"], "complete")
+        self.assertEqual(run["stats"]["fully_checked"], 1)
+        self.assertEqual(run["stats"]["project_page_checks"], {"complete": 0, "no_candidates": 1, "incomplete": 0})
+        self.assertEqual(run["providers"]["project_page"]["status"], "not_checked")
+        self.assertEqual(calls, [])
+
+    def test_project_page_opt_out_preserves_base_completion(self):
+        run, calls = self.run_signals([paper(abstract=f"Project page: {BASE}unchecked")], {}, enabled=False)
+        self.assertEqual(run["status"], "complete")
+        self.assertEqual(run["stats"]["fully_checked"], 1)
+        self.assertNotIn("project_page_checks", run["stats"])
+        self.assertNotIn("project_page", run["providers"])
+        self.assertEqual(calls, [])
+
+    def test_project_budgets_and_page_limit_leave_incomplete_records(self):
+        papers = [paper(abstract=f"Project page: {BASE}first"),
+                  paper(P2, abstract=f"Project page: {BASE}second")]
+        for limit, cause in (("REQUEST_CAP", "budget_exhausted"), ("PAGE_CAP", "page_limit")):
+            with self.subTest(limit=limit), patch.object(project_page, limit, 1):
+                run, calls = self.run_signals(papers, {"/first": WebReply(b"<html/>")})
+                self.assertEqual(run["status"], "partial")
+                self.assertEqual(run["stats"]["fully_checked"], 1)
+                row = run["papers"][1]["project_page"]
+                self.assertEqual((row["status"], row["pages"][0]["status"]), ("incomplete", cause))
+                self.assertEqual(len(calls), 1)
+        baseline, _ = self.run_signals(papers, {}, enabled=False)
+        run, calls = self.run_signals(papers, {"/first": WebReply(b"<html/>")},
+                                      max_requests=baseline["stats"]["http_requests"] + 1)
+        self.assertEqual(run["stats"]["budget_exhausted"], "requests")
+        self.assertEqual(run["stats"]["fully_checked"], 1)
+        self.assertEqual(run["papers"][1]["project_page"]["pages"][0]["status"], "budget_exhausted")
+        self.assertEqual(len(calls), 1)
+
+    def test_script_and_paper_reference_do_not_complete_the_page_check(self):
+        page = b'<script>build();</script><a href="https://arxiv.org/abs/2612.10001">Model Paper</a>'
+        run, _ = self.run_signals([paper(abstract=f"Project page: {BASE}dynamic")], {"/dynamic": WebReply(page)})
+        self.assertEqual(run["status"], "partial")
+        self.assertEqual(run["stats"]["fully_checked"], 0)
+        self.assertEqual(run["providers"]["project_page"]["possible_dynamic_pages"], 1)
+        self.assertEqual(run["providers"]["project_page"]["completed_pages"], 0)
+        self.assertEqual(run["papers"][0]["project_page"]["pages"][0]["status"], "possible_dynamic")
+        self.assertEqual(run["providers"]["project_page"]["coverage_gain"], {"github_repository": 0, "model": 0, "dataset": 0})
+        self.assertIn('"incomplete": 1', summary(run))
 
 
 class AssociationTests(TestCase):

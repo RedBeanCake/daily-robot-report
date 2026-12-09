@@ -86,7 +86,13 @@
       --providers arxiv huggingface alphaxiv radar project_page github \
       --output /tmp/signals-s3.json
 
-页面解析收集 GitHub、Hugging Face 和明确标注的代码、模型或数据链接。记录链接文字、周围文本、原始 href、最终页面 URL 和论文匹配依据。相同资源合并来源证据，相同规范化项目页复用抓取结果。页面模板、无效按钮、Coming soon 链接会过滤。可能依赖动态渲染的无资源页面标记为 `possible_dynamic`，该标记只能表明 HTML 有脚本且未提取到链接。
+页面解析收集 GitHub、Hugging Face 和带资源线索的其他链接。记录链接文字、周围文本、原始 href、最终页面 URL 和论文匹配依据。相同资源合并来源证据，相同规范化项目页复用抓取结果。页面模板、无效按钮和 Coming soon 链接会过滤。
+
+论文链接保留为 `reference`，即使链接文字包含 Model 或 Data。有明确 Hugging Face 资源路径或带资源标签的权重、数据文件链接保留相应类型。普通网页上仅凭文字识别的模型或数据链接保留 `unknown` 类型，并在证据中记录 `candidate_resource_type`。证据的 `resource_role` 区分 `paper_resource_candidate`、`base_model`、`dependency`、`reference`、`third_party` 和 `unknown`。模型和数据链接仅作为候选保存，下载可用性和公开状态仍未知。
+
+`coverage_before`、`coverage_after`、`coverage_gain` 按论文统计原始候选覆盖，包含带可能类型的未验证链接及外部资源。独立的 `paper_resource_candidate_coverage` 只统计项目页发现、类型有依据且无外部角色冲突的目标论文资源候选。同一资源如果同时具有目标和外部角色证据，两种证据都保留，且该资源不计入目标覆盖。
+
+启用项目页检查时，`stats.project_page_checks` 与 Summary 分别汇总 `complete`、`no_candidates` 和 `incomplete` 的论文。无候选的论文自动完成项目页检查。有候选时，每一页必须完成静态检查。成功访问但未发现目标候选记为 `no_resources`。带脚本且未提取到目标候选的页面记为 `possible_dynamic`，其检查仍不完整。请求故障、安全拒绝或预算跳过也使对应论文无法计入全局 `fully_checked`。
 
 项目页通过独立匿名连接访问。每一跳只接受 HTTPS 443，无 URL 凭据。解析结果中只要包含非公网地址，整跳就会被拒绝。实际套接字连接至已验证的数值 IP，再核对对端地址并用目标域名校验 TLS。重定向重新验证。项目页请求不使用代理、认证会话、Cookie 或令牌。只读取 HTML 或 XHTML，不执行脚本或继续请求页面中的链接。
 
@@ -124,6 +130,7 @@
         "collected_at": "2026-12-09T00:00:00+00:00",
         "association_status": "unverified",
         "paper_match": "citation_arxiv_id",
+        "resource_role": "paper_resource_candidate",
         "association_evidence_level": "strong"
       }]
     }

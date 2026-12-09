@@ -78,7 +78,7 @@ def missing_record(source, status):
     if source == "radar":
         return {"status": status, "in_curated": None, "in_recent_picks": None, "rating": None}
     if source == project_page.NAME:
-        return {"status": status, "pages": []}
+        return {"status": "incomplete", "error": status, "pages": []}
     return {"status": status, "repository_candidates": []}
 
 
@@ -104,6 +104,7 @@ def coverage_stats(papers, providers, repositories, extras):
     repo_states = Counter()
     roles = Counter()
     legacy_states, legacy_roles = Counter(), Counter()
+    page_checks = Counter() if project_page.NAME in providers else None
     changes = []
     for p in papers:
         pid = p["id"]
@@ -131,6 +132,10 @@ def coverage_stats(papers, providers, repositories, extras):
                         and repositories[repo["repository_key"]].get("error") == "not_found"
                         for repo in g["repository_candidates"]),
         }
+        if page_checks is not None:
+            project_status = p[project_page.NAME]["status"]
+            page_checks[project_status] += 1
+            full_checks[project_page.NAME] = project_status in {"complete", "no_candidates"}
         fully_checked = all(full_checks.values())
         full += fully_checked
         resource_types.update({link["type"] for link in p["resource_links"]})
@@ -161,6 +166,8 @@ def coverage_stats(papers, providers, repositories, extras):
         "exclusive_coverage": {source: len(ids - set().union(*(other for key, other in hits.items() if key != source)))
                                for source, ids in hits.items()},
         "provider_intersections": overlaps(hits), "resource_paper_counts": dict(resource_types),
+        **({"project_page_checks": {state: page_checks[state] for state in ("complete", "no_candidates", "incomplete")}}
+           if page_checks is not None else {}),
         "new_resource_counts": dict(new_resources),
         "external_counts": {source: len(ids) for source, ids in external_ids.items()},
         "external_intersections": overlaps(external_ids),
@@ -286,7 +293,7 @@ def collect_signals(papers, input_data, config=Config(), *, github_token=None, a
     stats = coverage_stats(rows, providers, repositories, extras)
     if project_page.NAME in providers:
         stats["coverage"][project_page.NAME] = sum(
-            any(page["status"] in {"parsed", "no_resources", "possible_dynamic"}
+            any(page["status"] in project_page.PARSED_PAGE_STATUSES
                 for page in row[project_page.NAME]["pages"])
             for row in rows
         )
@@ -356,7 +363,8 @@ def summary(result):
                                                              "external_counts", "external_intersections")},
     }
     if project_page.NAME in result["providers"]:
-        metrics["Project pages"] = result["providers"][project_page.NAME]
+        metrics["Project pages"] = {"paper_checks": stats["project_page_checks"],
+                                    **result["providers"][project_page.NAME]}
     for name, values in metrics.items():
         lines.extend([f"### {name}", "", "```json", json.dumps(values, ensure_ascii=False, indent=2), "```", ""])
     return "\n".join(lines)
