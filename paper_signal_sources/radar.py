@@ -99,7 +99,7 @@ def fetch_export(http, filename, max_bytes):
         return http.request(LEGACY_BASE + filename, **kwargs)
 
 
-def collect(papers, http):
+def collect(papers, http, *, separate_observations=False):
     curated, picks = {}, {}
     curated_status = picks_status = "success"
     curated_total = picks_total = None
@@ -141,6 +141,9 @@ def collect(papers, http):
             "collected_at": recent.get("collected_at") or known.get("collected_at") or picks_at or curated_at,
             "links": links,
         }
+        if separate_observations:
+            results[pid].update(curated_observed_at=curated_at, picks_observed_at=picks_at,
+                                curated_added_date=known.get("added_date"), picks_added_date=recent.get("added_date"))
     ids = {p["id"] for p in papers}
     outside = [{**item, "source": "radar_picks", "attribution": ATTRIBUTION}
                for pid, item in picks.items() if pid not in ids]

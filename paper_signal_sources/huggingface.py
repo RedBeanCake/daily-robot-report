@@ -45,10 +45,28 @@ def metadata(row, pid, version, at):
             "dataset_urls": [x["url"] for x in links if x["type"] == "dataset"]}
 
 
-def collect(papers, http, *, days, paper_limit, workers, today=None):
+def fetch_paper_info(pid, http):
+    try:
+        payload = http.json(f"{BASE}/api/papers/{pid}", query_path="paper_info")
+        if not isinstance(payload, dict):
+            raise SourceError("invalid_payload")
+        row = unpack(payload)
+        identity = arxiv_identity(row.get("id"))
+        if not identity or identity[0] != pid:
+            raise SourceError("id_mismatch")
+        return pid, {"paper_status": "found", "source": "paper_info", **metadata(row, pid, identity[1], utc_now())}
+    except SourceError as error:
+        status = error.status if error.status in {"not_found", "rate_limited", "budget_exhausted"} else "error"
+        if error.status == "provider_stopped":
+            return pid, {"paper_status": "not_checked", "error": error.status, "stop_reason": error.reason}
+        return pid, {"paper_status": status, "error": error.status, "collected_at": utc_now()}
+
+
+def collect(papers, http, *, days, paper_limit, workers, today=None, retain_daily_observations=False):
     today = today or datetime.now(timezone.utc).date()
     dates = []
     daily, appearances = {}, {}
+    daily_observations = {}
     for offset in range(days):
         day = (today - timedelta(days=offset)).isoformat()
         seen = set()
@@ -76,8 +94,11 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
                         continue
                     new += 1
                     seen.add(pid)
-                    daily.setdefault(pid, {**metadata(row, pid, version, at), "hf_daily_date": day})
+                    observation = {**metadata(row, pid, version, at), "hf_daily_date": day}
+                    daily.setdefault(pid, observation)
                     appearances.setdefault(pid, []).append(day)
+                    if retain_daily_observations:
+                        daily_observations.setdefault(pid, []).append(observation)
                 if not new:
                     end_reason = page_status = "repeated_page" if seen else "invalid_payload"
                     break
@@ -98,28 +119,11 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
         elif states <= {"rate_limited", "success"}:
             unmatched_status = "rate_limited"
 
-    def paper_info(pid):
-        at = utc_now()
-        try:
-            payload = http.json(f"{BASE}/api/papers/{pid}", query_path="paper_info")
-            if not isinstance(payload, dict):
-                raise SourceError("invalid_payload")
-            row = unpack(payload)
-            identity = arxiv_identity(row.get("id"))
-            if not identity or identity[0] != pid:
-                raise SourceError("id_mismatch")
-            return pid, {"paper_status": "found", "source": "paper_info", **metadata(row, pid, identity[1], at)}
-        except SourceError as error:
-            status = error.status if error.status in {"not_found", "rate_limited", "budget_exhausted"} else "error"
-            if error.status == "provider_stopped":
-                return pid, {"paper_status": "not_checked", "error": error.status, "stop_reason": error.reason}
-            return pid, {"paper_status": status, "error": error.status, "collected_at": at}
-
     pending = [p["id"] for p in papers if p["id"] not in daily][:paper_limit]
     fallback = {}
     if pending:
         with ThreadPoolExecutor(max_workers=min(workers, len(pending))) as pool:
-            fallback = dict(pool.map(paper_info, pending))
+            fallback = dict(pool.map(lambda pid: fetch_paper_info(pid, http), pending))
     records = {}
     for p in papers:
         pid = p["id"]
@@ -129,6 +133,8 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
         if pid in daily:
             result.update(daily[pid], paper_status="found", daily_feed_status="found", source="daily_feed",
                           daily_dates=appearances[pid])
+            if retain_daily_observations:
+                result["daily_observations"] = daily_observations[pid]
         elif pid in fallback:
             result.update(fallback[pid])
         records[pid] = result
@@ -138,10 +144,13 @@ def collect(papers, http, *, days, paper_limit, workers, today=None):
     good = bool(daily) or any(d["status"] == "success" for d in dates) or any(
         r["paper_status"] in {"not_found", "found"} for r in records.values()
     )
-    incomplete = any(d["status"] != "success" for d in dates) or any(
+    incomplete = any(d["status"] != "success" for d in dates) or not retain_daily_observations and any(
         r["paper_status"] not in {"not_found", "found"} for r in records.values()
     )
-    info = {"status": "partial" if good and incomplete else "success" if good else "error",
+    status = "partial" if good and incomplete else "success" if good else "error"
+    if retain_daily_observations and not dates:
+        status = "not_checked"
+    info = {"status": status,
             "query_dates": dates, "daily_total": len(daily), "daily_entries": sum(d["valid_ids"] for d in dates),
             "daily_matches": len(ids & daily.keys()), "paper_info_matches": sum(
                 r["paper_status"] == "found" for r in fallback.values()

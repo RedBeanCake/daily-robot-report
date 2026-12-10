@@ -333,6 +333,16 @@ def page_evidence(parsed, paper):
     return "page_title_match" if len(title) >= 12 and any(title in item for item in titles) else "source_link_only"
 
 
+def page_identity(link):
+    try:
+        request_url, _ = target(link["url"])
+        parts = urlsplit(request_url)
+        url = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/") or "/", parts.query, ""))
+        return url, request_url, None
+    except SourceError as failure:
+        return link["normalized_url"], link["normalized_url"], failure.status
+
+
 def collect(papers, links, client, max_workers):
     started = time.monotonic()
     queues = {}
@@ -345,14 +355,7 @@ def collect(papers, links, client, max_workers):
             if not reason:
                 continue
             candidates.add(pid)
-            try:
-                request_url, _ = target(link["url"])
-                parts = urlsplit(request_url)
-                url = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/") or "/", parts.query, ""))
-                error = None
-            except SourceError as failure:
-                url = request_url = link["normalized_url"]
-                error = failure.status
+            url, request_url, error = page_identity(link)
             item = queues.setdefault(url, {"inputs": {}, "priority": known_code, "error": error,
                                           "request_url": request_url})
             item["inputs"].setdefault(pid, {"reason": reason, "sources": link["sources"], "url": link["url"]})
