@@ -16,6 +16,23 @@ NON_REPOS = {
 SECRET_QUERY = re.compile(r"token|key|signature|sig$|credential|auth|password|secret", re.I)
 PROJECT_LABEL = re.compile(r"(?:project\s*(?:page|site|website)|项目主页)\s*[:：]?\s*(?:\[|\\url\{)?$", re.I)
 
+CODE_LABEL = re.compile(r"\b(?:code|github|implementation|repository|repo)\b|代码|实现", re.I)
+NEGATIVE_LABELS = (
+    ("third_party", re.compile(r"\b(?:unofficial|third.party|reproduction|reimplementation)\b|第三方|复现", re.I)),
+    ("base_model", re.compile(r"\b(?:base|backbone|pretrained) model\b|基础模型", re.I)),
+    ("dependency", re.compile(r"\b(?:dependencies|dependency|requires)\b|依赖", re.I)),
+    ("reference", re.compile(r"\b(?:reference|citation|cited|related work)\b|参考", re.I)),
+)
+
+
+def association_hint(label, context=""):
+    for role, pattern in NEGATIVE_LABELS:
+        if pattern.search(label) or (context and pattern.search(context)):
+            return role
+    if re.search(r"\bofficial\b|官方", label, re.I):
+        return "official_code" if CODE_LABEL.search(label) else "official_resource"
+    return "code" if CODE_LABEL.search(label) else "unknown"
+
 
 def arxiv_identity(value):
     if not isinstance(value, str):
@@ -100,9 +117,15 @@ def text_links(content, source, at, **context):
         return []
     links = []
     for match in LINK.finditer(content):
-        intro = content[max(0, match.start() - 48):match.start()]
+        before = content[max(0, match.start() - 80):match.start()]
+        intro = re.split(r"[.;。；\n](?=\s|$)", before)[-1]
         kind = "project" if PROJECT_LABEL.search(intro) else None
         if link := make_link(match.group(), source, at, kind, **context):
+            if link["type"] == "github_repository":
+                label = LINK.sub("", intro)
+                hint = association_hint(label)
+                if hint != "unknown":
+                    link["evidence"][0]["link_role_hint"] = hint
             links.append(link)
     return links
 
@@ -138,6 +161,6 @@ def links_from_fields(mapping, fields, source, at):
         values = mapping.get(name)
         values = values if isinstance(values, list) else [values]
         for value in values:
-            if link := make_link(value, source, at, kind):
+            if link := make_link(value, source, at, kind, metadata_field=name):
                 links.append(link)
     return links

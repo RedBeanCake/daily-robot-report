@@ -4,6 +4,7 @@ import binascii
 import re
 
 from .http_utils import SourceError, utc_now
+from .project_page import TEMPLATE_REPOS, normalized_title, safe_excerpt
 from .resources import LINK, clean_url, count, github_key, text
 
 API = "https://api.github.com/repos/"
@@ -15,7 +16,7 @@ AGGREGATE = re.compile(r"\b(?:awesome list|curated list|project page template|we
 DEPENDENCY = re.compile(r"\b(?:dependencies|dependency|library|framework|toolkit)\b", re.I)
 
 
-def relation(paper, readme, metadata):
+def legacy_relation(paper, readme, metadata):
     if readme is None:
         return "unverified", "unknown", []
     pid = paper["id"]
@@ -46,6 +47,138 @@ def relation(paper, readme, metadata):
     if DEPENDENCY.search(description + "\n" + overview) and not evidence:
         return "rejected", "dependency", [{"type": "framework_or_dependency"}]
     return "unverified", "paper_related" if evidence else "unknown", evidence
+
+
+relation = legacy_relation
+
+
+NARROW_IMPL = re.compile(
+    r"\b(?:(?:official|unofficial)\s+(?:code|implementation)|"
+    r"(?:provide[sd]?|contain[s]?|release[sd]?)\s+(?:the\s+)?(?:source code|implementation|code))\b",
+    re.I,
+)
+DEPENDENCY_ONLY = re.compile(r"\b(?:dependency only|upstream dependency|used as (?:a |an )?dependency)\b", re.I)
+DEPENDENCY_SELF = re.compile(
+    r"\bthis (?:repository|repo) (?:is (?:only )?(?:an? |the )?(?:upstream )?dependency|"
+    r"is used as (?:an? )?dependency)\b", re.I,
+)
+TEMPLATE_SELF = re.compile(r"\b(?:this (?:repository|repo) is (?:an? |the )?)"
+                           r"(?:awesome list|curated list|(?:website|project page|starter) template)\b", re.I)
+CITATION_SECTION = re.compile(r"^#+\s*(?:citation|bibtex|references|related work|acknowledg(?:e)?ments)\b", re.I)
+
+CITATION_LINE = re.compile(r"^(?:citation|references?|bibtex|cite as|related work)\s*[:：]", re.I)
+EXPLICIT_ARXIV = re.compile(
+    r"(?:arxiv\.org/(?:abs|pdf)/|arxiv:\s*)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?(?!\w|\.\w)", re.I,
+)
+
+
+def boundary(line):
+    line = line.lstrip()
+    return line.startswith(("#", "```", "~~~", "@", ">")) or bool(CITATION_LINE.search(line))
+
+
+def enhanced_relation(paper, readme, metadata, provenance):
+    pid = paper["id"]
+    title = normalized_title(paper["title"])
+    pid_pattern = re.compile(r"(?<![\w.])" + re.escape(pid) + r"(?:v\d+)?(?:\.pdf)?(?!\w|\.\w)", re.I)
+    repo = metadata.get("full_name") or ""
+    nickname, sep, _ = paper["title"].partition(":")
+    short_match = bool(sep and len(normalized_title(nickname)) >= 4
+                       and normalized_title(repo.rsplit("/", 1)[-1]) == normalized_title(nickname))
+    evidence = []
+    author_sources = set()
+    page_claim = False
+    author_identity_claim = False
+    third_party_source = False
+    conflict = False
+    for item in provenance:
+        hint, source = item.get("link_role_hint"), item["source"]
+        if source in {"arxiv_comment", "arxiv_abstract"} and hint in {"code", "official_code"}:
+            author_sources.add(source)
+            author_identity_claim |= hint == "official_code"
+        if source == "project_page":
+            match = item.get("paper_match")
+            conflict |= match == "conflicting_arxiv_id"
+            if hint in {"code", "official_code"} and match in {"citation_arxiv_id", "page_title_match"}:
+                page_claim = True
+                author_identity_claim |= hint == "official_code"
+        third_party_source |= hint == "third_party"
+    if author_sources:
+        evidence.append({"type": "author_code_link", "sources": sorted(author_sources)})
+    if page_claim:
+        evidence.append({"type": "paper_matched_project_code_link"})
+    if any(item.get("metadata_field") == "githubRepo" for item in provenance):
+        evidence.append({"type": "hf_repository_metadata"})
+    if any(item["source"].startswith("radar_") for item in provenance):
+        evidence.append({"type": "radar_resource_metadata"})
+    if short_match:
+        evidence.append({"type": "repository_paper_acronym_match", "match": nickname[:100]})
+
+    readme = readme or ""
+    lines = readme.splitlines()
+    # A project's heading and subtitle can together form the exact normalized title.
+    header = normalized_title(" ".join(line for line in lines[:8] if not line.lstrip().startswith(("![", "|"))))
+    title_header = len(title) >= 12 and title in header
+    if title_header:
+        evidence.append({"type": "readme_title_header", "match": paper["title"][:180]})
+    if pid_pattern.search(readme):
+        evidence.append({"type": "readme_arxiv_id", "match": pid})
+    description = metadata.get("description") or ""
+    if len(title) >= 12 and title in normalized_title(description):
+        evidence.append({"type": "repository_description_title_match"})
+    implementation = None
+    citation = fenced = False
+    for index, raw in enumerate(lines):
+        line = raw.strip()
+        if line.startswith(("```", "~~~")):
+            fenced = not fenced
+        if fenced or line.startswith(("```", "~~~")):
+            continue
+        if line.startswith("#"):
+            citation = bool(CITATION_SECTION.search(line))
+        if citation or boundary(line) or not (IMPLEMENTATION.search(line) or NARROW_IMPL.search(line)):
+            continue
+        explicit_ids = set(EXPLICIT_ARXIV.findall(line))
+        if explicit_ids and pid not in explicit_ids:
+            continue
+        nearby = [line]
+        for following in lines[index + 1:index + 3]:
+            if boundary(following):
+                break
+            nearby.append(following.strip())
+        for preceding in reversed(lines[max(0, index - 2):index]):
+            if boundary(preceding):
+                break
+            nearby.insert(0, preceding.strip())
+        excerpt = " ".join(nearby)
+        if pid_pattern.search(excerpt) or (len(title) >= 12 and title in normalized_title(excerpt)):
+            implementation = excerpt
+            evidence.append({"type": "readme_local_implementation_claim", "excerpt": safe_excerpt(excerpt)})
+            break
+    apparent_third_party = bool(implementation and THIRD_PARTY.search(implementation)) or third_party_source
+    explicit_official = bool(implementation and re.search(r"\bofficial\b", implementation, re.I))
+    identity = "third_party_claimed" if apparent_third_party else (
+        "author_claimed" if author_identity_claim or explicit_official else "unknown"
+    )
+    template = repo.casefold() in TEMPLATE_REPOS or bool(
+        AGGREGATE.search(description) or TEMPLATE_SELF.search(" ".join(lines[:10]))
+    )
+    dependency = bool(DEPENDENCY_ONLY.search(description) or DEPENDENCY_SELF.search(" ".join(lines[:10])))
+    strong = bool(implementation or page_claim or (author_sources and title_header))
+    if conflict or (strong and (template or dependency or apparent_third_party and author_identity_claim)):
+        evidence.append({"type": "conflicting_association_evidence"})
+        return "unverified", "paper_related", "conflicting", "unknown", evidence
+    if template or dependency:
+        evidence.append({"type": "template_or_collection" if template else "explicit_dependency"})
+        return "rejected", "dependency" if dependency else "unknown", "strong", "unknown", evidence
+    if strong:
+        return ("verified", "third_party" if apparent_third_party else "paper_implementation_candidate",
+                "strong", identity, evidence)
+    role = "third_party" if apparent_third_party else "paper_related" if evidence and not (
+        len(evidence) == 1 and short_match
+    ) else "unknown"
+    level = "moderate" if author_sources or title_header else "weak" if evidence else "unknown"
+    return "unverified", role, level, identity, evidence
 
 
 def lookup(key, http):
@@ -129,10 +262,9 @@ def collect(papers, links, http):
                     repositories[canonical]["requested_keys"].append(key)
             canonical = aliases[key]
             metadata = repositories[canonical]
-            state, role, evidence = relation(paper, readmes.get(canonical), metadata)
             candidate = candidates.setdefault(canonical, {
                 "repository_key": canonical, "status": metadata["status"],
-                "association_status": state, "role": role, "sources": [], "evidence": list(evidence),
+                "sources": [], "evidence": [],
             })
             for source in link["sources"]:
                 if source not in candidate["sources"]:
@@ -140,7 +272,14 @@ def collect(papers, links, http):
             for item in link["evidence"]:
                 if item not in candidate["evidence"]:
                     candidate["evidence"].append(item)
-            link["verification_status"] = state
+        for key, candidate in candidates.items():
+            metadata = repositories[key]
+            readme = readmes.get(key)
+            old_state, old_role, _ = legacy_relation(paper, readme, metadata)
+            state, role, level, identity, evidence = enhanced_relation(paper, readme, metadata, candidate["evidence"])
+            candidate.update(association_status=state, role=role, association_evidence_level=level,
+                             official_identity=identity, legacy_association_status=old_state, legacy_role=old_role)
+            candidate["evidence"].extend(evidence)
         records[pid] = {"repository_candidates": list(candidates.values())}
     accessible = sum(row["status"] == "accessible" for row in repositories.values())
     partial = any(row["status"] != "accessible" or row["readme_status"] not in {"found", "not_found"}
