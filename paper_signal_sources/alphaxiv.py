@@ -106,6 +106,8 @@ def collect(papers, http, *, strict_coverage=False):
     outside = {}
     candidates = {p["id"] for p in papers}
     at = None
+    coverage = {"feed_complete": None, "identity_complete": None, "unresolved_identity_count": None,
+                "duplicate_identity_count": None, "absence_confirmed": False, "rank_comparable": False}
     if http.token:
         try:
             headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -155,10 +157,15 @@ def collect(papers, http, *, strict_coverage=False):
                 info["entries"].append(observed)
                 if pid:
                     (matched if pid in candidates else outside).setdefault(pid, observed)
-            partial = strict_coverage and (
-                incomplete_payload or any(entry["status"] == "unverified_id" for entry in info["entries"])
-                or sum(entry["id"] is not None for entry in info["entries"]) != len(matched) + len(outside)
-            )
+            unresolved = sum(entry["status"] == "unverified_id" or (
+                entry["status"] == "non_arxiv" and entry["type"] not in {"blog", "link", "blog_post"}
+            ) for entry in info["entries"])
+            duplicates = sum(entry["id"] is not None for entry in info["entries"]) - len(matched) - len(outside)
+            coverage = {"feed_complete": not incomplete_payload, "identity_complete": unresolved == 0,
+                        "unresolved_identity_count": unresolved, "duplicate_identity_count": duplicates,
+                        "absence_confirmed": not (incomplete_payload or unresolved or duplicates),
+                        "rank_comparable": not (incomplete_payload or duplicates)}
+            partial = strict_coverage and not coverage["absence_confirmed"]
             feed_status = "partial" if partial else "success"
             info.update(status=feed_status, hot_feed_status=feed_status, actual_returned_count=len(items),
                         verified_arxiv_ids=len(matched) + len(outside), collected_at=at, protocol=headers["MCP-Protocol-Version"])
@@ -167,6 +174,8 @@ def collect(papers, http, *, strict_coverage=False):
             if error.status in {"authentication_error", "permission_error"}:
                 info["authentication"] = error.status
 
+    if strict_coverage:
+        info.update(coverage)
     results = {}
     for paper in papers:
         hit = matched.get(paper["id"], {})
@@ -181,5 +190,5 @@ def collect(papers, http, *, strict_coverage=False):
             "actual_returned_count": info["actual_returned_count"],
         }
         if strict_coverage:
-            results[paper["id"]]["feed_complete"] = info["status"] == "success"
+            results[paper["id"]].update(coverage, position_valid=bool(hit))
     return results, info, list(outside.values())

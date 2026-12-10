@@ -23,6 +23,25 @@ from paper_signals import Config as SignalConfig, PROVIDERS, redact
 TERMINAL_SKIP = {"budget_exhausted", "provider_stopped", "not_checked", "page_limit"}
 OUTCOMES = ("queried", "success", "failure", "partial", "not_due", "budget_skipped", "provider_skipped",
             "valid", "carried_forward")
+EXTERNAL_ASSOCIATION_ROLES = {"third_party", "dependency", "reference", "base_model"}
+
+
+def adverse_association_evidence(item):
+    return (item.get("paper_match") == "conflicting_arxiv_id"
+            or item.get("link_role_hint") in EXTERNAL_ASSOCIATION_ROLES
+            or item.get("resource_role") in EXTERNAL_ASSOCIATION_ROLES)
+
+
+def significant_association_evidence(evidence):
+    """Key evidence by what it says and where it came from, independent of collection time."""
+    items = {}
+    for item in evidence:
+        if (adverse_association_evidence(item) or item.get("link_role_hint") in {"code", "official_code"}
+                or item.get("paper_match") in {"citation_arxiv_id", "page_title_match"}):
+            facts = {key: item[key] for key in ("source", "url", "project_page_url", "paper_match",
+                                               "link_role_hint", "resource_role") if key in item}
+            items.setdefault(history.sha(json.dumps(facts, sort_keys=True).encode()), item)
+    return items
 
 
 @dataclass(frozen=True)
@@ -78,6 +97,7 @@ class Refresh:
         self.feed_requests = Counter()
         self.resource_counts = Counter()
         self.new_link_types = defaultdict(set)
+        self.hf_upvote_samples = defaultdict(dict)
         self.clients = {
             "arxiv": budget.source("arxiv", "export.arxiv.org", max(3, 3 * math.ceil(len(active) / 50)), interval=3),
             "huggingface": budget.source("huggingface", "huggingface.co", 350),
@@ -140,7 +160,7 @@ class Refresh:
             appearance = dates.setdefault(day, {"first_observed_at": seen_at})
             appearance["first_observed_at"] = min(seen_at, appearance["first_observed_at"])
             appearance["last_observed_at"] = max(seen_at, appearance.get("last_observed_at", ""))
-            if finding["upvotes"] is not None and seen_at >= appearance.get("upvotes_observed_at", ""):
+            if finding["upvotes"] is not None and seen_at > appearance.get("upvotes_observed_at", ""):
                 appearance.update(last_observed_upvotes=finding["upvotes"], upvotes_observed_at=seen_at)
             self.add_links(pid, finding["links"], seen_at)
         for key in ("model_urls", "dataset_urls"):
@@ -149,25 +169,44 @@ class Refresh:
         known = {key: entry.get(key) for key in ("published_at", "paper_url", "title", "version",
                                                 "githubRepo", "projectPage", "model_urls", "dataset_urls")}
         if daily:
-            known["hf_daily_date"] = max(dates)
-            known["daily_appearances"] = dates
             for key in ("published_at", "title", "version", "githubRepo", "projectPage"):
                 if known[key] is None:
                     older_entry = next((row for row in daily if row[key] is not None), None)
                     if older_entry:
                         history.observe(slot, older_entry["collected_at"], {key: older_entry[key]})
+            # These entries already merge per date, so an older newly found date is safe to retain.
+            metadata_at = max(history.canonical_time(row["collected_at"]) for row in daily)
+            appearance_at = max(metadata_at, slot["field_observed_at"].get("daily_appearances", ""))
+            history.observe(slot, appearance_at, {"daily_appearances": dates, "hf_daily_date": max(dates)})
         changed = history.observe(slot, at, {"found": True, **known})
         if "found" in changed:
             self.event("hf_paper_discovered", at, "huggingface", None, True, paper_id=pid)
-        upvotes = next((row for row in daily or [entry] if row["upvotes"] is not None), None)
-        if upvotes:
-            at = upvotes["collected_at"]
-            history.heat_sample(self.state, "hf_upvotes", pid, at, upvotes["upvotes"])
-            self.tasks["huggingface"]["heat_observed"] += 1
-            changed = history.observe(slot, at, {"upvotes": upvotes["upvotes"]})
+        samples = self.hf_upvote_samples[pid]
+        for row in daily or [entry]:
+            value = row["upvotes"]
+            if type(value) is int and value >= 0 and row.get("collected_at"):
+                observed_at = history.canonical_time(row["collected_at"])
+                day = observed_at[:10]
+                if day not in samples or observed_at > samples[day][0]:
+                    samples[day] = observed_at, value
+        self.add_links(pid, entry["links"], at)
+
+    def commit_hf_upvotes(self):
+        for pid, samples in self.hf_upvote_samples.items():
+            if not samples:
+                continue
+            existing = self.state["heat_history"]["hf_upvotes"].get(pid, {})
+            for day, (at, value) in samples.items():
+                if at > existing.get(day, {}).get("observed_at", ""):
+                    history.heat_sample(self.state, "hf_upvotes", pid, at, value)
+            at, value = max(samples.values(), key=lambda sample: sample[0])
+            self.tasks["huggingface"]["heat_observed"] += len(samples)
+            slot = self.paper_slot(pid, "huggingface")
+            if at <= slot["field_observed_at"].get("upvotes", ""):
+                continue
+            changed = history.observe(slot, at, {"upvotes": value})
             if (change := changed.get("upvotes")) and change[0] is not None:
                 self.event("hf_upvotes_changed", at, "huggingface", *change, paper_id=pid)
-        self.add_links(pid, entry["links"], at)
 
     def update_feeds(self):
         for name in ("alphaxiv", "radar", "huggingface"):
@@ -225,15 +264,25 @@ class Refresh:
 
     def alpha_update(self, pid, row, at):
         status = row["hot_feed_status"]
+        slot = self.paper_slot(pid, "alphaxiv")
+        coverage = {key: row[key] for key in (
+            "feed_complete", "identity_complete", "unresolved_identity_count", "duplicate_identity_count",
+            "absence_confirmed", "actual_returned_count", "position_valid", "rank_comparable",
+            "requested_limit", "feed_window_days",
+        )}
+        observed_at = history.canonical_time(at)
+        if row["collected_at"] and observed_at >= slot.get("last_feed_coverage", {}).get("observed_at", ""):
+            slot["last_feed_coverage"] = {**coverage, "observed_at": observed_at}
         if status not in {"found", "not_in_feed"}:
             return False
-        slot = self.paper_slot(pid, "alphaxiv")
         known = slot["last_known_value"]
         member = status == "found"
         scope = [row["requested_limit"], row["feed_window_days"]]
         comparable = known.get("scope") == scope
         comparable_rank = known.get("rank_scope") == scope
-        has_rank = member and row["feed_complete"]
+        has_rank = member and row["position_valid"]
+        rank_comparable = row["rank_comparable"]
+        previous_rank_comparable = known.get("last_rank_comparable", True)
         values = {"in_hot_feed": member, "scope": scope, "returned_count": row["actual_returned_count"],
                   "feed_complete": row["feed_complete"], "current_rank": row["hot_rank"] if has_rank else None}
         if member:
@@ -245,13 +294,15 @@ class Refresh:
         if has_rank:
             previous_rank = known.get("last_valid_rank") if comparable_rank else None
             values.update(last_valid_rank=row["hot_rank"], previous_valid_rank=previous_rank,
-                          last_rank_observed_at=at, rank_scope=scope)
-            history.heat_sample(self.state, "alphaxiv_rank", pid, at, row["hot_rank"], in_hot_feed=True, scope=scope)
+                          last_rank_observed_at=at, rank_scope=scope, last_rank_comparable=rank_comparable)
+            history.heat_sample(self.state, "alphaxiv_rank", pid, at, row["hot_rank"], in_hot_feed=True,
+                                scope=scope, **coverage)
         changed = history.observe(slot, at, values, nullable=("current_rank", "previous_valid_rank"))
         if (movement := changed.get("in_hot_feed")) and (member or movement[0] is True and comparable):
             self.event("alphaxiv_hot_entered" if member else "alphaxiv_hot_exited", at, "alphaxiv",
                        *movement, paper_id=pid, scope=scope)
-        if has_rank and comparable_rank and (rank_change := changed.get("last_valid_rank")) and rank_change[0] is not None:
+        if (has_rank and comparable_rank and rank_comparable and previous_rank_comparable
+                and (rank_change := changed.get("last_valid_rank")) and rank_change[0] is not None):
             self.event("alphaxiv_rank_changed", at, "alphaxiv", *rank_change, paper_id=pid, scope=scope)
         return True
 
@@ -472,6 +523,25 @@ class Refresh:
                 grouped[identity][pid].extend(link["evidence"])
         return grouped
 
+    def seed_previous_association_evidence(self):
+        # Older states lacked per-paper reviewed evidence keys. Keep their known positive links
+        # as a baseline and surface adverse evidence whose review cannot be established.
+        if "github" not in self.config.providers:
+            return
+        aliases = self.state["repository_aliases"]
+        for _, paper in self.active_records():
+            previous = {rid: assoc for rid, assoc in paper["associations"].items()
+                        if "evaluated_evidence_keys" not in assoc}
+            if not previous:
+                continue
+            by_repo = defaultdict(list)
+            for link in paper["resource_links"]:
+                if link["type"] == "github_repository":
+                    rid = aliases.get(github_key(link["normalized_url"]))
+                    by_repo[rid].extend(item for item in link["evidence"] if not adverse_association_evidence(item))
+            for rid, association in previous.items():
+                association["evaluated_evidence_keys"] = sorted(significant_association_evidence(by_repo[rid]))
+
     def resolve_repo(self, identity, canonical, new_id):
         stable = f"github:{new_id}"
         aliases = self.state["repository_aliases"]
@@ -570,14 +640,24 @@ class Refresh:
             repository = repositories[rid]
             metadata = repository["metadata"]["last_known_value"]
             slot = repository["readme"]
+            description = metadata.get("description") or ""
+            dependency = bool(github.DEPENDENCY_ONLY.search(description))
+            if dependency or github.AGGREGATE.search(description):
+                for evidence in members.values():
+                    evidence.append({"source": "github_metadata", "url": f"https://github.com/{repository['key']}",
+                                     "link_role_hint": "dependency" if dependency else "reference",
+                                     "context_excerpt": github.safe_excerpt(description),
+                                     "collected_at": repository["metadata"]["field_observed_at"].get("description")})
             if metadata.get("status") != "accessible":
                 continue
             new_pair = any(not self.state["papers"][pid]["associations"].get(rid, {}).get("readme_checked")
                            for pid in members)
+            pending = any(self.state["papers"][pid]["associations"].get(rid, {}).get("association_status")
+                          == "pending_revalidation" for pid in members)
             evidence = self.page_evidence_signature([{"evidence": links} for links in members.values()])
             if (rid in revived or not slot["last_attempt_at"]
                     or self.due(slot, self.config.resource_recheck_days) and (
-                        new_pair or slot.get("checked_evidence") != evidence
+                        new_pair or pending or slot.get("checked_evidence") != evidence
                         or slot["last_attempt_status"] not in {"found", "not_found"}
                         or slot.get("checked_push") != metadata.get("pushed_at")
                     )):
@@ -620,24 +700,47 @@ class Refresh:
         if not current:
             self.event("github_repository_discovered", self.clock(), "github_link", None, repository["key"],
                        paper_id=pid, repository_id=rid, evidence=evidence)
-        if current and (rid not in readmes or readmes[rid] is None and current["readme_checked"]):
-            return
+        significant = significant_association_evidence(evidence)
+        previous = current.get("last_valid_association", current) if current else None
+        pending = [item for key, item in significant.items()
+                   if previous and key not in previous.get("evaluated_evidence_keys", ())]
+        if current and (rid not in readmes or (readmes[rid] is None and (current["readme_checked"] or pending))):
+            if not pending:
+                return
+            at = self.clock()
+            reason = self.task_results["github_readme"].get(rid, "repository_not_accessible")
+            updated = {
+                **previous, "association_status": "pending_revalidation", "role": "paper_related",
+                "association_evidence_level": "conflicting" if any(map(adverse_association_evidence, pending)) else "unknown",
+                "official_identity": "unknown", "last_valid_association": previous, "pending_evidence": pending,
+                "pending_since": current.get("pending_since", at), "revalidation_reason": reason,
+            }
+            self.resource_counts["associations_pending_revalidation"] += 1
+        else:
+            updated = self.evaluate_association(pid, rid, paper, repository, evidence, significant, readmes)
+            at = updated["observed_at"]
+            self.resource_counts["associations_checked"] += 1
+        paper["associations"][rid] = updated
+        fields = ("association_status", "role", "association_evidence_level", "official_identity")
+        if current and any(updated[key] != current[key] for key in fields):
+            self.event("github_association_changed", at, "github", current, updated,
+                       paper_id=pid, repository_id=rid, evidence=evidence)
+
+    def evaluate_association(self, pid, rid, paper, repository, evidence, significant, readmes):
         metadata = repository["metadata"]["last_known_value"]
         base = {"id": pid, "title": paper["archive"]["title"]}
         readme = readmes.get(rid)
         legacy_status, legacy_role, _ = github.legacy_relation(base, readme, metadata)
         status, role, level, identity, used = github.enhanced_relation(base, readme, metadata, evidence)
-        at = self.clock()
-        updated = {"association_status": status, "role": role, "association_evidence_level": level,
-                   "official_identity": identity, "legacy_association_status": legacy_status,
-                   "legacy_role": legacy_role, "observed_at": at, "evidence": used,
-                   "readme_checked": rid in readmes}
-        paper["associations"][rid] = updated
-        self.resource_counts["associations_checked"] += 1
-        fields = ("association_status", "role", "association_evidence_level", "official_identity")
-        if current and any(updated[key] != current[key] for key in fields):
-            self.event("github_association_changed", at, "github", current, updated,
-                       paper_id=pid, repository_id=rid, evidence=evidence)
+        adverse = [item for item in significant.values() if adverse_association_evidence(item)]
+        if adverse and role == "paper_implementation_candidate":
+            status, role, level, identity = "unverified", "paper_related", "conflicting", "unknown"
+            used.append({"type": "conflicting_link_roles"})
+        return {"association_status": status, "role": role, "association_evidence_level": level,
+                "official_identity": identity, "legacy_association_status": legacy_status,
+                "legacy_role": legacy_role, "observed_at": self.clock(), "evidence": used,
+                "evaluated_evidence_keys": sorted(significant), "adverse_link_evidence": adverse,
+                "readme_checked": rid in readmes}
 
     def summarize(self, started):
         metrics = {}
@@ -691,6 +794,7 @@ class Refresh:
                 "new_resources": self.resource_counts["new_resources"],
                 "repositories_became_accessible": events["github_repository_accessible"],
                 "associations_changed": events["github_association_changed"],
+                "associations_pending_revalidation": self.resource_counts["associations_pending_revalidation"],
             },
             "heat": {
                 "stars_observed": self.tasks["github"]["heat_observed"],
@@ -795,6 +899,7 @@ def refresh(archive_dir, as_of, config=RefreshConfig(), *, state=None, run_id=No
     budget = HttpBudget(config.max_requests, config.max_runtime_seconds, config.request_timeout_seconds, **options)
     collector = Refresh(prior, active, config, run_id, budget, clock, today, project_client_factory, github_token, alpha_key)
     try:
+        collector.seed_previous_association_evidence()
         for paper in active:
             if "abstract" in paper:
                 collector.add_links(paper["id"], text_links(paper["abstract"], "arxiv_abstract",
@@ -803,6 +908,7 @@ def refresh(archive_dir, as_of, config=RefreshConfig(), *, state=None, run_id=No
             collector.update_feeds()
             collector.refresh_arxiv()
             collector.refresh_hf_paper_info()
+            collector.commit_hf_upvotes()
             collector.refresh_projects()
             collector.refresh_github()
     finally:

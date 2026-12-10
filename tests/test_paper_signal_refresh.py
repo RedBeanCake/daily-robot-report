@@ -1,4 +1,5 @@
 import base64
+from dataclasses import replace
 from datetime import date
 import io
 import json
@@ -39,6 +40,7 @@ class SimulatedSources:
         self.comments = {}
         self.hf_days = {}
         self.hf_fallback = {}
+        self.hf_observed_times = []
         self.hot = []
         self.hot_status = None
         self.hot_partial = False
@@ -76,7 +78,9 @@ class SimulatedSources:
             values = {
                 "initialize": {"protocolVersion": "2025-06-18", "capabilities": {}},
                 "tools/list": {"tools": [{"name": "get_hot_feed"}]},
-                "tools/call": {"structuredContent": {"items": [{"universal_paper_id": pid} for pid in self.hot],
+                "tools/call": {"structuredContent": {"items": [
+                    item if isinstance(item, dict) else {"universal_paper_id": item} for item in self.hot
+                ],
                                                      "partial": self.hot_partial}},
             }
             return rpc(request, values[method])
@@ -112,11 +116,14 @@ class SimulatedSources:
         return sum(urlsplit(url).path == path for _, url, _ in self.transport.calls)
 
     def execute(self, archive, *, config=None, state=None, run_id="one", as_of=AS_OF):
+        def hf_clock():
+            return self.hf_observed_times.pop(0) if self.hf_observed_times else self.now
+
         with patch("paper_signal_sources.http_utils.time.sleep"), patch.multiple(
             alphaxiv, utc_now=lambda: self.now
         ), patch.multiple(arxiv, utc_now=lambda: self.now), patch.multiple(
             github, utc_now=lambda: self.now
-        ), patch.multiple(huggingface, utc_now=lambda: self.now), patch.multiple(
+        ), patch.multiple(huggingface, utc_now=hf_clock), patch.multiple(
             project_page, utc_now=lambda: self.now
         ), patch.multiple(radar, utc_now=lambda: self.now):
             return refresh(archive, as_of, config or RefreshConfig(hf_lookback_days=1), state=state, run_id=run_id,
@@ -326,6 +333,104 @@ class RefreshProviderTests(TestCase):
         self.assertEqual(second["providers"]["huggingface"]["status"], "partial")
         self.assertEqual(api.calls("/api/papers/" + P2), 1)
 
+    def test_hf_latest_collection_time_wins_across_daily_dates_and_partial_pages(self):
+        self.write(paper(), paper(P2))
+        api = self.api
+        config = RefreshConfig(providers=("huggingface",), hf_lookback_days=3, hf_paper_limit=0)
+        api.hf_days = {("2026-12-10", 0): [{"id": P1, "upvotes": 8}, {"id": P2, "upvotes": 5}]}
+        first, _ = api.execute(self.archive, config=config)
+        api.now = "2026-12-11T13:00:00+00:00"
+        api.hf_days = {
+            ("2026-12-11", 0): [{"id": P1, "upvotes": 12}],
+            ("2026-12-10", 0): [{"id": P1, "upvotes": 0}], ("2026-12-10", 1): Reply(status=503),
+            ("2026-12-09", 0): [{"id": P1, "upvotes": 15}],
+        }
+        api.hf_observed_times = ["2026-12-11T10:00:00+00:00", "2026-12-11T13:00:00+01:00",
+                                 "2026-12-11T11:00:00+00:00"]
+        state, report = api.execute(self.archive, config=config, state=first, run_id="two")
+        self.assertEqual(report["providers"]["huggingface"]["status"], "partial")
+        self.assertEqual(observations(state["papers"][P1], "huggingface")["upvotes"], 0)
+        self.assertEqual(set(observations(state["papers"][P1], "huggingface")["daily_appearances"]),
+                         {"2026-12-09", "2026-12-10", "2026-12-11"})
+        sample = state["heat_history"]["hf_upvotes"][P1]["2026-12-11"]
+        self.assertEqual(sample, {"observed_at": "2026-12-11T12:00:00.000000+00:00", "value": 0})
+        self.assertEqual(set(state["heat_history"]["hf_upvotes"][P2]), {"2026-12-10"})
+        changes = [e for e in state["events"] if e["run_id"] == "two" and e["event_type"] == "hf_upvotes_changed"]
+        self.assertEqual([(e["previous"], e["current"]) for e in changes], [(8, 0)])
+
+    def test_hf_paper_info_and_daily_are_merged_before_emitting_changes(self):
+        self.write(paper())
+        api = self.api
+        config = RefreshConfig(providers=("huggingface",), hf_lookback_days=1)
+        api.hf_days[("2026-12-10", 0)] = [{"id": P1, "upvotes": 8}]
+        first, _ = api.execute(self.archive, config=config)
+        api.now = "2026-12-11T13:00:00+00:00"
+        api.hf_days[("2026-12-11", 0)] = [{"id": P1, "upvotes": 11, "projectPage": "https://robot.example/code"}]
+        # PaperInfo is merged last but was collected earlier than the Daily observation.
+        api.hf_fallback[P1] = {"id": P1, "upvotes": 5}
+        api.hf_observed_times = ["2026-12-11T12:00:00+00:00", "2026-12-11T11:00:00+00:00"]
+        state, report = api.execute(self.archive, config=config, state=first, run_id="two")
+        self.assertEqual(report["task_counts"]["hf_paper_info"]["queried"], 1)
+        self.assertEqual(observations(state["papers"][P1], "huggingface")["upvotes"], 11)
+        changes = [e for e in state["events"] if e["run_id"] == "two" and e["event_type"] == "hf_upvotes_changed"]
+        self.assertEqual([(e["previous"], e["current"]) for e in changes], [(8, 11)])
+        # A later PaperInfo value equal to the previous round's value produces no transient change.
+        api.hf_fallback[P1]["upvotes"] = 8
+        api.hf_observed_times = ["2026-12-11T11:00:00+00:00", "2026-12-11T12:00:00+00:00"]
+        state, report = api.execute(self.archive, config=config, state=first, run_id="later-info")
+        self.assertEqual(state["heat_history"]["hf_upvotes"][P1]["2026-12-11"]["value"], 8)
+        self.assertNotIn("hf_upvotes_changed", event_types(report))
+
+    def test_mixed_201_entry_hot_feed_preserves_unfiltered_positions_and_blocks_exits(self):
+        self.write(paper(), paper(P2))
+        api = self.api
+        config = RefreshConfig(providers=("alphaxiv",))
+        unknown = ["nonstandard-2612.10002", "preview:robot-science", "doi:10.1234/123", "unlinked/preprint"]
+        valid = [f"2612.{number}" for number in range(20000, 20195)]
+        api.hot = [unknown[0], P1, P2, *unknown[1:], *valid]
+        first, report = api.execute(self.archive, config=config)
+        details = report["providers"]["alphaxiv"]["details"]
+        self.assertEqual((details["actual_returned_count"], details["verified_arxiv_ids"],
+                          details["unresolved_identity_count"]), (201, 197, 4))
+        self.assertTrue(details["feed_complete"])
+        self.assertFalse(details["identity_complete"])
+        self.assertEqual(first["heat_history"]["alphaxiv_rank"][P1]["2026-12-10"]["value"], 2)
+
+        api.now = "2026-12-11T12:00:00+00:00"
+        api.hot = [*unknown, "bad-5", "bad-6", "bad-7", P1, *valid[:193]]
+        second, report = api.execute(self.archive, config=config, state=first, run_id="two")
+        details = report["providers"]["alphaxiv"]["details"]
+        self.assertEqual((details["actual_returned_count"], details["verified_arxiv_ids"],
+                          details["unresolved_identity_count"]), (201, 194, 7))
+        self.assertEqual(second["heat_history"]["alphaxiv_rank"][P1]["2026-12-11"]["value"], 8)
+        self.assertTrue(observations(second["papers"][P2], "alphaxiv")["in_hot_feed"])
+        self.assertEqual(second["papers"][P2]["providers"]["alphaxiv"]["last_attempt_status"], "incomplete_feed")
+        self.assertNotIn("alphaxiv_hot_exited", event_types(report))
+        self.assertIn("alphaxiv_rank_changed", event_types(report))
+
+    def test_partial_hot_feed_saves_observed_position_without_rank_change_event(self):
+        self.write(paper(), paper(P2))
+        api = self.api
+        config = RefreshConfig(providers=("alphaxiv",))
+        api.hot = [P1, P2]
+        first, _ = api.execute(self.archive, config=config)
+        api.now = "2026-12-11T12:00:00+00:00"
+        api.hot = ["2612.99999", P1]
+        api.hot_partial = True
+        second, report = api.execute(self.archive, config=config, state=first, run_id="two")
+        sample = second["heat_history"]["alphaxiv_rank"][P1]["2026-12-11"]
+        self.assertEqual(sample["value"], 2)
+        self.assertTrue(sample["position_valid"])
+        self.assertFalse(sample["rank_comparable"])
+        self.assertFalse(sample["feed_complete"])
+        self.assertNotIn("alphaxiv_rank_changed", event_types(report))
+        self.assertNotIn("alphaxiv_hot_exited", event_types(report))
+        api.now = "2026-12-12T12:00:00+00:00"
+        api.hot = [P1, P2]
+        api.hot_partial = False
+        _, report = api.execute(self.archive, config=config, state=second, run_id="three")
+        self.assertNotIn("alphaxiv_rank_changed", event_types(report))
+
     def test_hot_feed_complete_exit_and_reentry_and_radar_retains_original_picks(self):
         self.write(paper(), paper(P2))
         config = RefreshConfig(providers=("alphaxiv", "radar"))
@@ -434,6 +539,72 @@ class RefreshProviderTests(TestCase):
         self.assertEqual(last["papers"][P1]["associations"]["github:314"]["association_status"], "verified")
         self.assertEqual(last["papers"][P2]["associations"]["github:314"]["association_evidence_level"], "conflicting")
 
+    def test_verified_association_retains_prior_evidence_until_bounded_readme_revalidation(self):
+        self.write(paper(abstract="Code: https://github.com/org/code"),
+                   paper(P2, abstract="Code: https://github.com/org/code"))
+        api = self.api
+        config = RefreshConfig(providers=("huggingface", "project_page", "github"), hf_lookback_days=1)
+        api.repos["org/code"] = repo("org/code", 9)
+        api.readmes["org/code"] = (f"Official implementation for https://arxiv.org/abs/{P1}\n\n"
+                                   f"# Second\nImplementation for https://arxiv.org/abs/{P2}")
+        initial, _ = api.execute(self.archive, config=config)
+        original = initial["papers"][P1]["associations"]["github:314"]
+        self.assertEqual(original["association_status"], "verified")
+        self.assertEqual(initial["papers"][P2]["associations"]["github:314"]["association_status"], "verified")
+        # Simulate restoring an association written before reviewed evidence keys were stored.
+        original.pop("evaluated_evidence_keys")
+        api.now = "2026-12-11T12:00:00+00:00"
+        api.hf_days[("2026-12-11", 0)] = [{"id": P1, "projectPage": "https://robot.example/conflict"}]
+        api.pages[("robot.example", "/conflict")] = (
+            f'<meta name="citation_arxiv_id" content="{P3}"><a href="https://github.com/org/code">Code</a>'
+        ).encode()
+        early, report = api.execute(self.archive, config=config, state=initial, run_id="early")
+        waiting = early["papers"][P1]["associations"]["github:314"]
+        self.assertEqual(waiting["association_status"], "pending_revalidation")
+        self.assertEqual((waiting["role"], waiting["association_evidence_level"]), ("paper_related", "conflicting"))
+        self.assertEqual(waiting["revalidation_reason"], "not_due")
+        self.assertEqual(waiting["last_valid_association"]["evidence"], original["evidence"])
+        self.assertEqual(waiting["pending_evidence"][0]["paper_match"], "conflicting_arxiv_id")
+        self.assertEqual(early["papers"][P2]["associations"]["github:314"]["association_status"], "verified")
+        self.assertEqual(report["resources"]["associations_pending_revalidation"], 1)
+        self.assertEqual(api.calls("/repos/org/code/readme"), 1)
+
+        api.now = "2026-12-17T12:00:00+00:00"
+        blocked, report = api.execute(self.archive, config=replace(config, github_readme_limit=0),
+                                      state=early, run_id="limited")
+        waiting = blocked["papers"][P1]["associations"]["github:314"]
+        self.assertEqual(waiting["revalidation_reason"], "budget_exhausted")
+        self.assertEqual(waiting["last_valid_association"]["association_status"], "verified")
+        self.assertEqual(report["task_counts"]["github_readme"]["budget_skipped"], 1)
+        self.assertEqual(api.calls("/repos/org/code/readme"), 1)
+
+        api.now = "2026-12-18T12:00:00+00:00"
+        resolved, report = api.execute(self.archive, config=config, state=blocked, run_id="resolved")
+        association = resolved["papers"][P1]["associations"]["github:314"]
+        self.assertEqual((association["association_status"], association["association_evidence_level"]),
+                         ("unverified", "conflicting"))
+        self.assertEqual(report["resources"]["associations_pending_revalidation"], 0)
+        self.assertEqual(api.calls("/repos/org/code/readme"), 2)
+        self.assertEqual(resolved["repositories"]["github:314"]["metadata"]["last_known_value"]["stars"], 9)
+
+    def test_new_dependency_description_and_third_party_sources_mark_pending(self):
+        self.write(paper(abstract="Code: https://github.com/org/code"))
+        api = self.api
+        config = RefreshConfig(providers=("huggingface", "project_page", "github"), hf_lookback_days=1)
+        api.repos["org/code"] = repo("org/code", 9)
+        api.readmes["org/code"] = f"Official implementation for https://arxiv.org/abs/{P1}"
+        initial, _ = api.execute(self.archive, config=config)
+        api.now = "2026-12-11T12:00:00+00:00"
+        api.repos["org/code"]["description"] = "Upstream dependency only"
+        api.hf_days[("2026-12-11", 0)] = [{"id": P1, "projectPage": "https://robot.example/repro"}]
+        api.pages[("robot.example", "/repro")] = b'<a href="https://github.com/org/code">Third-party implementation</a>'
+        waiting, _ = api.execute(self.archive, config=config, state=initial, run_id="early")
+        association = waiting["papers"][P1]["associations"]["github:314"]
+        self.assertEqual(association["association_status"], "pending_revalidation")
+        self.assertEqual({row["link_role_hint"] for row in association["pending_evidence"]},
+                         {"dependency", "third_party"})
+        self.assertEqual(api.calls("/repos/org/code/readme"), 1)
+
     def test_arxiv_refresh_uses_latest_version_and_keeps_original_input_hash(self):
         archive = self.write(paper())
         api = self.api
@@ -500,8 +671,9 @@ class RefreshProviderTests(TestCase):
         api.pages[("robot.example", "/main")] = (
             f'<meta name="citation_arxiv_id" content="{first_id}"><a href="https://github.com/refresh/shared">Code</a>'
         ).encode()
-        api.hot = [first_id]
-        api.hf_days[("2026-12-10", 0)] = [{"paper": {"id": first_id, "upvotes": 8}}]
+        api.hot = ["nonstandard-entry-1", first_id, third_id]
+        api.hf_days[("2026-12-10", 0)] = [{"paper": {"id": first_id, "upvotes": 8}},
+                                          {"paper": {"id": third_id, "upvotes": 3}}]
         api.repos["refresh/shared"] = {**repo("refresh/shared", 9), "id": 1}
         api.readmes["refresh/shared"] = f"Implementation for https://arxiv.org/abs/{first_id}"
         original, first = api.execute(self.archive, config=RefreshConfig(), run_id="mock-1")
@@ -518,9 +690,10 @@ class RefreshProviderTests(TestCase):
         self.assertEqual(original["repositories"]["alias:refresh/future"]["metadata"]["last_known_value"]["status"], "inaccessible")
 
         api.now = "2026-12-18T12:00:00+00:00"
-        api.hot = [second_id, first_id]
+        api.hot = ["nonstandard-entry-2", second_id, first_id]
         api.picks_status = 503
         api.hf_days[("2026-12-18", 0)] = [{"paper": {"id": first_id, "upvotes": 14}}]
+        api.hf_days[("2026-12-10", 0)] = Reply(status=503)
         api.repos["refresh/shared"] = {**repo("refresh/shared", 17), "id": 1}
         api.repos["refresh/future"] = {**repo("refresh/future", 4), "id": 2}
         api.readmes["refresh/future"] = f"Implementation for https://arxiv.org/abs/{second_id}"
@@ -533,6 +706,12 @@ class RefreshProviderTests(TestCase):
         self.assertEqual(final["papers"][first_id]["upvotes_change"]["delta"], 6)
         self.assertEqual(final["repositories"]["github:1"]["stars_change"]["span_days"], 8)
         self.assertEqual(second["providers"]["radar"]["status"], "partial")
+        self.assertEqual(second["providers"]["huggingface"]["status"], "partial")
+        self.assertEqual(set(final["heat_history"]["hf_upvotes"][third_id]), {"2026-12-10"})
+        self.assertEqual(final["heat_history"]["alphaxiv_rank"][first_id]["2026-12-10"]["value"], 2)
+        self.assertEqual(final["heat_history"]["alphaxiv_rank"][first_id]["2026-12-18"]["value"], 3)
+        self.assertTrue(observations(final["papers"][third_id], "alphaxiv")["in_hot_feed"])
+        self.assertNotIn("alphaxiv_hot_exited", event_types(second))
         self.assertEqual(api.calls("/repos/refresh/shared"), 2)
         self.assertEqual(api.calls("/repos/refresh/shared/readme"), 1)
         self.assertEqual(sum(call[4] == "/main" for call in api.web_calls), 1)
