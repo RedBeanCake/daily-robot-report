@@ -52,7 +52,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RUN_DIR: ${{ runner.temp }}/signals-refresh
       RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       ARCHIVE_REF: ${{ inputs.archive_ref }}
       AS_OF_DATE: ${{ inputs.as_of_date }}
@@ -69,6 +68,7 @@ jobs:
         run: python -m pip install requests beautifulsoup4
       - name: Prepare pinned inputs
         env:
+          RUN_DIR: ${{ runner.temp }}/signals-refresh
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUN_DIR"
@@ -78,6 +78,7 @@ jobs:
       - name: Refresh paper signals
         timeout-minutes: 24
         env:
+          RUN_DIR: ${{ runner.temp }}/signals-refresh
           GITHUB_TOKEN: ${{ github.token }}
           ALPHAXIV_API_KEY: ${{ secrets.ALPHAXIV_API_KEY }}
           ACTIVE_WINDOW_DAYS: ${{ inputs.active_window_days }}
@@ -122,6 +123,8 @@ jobs:
           PY
       - name: Write experiment summary
         if: always()
+        env:
+          RUN_DIR: ${{ runner.temp }}/signals-refresh
         run: |
           python - <<'PY'
           import json
@@ -141,5 +144,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: paper-signals-state-${{ env.RUN_ID }}
-          path: ${{ env.RUN_DIR }}/result/
+          path: ${{ runner.temp }}/signals-refresh/result/
           if-no-files-found: warn
