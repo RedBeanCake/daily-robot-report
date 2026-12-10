@@ -199,19 +199,19 @@ def coverage_stats(papers, providers, repositories, extras):
     }
 
 
-CREDENTIAL = re.compile(r"(?i)\bbearer\s+\S+|\b(?:gh[pousr]_|github_pat_|hf_|sk-)[a-z0-9_-]{12,}")
+CREDENTIAL = re.compile(r"(?i)\bbearer\s+\S+|\b(?:gh[pousr]_|github_pat_|sk-)[a-z0-9_-]{12,}|\bhf_[a-z0-9]{12,}")
 
 
-def redact(value, secrets):
+def redact(value, secrets, *, keys=False):
     if isinstance(value, str):
         for secret in secrets:
             if secret:
                 value = value.replace(secret, "[redacted]")
         return CREDENTIAL.sub("[redacted]", value)
     if isinstance(value, list):
-        return [redact(item, secrets) for item in value]
+        return [redact(item, secrets, keys=keys) for item in value]
     if isinstance(value, dict):
-        return {key: redact(item, secrets) for key, item in value.items()}
+        return {redact(key, secrets) if keys else key: redact(item, secrets, keys=keys) for key, item in value.items()}
     return value
 
 

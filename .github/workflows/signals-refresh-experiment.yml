@@ -1,0 +1,145 @@
+name: Paper Signals Refresh Experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_ref:
+        description: Full commit SHA containing the arXiv archives
+        default: '2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000'
+        type: string
+      as_of_date:
+        description: Last archive date (YYYY-MM-DD), independent of observation time
+        default: '2026-12-08'
+        type: string
+      active_window_days:
+        default: 30
+        type: number
+      hf_lookback_days:
+        default: 21
+        type: number
+      heat_history_days:
+        default: 45
+        type: number
+      resource_recheck_days:
+        default: 7
+        type: number
+      previous_run_id:
+        description: Optional completed run ID of this workflow
+        type: string
+      max_requests:
+        default: 1000
+        type: number
+      max_runtime_seconds:
+        default: 900
+        type: number
+      request_timeout_seconds:
+        default: 15
+        type: number
+      max_workers:
+        default: 5
+        type: number
+      providers:
+        description: Space-separated provider names
+        default: 'arxiv huggingface alphaxiv radar project_page github'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUN_DIR: ${{ runner.temp }}/signals-refresh
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      ARCHIVE_REF: ${{ inputs.archive_ref }}
+      AS_OF_DATE: ${{ inputs.as_of_date }}
+      PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing signal dependencies
+        run: python -m pip install requests beautifulsoup4
+      - name: Prepare pinned inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUN_DIR"
+          python scripts/signals_refresh_inputs.py --archive-ref="$ARCHIVE_REF" \
+            --archive-dir="$RUN_DIR/archive" --previous-run-id="$PREVIOUS_RUN_ID" \
+            --repository="$GITHUB_REPOSITORY" --previous-dir="$RUN_DIR/previous"
+      - name: Refresh paper signals
+        timeout-minutes: 24
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALPHAXIV_API_KEY: ${{ secrets.ALPHAXIV_API_KEY }}
+          ACTIVE_WINDOW_DAYS: ${{ inputs.active_window_days }}
+          HF_LOOKBACK_DAYS: ${{ inputs.hf_lookback_days }}
+          HEAT_HISTORY_DAYS: ${{ inputs.heat_history_days }}
+          RESOURCE_RECHECK_DAYS: ${{ inputs.resource_recheck_days }}
+          MAX_REQUESTS: ${{ inputs.max_requests }}
+          MAX_RUNTIME_SECONDS: ${{ inputs.max_runtime_seconds }}
+          REQUEST_TIMEOUT_SECONDS: ${{ inputs.request_timeout_seconds }}
+          MAX_WORKERS: ${{ inputs.max_workers }}
+          PROVIDERS: ${{ inputs.providers }}
+        run: |
+          python - <<'PY'
+          from datetime import date
+          import os
+          from pathlib import Path
+          from paper_signal_refresh import main
+
+          env = os.environ
+          root = Path(env["RUN_DIR"])
+          day = env["AS_OF_DATE"]
+          if date.fromisoformat(day).isoformat() != day:
+              raise SystemExit("Expected canonical as_of_date (YYYY-MM-DD)")
+          if not 0 < float(env["MAX_RUNTIME_SECONDS"]) <= 1200:
+              raise SystemExit("max_runtime_seconds must be at most 1200 for Actions")
+          if not 0 < float(env["REQUEST_TIMEOUT_SECONDS"]) <= 60:
+              raise SystemExit("request_timeout_seconds must be at most 60 for Actions")
+          args = ["--archive-dir", str(root / "archive"), "--output-dir", str(root / "result"),
+                  "--archive-ref=" + env["ARCHIVE_REF"], "--code-sha=" + env["GITHUB_SHA"],
+                  "--as-of-date=" + day, "--run-id=" + env["RUN_ID"]]
+          if env["PREVIOUS_RUN_ID"]:
+              args.extend(("--previous-state", str(root / "previous" / "state.json"),
+                           "--previous-state-source=actions:" + env["PREVIOUS_RUN_ID"]))
+          for key in ("ACTIVE_WINDOW_DAYS", "HF_LOOKBACK_DAYS", "HEAT_HISTORY_DAYS", "RESOURCE_RECHECK_DAYS",
+                      "MAX_REQUESTS", "MAX_RUNTIME_SECONDS", "REQUEST_TIMEOUT_SECONDS", "MAX_WORKERS"):
+              args.append("--" + key.lower().replace("_", "-") + "=" + env[key])
+          providers = env["PROVIDERS"].split()
+          if not providers or any(value.startswith("-") for value in providers):
+              raise SystemExit("Expected a space-separated provider list")
+          args.extend(("--providers", *providers))
+          raise SystemExit(main(args))
+          PY
+      - name: Write experiment summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from paper_signal_refresh import summary_markdown
+
+          result = Path(os.environ["RUN_DIR"]) / "result" / "refresh_summary.json"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              if result.exists():
+                  summary.write(summary_markdown(json.loads(result.read_bytes())))
+              else:
+                  summary.write("No refresh state was produced. See the failed step for details.\n")
+          PY
+      - name: Upload rolling state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-signals-state-${{ env.RUN_ID }}
+          path: ${{ env.RUN_DIR }}/result/
+          if-no-files-found: warn

@@ -31,10 +31,10 @@ def venue_claim(comment):
     return None
 
 
-def collect(papers, http):
+def collect(papers, http, *, latest_version=False):
     fetched = {}
     def archived_comment(paper):
-        return "comment" in paper and paper.get("comment_metadata_status") != "not_checked"
+        return not latest_version and "comment" in paper and paper.get("comment_metadata_status") != "not_checked"
 
     missing = [p for p in papers if not archived_comment(p)]
     errors = {}
@@ -43,7 +43,7 @@ def collect(papers, http):
         chunk = missing[start:start + 50]
         ids = [p["id"] for p in chunk]
         # Request the archived version when it is known. A mismatched response remains labeled.
-        lookup = [f"{p['id']}v{p['version']}" if p.get("version") else p["id"] for p in chunk]
+        lookup = [f"{p['id']}v{p['version']}" if p.get("version") and not latest_version else p["id"] for p in chunk]
         try:
             body, _ = http.request(API, params={"id_list": ",".join(lookup), "max_results": len(ids)})
             entries = parse_atom(body)
@@ -58,7 +58,7 @@ def collect(papers, http):
         at = utc_now()
         for p in chunk:
             pid = p["id"]
-            meta = entries.get((pid, p.get("version"))) or latest.get(pid)
+            meta = latest.get(pid) if latest_version else entries.get((pid, p.get("version"))) or latest.get(pid)
             if meta:
                 fetched[pid] = {**meta, "observed_at": at}
             else:
@@ -85,6 +85,6 @@ def collect(papers, http):
     success = len(papers) - len(errors)
     info = {"status": "partial" if errors and success else "error" if errors else "success",
             "queried_batches": batches, "available": success, "api_supplemented": len(fetched),
-            "archived_comments": sum(bool(p.get("comment")) for p in papers),
+        "archived_comments": sum(archived_comment(p) and bool(p.get("comment")) for p in papers),
             "source_url": API}
     return results, info, []

@@ -65,7 +65,7 @@ def call(http, method, params, headers, request_id=None):
     return rpc_payload(body, received, request_id), received
 
 
-def feed_items(result):
+def parse_feed(result):
     if result.get("isError"):
         raise SourceError("mcp_tool_error")
     value = result.get("structuredContent")
@@ -80,6 +80,10 @@ def feed_items(result):
                     break
                 except (ValueError, TypeError, KeyError):
                     continue
+    coverage_flags = ("nextCursor", "next_cursor", "hasMore", "has_more", "partial", "isPartial", "truncated")
+    partial = any(container.get("complete") is False or container.get("status") == "partial"
+                  or any(container.get(key) for key in coverage_flags)
+                  for container in (result, value) if isinstance(container, dict))
     if isinstance(value, dict):
         for key in ("items", "papers", "results", "entries", "feed"):
             if key in value:
@@ -87,10 +91,14 @@ def feed_items(result):
                 break
     if not isinstance(value, list):
         raise SourceError("invalid_payload")
-    return value
+    return value, partial
 
 
-def collect(papers, http):
+def feed_items(result):
+    return parse_feed(result)[0]
+
+
+def collect(papers, http, *, strict_coverage=False):
     info = {"source_url": URL, "status": "skipped_missing_credentials", "hot_feed_status": "not_checked",
             "requested_limit": LIMIT, "actual_returned_count": None, "feed_window_days": 30,
             "authentication": "configured" if http.token else "missing", "entries": []}
@@ -98,6 +106,8 @@ def collect(papers, http):
     outside = {}
     candidates = {p["id"] for p in papers}
     at = None
+    coverage = {"feed_complete": None, "identity_complete": None, "unresolved_identity_count": None,
+                "duplicate_identity_count": None, "absence_confirmed": False, "rank_comparable": False}
     if http.token:
         try:
             headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -125,7 +135,7 @@ def collect(papers, http):
             else:
                 raise SourceError("hot_feed_tool_unavailable")
             result, _ = call(http, "tools/call", {"name": "get_hot_feed", "arguments": {"limit": LIMIT}}, headers, 5)
-            items = feed_items(result)
+            items, incomplete_payload = parse_feed(result)
             at = utc_now()
             for position, entry in enumerate(items, 1):
                 item = entry if isinstance(entry, dict) else {}
@@ -147,17 +157,29 @@ def collect(papers, http):
                 info["entries"].append(observed)
                 if pid:
                     (matched if pid in candidates else outside).setdefault(pid, observed)
-            info.update(status="success", hot_feed_status="success", actual_returned_count=len(items),
+            unresolved = sum(entry["status"] == "unverified_id" or (
+                entry["status"] == "non_arxiv" and entry["type"] not in {"blog", "link", "blog_post"}
+            ) for entry in info["entries"])
+            duplicates = sum(entry["id"] is not None for entry in info["entries"]) - len(matched) - len(outside)
+            coverage = {"feed_complete": not incomplete_payload, "identity_complete": unresolved == 0,
+                        "unresolved_identity_count": unresolved, "duplicate_identity_count": duplicates,
+                        "absence_confirmed": not (incomplete_payload or unresolved or duplicates),
+                        "rank_comparable": not (incomplete_payload or duplicates)}
+            partial = strict_coverage and not coverage["absence_confirmed"]
+            feed_status = "partial" if partial else "success"
+            info.update(status=feed_status, hot_feed_status=feed_status, actual_returned_count=len(items),
                         verified_arxiv_ids=len(matched) + len(outside), collected_at=at, protocol=headers["MCP-Protocol-Version"])
         except SourceError as error:
             info.update(status="error", hot_feed_status=error.status, error=error.status)
             if error.status in {"authentication_error", "permission_error"}:
                 info["authentication"] = error.status
 
+    if strict_coverage:
+        info.update(coverage)
     results = {}
     for paper in papers:
         hit = matched.get(paper["id"], {})
-        status = "not_in_feed" if info["status"] == "success" else (
+        status = "not_in_feed" if info["status"] == "success" else "incomplete_feed" if info["status"] == "partial" else (
             "not_checked" if not http.token else "error"
         )
         results[paper["id"]] = {
@@ -167,4 +189,6 @@ def collect(papers, http):
             "collected_at": at, "feed_window_days": 30, "requested_limit": LIMIT,
             "actual_returned_count": info["actual_returned_count"],
         }
+        if strict_coverage:
+            results[paper["id"]].update(coverage, position_valid=bool(hit))
     return results, info, list(outside.values())

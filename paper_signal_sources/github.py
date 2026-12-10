@@ -181,7 +181,7 @@ def enhanced_relation(paper, readme, metadata, provenance):
     return "unverified", role, level, identity, evidence
 
 
-def lookup(key, http):
+def lookup(key, http, *, fallback_not_found=True):
     at = utc_now()
     result = dict.fromkeys(FIELDS)
     result.update(status="error", stars=None, requested_keys=[key], collected_at=at, readme_status="not_checked")
@@ -191,7 +191,7 @@ def lookup(key, http):
             data = http.json(API + key, query_path="repository")
         except SourceError as error:
             auth_errors = {"permission_error", "authentication_error"}
-            can_fallback = (error.status in auth_errors | {"not_found"}
+            can_fallback = (error.status in auth_errors or (fallback_not_found and error.status == "not_found")
                             or (error.status == "provider_stopped" and error.reason in auth_errors))
             if not http.token or not can_fallback:
                 raise
