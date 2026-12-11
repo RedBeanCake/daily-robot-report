@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 from threading import Lock
 import unittest
@@ -497,8 +498,13 @@ class PaperSignalTests(unittest.TestCase):
         self.assertEqual(transport.calls, [])
 
     def test_fixed_263_archive_partial_run_does_not_modify_input_or_filter_hashes(self):
-        archive = Path(__file__).resolve().parents[1] / "data/arxiv/2026-12-08.json"
-        before = archive.read_bytes()
+        root = Path(__file__).resolve().parents[1]
+        pinned = "2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000:data/arxiv/2026-12-08.json"
+        before = subprocess.check_output(["git", "show", pinned], cwd=root)
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        archive = Path(directory.name) / "2026-12-08.json"
+        archive.write_bytes(before)
         candidates, provenance = load_archive(archive)
         expected = load_candidates(archive)
         self.assertEqual(len(candidates), 263)
