@@ -25,3 +25,28 @@
 - `experiment_summary.json` 保存来源、编辑模板版本及实际哈希、预算、调用数、用量、时间和估算费用。缺失用量保留未知。每篇完成后更新产物，任一编辑失败时实验返回非零，工作流仍尝试上传。失败响应及思考内容不公开。
 
 离线验证可运行 `python -m unittest discover -s tests -p test_paper_l2_editor.py -v`。Mock 只验证接口与回退，单一源模型和三篇样本无法代表真实编辑质量。
+
+## T3-C10 栏目预算验证
+
+在同一手动工作流选择 `editor_budget_validation`，其余设置保持默认。复用上表的三份 Stage 1 输入及哈希，不重新获取全文或执行 Stage 1。新模式的 `max_output_tokens=auto` 对应每次 8192 Token，仍允许显式指定 1–32768。原 `editor_validation` 保留 V1 提示词、箭头校验和 32768 默认上限。两种模式均为三个主调用、一次共享瞬时重试。实际对照时可将费用预算设为历史运行使用的 2 元。
+
+新模式只替换编辑请求的 Flash 配置，发送 `extra_body={"enable_thinking": false}`。依据阿里云开源的 [DashScope 模型声明](https://github.com/aliyun/iac-code/blob/8bd42a0b295bc47cff500a596009ca132617ffdc/src/iac_code/providers/thinking.py#L602)、[关闭参数实现](https://github.com/aliyun/iac-code/blob/8bd42a0b295bc47cff500a596009ca132617ffdc/src/iac_code/providers/dashscope_provider.py#L206-L215) 和[千问文档镜像](https://github.com/chujianyun/skills/blob/568075a4f515b87d26af65729ca54d8188d07dfe/skills/qianwenai-wiki/references/docs/developer-guides/text-generation/thinking.md#L22-L23)。开发环境直连百炼帮助页返回 403，未发起付费验证。请求设置、服务端返回及观测模式分别记录，实际模式缺少依据时为 unknown。总 Token 用输入加输出，思考 Token 已包含在输出中，缺失用量单列。
+
+[编辑器 V2 Prompt](../prompts/paper-l2-editor-v2.md) · [合成源分析](examples/paper-l2-editor-v2-source.json) · [编辑示例](examples/paper-l2-editor-v2.json)
+
+- 条数优先指导选材。字符按 Unicode 计，含英文、数字、空格和标点。合成示例正文 995 字符，Methods 307 字符，十三栏的字符和条数均在目标内。条数和篇幅偏差只写入诊断，绝不截断或触发额外请求。
+- 每篇 `budget_metrics.sections` 记录字符、条数和范围状态。超长因素按条目过多、多任务、原表及限定、单条过长等可观察信息标记，允许重叠，无法确定模型的内部原因。Results 沿用原始数值、单位和比较条件，并保留对应原结论以防结构化字段遗漏重要限定。由此产生的长度也计入正文。
+- Task 以来源编号检查遗漏和一一对应，分别统计箭头、自然语言及输入输出线索。线索来自双侧非空箭头、输入输出字样或原输入输出文本出现，未识别不等于内容遗漏。数字校验核对普通条目数字是否来自所引来源，Results 按编号直接取值。引用、数字或判断来源非法仍回退。
+- `experiment_summary.json` 汇总编辑成功率、栏目合规情况、超长因素、任务覆盖、数字和证据检查次数。`editor_results.json` 保留每篇各栏长度、条数、Methods 占比、尝试耗时、费用和 usage。统计按实际已检查内容计算，回退报告不参与长度均值。
+
+### 旧版离线回放
+
+[Run 48993167440](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48993167440) 技术产物 16624687033 的 ZIP SHA-256 为 `da7cedee4446dbba0875340adde2ae2349dfb5b4cfaad6def9c788c4e13f4ebe`。原实验成功 2/3，3 次请求、0 次重试，耗时 194.94 秒，输入 14169、输出 35364、其中思考 28956，总计 49533 Token，估算费用 ¥0.1053844。
+
+| 论文 | 原正文 | 按新表格回放 | Methods 字符及回放占比 | 任务覆盖 | 有效关联 | 数字命中 |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| UniWAVE | 4262 | 4697 | 762 / 16.22% | 3/3 | 38/38 | 40/40 |
+| RoboWorld100 | 未保存 | 无法回放 | 未知 | 未知 | 未知 | 未知 |
+| WE-Dream | 2874 | 3352 | 483 / 14.41% | 2/2 | 27/27 | 74/74 |
+
+回放将已保存编辑条目还原为 text、refs 和结果编号，重新校验并核对原稿长度。两份旧稿分别有 7 和 3 栏超过建议条数。新表格包含原结论，故同一稿件回放后更长。RoboWorld100 仅留下 `task.input_output` 错误，无法判定原回答是否包含完整输入输出。上述数据不代表 V2 真实生成质量。

@@ -1,4 +1,5 @@
 """Pinned replay of validated Stage 1 reports. No arXiv or Stage 1 calls."""
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
@@ -8,8 +9,10 @@ from zipfile import ZipFile
 from paper_l2_analysis import ModelCallError, canonical_json
 from paper_l2_content import NORMALIZED_V3, report_lengths
 from paper_l2_dashscope import DashScopeL2Backend, RunBudget
-from paper_l2_editor import EditRequest, InvalidEdit, PROMPT, VERSION, comparison, render_edit, validate_edit
-from paper_l2_model_experiment import (FLASH, atomic_json, estimated_cost, known_total, model_client,
+from paper_l2_editor import (BUDGET_PROMPT, BUDGET_VERSION, EditRequest, InvalidEdit, PROMPT, VERSION,
+                             comparison, render_edit, validate_edit)
+from paper_l2_editor_budget import measure, summarize
+from paper_l2_model_experiment import (EDITOR_BUDGET, FLASH, atomic_json, estimated_cost, known_total, model_client,
                                        output_directory, preflight, verify_model_catalog)
 from paper_signal_history import sha
 from scripts.fulltext_experiment_inputs import (checked_run, download_artifact, verify_file, verify_repository)
@@ -62,10 +65,12 @@ def edit(request, backend, secret):
             "after": None, "reduction_fraction": None}
     try:
         reply = backend.generate(request.messages())
-        edited = validate_edit(reply.content, request.source, checks)
+        edited = validate_edit(reply.content, request.source, checks, budgeted=request.budgeted)
         if secret in canonical_json(edited):
             raise InvalidEdit("publication_withheld")
-        _, after = render_edit(edited, request.source)
+        _, after = render_edit(edited, request.source, budgeted=request.budgeted)
+        if request.budgeted:
+            data["budget_metrics"] = measure(edited, request.source, after)
         before = report_lengths(request.source)["visible_body_characters"]
         data.update(status="edited", edited=edited, after=after, after_characters=sum(after.values()),
                     retained_fraction=sum(after.values()) / before, reduction_fraction=1 - sum(after.values()) / before)
@@ -89,7 +94,9 @@ def run(args, profile_data, *, client_factory=model_client):
     output_directory(source_path.parent, output)
     output.mkdir(mode=0o700, parents=True)
     region, verified, profiles = profile_data
-    requests = [EditRequest(row["stage1"]) for row in rows]
+    budgeted = args.mode == EDITOR_BUDGET
+    version, prompt = (BUDGET_VERSION, BUDGET_PROMPT) if budgeted else (VERSION, PROMPT)
+    requests = [EditRequest(row["stage1"], budgeted) for row in rows]
     for row, request in zip(rows, requests):
         row["before_characters"] = sum(row["before"].values())
         row["editor_input_sha256"] = sha(request.messages()[1]["content"].encode())
@@ -97,7 +104,7 @@ def run(args, profile_data, *, client_factory=model_client):
     budget = RunBudget(max_requests=4, max_output_tokens=4 * tokens, limit_cny=args.max_cost_cny, max_retry_requests=1)
     report = {"schema_version": "l2-editor-validation-v1", "run_id": args.run_id, "mode": args.mode,
               "source_run": RUN, "source_artifact": ARTIFACT, "source_sha256": DIGEST,
-              "prompt_version": VERSION, "prompt_sha256": sha(PROMPT.encode()), "model": FLASH,
+              "prompt_version": version, "prompt_sha256": sha(prompt.encode()), "model": FLASH,
               "region": region, "price_profile_verified_on": verified, "max_cost_cny": str(args.max_cost_cny),
               "max_output_tokens": tokens, "max_requests": 4, "retry_pool": 1,
               "concurrency": args.concurrency_per_model, "planned": len(rows)}
@@ -112,6 +119,15 @@ def run(args, profile_data, *, client_factory=model_client):
                       estimated_cost_cny=cost, unknown_cost_attempts=unknown,
                       usage={k: known_total([a["usage"][k] for a in attempts])
                              for k in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")})
+        if budgeted:
+            report.update(budget_metrics=summarize(rows), requested_thinking=profiles[FLASH].thinking,
+                          observed_thinking_modes=dict(Counter(a["observed_thinking_mode"] for a in attempts)),
+                          edit_success_rate=report["published_analyses"] / len(rows))
+            # Completion usage already includes reasoning. Preserve unknown attempts.
+            report["usage"]["total_tokens"] = known_total([
+                u["input_tokens"] + u["output_tokens"]
+                if u["input_tokens"] is not None and u["output_tokens"] is not None else None
+                for u in (a["usage"] for a in attempts)])
         atomic_json(output / "editor_results.json", rows)
         atomic_json(output / "experiment_summary.json", report)
         temporary = output / ".review.tmp"

@@ -9,9 +9,11 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from paper_l2_analysis import canonical_json
-from paper_l2_content import normalize_v3, report_lengths
-from paper_l2_editor import (EditRequest, EXAMPLE, InvalidEdit, ROOT, SECTIONS, comparison, render_edit, validate_edit)
-from paper_l2_model_experiment import EDITOR, FLASH, load_options
+from paper_l2_editor_budget import measure
+from paper_l2_content import V3_VALIDATOR, normalize_v3, report_lengths
+from paper_l2_editor import (BUDGET_EXAMPLE, BUDGET_PROMPT, PROMPT, EditRequest, EXAMPLE, InvalidEdit,
+                             ROOT, SECTIONS, comparison, render_edit, validate_edit)
+from paper_l2_model_experiment import EDITOR, EDITOR_BUDGET, FLASH, load_options
 from paper_signal_history import sha
 from scripts import l2_editor_experiment as experiment
 from test_paper_l2_model_experiment import Client, provider_error
@@ -128,3 +130,109 @@ class EditorTests(TestCase):
             for file in args.output_dir.iterdir():
                 self.assertNotIn("PRIVATE_FAILED_OUTPUT", file.read_text())
                 self.assertNotIn("mock-secret", file.read_text())
+
+    def test_budget_example_and_legacy_prompt(self):
+        self.assertEqual(sha(PROMPT.encode()), "e64511d6d02e18c229a2a7fc0d993d2ff84e1259f48245180065c3bdc48cefed")
+        raw = json.loads((ROOT / "docs/examples/paper-l2-editor-v2-source.json").read_bytes())
+        V3_VALIDATOR.validate(raw)
+        source = normalize_v3(raw, self.source["paper"])
+        edited = validate_edit(BUDGET_EXAMPLE, source, self.checks, budgeted=True)
+        lines, lengths = render_edit(edited, source, budgeted=True)
+        metrics = measure(edited, source, lengths)
+        self.assertEqual(metrics["body_status"], "within")
+        self.assertEqual(len(metrics["sections"]), 13)
+        for section in metrics["sections"].values():
+            self.assertEqual(section["length_status"], "within")
+            self.assertEqual(section["count_status"], "within")
+        self.assertIn("仅领先两个百分点。", "\n".join(lines))
+        self.assertIn("未见材质", "\n".join(lines))
+        self.assertEqual(self.checks["unsupported_numbers"], 0)
+
+    def test_task_format_coverage_and_soft_overruns(self):
+        source = deepcopy(self.source)
+        source["analysis"]["task"].append({"task": "辅助任务", "input": "位姿", "output": "轨迹",
+                                           "block_ids": ["b000003"]})
+        raw = json.loads(EXAMPLE)
+        raw["task"][0]["text"] = "输入物体位姿，输出下一时刻位置。"
+        raw["motivation"] *= 3
+        raw["methods"][0]["text"] = "连续预测。" * 300
+        with self.assertRaisesRegex(InvalidEdit, "task.input_output"):
+            validate_edit(json.dumps(raw), source, self.checks)
+        edited = validate_edit(json.dumps(raw), source, self.checks, budgeted=True)
+        lines, lengths = render_edit(edited, source, budgeted=True)
+        self.assertIn(raw["methods"][0]["text"], "\n".join(lines))
+        metrics = measure(edited, source, lengths)
+        self.assertEqual(metrics["tasks"]["omitted_refs"], [2])
+        self.assertEqual(metrics["tasks"]["both_cues"], 1)
+        self.assertEqual(metrics["tasks"]["formats"], {"prose_or_other": 1})
+        self.assertFalse(metrics["tasks"]["one_per_task"])
+        self.assertEqual(metrics["sections"]["motivation"]["count_status"], "above")
+        self.assertIn("excess_items", metrics["sections"]["motivation"]["overrun_factors"])
+        self.assertEqual(metrics["body_status"], "above")
+        raw["task"].append({"text": "位姿 -> 轨迹", "refs": [2]})
+        edited = validate_edit(json.dumps(raw), source, self.checks, budgeted=True)
+        coverage = measure(edited, source, render_edit(edited, source, budgeted=True)[1])["tasks"]
+        self.assertTrue(coverage["one_per_task"])
+        self.assertEqual(coverage["both_cues"], 2)
+
+    def test_budget_checks_still_reject_fabrication_and_bad_evidence(self):
+        raw = json.loads(EXAMPLE)
+        raw["methods"][0]["text"] = "伪造 99999。"
+        with self.assertRaisesRegex(InvalidEdit, "unsupported_number"):
+            validate_edit(json.dumps(raw), self.source, self.checks, budgeted=True)
+        self.assertEqual(self.checks["unsupported_numbers"], 1)
+        raw = json.loads(EXAMPLE)
+        raw["task"][0]["refs"] = [False]
+        with self.assertRaisesRegex(InvalidEdit, "task.refs"):
+            validate_edit(json.dumps(raw), self.source, self.checks, budgeted=True)
+        raw = json.loads(EXAMPLE)
+        self.source["analysis"]["limitations"].append({"basis": "author_claim", "text": "作者说明",
+                                                       "block_ids": ["b000003"]})
+        raw["limitations"][0]["refs"] = [1, 2]
+        with self.assertRaisesRegex(InvalidEdit, "mixed_basis"):
+            validate_edit(json.dumps(raw), self.source, self.checks, budgeted=True)
+
+    def test_budget_only_overrides_editor_and_reports_usage(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cache = root / "cache"
+            cache.mkdir()
+            path, sources = self.fixture(cache)
+            args = SimpleNamespace(cache_dir=cache, output_dir=root / "reports", mode=EDITOR_BUDGET, run_id="budget",
+                                   max_cost_cny="30", max_output_tokens=None, concurrency_per_model=1)
+            with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
+                profiles = load_options(args)
+                for mode in (EDITOR, "content_validation"):
+                    original = SimpleNamespace(**{**vars(args), "mode": mode, "max_output_tokens": None,
+                                                  "max_cost_cny": "30"})
+                    self.assertEqual(load_options(original)[2][FLASH].thinking, "default")
+                    self.assertEqual(original.max_output_tokens, 32768)
+            self.assertEqual(args.max_output_tokens, 8192)
+            raw = json.loads(EXAMPLE)
+            raw["task"][0]["text"] = "输入当前状态，输出下一状态。"
+            raw["methods"][0]["text"] = "连续预测。" * 300
+
+            def generate(**params):
+                if len(client.requests) == 1:
+                    raise provider_error(503)
+                return nullcontext(iter([{"model": FLASH, "enable_thinking": False, "choices": [
+                    {"index": 0, "delta": {"content": json.dumps(raw)}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 1000, "completion_tokens": 500,
+                              "completion_tokens_details": {"reasoning_tokens": 0}}}]))
+
+            client = Client(generate, catalog=(FLASH,))
+            with patch.object(experiment, "DIGEST", sha(path.read_bytes())), patch.object(experiment, "SOURCES", sources), \
+                    patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = experiment.run(args, profiles, client_factory=lambda *_: client)
+            for call in client.requests:
+                self.assertIs(call["extra_body"]["enable_thinking"], False)
+                self.assertEqual(call["max_completion_tokens"], 8192)
+                self.assertEqual(call["messages"][0]["content"], BUDGET_PROMPT)
+            self.assertEqual(report["paid_requests_attempted"], 4)
+            self.assertEqual(report["retry_requests"], 1)
+            self.assertEqual(report["edit_success_rate"], 1)
+            self.assertEqual(report["budget_metrics"]["body_status"], {"above": 3})
+            self.assertEqual(report["observed_thinking_modes"], {"off": 3, "unknown": 1})
+            self.assertEqual(report["usage"]["reasoning_tokens"]["known_total"], 0)
+            self.assertEqual(report["usage"]["total_tokens"]["known_total"], 4500)
+            self.assertEqual(report["usage"]["total_tokens"]["unknown_attempts"], 1)

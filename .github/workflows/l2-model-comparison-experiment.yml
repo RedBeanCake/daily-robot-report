@@ -17,14 +17,15 @@ on:
           - concise_validation
           - concise_comparison
           - editor_validation
+          - editor_budget_validation
       max_cost_cny:
         description: Maximum reserved model cost in CNY (0.01 to 100)
         type: number
         default: 30
       max_output_tokens:
-        description: Per-request output ceiling, including reasoning (1 to 32768)
-        type: number
-        default: 32768
+        description: Per-request output ceiling (auto uses 8192 for editor_budget_validation, 32768 otherwise)
+        type: string
+        default: auto
       concurrency_per_model:
         description: Per-model concurrency (auto is 1 for concise_comparison, 6 for production_validation and 2 otherwise, 4–6 require production_validation)
         type: choice
@@ -60,7 +61,7 @@ jobs:
         run: python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
 
       - name: Download pinned V3 analysis only
-        if: inputs.mode == 'editor_validation'
+        if: inputs.mode == 'editor_validation' || inputs.mode == 'editor_budget_validation'
         env:
           GH_TOKEN: ${{ github.token }}
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
@@ -74,7 +75,7 @@ jobs:
           PYTHON
 
       - name: Verify fixed inputs and check for overlapping arXiv workflows
-        if: inputs.mode != 'editor_validation'
+        if: inputs.mode != 'editor_validation' && inputs.mode != 'editor_budget_validation'
         env:
           GH_TOKEN: ${{ github.token }}
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
@@ -85,7 +86,7 @@ jobs:
           python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
 
       - name: Acquire and parse each paper once
-        if: inputs.mode != 'editor_validation'
+        if: inputs.mode != 'editor_validation' && inputs.mode != 'editor_budget_validation'
         timeout-minutes: 30
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison

@@ -2,7 +2,7 @@
 import argparse
 from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from decimal import Decimal
 import html
 import json
@@ -55,7 +55,9 @@ FLASH_BASELINE = {
 }
 FOUR_MODEL_MODES = {FINAL_SELECTION, CONTENT_VALIDATION}
 EDITOR = "editor_validation"
-BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES | {EDITOR}
+EDITOR_BUDGET = "editor_budget_validation"
+EDITOR_MODES = {EDITOR, EDITOR_BUDGET}
+BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES | EDITOR_MODES
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
 COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
@@ -97,7 +99,7 @@ def selected_models(mode):
         return tuple(model for model in FINAL_MODELS if model != FLASH)
     if mode in FOUR_MODEL_MODES:
         return FINAL_MODELS
-    return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE, EDITOR} else MODELS
+    return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE, *EDITOR_MODES} else MODELS
 
 
 def check_region(mode, region):
@@ -772,6 +774,8 @@ def load_options(args):
     args.max_cost_cny = price(args.max_cost_cny, "max_cost_cny")
     if not Decimal("0.01") <= args.max_cost_cny <= 100:
         raise ValueError("max_cost_cny must be in [0.01, 100]")
+    if args.max_output_tokens is None:
+        args.max_output_tokens = 8192 if args.mode == EDITOR_BUDGET else MAX_OUTPUT_TOKENS
     if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
         raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
     if args.mode == CONCISE_COMPARISON and args.max_output_tokens != FLASH_BASELINE["max_output_tokens"]:
@@ -785,18 +789,21 @@ def load_options(args):
         raw = json.loads(settings, object_pairs_hook=unique_json_object)
         if isinstance(raw, dict):
             check_region(args.mode, raw.get("region"))
-        return load_profiles(raw, models=selected_models(args.mode))
+        region, verified, profiles = load_profiles(raw, models=selected_models(args.mode))
+        if args.mode == EDITOR_BUDGET:
+            profiles[FLASH] = replace(profiles[FLASH], thinking="off")
+        return region, verified, profiles
     except (TypeError, AttributeError, KeyError):
         raise ValueError("Invalid L2_DASHSCOPE_PROFILE structure") from None
 
 
 def main(argv=None):
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument("--mode", choices=[*COHORTS, EDITOR], default="smoke")
+    shared.add_argument("--mode", choices=[*COHORTS, *sorted(EDITOR_MODES)], default="smoke")
     shared.add_argument("--run-id", required=True)
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")
-    shared.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
+    shared.add_argument("--max-output-tokens", type=lambda raw: None if raw == "auto" else int(raw))
     shared.add_argument("--concurrency-per-model", type=lambda raw: None if raw == "auto" else int(raw),
                         help="auto uses 6 for production_validation, 1 for concise_comparison and 2 otherwise")
     cli = argparse.ArgumentParser(description=__doc__)
@@ -813,7 +820,7 @@ def main(argv=None):
     except (OSError, ValueError, TypeError, ArithmeticError):
         cli.exit(2, "Comparison settings or the DashScope pricing profile are invalid. See the experiment guide.\n")
     try:
-        if args.mode == EDITOR:
+        if args.mode in EDITOR_MODES:
             if args.command != "compare":
                 cli.error("editor_validation uses pinned Stage 1 results only")
             from scripts.l2_editor_experiment import run
