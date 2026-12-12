@@ -24,17 +24,21 @@ from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
 from paper_l2_analysis import (VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
                                unique_json_object)
-from paper_l2_dashscope import BASE_URLS, MODELS, DashScopeL2Backend, RunBudget, load_profiles, price
+from paper_l2_dashscope import (BASE_URLS, BEIJING_BUSY_HOURS, FINAL_MODELS, MODELS, DashScopeL2Backend, RunBudget,
+                                load_profiles, price)
 from paper_l2_protocol import MISSING_SECTIONS, V2
 from paper_l3_selection import select_l3
 from paper_signal_history import sha
 
 SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
 REGRESSION = frozenset({"2612.10741v1", "2612.09794v1", "2612.11656v1"})
+FINAL_SELECTION = "final_selection"
+FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
 FLASH = "qwen3.8-flash"
-COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None}
-RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3}
+COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
+           FINAL_SELECTION: FINAL_SAMPLE}
+RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3, FINAL_SELECTION: 3}
 EXPERIMENT_PROTOCOL = V2
 MAX_OUTPUT_TOKENS = 32_768
 DEFAULT_CONCURRENCY = 2
@@ -45,6 +49,7 @@ REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.jso
 CHECKPOINT_NAME = "experiment_checkpoint.json"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PROFILE = ROOT / "configs/dashscope-l2-cn-beijing.json"
+FINAL_PROFILE = ROOT / "configs/dashscope-l2-final-selection-cn-beijing.json"
 
 
 def selected_papers(plan, mode):
@@ -64,7 +69,14 @@ def key(row):
 
 
 def selected_models(mode):
+    if mode == FINAL_SELECTION:
+        return FINAL_MODELS
     return (FLASH,) if mode == PRODUCTION_VALIDATION else MODELS
+
+
+def check_region(mode, region):
+    if mode == FINAL_SELECTION and region != "cn-beijing":
+        raise ValueError("Final selection requires the Beijing DashScope endpoint")
 
 
 def experiment_concurrency(mode, requested):
@@ -162,6 +174,7 @@ def preflight(entries, profiles, max_tokens, extra_requests, limit_cny):
             "input_tokens_projected_total": sum(item.input_tokens for item in estimates),
             "input_projection_counts": dict(Counter(item.input_basis for item in estimates)),
             "primary_cost_estimate_cny": str(primary), "cost_estimate_with_retry_pool_cny": str(with_retries),
+            "budget_rate_basis_by_model": {name: profile.budget_rate_basis for name, profile in profiles.items()},
             "strict_cost_upper_bound": False}
 
 
@@ -319,13 +332,19 @@ def failure_metrics(results):
                                                    for attempt in row["attempts"] if attempt["failure_reason"]))}
 
 
+def estimated_cost(attempts, field):
+    known = [Decimal(row[field]) for row in attempts if row.get(field) is not None]
+    return (str(sum(known)) if known else None, len(attempts) - len(known))
+
+
 def model_metrics(results, decisions, aliases, target_count):
     metrics = {}
     for alias in sorted(aliases.values()):
         rows = [row for row in results if row["alias"] == alias]
         attempts = [attempt for row in rows for attempt in row["attempts"]]
         api_ok = sum(row["api_success"] for row in attempts)
-        fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
+        cost, unknown_cost = estimated_cost(attempts, "cost_cny")
+        budget_cost, _ = estimated_cost(attempts, "budget_cost_cny")
         latencies = [row["elapsed_seconds"] for row in attempts]
         metrics[alias] = {"planned_papers": target_count, "started_papers": sum(bool(row["attempts"]) for row in rows),
                           "api_attempts": len(attempts), "api_successes": api_ok, "api_success_rate": ratio(api_ok, len(attempts)),
@@ -337,8 +356,11 @@ def model_metrics(results, decisions, aliases, target_count):
                           "task_counts": task_counts(rows),
                           "usage": {metric: known_total([row["usage"][metric] for row in attempts])
                                     for metric in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")},
-                          "estimated_cost_cny": str(sum(fees)) if fees else None,
-                          "attempts_with_unknown_cost": len(attempts) - len(fees),
+                          "estimated_cost_cny": cost, "attempts_with_unknown_cost": unknown_cost,
+                          "known_budget_cost_cny": budget_cost,
+                          "usage_rate_bases": dict(Counter(row["cost_rate_basis"] for row in attempts if row["cost_rate_basis"])),
+                          "observed_thinking_modes": dict(Counter(row["observed_thinking_mode"] for row in attempts
+                                                                  if row["api_success"])),
                           "request_seconds_sum": round(sum(latencies), 6) if latencies else None,
                           "request_seconds_median": median(latencies) if latencies else None,
                           "outcomes": dict(Counter(row["status"] for row in rows))}
@@ -417,16 +439,25 @@ def render_review(targets, results, names):
 
 
 def profile_metadata(profile):
-    return {"requested_model": profile.requested, "documented_snapshots": sorted(profile.allowed_versions - {profile.requested}),
+    metadata = {"requested_model": profile.requested, "documented_snapshots": sorted(profile.allowed_versions - {profile.requested}),
             "context_tokens": profile.context_tokens, "max_input_tokens": profile.max_input_tokens,
             "max_output_tokens": profile.max_output_tokens, "thinking_requested": profile.thinking,
             "temperature": "provider_default", "json_mode": "json_object", "stream": profile.stream,
-            "search": False, "tools": False,
+            "documented_default_reasoning_effort": profile.documented_reasoning_effort,
+            "request_parameters": {"max_output_field": "max_completion_tokens", "n": 1,
+                                   "enable_search": False if profile.send_search_flag else None,
+                                   "enable_thinking": None if profile.thinking == "default" else profile.thinking == "on",
+                                   "reasoning_effort": None, "thinking_budget": None, "temperature": None},
+            "search": False, "tools": False, "budget_rate_basis": profile.budget_rate_basis,
             "capability_source": profile.capability_source, "pricing_source": profile.pricing_source,
             "tariff_cny_per_million_tokens": [{"max_input_tokens": tier.max_input_tokens, "input": str(tier.input_rate),
                                             "output": str(tier.output_rate),
                                             "cached_input": str(tier.cache_rate) if tier.cache_rate is not None else None}
                                            for tier in profile.tiers]}
+    if profile.beijing_off_peak_multiplier is not None:
+        metadata["off_peak_tariff"] = {"timezone": "Asia/Shanghai", "start_hour": BEIJING_BUSY_HOURS.stop,
+                                       "end_hour": BEIJING_BUSY_HOURS.start, "multiplier": str(profile.beijing_off_peak_multiplier)}
+    return metadata
 
 
 def output_directory(cache, destination):
@@ -455,11 +486,14 @@ def task_counts(results):
 
 
 def update_summary(report, budget, results, started, status):
+    attempts = [attempt for row in results for attempt in row["attempts"]]
+    cost, unknown_cost = estimated_cost(attempts, "cost_cny")
     report.update(**budget.snapshot(), task_counts=task_counts(results), experiment_status=status,
                   comparison_complete=status == "complete",
                   published_analyses=sum(row["status"] == "validated" for row in results),
                   validation=validation_metrics(results, report["config"]["planned_analyses"]),
                   failures=failure_metrics(results),
+                  known_applicable_cost_estimate_cny=cost, attempts_with_unknown_applicable_cost=unknown_cost,
                   comparison_seconds=round(time.monotonic() - started, 6))
 
 
@@ -477,8 +511,7 @@ def log_completion(task, outcome, report):
     attempts = outcome["attempts"]
     totals = {name: known_total([row["usage"][name] for row in attempts])
               for name in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")}
-    fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
-    cost = str(sum(fees)) if fees else "unknown"
+    cost, unknown_cost = estimated_cost(attempts, "cost_cny")
     counts = report["task_counts"]
     finished = counts["completed"] + counts["failed"]
     planned = report["config"]["planned_analyses"]
@@ -486,8 +519,8 @@ def log_completion(task, outcome, report):
     print(f"L2 {finished}/{planned} | {task[1]} {task[0]} | {outcome['status']} "
           f"| elapsed_seconds={elapsed if elapsed is not None else 'unknown'} "
           f"| tokens={json.dumps(totals, separators=(',', ':'))} "
-          f"| estimated_cny={cost} (unknown_attempts={len(attempts) - len(fees)}) "
-          f"| cumulative_estimated_cny={report['known_estimated_cost_cny']} "
+          f"| estimated_cny={cost if cost is not None else 'unknown'} (unknown_attempts={unknown_cost}) "
+          f"| cumulative_estimated_cny={report['known_applicable_cost_estimate_cny']} "
           f"| charged_or_reserved_cny={report['cost_charged_or_reserved_cny']}", flush=True)
 
 
@@ -518,9 +551,11 @@ def model_client(region, api_key):
 
 
 def verify_model_catalog(client, models):
-    """One non-generation request. Refuse runs that cannot confirm all exact IDs in this region."""
-    data = client.models.list().data
-    return set(models) <= {item.id for item in data}
+    """Check which exact requested IDs the account can list, without generating tokens."""
+    available = {item.id for item in client.models.list().data}
+    return {"listed_models": [model for model in models if model in available],
+            "missing_models": [model for model in models if model not in available],
+            "generation_permission_verified": False}
 
 
 def compare(args, profile_data, *, client_factory=model_client):
@@ -528,6 +563,7 @@ def compare(args, profile_data, *, client_factory=model_client):
     destination = args.output_dir.resolve()
     output_directory(cache, destination)
     region, verified_on, configured_profiles = profile_data
+    check_region(args.mode, region)
     models = selected_models(args.mode)
     profiles = {name: configured_profiles[name] for name in models}
     concurrency = experiment_concurrency(args.mode, args.concurrency_per_model)
@@ -553,7 +589,8 @@ def compare(args, profile_data, *, client_factory=model_client):
               "profiles": {aliases[name]: profile_metadata(profile) for name, profile in profiles.items()},
               "inputs": [{"paper": request.paper, "parse_hashes": request.parse_hashes,
                           "parser_version": request.parser_version} for _, request, _ in entries],
-              "arxiv_budget": arxiv_budget, "parse_summary": parse_stats, "missing_parse": missing, "model_catalog_requests": 0,
+              "arxiv_budget": arxiv_budget, "parse_summary": parse_stats, "missing_parse": missing,
+              "model_catalog_requests": 0, "model_catalog": None,
               "in_flight_usage_can_exceed_estimated_budget": True}
     results = {(key(row), name): pending_result(row, name, aliases[name]) for row in targets for name in models}
     decisions, selections = {}, {}
@@ -590,12 +627,12 @@ def compare(args, profile_data, *, client_factory=model_client):
             with client_factory(region, api_key) as client:
                 report["model_catalog_requests"] += 1
                 try:
-                    listed = verify_model_catalog(client, models)
+                    report["model_catalog"] = verify_model_catalog(client, models)
                 except APIError as error:
                     report["preflight"]["status"] = "regional_model_catalog_unavailable"
                     report["model_catalog_http_status"] = getattr(error, "status_code", None)
                 else:
-                    if listed:
+                    if not report["model_catalog"]["missing_models"]:
                         selections = compare_models(client, profiles, entries, aliases, config, budget, results,
                                                     checkpoint, on_completion, api_key=api_key)
                     else:
@@ -624,9 +661,12 @@ def load_options(args):
     args.concurrency_per_model = experiment_concurrency(args.mode, args.concurrency_per_model)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
-    settings = os.environ.get("L2_DASHSCOPE_PROFILE") or DEFAULT_PROFILE.read_text(encoding="utf-8")
+    profile_path = FINAL_PROFILE if args.mode == FINAL_SELECTION else DEFAULT_PROFILE
+    settings = os.environ.get("L2_DASHSCOPE_PROFILE") or profile_path.read_text(encoding="utf-8")
     try:
         raw = json.loads(settings, object_pairs_hook=unique_json_object)
+        if isinstance(raw, dict):
+            check_region(args.mode, raw.get("region"))
         return load_profiles(raw, models=selected_models(args.mode))
     except (TypeError, AttributeError, KeyError):
         raise ValueError("Invalid L2_DASHSCOPE_PROFILE structure") from None

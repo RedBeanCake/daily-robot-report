@@ -1,6 +1,6 @@
 """DashScope OpenAI-compatible L2 adapter and usage-based experiment ledger."""
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parsedate_to_datetime
 import re
@@ -14,6 +14,8 @@ from paper_l2_analysis import LiveModelBackend, ModelCallError, ModelReply, cano
 from paper_signal_history import sha
 
 MODELS = ("qwen3.8-flash", "qwen3.7-plus", "qwen4-max")
+DEEPSEEK_FLASH = "deepseek-v4.1-flash-1017"
+FINAL_MODELS = ("qwen3.8-flash", DEEPSEEK_FLASH, "glm-5.4", "kimi-k3.1-pro")
 BASE_URLS = {
     "cn-beijing": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "sg-international": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
@@ -22,6 +24,9 @@ MILLION = Decimal(1_000_000)
 TEMPORARY = {408, 429, 500, 502, 503, 504}
 SAFE_LABEL = re.compile(r"[A-Za-z0-9_.:-]{1,100}")
 REQUEST_HASH = re.compile(r"[0-9a-f]{64}")
+REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+BEIJING = timezone(timedelta(hours=8))
+BEIJING_BUSY_HOURS = range(8, 22)
 
 
 def label(value):
@@ -98,20 +103,29 @@ class ModelProfile:
     capability_source: str
     pricing_source: str
     known_input_tokens: dict[str, int]
+    send_search_flag: bool = True
+    documented_reasoning_effort: str | None = None
+    beijing_off_peak_multiplier: Decimal | None = None
+
+    @property
+    def budget_rate_basis(self):
+        return "beijing_peak" if self.beijing_off_peak_multiplier is not None else "standard"
 
     def request_payload(self, messages, output_cap):
-        extra = {"enable_search": False}
+        extra = {"enable_search": False} if self.send_search_flag else {}
         if self.thinking != "default":
             extra["enable_thinking"] = self.thinking == "on"
         payload = {"model": self.requested, "messages": messages, "response_format": {"type": "json_object"},
-                   "stream": self.stream, "n": 1, "max_completion_tokens": output_cap, "extra_body": extra}
+                   "stream": self.stream, "n": 1, "max_completion_tokens": output_cap}
+        if extra:
+            payload["extra_body"] = extra
         if self.stream:
             payload["stream_options"] = {"include_usage": True}
         return payload
 
     def request_estimate(self, messages, output_cap):
         body = self.request_payload(messages, output_cap)
-        body.update(body.pop("extra_body"))
+        body.update(body.pop("extra_body", {}))
         raw = canonical_json(body).encode()
         digest = sha(raw)
         known = self.known_input_tokens.get(digest)
@@ -139,6 +153,22 @@ class ModelProfile:
             return None
         return self.cost(usage["input_tokens"], usage["output_tokens"], usage["cached_tokens"])
 
+    def usage_tariff(self, started, finished):
+        if self.beijing_off_peak_multiplier is None:
+            return "standard", Decimal(1)
+        first, last = beijing_tariff_window(started), beijing_tariff_window(finished)
+        if first != last or finished < started:
+            return "beijing_boundary_unknown", None
+        band, _ = first
+        return band, self.beijing_off_peak_multiplier if band == "beijing_off_peak" else Decimal(1)
+
+
+def beijing_tariff_window(timestamp):
+    local = timestamp.astimezone(BEIJING)
+    if local.hour in BEIJING_BUSY_HOURS:
+        return "beijing_peak", local.date()
+    return "beijing_off_peak", local.date() - timedelta(days=local.hour < BEIJING_BUSY_HOURS.start)
+
 
 def optional_limit(entry, field):
     amount = entry.get(field)
@@ -150,7 +180,7 @@ def load_profiles(raw, *, models=MODELS):
         raise ValueError("Set a verified DashScope region and CNY price profile")
     verified = date.fromisoformat(raw.get("verified_on", ""))
     entries = raw.get("models")
-    if not isinstance(entries, dict) or not set(models) <= entries.keys() <= set(MODELS):
+    if not isinstance(entries, dict) or not set(models) <= entries.keys() <= (set(MODELS) | set(FINAL_MODELS)):
         raise ValueError("The verified profile must cover every participating model ID")
     profiles = {}
     for name in models:
@@ -160,11 +190,21 @@ def load_profiles(raw, *, models=MODELS):
         output = optional_limit(entry, "max_output_tokens")
         thinking = entry.get("thinking", "default")
         stream = entry.get("stream", False)
+        send_search_flag = entry.get("send_search_flag", True)
+        effort = entry.get("documented_reasoning_effort")
         if ((context is not None and prompt is not None and prompt > context)
-                or (context is not None and output is not None and output >= context)
+                or (context is not None and output is not None and output > context)
                 or thinking not in {"off", "on", "default"} or type(stream) is not bool
+                or type(send_search_flag) is not bool or (effort is not None and effort not in REASONING_EFFORTS)
                 or entry.get("json_mode") is False or entry.get("output_cap_includes_reasoning") is False):
             raise ValueError(f"Incompatible JSON mode, context or total output cap for {name}")
+        off_peak_multiplier = None
+        if entry.get("beijing_off_peak_multiplier") is not None:
+            off_peak_multiplier = price(entry["beijing_off_peak_multiplier"], "beijing_off_peak_multiplier")
+            if name != DEEPSEEK_FLASH or raw["region"] != "cn-beijing" or off_peak_multiplier >= 1:
+                raise ValueError("The Beijing off-peak tariff applies only to the Beijing DeepSeek snapshot")
+        if name == DEEPSEEK_FLASH and raw["region"] == "cn-beijing" and off_peak_multiplier is None:
+            raise ValueError("Configure busy rates and an off-peak multiplier for the Beijing DeepSeek snapshot")
         versions = entry.get("documented_snapshots", [])
         if not isinstance(versions, list) or any(not label(item) or not item.startswith(name + "-") for item in versions):
             raise ValueError(f"Snapshot IDs must be documented versions of {name}")
@@ -187,7 +227,8 @@ def load_profiles(raw, *, models=MODELS):
             raise ValueError(f"Invalid recorded provider usage for {name}")
         profiles[name] = ModelProfile(name, frozenset([name, *versions]), context, prompt, output, thinking, stream, tuple(tiers),
                                       official_source(entry.get("capability_source")),
-                                      official_source(entry.get("pricing_source")), known)
+                                      official_source(entry.get("pricing_source")), known, send_search_flag, effort,
+                                      off_peak_multiplier)
     return raw["region"], verified.isoformat(), profiles
 
 
@@ -320,7 +361,7 @@ def retry_delay(error):
 def collect_stream(stream):
     """Keep final-answer deltas and usage only. Reasoning text is never concatenated."""
     answer = []
-    model = usage = finish = None
+    model = usage = finish = reported_thinking = reported_effort = None
     reasoning = tool_calls = refusal = False
     with stream as events:
         for event in events:
@@ -328,6 +369,10 @@ def collect_stream(stream):
                 model = actual if model in {None, actual} else "inconsistent_stream_models"
             if event_usage := value(event, "usage"):
                 usage = event_usage
+            if type(thinking := value(event, "enable_thinking")) is bool:
+                reported_thinking = thinking
+            if (effort := value(event, "reasoning_effort")) in REASONING_EFFORTS:
+                reported_effort = effort
             for choice in (value(event, "choices") or ()):
                 if value(choice, "index") != 0:
                     tool_calls = True
@@ -340,17 +385,23 @@ def collect_stream(stream):
                 reasoning |= bool(value(delta, "reasoning_content"))
                 refusal |= bool(value(delta, "refusal"))
                 tool_calls |= bool(value(delta, "tool_calls"))
-    return {"model": model, "usage": usage, "choices": [{"finish_reason": finish, "message": {
+    return {"model": model, "usage": usage, "enable_thinking": reported_thinking, "reasoning_effort": reported_effort,
+            "choices": [{"finish_reason": finish, "message": {
         "content": "".join(answer), "tool_calls": tool_calls, "refusal": refusal,
         "reasoning_content": "observed" if reasoning else None,
     }}]}
 
 
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
 class DashScopeL2Backend(LiveModelBackend):
-    def __init__(self, client, profile, budget, max_tokens, *, retries=1, clock=time.monotonic):
+    def __init__(self, client, profile, budget, max_tokens, *, retries=1, clock=time.monotonic, wall_clock=utc_now):
         self.client, self.profile, self.budget = client, profile, budget
         self.max_tokens, self.retries = max_tokens, retries
         self.clock = clock
+        self.wall_clock = wall_clock
         self.attempts = []
         self.failure = None
         self.answer = None
@@ -369,11 +420,15 @@ class DashScopeL2Backend(LiveModelBackend):
                 self.failure = str(error)
                 raise
             started = self.clock()
+            started_at = self.wall_clock()
             row = {"attempt": index + 1, "requested_model": self.profile.requested, "actual_model": None,
                    "api_success": False, "http_status": None, "failure_reason": None, "finish_reason": None,
                    "usage": token_usage(None), "reasoning_observed": None, "provider_reported_thinking": None,
-                   "thinking_config_mismatch": None,
+                   "thinking_config_mismatch": None, "observed_thinking_mode": "unknown",
+                   "provider_reported_reasoning_effort": None,
                    "cost_cny": None, "projected_cost_cny": str(estimate.cost_cny),
+                   "cost_rate_basis": None, "budget_cost_cny": None, "budget_rate_basis": self.profile.budget_rate_basis,
+                   "started_at": started_at.isoformat(),
                    "input_tokens_projected": estimate.input_tokens, "input_tokens_basis": estimate.input_basis,
                    "request_sha256": estimate.request_sha256, "request_body_bytes": estimate.body_bytes,
                    "reserved_output_tokens": self.max_tokens}
@@ -415,7 +470,9 @@ class DashScopeL2Backend(LiveModelBackend):
                 return self.handle_response(response, row)
             finally:
                 row["elapsed_seconds"] = round(self.clock() - started, 6)
-                self.settle_attempt(ticket, row)
+                finished_at = self.wall_clock()
+                row["finished_at"] = finished_at.isoformat()
+                self.settle_attempt(ticket, row, started_at, finished_at)
             if delay is None:
                 self.failure = row["failure_reason"]
                 raise ModelCallError(self.failure) from None
@@ -427,6 +484,9 @@ class DashScopeL2Backend(LiveModelBackend):
         provider_thinking = value(response, "enable_thinking")
         if type(provider_thinking) is bool:
             row["provider_reported_thinking"] = provider_thinking
+        reported_effort = value(response, "reasoning_effort")
+        if reported_effort in REASONING_EFFORTS:
+            row["provider_reported_reasoning_effort"] = reported_effort
         choices = value(response, "choices") or ()
         choice = choices[0] if len(choices) == 1 else None
         message = value(choice, "message")
@@ -435,6 +495,10 @@ class DashScopeL2Backend(LiveModelBackend):
             row["reasoning_observed"] = bool(value(message, "reasoning_content"))
         elif usage["reasoning_tokens"] is not None:
             row["reasoning_observed"] = usage["reasoning_tokens"] > 0
+        if row["reasoning_observed"] or provider_thinking is True:
+            row["observed_thinking_mode"] = "on"
+        elif provider_thinking is False:
+            row["observed_thinking_mode"] = "off"
         if self.profile.thinking != "default":
             if type(provider_thinking) is bool:
                 row["thinking_config_mismatch"] = provider_thinking != (self.profile.thinking == "on")
@@ -452,20 +516,25 @@ class DashScopeL2Backend(LiveModelBackend):
             raise ModelCallError(self.failure)
         return ModelReply(row["actual_model"], self.answer)
 
-    def settle_attempt(self, ticket, row):
+    def settle_attempt(self, ticket, row, started_at, finished_at):
         usage = row["usage"]
         if row["actual_model"] not in self.profile.allowed_versions:
             self.budget.settle(ticket, actual_output=usage["output_tokens"])
             return
         partial_projection = None
-        cost = None
+        budget_cost = None
         try:
-            cost = self.profile.estimate(usage)
-            row["cost_cny"] = str(cost) if cost is not None else None
-            if cost is None and usage["input_tokens"] is not None:
+            budget_cost = self.profile.estimate(usage)
+            band, multiplier = self.profile.usage_tariff(started_at, finished_at)
+            row["cost_rate_basis"] = band
+            if budget_cost is not None:
+                row["budget_cost_cny"] = str(budget_cost)
+                if multiplier is not None:
+                    row["cost_cny"] = str(budget_cost * multiplier)
+            elif usage["input_tokens"] is not None:
                 partial_projection = self.profile.cost(usage["input_tokens"], self.max_tokens)
                 if partial_projection is None:
                     self.budget.stop("provider_usage_outside_configured_tariff")
         finally:
-            self.budget.settle(ticket, actual_output=usage["output_tokens"], fee=cost,
+            self.budget.settle(ticket, actual_output=usage["output_tokens"], fee=budget_cost,
                                partial_projection=partial_projection)
