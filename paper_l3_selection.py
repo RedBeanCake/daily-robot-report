@@ -2,7 +2,7 @@
 from collections import Counter
 
 from paper_analysis_scheduler import PLAN_SCHEMA, analysis_key, validate_analysis_state
-from paper_l2_analysis import compare_reassessment, is_validated_live, matching_completion, validate_response
+from paper_l2_analysis import compare_reassessment, is_validated_live, matching_completion, validate_saved_result
 from paper_priority import rank
 
 SCHEMA_VERSION = "paper-l3-selection-v1"
@@ -29,7 +29,7 @@ def eligible_results(plan_rows, results, mock, state):
             rejected[key] = "l2_failed_or_incomplete"
         else:
             try:
-                validate_response(request, result.response_json)
+                validate_saved_result(result)
             except ValueError:
                 rejected[key] = "invalid_l2_response"
                 continue

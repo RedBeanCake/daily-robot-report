@@ -22,14 +22,18 @@ from paper_analysis_scheduler import ScheduleConfig, analysis_key, empty_analysi
 from paper_fulltext_experiment import attach_pinned_abstracts, prepare_fixed_plan
 from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
-from paper_l2_analysis import (SYSTEM_PROMPT_SHA256, VALIDATOR, canonical_json, evidence_lists, prepare_l2,
-                               record_l2_completion, run_l2, unique_json_object)
+from paper_l2_analysis import (VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
+                               unique_json_object)
 from paper_l2_dashscope import BASE_URLS, MODELS, DashScopeL2Backend, RunBudget, load_profiles, price
+from paper_l2_protocol import V2
 from paper_l3_selection import select_l3
 from paper_signal_history import sha
 
 SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
-RETRY_POOL = {"smoke": 2, "full": 3}
+REGRESSION = frozenset({"2612.10741v1", "2612.09794v1", "2612.11656v1"})
+COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION}
+RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3}
+EXPERIMENT_PROTOCOL = V2
 MAX_OUTPUT_TOKENS = 32_768
 DEFAULT_CONCURRENCY = 2
 REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.json",
@@ -41,7 +45,8 @@ DEFAULT_PROFILE = ROOT / "configs/dashscope-l2-cn-beijing.json"
 
 def selected_papers(plan, mode):
     targets = parser_sample(plan)
-    return [row for row in targets if key(row) in SMOKE] if mode == "smoke" else targets
+    cohort = COHORTS[mode]
+    return [row for row in targets if key(row) in cohort] if cohort is not None else targets
 
 
 def key(row):
@@ -91,7 +96,7 @@ def load_prepared(args):
         markdown = (folder / "paper.md").read_bytes()
         if sha(document) != diag["paper_document_sha256"] or sha(markdown) != diag["markdown_sha256"]:
             raise ValueError("Private parse output no longer matches its diagnostic SHA-256")
-        request = prepare_l2(json.loads(document), row, markdown=markdown.decode())
+        request = prepare_l2(json.loads(document), row, markdown=markdown.decode(), protocol=EXPERIMENT_PROTOCOL)
         if request.parse_hashes != {"body_sha256": diag["source_sha256"],
                                     "paper_document_sha256": diag["paper_document_sha256"],
                                     "markdown_sha256": diag["markdown_sha256"]}:
@@ -132,24 +137,16 @@ def preflight(entries, profiles, max_tokens, extra_requests, limit_cny):
             "strict_cost_upper_bound": False}
 
 
-def observed_validation(content, block_ids):
-    if content is None:
-        return {"schema_valid": None, "citation_total": None, "citation_valid": None}
-    try:
-        parsed = json.loads(content, object_pairs_hook=unique_json_object)
-        canonical_json(parsed)
-    except (ValueError, RecursionError):
-        return {"schema_valid": False, "citation_total": None, "citation_valid": None}
-    references = [item for items in evidence_lists(parsed) if isinstance(items, list) for item in items]
-    return {"schema_valid": VALIDATOR.is_valid(parsed), "citation_total": len(references),
-            "citation_valid": sum(isinstance(item, str) and item in block_ids for item in references)}
+def observed_validation(content, block_ids, protocol=VERSION):
+    return inspect_response(content, block_ids, protocol)[2]
 
 
 def pending_result(row, name, alias):
     return {"paper": {"id": row["id"], "version": row["version"]}, "model": name, "alias": alias,
+            **protocol_metadata(EXPERIMENT_PROTOCOL),
             "task_state": "not_executed", "status": "not_executed", "reason": None, "response": None, "attempts": [],
             "kind_normalization_count": 0, "kind_normalizations": [],
-            "first_output": {**observed_validation(None, ()), "full_validation_passed": None}}
+            "first_output": observed_validation(None, (), EXPERIMENT_PROTOCOL)}
 
 
 def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
@@ -172,7 +169,7 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
             outcome.update(status="publication_withheld", reason="private_content_detected", response=None)
         elif backend.failure:
             outcome["reason"] = backend.failure
-        first = observed_validation(backend.answer, request.block_ids)
+        first = result.validation or observed_validation(backend.answer, request.block_ids, request.protocol)
         first["full_validation_passed"] = result.status == "validated" if backend.answer is not None else None
         outcome.update(first_output=first, task_state="failed" if result.status == "failed" else "completed")
         if result.status == "failed" and not backend.attempts and budget.stop_reason:
@@ -254,31 +251,42 @@ def known_total(numbers):
             "known_attempts": len(available), "unknown_attempts": len(numbers) - len(available)}
 
 
+def validation_metrics(results, planned):
+    outputs = [row["first_output"] for row in results if row["first_output"]["json_valid"] is not None]
+    count = len(outputs)
+    json_ok = sum(row["json_valid"] is True for row in outputs)
+    schema_ok = sum(row["schema_valid"] is True for row in outputs)
+    full_ok = sum(row["full_validation_passed"] is True for row in outputs)
+    core_ok = sum(row["core_content_complete"] is True for row in outputs)
+    cited = sum(row["citation_total"] or 0 for row in outputs)
+    valid = sum(row["citation_valid"] or 0 for row in outputs)
+    errors = Counter(error["constraint"] for row in outputs if row["full_validation_passed"] is False
+                     for error in row["errors"])
+    return {"first_outputs": count, "first_json_parse_passes": json_ok, "first_json_parse_pass_rate": ratio(json_ok, count),
+            "first_schema_passes": schema_ok, "first_schema_pass_rate": ratio(schema_ok, count),
+            "first_schema_pass_rate_of_planned": ratio(schema_ok, planned),
+            "first_full_validation_pass_rate": ratio(full_ok, count),
+            "post_normalization_full_validation_pass_rate": ratio(full_ok, count),
+            "core_content_complete_count": core_ok, "core_content_complete_rate": ratio(core_ok, count),
+            "citations_total": cited, "citations_valid": valid, "citation_valid_rate": ratio(valid, cited),
+            "validation_failure_counts": dict(sorted(errors.items()))}
+
+
 def model_metrics(results, decisions, aliases, target_count):
     metrics = {}
     for alias in sorted(aliases.values()):
         rows = [row for row in results if row["alias"] == alias]
         attempts = [attempt for row in rows for attempt in row["attempts"]]
-        outputs = [row["first_output"] for row in rows if row["first_output"]["schema_valid"] is not None]
-        citation_total = sum(item["citation_total"] or 0 for item in outputs)
-        citation_valid = sum(item["citation_valid"] or 0 for item in outputs)
         api_ok = sum(row["api_success"] for row in attempts)
-        schema_ok = sum(row["schema_valid"] for row in outputs)
-        full_ok = sum(row["full_validation_passed"] is True for row in outputs)
         fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
         latencies = [row["elapsed_seconds"] for row in attempts]
         metrics[alias] = {"planned_papers": target_count, "started_papers": sum(bool(row["attempts"]) for row in rows),
                           "api_attempts": len(attempts), "api_successes": api_ok, "api_success_rate": ratio(api_ok, len(attempts)),
-                          "first_outputs": len(outputs), "first_schema_passes": schema_ok,
-                          "first_schema_pass_rate": ratio(schema_ok, len(outputs)),
-                          "first_schema_pass_rate_of_planned": ratio(schema_ok, target_count),
-                          "first_full_validation_pass_rate": ratio(full_ok, len(outputs)),
-                          "post_normalization_full_validation_pass_rate": ratio(full_ok, len(outputs)),
+                          **validation_metrics(rows, target_count),
                           "kind_normalization_count": sum(row["kind_normalization_count"] for row in rows),
                           "fully_validated": sum(row["status"] in {"validated", "publication_withheld"} for row in rows),
                           "published": sum(row["status"] == "validated" for row in rows),
-                          "task_counts": task_counts(rows), "citations_total": citation_total, "citations_valid": citation_valid,
-                          "citation_valid_rate": ratio(citation_valid, citation_total),
+                          "task_counts": task_counts(rows),
                           "usage": {metric: known_total([row["usage"][metric] for row in attempts])
                                     for metric in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")},
                           "estimated_cost_cny": str(sum(fees)) if fees else None,
@@ -307,7 +315,7 @@ def review_text(text, names):
 def section_text(value, names):
     status = value["status"]
     if status != "reported":
-        return [f"- {status} · {review_text(value['reason'], names)}"]
+        return [f"- {status} · {review_text(value['reason'], names)}" if "reason" in value else f"- {status}"]
     lines = []
     for group in ("items", "details", "protocols", "key_results"):
         for item in value.get(group, ()):
@@ -348,6 +356,11 @@ def render_review(targets, results, names):
                              + f" 〔{', '.join(score['block_ids'])}〕")
             for section, title in headings.items():
                 lines.extend(["", f"**{title}**", *section_text(analysis["analysis"][section], names)])
+                if section == "experiments":
+                    for field, label in (("protocols", "实验协议"), ("key_results", "主要实验结果")):
+                        gap = analysis.get("missing_information", {}).get(f"experiments.{field}")
+                        if gap:
+                            lines.extend(f"{entry} · {label}" for entry in section_text(gap, names))
             for section, title in limitations.items():
                 lines.extend(["", f"**{title}**", *section_text(analysis["analysis"]["evidence_and_limitations"][section], names)])
             lines.append("")
@@ -396,6 +409,7 @@ def update_summary(report, budget, results, started, status):
     report.update(**budget.snapshot(), task_counts=task_counts(results), experiment_status=status,
                   comparison_complete=status == "complete",
                   published_analyses=sum(row["status"] == "validated" for row in results),
+                  validation=validation_metrics(results, report["config"]["planned_analyses"]),
                   comparison_seconds=round(time.monotonic() - started, 6))
 
 
@@ -478,9 +492,10 @@ def compare(args, profile_data, *, client_factory=model_client):
               "concurrency_per_model": args.concurrency_per_model,
               "max_output_tokens": args.max_output_tokens, "max_run_output_tokens": budget.max_output_tokens,
               "max_cost_cny": str(args.max_cost_cny), "region": region, "price_profile_verified_on": verified_on}
+    protocol = protocol_metadata(EXPERIMENT_PROTOCOL)
     report = {"schema_version": "paper-l2-model-comparison-v1", "scope": "isolated_experiment",
               "run_id": args.run_id, "code_sha": plan["code_sha"], "input_provenance": plan["provenance"],
-              "prompt_sha256": SYSTEM_PROMPT_SHA256, "config": config,
+              "prompt_sha256": protocol["prompt_sha256"], "analysis_protocol": protocol, "config": config,
               "profiles": {aliases[name]: profile_metadata(profile) for name, profile in profiles.items()},
               "inputs": [{"paper": request.paper, "parse_hashes": request.parse_hashes,
                           "parser_version": request.parser_version} for _, request, _ in entries],
@@ -566,7 +581,7 @@ def load_options(args):
 
 def main(argv=None):
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument("--mode", choices=("smoke", "full"), default="smoke")
+    shared.add_argument("--mode", choices=COHORTS, default="smoke")
     shared.add_argument("--run-id", required=True)
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")

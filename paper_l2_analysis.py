@@ -3,8 +3,9 @@ from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Callable
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
+import math
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -14,6 +15,8 @@ from paper_analysis_scheduler import analysis_key, hashes_valid, validate_analys
 from paper_document import document_bytes, to_markdown
 from paper_filter_v3 import PROMPT_PATH as L1_PROMPT_PATH, PROMPT_VERSION as L1_PROMPT_VERSION, classify
 from paper_fulltext_structure import official_html_identity
+from paper_l2_protocol import (ADAPTER_VERSION, NORMALIZED_V2, V2, V2_SCHEMA, V2_VALIDATOR, citation_diagnostics,
+                               normalize_v2, schema_diagnostics, schema_fields, v2_issues)
 from paper_priority import screening_status
 from paper_signal_history import sha
 
@@ -21,6 +24,8 @@ VERSION = "paper-l2-analysis-v1"
 ROOT = Path(__file__).resolve().parent
 SCHEMA = json.loads((ROOT / "schemas" / f"{VERSION}.json").read_bytes())
 VALIDATOR = Draft202012Validator(SCHEMA)
+PROTOCOLS = {VERSION: (SCHEMA, VALIDATOR), V2: (V2_SCHEMA, V2_VALIDATOR)}
+SCHEMA_FIELDS = {name: frozenset(schema_fields(schema)) for name, (schema, _) in PROTOCOLS.items()}
 RUBRIC_HEADINGS = ("# 1. Research Interests", "# 2. Hard Exclusion Rules", "# 3. Conditional Research Areas",
                    "# 4. Research Relevance", "# 5. Technical Inspiration", "# 6. Contribution Extraction")
 
@@ -29,21 +34,32 @@ def canonical_json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def load_prompt():
+def load_prompt(protocol=VERSION):
     """Reuse the active L1 rubric, changing only references to its abstract-only input."""
-    template = (ROOT / "prompts" / f"{VERSION}.md").read_text(encoding="utf-8")
+    template = (ROOT / "prompts" / f"{protocol}.md").read_text(encoding="utf-8")
     source = L1_PROMPT_PATH.read_text(encoding="utf-8")
     rubric_positions = [source.index("\n" + heading + "\n") for heading in RUBRIC_HEADINGS]
     if rubric_positions != sorted(rubric_positions):
         raise ValueError("Unexpected L1 rubric structure")
     rubric = source[rubric_positions[0]:rubric_positions[-1]].strip()
     rubric = rubric.replace("如果摘要不足以确定", "如果全文证据不足以确定").replace("必须以摘要中的实际内容", "必须以全文中的实际内容")
-    system = template.replace("{{L1_RUBRIC}}", rubric).replace("{{RESPONSE_SCHEMA}}", canonical_json(SCHEMA))
+    system = template.replace("{{L1_RUBRIC}}", rubric).replace("{{RESPONSE_SCHEMA}}", canonical_json(PROTOCOLS[protocol][0]))
+    if protocol == V2:
+        example = json.loads((ROOT / "docs" / "examples" / f"{V2}.json").read_bytes())
+        system = system.replace("{{RESPONSE_EXAMPLE}}", canonical_json(example))
     return system, sha(source.encode())
 
 
 SYSTEM_PROMPT, L1_RUBRIC_SHA256 = load_prompt()
 SYSTEM_PROMPT_SHA256 = sha(SYSTEM_PROMPT.encode())
+PROMPTS = {VERSION: SYSTEM_PROMPT, V2: load_prompt(V2)[0]}
+
+
+def protocol_metadata(protocol):
+    return {"prompt_version": protocol, "prompt_sha256": sha(PROMPTS[protocol].encode()),
+            "model_output_schema_version": protocol,
+            "schema_version": NORMALIZED_V2 if protocol == V2 else VERSION,
+            "adapter_version": ADAPTER_VERSION if protocol == V2 else None}
 
 
 @dataclass(frozen=True)
@@ -59,6 +75,7 @@ class L2Request:
     target_title_sha256: str
     target_abstract_sha256: str
     user_message: str
+    protocol: str = VERSION
 
     @property
     def paper(self):
@@ -74,11 +91,13 @@ class L2Request:
                 "markdown_sha256": self.markdown_sha256}
 
     def messages(self):
-        return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": self.user_message}]
+        return [{"role": "system", "content": PROMPTS[self.protocol]}, {"role": "user", "content": self.user_message}]
 
 
-def prepare_l2(document, target, *, markdown=None):
+def prepare_l2(document, target, *, markdown=None, protocol=VERSION):
     """Bind a verified PaperDocument to the planned ID, version and archive title."""
+    if protocol not in PROTOCOLS:
+        raise ValueError("Unsupported L2 model output protocol")
     archived = document_bytes(document)
     paper_id, version = target["id"], target["version"]
     hashes = target.get("content_hashes")
@@ -100,25 +119,60 @@ def prepare_l2(document, target, *, markdown=None):
     inputs["paper"]["input_sha256"] = input_hash
     return L2Request(paper_id, version, input_hash, source["source_sha256"], source["paper_document_sha256"],
                      source["markdown_sha256"], document["parser_version"], frozenset(block_ids),
-                     hashes["title_sha256"], hashes["abstract_sha256"], canonical_json(inputs))
+                     hashes["title_sha256"], hashes["abstract_sha256"], canonical_json(inputs), protocol)
+
+
+class DuplicateJSONKey(ValueError):
+    pass
+
+
+class NonfiniteJSONNumber(ValueError):
+    pass
+
+
+def reject_nonfinite(_):
+    raise NonfiniteJSONNumber("Nonfinite number in model JSON")
+
+
+def finite_float(raw):
+    number = float(raw)
+    if not math.isfinite(number):
+        reject_nonfinite(raw)
+    return number
 
 
 def unique_json_object(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Duplicate keys in model JSON")
+        raise DuplicateJSONKey("Duplicate keys in model JSON")
     return result
 
 
-def evidence_lists(value):
-    if isinstance(value, dict):
-        if "block_ids" in value:
-            yield value["block_ids"]
-        for child in value.values():
-            yield from evidence_lists(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from evidence_lists(child)
+def inspect_response(content, block_ids, protocol=VERSION):
+    diagnostics = {"json_valid": None, "schema_valid": None, "core_content_complete": None,
+                   "full_validation_passed": None, "citation_total": None, "citation_valid": None, "errors": []}
+    if content is None:
+        return None, [], diagnostics
+    try:
+        if not isinstance(content, str):
+            raise TypeError
+        parsed = json.loads(content, object_pairs_hook=unique_json_object,
+                            parse_constant=reject_nonfinite, parse_float=finite_float)
+        canonical_json(parsed).encode()  # Reject nonfinite numbers and unpaired Unicode surrogates.
+    except (TypeError, ValueError, RecursionError) as error:
+        constraint = ("json_duplicate_key" if isinstance(error, DuplicateJSONKey) else
+                      "json_nonfinite_number" if isinstance(error, NonfiniteJSONNumber) else "json")
+        diagnostics.update(json_valid=False, schema_valid=False, core_content_complete=False,
+                           full_validation_passed=False, errors=[{"path": [], "constraint": constraint}])
+        return None, [], diagnostics
+    schema_errors = list(PROTOCOLS[protocol][1].iter_errors(parsed))
+    allowed = SCHEMA_FIELDS[protocol]
+    failures = schema_diagnostics(schema_errors, allowed)
+    citation_counts, citation_errors = citation_diagnostics(parsed, block_ids, allowed)
+    complete, semantic_errors = v2_issues(parsed, failures) if protocol == V2 else (not failures, [])
+    diagnostics.update(**citation_counts, json_valid=True, schema_valid=not schema_errors,
+                       core_content_complete=complete, errors=[*failures, *semantic_errors, *citation_errors])
+    return parsed, schema_errors, diagnostics
 
 
 def normalize_kind_tags(parsed, errors):
@@ -146,19 +200,25 @@ def normalize_kind_tags(parsed, errors):
     return changes
 
 
-def validate_response(request, content, *, kind_normalizations=None):
+def validate_response(request, content, *, kind_normalizations=None, diagnostics=None):
     """Validate structure and references, without asserting semantic support from a cited block."""
-    if not isinstance(content, str):
-        raise ValueError("L2 model response must be JSON text")
-    try:
-        parsed = json.loads(content, object_pairs_hook=unique_json_object)
-        canonical_json(parsed)  # Reject NaN, infinities and overflowing JSON numbers.
-    except (ValueError, RecursionError):
-        raise ValueError("Invalid L2 model JSON") from None
-    errors = VALIDATOR.iter_errors(parsed)
-    error = next(errors, None)
+    parsed, errors, observed = inspect_response(content, request.block_ids, request.protocol)
+    if diagnostics is None:
+        diagnostics = {}
+    diagnostics.update(observed, full_validation_passed=False)
+    if not observed["json_valid"]:
+        raise ValueError("Invalid L2 model JSON")
+    if request.protocol == V2:
+        if observed["errors"]:
+            issue = observed["errors"][0]
+            field_name = ".".join(map(str, issue["path"])) or "root"
+            raise ValueError(f"L2 V2 validation at {field_name} ({issue['constraint']})")
+        normalized = normalize_v2(parsed, request.paper)
+        diagnostics["full_validation_passed"] = True
+        return normalized
+    error = next(iter(errors), None)
     if error is not None and kind_normalizations is not None:
-        changes = normalize_kind_tags(parsed, [error, *errors])
+        changes = normalize_kind_tags(parsed, errors)
         kind_normalizations.extend(changes)
         if changes:
             error = next(VALIDATOR.iter_errors(parsed), None)
@@ -166,12 +226,16 @@ def validate_response(request, content, *, kind_normalizations=None):
         field = ".".join(map(str, error.absolute_path)) or "root"
         raise ValueError(f"L2 schema violation at {field} ({error.validator})")
     if parsed["paper"] != request.paper or type(parsed["paper"]["version"]) is not int:
+        diagnostics["errors"].append({"path": ["paper"], "constraint": "request_identity"})
         raise ValueError("L2 model paper identity, version or input hash does not match")
     for axis in ("relevance", "inspiration"):
         if type(parsed["reassessment"][axis]["score"]) is not int:
+            diagnostics["errors"].append({"path": ["reassessment", axis, "score"], "constraint": "json_integer"})
             raise ValueError(f"L2 {axis} must be a JSON integer")
-    if any(not request.block_ids.issuperset(ids) for ids in evidence_lists(parsed)):
+    diagnostics["core_content_complete"] = True
+    if observed["citation_total"] != observed["citation_valid"]:
         raise ValueError("L2 response cites a Block ID absent from the model input")
+    diagnostics["full_validation_passed"] = True
     return parsed
 
 
@@ -211,6 +275,8 @@ class L2Result:
     response_json: str | None = None
     reason: str | None = None
     kind_normalizations: tuple[dict, ...] = ()
+    validation: dict = field(default_factory=dict)
+    _validated_model_output: str | None = field(default=None, repr=False)
 
     @property
     def response(self):
@@ -218,9 +284,9 @@ class L2Result:
 
     def to_dict(self):
         return {"status": self.status, "execution": self.execution, "model": self.model, "reason": self.reason,
-                "paper": self.request.paper, "prompt_version": VERSION, "prompt_sha256": SYSTEM_PROMPT_SHA256,
+                "paper": self.request.paper, **protocol_metadata(self.request.protocol),
                 "l1_rubric_version": L1_PROMPT_VERSION, "l1_rubric_sha256": L1_RUBRIC_SHA256,
-                "schema_version": VERSION, "parser_version": self.request.parser_version,
+                "parser_version": self.request.parser_version,
                 "parse_hashes": self.request.parse_hashes, "response": self.response,
                 "kind_normalization_count": len(self.kind_normalizations),
                 "kind_normalizations": [dict(change) for change in self.kind_normalizations]}
@@ -248,15 +314,16 @@ def run_l2(request, backend):
         return L2Result(request, execution, "failed", None, reason="model_call_failed")
     if (not isinstance(reply, ModelReply) or not isinstance(reply.model, str) or not reply.model.strip()):
         return L2Result(request, execution, "failed", None, reason="invalid_model_metadata")
-    kind_normalizations = []
+    kind_normalizations, diagnostics = [], {}
     try:
-        validated = validate_response(request, reply.content, kind_normalizations=kind_normalizations)
+        validated = validate_response(request, reply.content, kind_normalizations=kind_normalizations, diagnostics=diagnostics)
     except ValueError as error:
         return L2Result(request, execution, "failed", reply.model, reason=str(error),
-                        kind_normalizations=tuple(kind_normalizations))
+                        kind_normalizations=tuple(kind_normalizations), validation=diagnostics)
     result_type = _LiveL2Result if execution == "live" else L2Result
     return result_type(request, execution, success, reply.model, response_json=canonical_json(validated),
-                       kind_normalizations=tuple(kind_normalizations))
+                       kind_normalizations=tuple(kind_normalizations), validation=diagnostics,
+                       _validated_model_output=reply.content if request.protocol == V2 else None)
 
 
 def compare_reassessment(result, l1):
@@ -278,9 +345,13 @@ def compare_reassessment(result, l1):
 
 
 def completion_details(result):
+    metadata = protocol_metadata(result.request.protocol)
+    if result.request.protocol == VERSION:
+        # Match states recorded before model-output and saved-schema versions were split.
+        del metadata["model_output_schema_version"], metadata["adapter_version"]
     return {**result.request.parse_hashes, "input_sha256": result.request.input_sha256,
-            "analysis_sha256": sha(result.response_json.encode()), "model": result.model, "prompt_version": VERSION,
-            "prompt_sha256": SYSTEM_PROMPT_SHA256, "schema_version": VERSION, "parser_version": result.request.parser_version}
+            "analysis_sha256": sha(result.response_json.encode()), "model": result.model,
+            **metadata, "parser_version": result.request.parser_version}
 
 
 def matching_completion(record, result):
@@ -293,11 +364,20 @@ def matching_completion(record, result):
     return False
 
 
+def validate_saved_result(result):
+    """Recheck the wire response and binding before trusting a normalized result."""
+    if result.request.protocol == V2:
+        if canonical_json(validate_response(result.request, result._validated_model_output)) != result.response_json:
+            raise ValueError("Normalized L2 result diverges from its validated model output or request")
+    else:
+        validate_response(result.request, result.response_json)
+
+
 def record_l2_completion(state, result, *, observed_at=None):
     """Commit a validated live result only against matching, persisted parse evidence."""
     if not is_validated_live(result):
         raise ValueError("Only validated live results may record l2_completed")
-    validate_response(result.request, result.response_json)
+    validate_saved_result(result)
     validate_analysis_state(state)
     request = result.request
     record = state["records"].get(analysis_key(request.paper_id, request.version), {})

@@ -1,0 +1,33 @@
+{
+  "overview": {
+    "contribution": {"text": "作者提出接触门控的状态转移模块以预测下一状态。", "block_ids": ["b000002"]},
+    "research_types": ["World Model"],
+    "recommendation": {"text": "可进一步关注接触门控，证据限于合成任务。", "block_ids": ["b000002", "b000004"]}
+  },
+  "analysis": {
+    "motivation": [{"text": "统一转移模块难以描述接触前后的动态切换。", "block_ids": ["b000001"]}],
+    "method": [{"text": "状态与动作经过编码，由接触预测器调节转移特征混合，再解码下一状态。", "block_ids": ["b000002"]}],
+    "training": [{"field": "data_scale", "name": "SyntheticPick-Train", "value": 8000, "unit": "trajectories", "block_ids": ["b000003"]}],
+    "experiments": {
+      "protocols": [{"task": "拾取", "metrics": ["Success Rate"], "protocol": "同分布下独立测试 100 次。", "block_ids": ["b000004"]}],
+      "key_results": [{"task": "拾取", "metric": "Success Rate", "method": "ContactGate", "value": 82, "unit": "%", "baseline": {"method": "SingleTransition", "value": 74}, "block_ids": ["b000004"]}]
+    },
+    "evidence_and_limitations": {
+      "author_claims": [{"text": "作者声称门控有助于处理状态转移突变。", "block_ids": ["b000002"]}],
+      "demonstrated": [{"text": "实验支持该方法在同分布合成拾取任务中的相对提升。", "block_ids": ["b000004"]}],
+      "unverified": [{"text": "真实机器人上的表现尚未验证。", "block_ids": ["b000004"]}],
+      "author_limitations": [],
+      "analysis_limitations": [{"text": "对比仅覆盖一个任务分布。", "block_ids": ["b000004"]}]
+    },
+    "research_inspiration": [{"text": "可用接触事件作为操控世界模型的切换信号，因为接触会改变状态转移机制。", "block_ids": ["b000002"]}]
+  },
+  "reassessment": {
+    "relevance": {"score": 5, "reason": "直接研究动作条件状态预测。", "block_ids": ["b000002"]},
+    "inspiration": {"score": 4, "reason": "接触门控有望区分灵巧操作中接触前后的状态转移。", "block_ids": ["b000002"]},
+    "excluded": false,
+    "uncertain": false
+  },
+  "missing_information": {
+    "evidence_and_limitations.author_limitations": {"status": "not_reported", "reason": "可读原文未见作者明确说明局限。"}
+  }
+}
