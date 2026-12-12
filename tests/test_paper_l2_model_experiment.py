@@ -16,15 +16,17 @@ from openai import APIStatusError
 
 from paper_document import document_bytes, to_markdown
 from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
-from paper_l2_analysis import ModelCallError, prepare_l2, run_l2
+from paper_l2_analysis import VERSION, ModelCallError, prepare_l2, run_l2
 from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
 from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, MAX_OUTPUT_TOKENS, REPORT_NAMES, atomic_json,
                                       compare, folded, load_options,
                                       observed_validation, preflight, prepare,
                                       safe_to_publish, save_checkpoint, selected_papers)
+from paper_l2_protocol import NORMALIZED_V2, V2
 from paper_signal_history import sha
 from test_paper_l2_analysis import plan, sample_output, synthetic_document, target
+from test_paper_l2_protocol import v2_output
 from test_paper_fulltext_fetch import Clock, POLICY, Response, Session
 
 REPO = Path(__file__).resolve().parents[1]
@@ -438,7 +440,7 @@ def create_prepared(root, mode):
         markdown = to_markdown(document)
         (folder / "paper_document.json").write_bytes(data)
         (folder / "paper.md").write_text(markdown)
-        request = prepare_l2(document, row, markdown=markdown)
+        request = prepare_l2(document, row, markdown=markdown, protocol=V2)
         by_id[row["id"]] = request
         output_rows.append({"id": row["id"], "version": row["version"], "status": "parsed",
                             "source_sha256": document["source_sha256"], "paper_document_sha256": sha(data),
@@ -475,7 +477,7 @@ class ComparisonTests(TestCase):
                     if (paper_id, name) == (first_id, MODELS[0]):
                         raise RuntimeError(PRIVATE_PHRASE)
                     usage = {"prompt_tokens": 30, "completion_tokens": 20}
-                    return successful(name, json.dumps(sample_output(prepared[paper_id])), usage=usage)
+                    return successful(name, json.dumps(v2_output(prepared[paper_id])), usage=usage)
                 finally:
                     with lock:
                         active[name] -= 1
@@ -536,7 +538,7 @@ class ComparisonTests(TestCase):
                     raise provider_error(401)
                 if not stopped.wait(5):
                     raise RuntimeError("test stop timed out")
-                return successful(params["model"], json.dumps(sample_output(prepared[paper_id])))
+                return successful(params["model"], json.dumps(v2_output(prepared[paper_id])))
 
             def checkpoint(*params):
                 save_checkpoint(*params)
@@ -601,9 +603,9 @@ class ComparisonTests(TestCase):
             self.assertEqual([row["id"] for row in parsed["papers"]], [row["id"] for row in sample])
             self.assertEqual(len(session.calls), 3)
 
-    def test_smoke_and_full_share_exact_input_and_only_export_allowed_files(self):
+    def test_fixed_modes_share_exact_input_and_only_export_allowed_files(self):
         profiles = load_profiles(profile_settings(max_output_tokens=32_768, thinking="default"))
-        for mode, papers, output_budget in (("smoke", 2, 262_144), ("full", 10, 1_081_344)):
+        for mode, papers, output_budget in (("smoke", 2, 262_144), ("full", 10, 1_081_344), ("regression", 3, 393_216)):
             with self.subTest(mode=mode), TemporaryDirectory() as directory:
                 root = Path(directory)
                 args, prepared = create_prepared(root, mode)
@@ -611,7 +613,7 @@ class ComparisonTests(TestCase):
 
                 def complete(**params):
                     request = prepared[json.loads(params["messages"][1]["content"])["paper"]["id"]]
-                    answer = sample_output(request)
+                    answer = v2_output(request)
                     answer["overview"]["recommendation"]["text"] = f"建议复查。{params['model']}"
                     return successful(params["model"], json.dumps(answer))
 
@@ -623,6 +625,9 @@ class ComparisonTests(TestCase):
                 self.assertEqual(client.catalog_calls, 1)
                 self.assertEqual(report["config"]["max_run_output_tokens"], output_budget)
                 self.assertEqual(report["config"]["max_cost_cny"], "30")
+                self.assertEqual(report["analysis_protocol"]["model_output_schema_version"], V2)
+                if mode == "regression":
+                    self.assertEqual(list(prepared), ["2612.11656", "2612.10741", "2612.09794"])
                 for request in client.requests:
                     self.assertEqual(request["max_completion_tokens"], 32_768)
                     self.assertNotIn("enable_thinking", request["extra_body"])
@@ -635,6 +640,7 @@ class ComparisonTests(TestCase):
                 self.assertEqual({path.name for path in output.iterdir()},
                                  {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json"})
                 results = json.loads((output / "l2_results.json").read_bytes())
+                self.assertTrue(all(row["response"]["schema_version"] == NORMALIZED_V2 for row in results))
                 self.assertEqual([(row["paper"]["id"], row["model"]) for row in results],
                                  [(paper_id, name) for paper_id in prepared for name in MODELS])
                 for artifact in output.iterdir():
@@ -644,7 +650,9 @@ class ComparisonTests(TestCase):
                     self.assertNotIn("never-expose-this-key", contents)
                 review = (output / "review.md").read_text()
                 self.assertTrue(all(name not in review for name in MODELS))
-                self.assertEqual(len(json.loads((output / "l3_selection_comparison.json").read_bytes())), 3)
+                selections = json.loads((output / "l3_selection_comparison.json").read_bytes())
+                self.assertEqual(len(selections), 3)
+                self.assertTrue(all(row["automatic"] for row in selections.values()))
                 self.assertFalse((args.cache_dir / "acquisition_state.json").exists())
 
     def test_account_catalog_and_preflight_fail_closed_before_inference(self):
@@ -664,6 +672,50 @@ class ComparisonTests(TestCase):
                 self.assertEqual(no_inference.catalog_calls, 1)
                 self.assertFalse(no_inference.requests)
 
+    def test_regression_reports_distinct_validation_stages_and_excludes_failed_results_from_l3(self):
+        profiles = load_profiles(profile_settings())
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), "regression")
+            test_id = "2612.10741"
+            raw_key = "private-provider-value"
+
+            def complete(**params):
+                model = params["model"]
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                answer = v2_output(prepared[paper_id])
+                if paper_id == test_id:
+                    if model == MODELS[0]:
+                        del answer["analysis"]["method"]
+                        del answer["overview"]["research_types"]
+                        answer[raw_key] = PRIVATE_PHRASE
+                    elif model == MODELS[1]:
+                        answer["overview"]["contribution"]["block_ids"] = ["b123456"]
+                    else:
+                        return successful(model, '{"' + raw_key + '":')
+                return successful(model, json.dumps(answer))
+
+            client = Client(complete)
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertTrue(report["comparison_complete"])
+            self.assertEqual(report["published_analyses"], 6)
+            self.assertEqual(len(client.requests), 9)
+            metrics = report["validation"]
+            self.assertEqual(metrics["first_json_parse_pass_rate"], 8 / 9)
+            self.assertEqual(metrics["first_schema_pass_rate"], 7 / 9)
+            self.assertEqual(metrics["post_normalization_full_validation_pass_rate"], 6 / 9)
+            self.assertEqual(metrics["core_content_complete_rate"], 7 / 9)
+            self.assertEqual(metrics["citations_total"] - metrics["citations_valid"], 1)
+            self.assertEqual(metrics["validation_failure_counts"],
+                             {"additionalProperties": 1, "block_id": 1, "json": 1, "required": 2})
+            archive = (args.output_dir / "l2_results.json").read_text()
+            self.assertNotIn(raw_key, archive)
+            self.assertNotIn(PRIVATE_PHRASE, archive)
+            self.assertNotIn("b123456", archive)
+            decisions = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())
+            self.assertTrue(all({row["id"] for row in model["automatic"]} == set(prepared) - {test_id}
+                                for model in decisions.values()))
+
     def test_three_models_report_raw_validation_and_kind_repairs_separately(self):
         profiles = load_profiles(profile_settings())
         with TemporaryDirectory() as directory:
@@ -681,7 +733,8 @@ class ComparisonTests(TestCase):
                 return successful(params["model"], json.dumps(answer))
 
             client = Client(complete)
-            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+            with (patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}),
+                  patch("paper_l2_model_experiment.EXPERIMENT_PROTOCOL", VERSION)):
                 report = compare(args, profiles, client_factory=lambda *_: client)
             self.assertEqual(report["published_analyses"], 5)
             self.assertEqual(len(client.requests), 6)

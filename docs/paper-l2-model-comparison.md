@@ -6,8 +6,11 @@
 | --- | --- | ---: | ---: | ---: | ---: |
 | `smoke` | `2612.11656v1`、`2612.09138v1` | 6 | 2 | 8 | 262,144 |
 | `full` | T3-B2 原顺序的十篇 | 30 | 3 | 33 | 1,081,344 |
+| `regression` | `2612.11656v1`、`2612.10741v1`、`2612.09794v1`，按原计划顺序 | 9 | 3 | 12 | 393,216 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
+
+`regression` 用于核对 V2 输出协议。历史 Full 中，WE-Dream 和 Navigation 各有三次校验失败，UniWAVE 三次全部通过。实验使用这三个版本原有的全文输入，模型和推理参数与其他模式相同。 [历史 Full 结果](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48948281554) · [V2 协议与校验](paper-l2-analysis.md)
 
 ## 区域和模型配置
 
@@ -52,11 +55,11 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 
 - `experiment_summary.json` 保存区域及模型能力声明、价格依据、预算、原始和解析输入哈希。每次 API 尝试的模型 ID、Token、延迟、结束原因及估算写入 `l2_results.json`。原始失败响应及思考文本不公开。
 - `experiment_checkpoint.json` 在每项分析结束后原子更新，合并保存同一批结果及对应统计。任务标记为 `completed`、`failed`、`not_executed` 或 `running`，输出保持原定论文和模型顺序。Actions 每项结束后记录进度、模型、论文 ID、校验状态、耗时、Token 和估算费用。步骤出错或超时后仍尝试上传最近一次快照。Runner 被强制终止或 Job 达到上限时，上传可能无法执行。
-- `model_metrics.json` 区分 HTTP 成功率、实际收到最终输出的原始 Schema 通过率、全量计划分母、规范化后的完整校验通过率、`kind` 修正次数、可识别引用、耗时、已知 Token 和估算费用。摘要评分分布及变化只统计可公开的有效结果。
+- `model_metrics.json` 按模型记录原始 JSON 解析率、原始 Schema 通过率、规范化后完整通过率、核心内容完整率、Block ID 有效率和各类约束失败次数。`experiment_summary.json` 含全模型汇总。通过率以收到的答案为分母，另保留以计划数为分母的 Schema 通过率。核心内容完整率也检查空栏目是否提供了缺失依据，因此已通过校验但含 `unknown` 的结果可能计为不完整。引用通过率的分母为实际提交的引用项。
 - `reassessment_comparison.json`、`l3_selection_comparison.json` 和盲评稿仅在所有任务都已完成或失败后生成。未完整运行的快照以 `comparison_complete: false` 标记。有效结果只进入各模型的独立临时状态，与生产 `l2_completed` 及 L3 名额无关。
 - `review.md` 独立上传为盲评 Artifact。按论文以 M1、M2、M3 展示生成分析。仅在评审结束后查阅独立 Artifact 中的 `model_mapping.json`。技术 Artifact 含实际模型标识，匿名是评审流程约定，同一仓库的可读权限并未分隔。
 - 公共产物不含原始 HTML、PDF、完整 Markdown、PaperDocument、API 请求或密钥。发现与私有正文连续大段逐字重合的输出时暂缓公开。该检查处理连续文本重合，无法替代人工版权或语义复核。
 
-三个模型的最终回答先按原始 JSON 和 Schema 校验。只有 Schema 对当前位置的 `kind` 指定了唯一的 `Fact`、`Analysis` 或 `Recommendation`，且已有值为错误字符串时，才替换该标签，然后重新进行完整校验。缺失标签、非字符串、引用和其他内容错误仍会失败。每条 `l2_results.json` 结果记录修正次数、路径和前后值。公开统计中的敏感或原文重合值仍受产物过滤约束。原始通过率继续读取修正前的回答，不需要模型再调用一次。
+三个模型使用同一 V2 校验和适配器。`l2_results.json` 的 `first_output.errors` 记录安全的字段路径、约束及缺失字段名。诊断只使用 Schema 字段名和数组下标，不保存模型自造的键、原始值或失败响应。V1 历史产物中的 `kind` 修正统计仍按原有语义读取。
 
 人工评分为核心方法 30%、训练及实验事实 25%、信息密度与阅读体验 20%、科研启发 15%、R/T 合理性 10%。Block ID 有效率只衡量引用存在性，不使用额外模型裁判。真实运行、计费用量及科研分析质量仍待人工验证。

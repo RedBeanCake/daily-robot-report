@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Fixed comparison cohort (smoke 2 papers or full 10)
+        description: Fixed comparison cohort (smoke 2, full 10, regression 3)
         type: choice
         default: smoke
         options:
           - smoke
           - full
+          - regression
       max_cost_cny:
         description: Maximum reserved model cost in CNY (0.01 to 100)
         type: number
