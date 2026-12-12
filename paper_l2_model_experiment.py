@@ -29,6 +29,7 @@ from paper_signal_history import sha
 
 SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
 RETRY_POOL = {"smoke": 2, "full": 3}
+MAX_OUTPUT_TOKENS = 32_768
 REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.json",
                 "reassessment_comparison.json", "l3_selection_comparison.json")
 ROOT = Path(__file__).resolve().parent
@@ -390,8 +391,8 @@ def load_options(args):
     args.max_cost_cny = price(args.max_cost_cny, "max_cost_cny")
     if not Decimal("0.01") <= args.max_cost_cny <= 100:
         raise ValueError("max_cost_cny must be in [0.01, 100]")
-    if not 1 <= args.max_output_tokens <= 8192:
-        raise ValueError("max_output_tokens must be in [1, 8192]")
+    if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
+        raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
     settings = os.environ.get("L2_DASHSCOPE_PROFILE") or DEFAULT_PROFILE.read_text(encoding="utf-8")
@@ -408,7 +409,7 @@ def main(argv=None):
     shared.add_argument("--run-id", required=True)
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")
-    shared.add_argument("--max-output-tokens", type=int, default=6144)
+    shared.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     stage = commands.add_parser("prepare", parents=[shared])
