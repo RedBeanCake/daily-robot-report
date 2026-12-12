@@ -145,15 +145,15 @@ def optional_limit(entry, field):
     return None if amount is None else positive_integer(amount, field)
 
 
-def load_profiles(raw):
+def load_profiles(raw, *, models=MODELS):
     if not isinstance(raw, dict) or raw.get("region") not in BASE_URLS or raw.get("currency") != "CNY":
         raise ValueError("Set a verified DashScope region and CNY price profile")
     verified = date.fromisoformat(raw.get("verified_on", ""))
     entries = raw.get("models")
-    if not isinstance(entries, dict) or set(entries) != set(MODELS):
-        raise ValueError("The verified profile must cover the three fixed model IDs")
+    if not isinstance(entries, dict) or not set(models) <= entries.keys() <= set(MODELS):
+        raise ValueError("The verified profile must cover every participating model ID")
     profiles = {}
-    for name in MODELS:
+    for name in models:
         entry = entries[name]
         context = optional_limit(entry, "context_tokens")
         prompt = optional_limit(entry, "max_input_tokens")

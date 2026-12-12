@@ -1,20 +1,23 @@
 # T3-C2 真实 L2 模型对照
 
-在 **Paper L2 Model Comparison Experiment** 手动执行。工作流首次出现需要文件进入默认分支。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=32768`、`concurrency_per_model=2`。每个模型有独立队列，允许 1–3 路并发，默认同时最多发起 6 个请求。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在对照步骤注入，该步骤不上传私有目录。先用 smoke 验证供应商接口、定价和上限，再人工决定是否运行 full。
+在 **Paper L2 Model Comparison Experiment** 手动执行。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=32768`、`concurrency_per_model=auto`。每个模型使用独立队列。`auto` 在对照模式下为每模型 2 路，允许 1–3 路。在 `production_validation` 模式下为 Flash 6 路，允许 1–6 路。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在模型分析步骤注入，该步骤的上传路径仅限公开报告。
 
 | 模式 | 固定论文 | 主分析调用 | 有限重试池 | 生成请求硬上限 | 默认总输出 Token 上限 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `smoke` | `2612.11656v1`、`2612.09138v1` | 6 | 2 | 8 | 262,144 |
 | `full` | T3-B2 原顺序的十篇 | 30 | 3 | 33 | 1,081,344 |
 | `regression` | `2612.11656v1`、`2612.10741v1`、`2612.09794v1`，按原计划顺序 | 9 | 3 | 12 | 393,216 |
+| `production_validation` | F1-A0 原定每日 L2 计划的全部 30 篇，按原顺序 | 30 | 3 | 33 | 1,081,344 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
 `regression` 用于核对 V2 输出协议。历史 Full 中，WE-Dream 和 Navigation 各有三次校验失败，UniWAVE 三次全部通过。实验使用这三个版本原有的全文输入，模型和推理参数与其他模式相同。 [历史 Full 结果](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48948281554) · [V2 协议与校验](paper-l2-analysis.md)
 
+`production_validation` 复用同一份固定归档和调度参数，使用完整 30 篇计划。只向 `qwen3.8-flash` 发出生成请求，费用预检、模型目录核验和统计均只考虑 Flash。默认仍使用 Schema V2、供应商默认思考模式、32,768 输出 Token 上限及 ¥30 预算。全文阶段沿用单连接及 arXiv 至少 15 秒请求间隔，模型并发从获取和解析完成后开始。任一固定样本缺少合格解析时，该模式也会在模型调用前停止并记录原因。
+
 ## 区域和模型配置
 
-模型 ID 固定为 `qwen3.8-flash`、`qwen3.7-plus`、`qwen4-max`。北京区域沿用原仓库的 `https://dashscope.aliyuncs.com/compatible-mode/v1`，也支持配置新加坡 API `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`。按 API Key 所属地域选择地址。唯一一次目录请求校验三个精确模型 ID，实际生成仍可能因账号授权或功能组合被供应商拒绝。返回模型必须为请求 ID 或配置时核验的同系列快照，其他实际返回模型会停止新请求。
+Smoke、Regression 和 Full 使用 `qwen3.8-flash`、`qwen3.7-plus`、`qwen4-max`。北京区域沿用原仓库的 `https://dashscope.aliyuncs.com/compatible-mode/v1`，也支持配置新加坡 API `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`。按 API Key 所属地域选择地址。一次目录请求核验本模式实际参与的精确模型 ID，生成仍可能因账号授权或功能组合被供应商拒绝。返回模型必须为请求 ID 或配置时核验的同系列快照，其他实际返回模型会停止新请求。运行生产验证时可复用现有三模型价格配置，也可仅提供 Flash 配置。
 
 默认读取仓库的北京配置，无需新增 Actions 变量。价格取自本轮提供的已核验官方参考费率，单位为人民币/百万 Token。当前开发环境仍无法直连源页复核模型上下文、流式 JSON 和思考兼容性，配置保留未知上限，思考模式由提供方默认决定。默认发起流式 JSON Mode 请求，参数不兼容时记录失败。 [北京配置](../configs/dashscope-l2-cn-beijing.json) · [Flash](https://help.aliyun.com/zh/model-studio/qwen3-8-flash) · [Plus](https://help.aliyun.com/zh/model-studio/qwen3-7-plus) · [Max](https://help.aliyun.com/zh/model-studio/qwen4-max) · [Chat Completions 参数](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)
 
@@ -56,8 +59,10 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 - `experiment_summary.json` 保存区域及模型能力声明、价格依据、预算、原始和解析输入哈希。每次 API 尝试的模型 ID、Token、延迟、结束原因及估算写入 `l2_results.json`。原始失败响应及思考文本不公开。
 - `experiment_checkpoint.json` 在每项分析结束后原子更新，合并保存同一批结果及对应统计。任务标记为 `completed`、`failed`、`not_executed` 或 `running`，输出保持原定论文和模型顺序。Actions 每项结束后记录进度、模型、论文 ID、校验状态、耗时、Token 和估算费用。步骤出错或超时后仍尝试上传最近一次快照。Runner 被强制终止或 Job 达到上限时，上传可能无法执行。
 - `model_metrics.json` 按模型记录原始 JSON 解析率、原始 Schema 通过率、规范化后完整通过率、核心内容完整率、Block ID 有效率和各类约束失败次数。`experiment_summary.json` 含全模型汇总。通过率以收到的答案为分母，另保留以计划数为分母的 Schema 通过率。核心内容完整率也检查空栏目是否提供了缺失依据，因此已通过校验但含 `unknown` 的结果可能计为不完整。引用通过率的分母为实际提交的引用项。
+- `unknown_sections` 按栏目统计通过完整校验的结果中的 `unknown`，同时给出计数分母。`failures` 汇总失败分析、未执行分析和请求失败。模型统计记录实际报告的 Token、请求耗时和按费率估算的费用，实验摘要另记录全文获取、解析和模型分析的耗时。
 - `reassessment_comparison.json`、`l3_selection_comparison.json` 和盲评稿仅在所有任务都已完成或失败后生成。未完整运行的快照以 `comparison_complete: false` 标记。有效结果只进入各模型的独立临时状态，与生产 `l2_completed` 及 L3 名额无关。
 - `review.md` 独立上传为盲评 Artifact。按论文以 M1、M2、M3 展示生成分析。仅在评审结束后查阅独立 Artifact 中的 `model_mapping.json`。技术 Artifact 含实际模型标识，匿名是评审流程约定，同一仓库的可读权限并未分隔。
+- 生产规模验证的 `l2_results.json` 按固定顺序保存 30 条任务记录，`review.md` 和 `l3_selection_comparison.json` 只使用 Flash 对应的 `M1`。L3 继续从完整校验且可公开的有效分析动态选拔，最多 5 篇。该验证在实验目录执行，生产分析状态及每日调度不受影响。
 - 公共产物不含原始 HTML、PDF、完整 Markdown、PaperDocument、API 请求或密钥。发现与私有正文连续大段逐字重合的输出时暂缓公开。该检查处理连续文本重合，无法替代人工版权或语义复核。
 
 三个模型使用同一 V2 校验和适配器。`l2_results.json` 的 `first_output.errors` 记录安全的字段路径、约束及缺失字段名。诊断只使用 Schema 字段名和数组下标，不保存模型自造的键、原始值或失败响应。V1 历史产物中的 `kind` 修正统计仍按原有语义读取。
