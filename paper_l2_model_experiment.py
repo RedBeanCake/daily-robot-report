@@ -37,15 +37,31 @@ REGRESSION = frozenset({"2612.10741v1", "2612.09794v1", "2612.11656v1"})
 FINAL_SELECTION = "final_selection"
 CONTENT_VALIDATION = "content_validation"
 CONCISE = "concise_validation"
+CONCISE_COMPARISON = "concise_comparison"
+CONCISE_MODES = {CONCISE, CONCISE_COMPARISON}
+CONCISE_SAMPLE = frozenset({"2612.11656v1"})
+FLASH = "qwen3.8-flash"
+FLASH_BASELINE = {
+    "run_id": "48983555140-2", "artifact_id": 16621256725, "model": FLASH,
+    "input_sha256": "f93e0d2664b4c82530a7a069ef457845cf5c57cc87f9be9106aabeaaf5a37ac0",
+    "prompt_sha256": "e3be8fc3bf4d199ab9d34e9f1903bc735d2fd4fcb6ed6074977540f55f99cdf1",
+    "max_output_tokens": 32768,
+    # Snapshot from the validated control. Never add these figures to the current run's totals.
+    "schema_valid": True, "reported_sections": 13, "task_entries": 3, "tasks_with_both": 3,
+    "visible_body_characters": 4701, "methods_characters": 1055, "other_sections_characters": 3646,
+    "methods_share_of_visible_body": 1055 / 4701,
+    "usage": {"input_tokens": 82296, "output_tokens": 18627, "reasoning_tokens": 12977, "cached_tokens": 79872},
+    "estimated_cost_cny": "0.0602193", "request_seconds_sum": 148.764246,
+}
 FOUR_MODEL_MODES = {FINAL_SELECTION, CONTENT_VALIDATION}
-BEIJING_MODES = FOUR_MODEL_MODES | {CONCISE}
+BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
-FLASH = "qwen3.8-flash"
 COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
-           FINAL_SELECTION: FINAL_SAMPLE, CONTENT_VALIDATION: FINAL_SAMPLE, CONCISE: {"2612.11656v1"}}
+           FINAL_SELECTION: FINAL_SAMPLE, CONTENT_VALIDATION: FINAL_SAMPLE,
+           CONCISE: CONCISE_SAMPLE, CONCISE_COMPARISON: CONCISE_SAMPLE}
 RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3, FINAL_SELECTION: 3, CONTENT_VALIDATION: 3,
-              CONCISE: 1}
+              CONCISE: 1, CONCISE_COMPARISON: 1}
 EXPERIMENT_PROTOCOL = V2
 MAX_OUTPUT_TOKENS = 32_768
 DEFAULT_CONCURRENCY = 2
@@ -76,6 +92,8 @@ def key(row):
 
 
 def selected_models(mode):
+    if mode == CONCISE_COMPARISON:
+        return tuple(model for model in FINAL_MODELS if model != FLASH)
     if mode in FOUR_MODEL_MODES:
         return FINAL_MODELS
     return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE} else MODELS
@@ -87,17 +105,19 @@ def check_region(mode, region):
 
 
 def experiment_protocol(mode):
-    return V3 if mode in {CONTENT_VALIDATION, CONCISE} else EXPERIMENT_PROTOCOL
+    return V3 if mode == CONTENT_VALIDATION or mode in CONCISE_MODES else EXPERIMENT_PROTOCOL
 
 
 def experiment_prompt(mode):
-    return CONCISE_PROMPT if mode == CONCISE else experiment_protocol(mode)
+    return CONCISE_PROMPT if mode in CONCISE_MODES else experiment_protocol(mode)
 
 
 def experiment_concurrency(mode, requested):
     flash_only = mode == PRODUCTION_VALIDATION
     maximum = FLASH_MAX_CONCURRENCY if flash_only else 3
     if requested is None:
+        if mode == CONCISE_COMPARISON:
+            return 1
         return FLASH_MAX_CONCURRENCY if flash_only else DEFAULT_CONCURRENCY
     if type(requested) is not int or not 1 <= requested <= maximum:
         raise ValueError(f"concurrency_per_model must be in [1, {maximum}] for {mode}")
@@ -379,6 +399,8 @@ def content_metrics(results):
     return {"content_metrics": {
         "validated_outputs_measured": len(outputs),
         "published_lengths_measured": len(lengths),
+        "mean_other_sections_characters": ratio(
+            sum(row["visible_body_characters"] - row["methods_characters"] for row in lengths), len(lengths)),
         "task_io": task_io,
         "section_coverage": coverage,
         "missing_sections_by_status": {name: dict(missing) for name, missing in missing_by_section.items()},
@@ -678,9 +700,17 @@ def compare(args, profile_data, *, client_factory=model_client):
               "in_flight_usage_can_exceed_estimated_budget": True}
     results = {(key(row), name): pending_result(row, name, aliases[name], protocol, metadata["prompt_version"])
                for row in targets for name in models}
+    if args.mode == CONCISE_COMPARISON:
+        report["historical_control"] = FLASH_BASELINE
     decisions, selections = {}, {}
     if missing:
         report["preflight"] = {"status": "fixed_cohort_incomplete"}
+    elif args.mode == CONCISE_COMPARISON and (
+        len(entries) != 1 or entries[0][1].input_sha256 != FLASH_BASELINE["input_sha256"]
+        or metadata["prompt_sha256"] != FLASH_BASELINE["prompt_sha256"]
+        or args.max_output_tokens != FLASH_BASELINE["max_output_tokens"]
+    ):
+        report["preflight"] = {"status": "flash_baseline_mismatch"}
     else:
         try:
             report["preflight"] = preflight(entries, profiles, args.max_output_tokens, extra_requests, args.max_cost_cny)
@@ -743,6 +773,8 @@ def load_options(args):
         raise ValueError("max_cost_cny must be in [0.01, 100]")
     if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
         raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
+    if args.mode == CONCISE_COMPARISON and args.max_output_tokens != FLASH_BASELINE["max_output_tokens"]:
+        raise ValueError("concise_comparison requires the historical Flash output limit")
     args.concurrency_per_model = experiment_concurrency(args.mode, args.concurrency_per_model)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
@@ -765,7 +797,7 @@ def main(argv=None):
     shared.add_argument("--max-cost-cny", default="30")
     shared.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
     shared.add_argument("--concurrency-per-model", type=lambda raw: None if raw == "auto" else int(raw),
-                        help="auto uses 6 for production_validation and 2 for comparison modes")
+                        help="auto uses 6 for production_validation, 1 for concise_comparison and 2 otherwise")
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     stage = commands.add_parser("prepare", parents=[shared])

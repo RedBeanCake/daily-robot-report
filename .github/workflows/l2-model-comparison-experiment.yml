@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Fixed cohort and content protocol (content_validation and concise_validation use V3)
+        description: Fixed cohort and content protocol (concise_comparison uses the historical Flash control)
         type: choice
         default: smoke
         options:
@@ -15,6 +15,7 @@ on:
           - final_selection
           - content_validation
           - concise_validation
+          - concise_comparison
       max_cost_cny:
         description: Maximum reserved model cost in CNY (0.01 to 100)
         type: number
@@ -24,7 +25,7 @@ on:
         type: number
         default: 32768
       concurrency_per_model:
-        description: Per-model concurrency (auto is 6 for production_validation and 2 otherwise, 4–6 require production_validation)
+        description: Per-model concurrency (auto is 1 for concise_comparison, 6 for production_validation and 2 otherwise, 4–6 require production_validation)
         type: choice
         default: auto
         options: [auto, '1', '2', '3', '4', '5', '6']
