@@ -15,9 +15,9 @@ on:
         type: number
         default: 30
       max_output_tokens:
-        description: Per-request output ceiling, including reasoning (1 to 8192)
+        description: Per-request output ceiling, including reasoning (1 to 32768)
         type: number
-        default: 6144
+        default: 32768
 
 permissions:
   contents: read

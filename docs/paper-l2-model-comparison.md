@@ -1,11 +1,11 @@
 # T3-C2 真实 L2 模型对照
 
-在 **Paper L2 Model Comparison Experiment** 手动执行。工作流首次出现需要文件进入默认分支。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=6144`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在对照步骤注入，该步骤不上传私有目录。先用 smoke 验证供应商接口、定价和上限，再人工决定是否运行 full。
+在 **Paper L2 Model Comparison Experiment** 手动执行。工作流首次出现需要文件进入默认分支。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=32768`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在对照步骤注入，该步骤不上传私有目录。先用 smoke 验证供应商接口、定价和上限，再人工决定是否运行 full。
 
 | 模式 | 固定论文 | 主分析调用 | 有限重试池 | 生成请求硬上限 | 默认总输出 Token 上限 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `smoke` | `2612.11656v1`、`2612.09138v1` | 6 | 2 | 8 | 49,152 |
-| `full` | T3-B2 原顺序的十篇 | 30 | 3 | 33 | 202,752 |
+| `smoke` | `2612.11656v1`、`2612.09138v1` | 6 | 2 | 8 | 262,144 |
+| `full` | T3-B2 原顺序的十篇 | 30 | 3 | 33 | 1,081,344 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
@@ -25,6 +25,18 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 由于未复核到文档的 K 单位说明，默认将 Plus 的高档计价边界保守设为超过 256,000 Token。若地域、费率或已确认的能力不同，复制北京配置并用 Actions 变量 `L2_DASHSCOPE_PROFILE` 提供完整覆盖。其他地域须使用其自身费率。模型的 `context_tokens`、`max_input_tokens`、`max_output_tokens` 可选，已确认时才填。最后价格档的 `max_input_tokens: null` 表示该参考价无进一步档位，并不指定模型上下文。
 
 每次请求仅使用百炼 Chat Completions 的 `max_completion_tokens` 控制思考与答案的合计上限。模型配置可选 `thinking=off|on|default` 及 `stream=true|false`，默认思考模式不发送开关。仅供应商返回开关时记录报告模式，另记录是否观察到思考 Token 或思考内容。消费最终回答和 usage，丢弃思考文本。温度沿用提供方默认值。API 使用 JSON Mode，本地仍完整校验既有 Schema、ID、输入哈希与 Block ID。无工具或搜索调用，格式错误不重试。
+
+### 32,768 Token 默认值
+
+上次 Smoke 共收到六次 API 响应。五次以 `length` 结束，其中 Flash 的两次用完 6,144 个思考 Token。另一次正常结束，但缺少 Schema 必填字段。提高输出额度针对截断，完整校验继续执行。 [Smoke 运行 48940491734](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48940491734)
+
+| 模型 | 公开参考输出额度 | 依据 |
+| --- | ---: | --- |
+| `qwen3.8-flash` | 128,000 | 阿里云 iac-code 的模型客户端配置。 [源码](https://github.com/aliyun/iac-code/blob/8bd42a0b295bc47cff500a596009ca132617ffdc/src/iac_code/services/context_manager.py#L108-L124) |
+| `qwen3.7-plus` | 131,072 | models.dev 转录 Model Studio 国际站目录的思考与非思考输出上限。 [目录记录](https://github.com/anomalyco/models.dev/blob/7d8b4ab993ac610a33f011a721fc11622c7ec76d/models/alibaba/qwen3.7-plus.toml#L1-L4) |
+| `qwen4-max` | 262,144（思考），131,072（非思考） | Qwen Code 的接入文档，口径是思考和回答的合计。 [接入文档](https://github.com/QwenLM/qwen-code/blob/fc3ef484f6629d95d95a77fc7ea52e3d2a66f738/docs/design/2026-11-16-qwen4-max-integration.md#L19-L31) |
+
+实验共同上限为 32,768。客户端配置和国际站目录可供对照，北京账号的实际上限仍未通过生成请求确认。若地域配置已知某个模型有更低的输出上限，预检会拒绝该请求额度。
 
 ## 费用预算与失败处理
 

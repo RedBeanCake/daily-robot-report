@@ -15,7 +15,7 @@ from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import run_l2, prepare_l2
 from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (DEFAULT_PROFILE, REPORT_NAMES, compare, folded, load_options,
+from paper_l2_model_experiment import (DEFAULT_PROFILE, MAX_OUTPUT_TOKENS, REPORT_NAMES, compare, folded, load_options,
                                       observed_validation, preflight, prepare,
                                       safe_to_publish, selected_papers)
 from paper_signal_history import sha
@@ -179,9 +179,11 @@ class DashScopeAdapterTests(TestCase):
             preflight(entries, small, 2000, 2, Decimal(10))
 
     def test_default_profile_prices_and_smoke_with_observed_document_sizes(self):
-        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=6144, run_id="smoke")
+        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke")
         with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
             region, _, profiles = load_options(args)
+            with self.assertRaisesRegex(ValueError, r"\[1, 32768\]"):
+                load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_769, run_id="smoke"))
         self.assertEqual(region, "cn-beijing")
         self.assertIsNone(profiles[MODELS[0]].context_tokens)
         self.assertEqual(profiles[MODELS[0]].cost(1_000_000, 1_000_000), Decimal("3.5"))
@@ -190,10 +192,20 @@ class DashScopeAdapterTests(TestCase):
         self.assertEqual(profiles[MODELS[2]].cost(1_000_000, 1_000_000), Decimal(40))
         entries = [(None, replace(self.request, user_message=self.request.user_message + "x" * size), "")
                    for size in (187246, 82200)]
-        estimate = preflight(entries, profiles, 6144, 2, Decimal(30))
+        estimate = preflight(entries, profiles, args.max_output_tokens, 2, Decimal(30))
         self.assertEqual(estimate["status"], "ready")
         self.assertFalse(estimate["strict_cost_upper_bound"])
         self.assertEqual(estimate["input_projection_counts"], {"payload_bytes_with_margin": 6})
+
+    def test_verified_lower_model_limit_still_rejects_request_before_inference(self):
+        name = MODELS[0]
+        profile = load_profiles(profile_settings(max_output_tokens=16_384))[2][name]
+        client = Client(lambda **_: self.fail("model request above the configured cap"))
+        ledger = RunBudget(max_requests=1, max_output_tokens=MAX_OUTPUT_TOKENS, limit_cny=Decimal(30))
+        backend = DashScopeL2Backend(client, profile, ledger, MAX_OUTPUT_TOKENS)
+        self.assertEqual(run_l2(self.request, backend).status, "failed")
+        self.assertEqual(backend.failure, "output_limit_exceeds_documented_model_cap")
+        self.assertEqual(ledger.requests, 0)
 
     def test_known_tokens_are_preferred_only_for_the_exact_request_fingerprint(self):
         settings = json.loads(DEFAULT_PROFILE.read_bytes())
@@ -318,11 +330,12 @@ class ComparisonTests(TestCase):
             self.assertEqual(len(session.calls), 3)
 
     def test_smoke_and_full_share_exact_input_and_only_export_allowed_files(self):
-        profiles = load_profiles(profile_settings())
-        for mode, papers in (("smoke", 2), ("full", 10)):
+        profiles = load_profiles(profile_settings(max_output_tokens=32_768, thinking="default"))
+        for mode, papers, output_budget in (("smoke", 2, 262_144), ("full", 10, 1_081_344)):
             with self.subTest(mode=mode), TemporaryDirectory() as directory:
                 root = Path(directory)
                 args, prepared = create_prepared(root, mode)
+                args.max_output_tokens = MAX_OUTPUT_TOKENS
 
                 def complete(**params):
                     request = prepared[json.loads(params["messages"][1]["content"])["paper"]["id"]]
@@ -336,6 +349,11 @@ class ComparisonTests(TestCase):
                 self.assertEqual(report["published_analyses"], papers * 3)
                 self.assertEqual(len(client.requests), papers * 3)
                 self.assertEqual(client.catalog_calls, 1)
+                self.assertEqual(report["config"]["max_run_output_tokens"], output_budget)
+                self.assertEqual(report["config"]["max_cost_cny"], "30")
+                for request in client.requests:
+                    self.assertEqual(request["max_completion_tokens"], 32_768)
+                    self.assertNotIn("enable_thinking", request["extra_body"])
                 for start in range(0, len(client.requests), 3):
                     trio = client.requests[start:start + 3]
                     self.assertEqual([item["model"] for item in trio], list(MODELS))
@@ -385,6 +403,7 @@ class ComparisonTests(TestCase):
     def test_workflow_is_manual_and_only_uploads_allowlisted_files(self):
         workflow = (REPO / ".github/workflows/l2-model-comparison-experiment.yml").read_text()
         self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("default: 32768", workflow)
         self.assertNotIn("schedule:", workflow)
         self.assertIn("group: paper-fulltext-acquisition-experiment", workflow)
         self.assertIn("DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}", workflow)
