@@ -2,6 +2,7 @@ from copy import deepcopy
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -77,6 +78,29 @@ class ContentProtocolTests(TestCase):
         self.assertFalse(checks["core_content_complete"])
         self.assertEqual(normalized["missing_information"]["difference"], {"status": "unknown"})
 
+    def test_research_core_metrics_distinguish_reported_not_applicable_and_other_gaps(self):
+        for section in ("training_set", "benchmark", "results"):
+            for status in (None, "not_reported", "insufficient_parse", "insufficient_evidence", "not_applicable"):
+                with self.subTest(section=section, status=status):
+                    raw = deepcopy(self.raw)
+                    raw["analysis"].pop(section)
+                    if status is not None:
+                        raw["missing_information"][section] = {"status": status, "reason": "合成缺失说明。"}
+                    checks = {}
+                    result = validate_response(self.request, json.dumps(raw), diagnostics=checks)
+                    self.assertTrue(checks["full_validation_passed"])
+                    self.assertEqual(checks["core_content_complete"], status == "not_applicable")
+                    self.assertEqual(result["missing_information"][section]["status"], status or "unknown")
+
+        raw = deepcopy(self.raw)
+        raw["research_types"] = ["理论分析"]
+        for section in ("training_set", "benchmark", "results"):
+            raw["analysis"].pop(section)
+            raw["missing_information"][section] = {"status": "not_applicable", "reason": "纯理论推导，未训练或执行实验。"}
+        checks = {}
+        validate_response(self.request, json.dumps(raw), diagnostics=checks)
+        self.assertTrue(checks["core_content_complete"])
+
     def test_contradictions_bad_reference_invalid_number_and_missing_core_fail(self):
         changes = (
             (lambda raw: raw["analysis"].pop("methods"), "required"),
@@ -113,6 +137,21 @@ class ContentProtocolTests(TestCase):
                 self.assertIn(f"**{name}**", rendered)
         self.assertIn("<summary>中文摘要翻译</summary>", rendered)
         self.assertIn("<summary>R/T 评分依据与证据</summary>", rendered)
+        self.assertIn("Block ID 存在性校验不代表语义正确", rendered)
+        body, evidence = rendered.split("<details>\n<summary>正文证据引用（按栏目与条目顺序）</summary>")
+        self.assertNotRegex(body, r"\bb\d{6,}\b")
+        folded_refs = evidence.split("</details>", 1)[0]
+        expected_refs = []
+        for group in GROUPS.values():
+            for key, label in group.items():
+                entries = response["analysis"][key]
+                if key == "core_idea":
+                    entries = [entries]
+                for index, item in enumerate(entries, 1):
+                    expected_refs.extend(item["block_ids"])
+                    self.assertIn(f"**{label} {index}** 〔{', '.join(item['block_ids'])}〕", folded_refs)
+        self.assertEqual(re.findall(r"\bb\d{6,}\b", folded_refs), expected_refs)
+        self.assertIn("**R 5** 直接研究动作条件状态预测。 〔b000002〕", evidence)
         self.assertIn("<br><br>完结标记", rendered)
         self.assertIn("**常见路线**", rendered)
         self.assertIn("**基于证据的分析**", rendered)
@@ -144,6 +183,14 @@ class ContentValidationExperimentTests(TestCase):
                 raw = json.loads(EXAMPLE.read_bytes())
                 if request.paper_id == "2612.11656" and params["model"] == FINAL_MODELS[0]:
                     del raw["analysis"]["methods"]
+                if request.paper_id == "2612.11656" and params["model"] == FINAL_MODELS[1]:
+                    del raw["analysis"]["training_set"], raw["analysis"]["benchmark"]
+                    raw["missing_information"]["training_set"] = {"status": "not_reported", "reason": "原文未交代训练数据。"}
+                    raw["analysis"]["task"].extend([
+                        {"task": "仅输入明确", "input": "状态", "output": None, "block_ids": ["b000002"]},
+                        {"task": "仅输出明确", "output": "结论", "block_ids": ["b000002"]},
+                        {"task": "输入输出均未说明", "block_ids": ["b000002"]},
+                    ])
                 usage = {"prompt_tokens": 12345, "completion_tokens": 1500,
                          "completion_tokens_details": {"reasoning_tokens": 500}}
                 return successful(params["model"], json.dumps(raw), usage=usage)
@@ -160,14 +207,29 @@ class ContentValidationExperimentTests(TestCase):
             self.assertEqual(len(client.requests), 12)
             self.assertEqual(report["published_analyses"], 11)
             self.assertEqual(report["validation"]["first_schema_pass_rate"], 11 / 12)
-            self.assertEqual(report["validation"]["core_content_complete_rate"], 11 / 12)
+            self.assertEqual(report["validation"]["core_content_complete_rate"], 10 / 12)
             content = report["content_metrics"]
             self.assertEqual(content["published_lengths_measured"], 11)
             self.assertEqual(content["missing_required_fields"], {"analysis.methods": 1})
             self.assertEqual(content["missing_sections_by_status"]["base_model"], {"not_applicable": 11})
+            self.assertEqual(content["missing_sections_by_status"]["training_set"], {"not_reported": 1})
+            self.assertEqual(content["missing_sections_by_status"]["benchmark"], {"unknown": 1})
+            coverage = content["section_coverage"]
+            self.assertEqual(set(coverage), {key for group in GROUPS.values() for key in group})
+            self.assertEqual(coverage["task"], {"reported": 11, "explained_missing": 0, "unknown": 0, "coverage_rate": 1})
+            self.assertEqual(coverage["training_set"], {"reported": 10, "explained_missing": 1, "unknown": 0,
+                                                        "coverage_rate": 10 / 11})
+            self.assertEqual(coverage["benchmark"], {"reported": 10, "explained_missing": 0, "unknown": 1,
+                                                     "coverage_rate": 10 / 11})
+            self.assertEqual(coverage["base_model"], {"reported": 0, "explained_missing": 11, "unknown": 0,
+                                                      "coverage_rate": 0})
+            self.assertEqual(content["task_io"], {"task_entries": 14, "with_input": 12, "with_output": 12, "with_both": 11,
+                                                  "input_rate": 12 / 14, "output_rate": 12 / 14, "both_rate": 11 / 14})
             self.assertGreater(content["mean_methods_share_of_report"], 0)
             rows = json.loads((args.output_dir / "l2_results.json").read_bytes())
             self.assertEqual({row["schema_version"] for row in rows}, {NORMALIZED_V3})
+            self.assertEqual(rows[1]["first_output"]["task_io"], {"task_entries": 4, "with_input": 2, "with_output": 2,
+                                                                 "with_both": 1})
             self.assertEqual(rows[1]["attempts"][0]["usage"]["reasoning_tokens"], 500)
             self.assertGreater(rows[1]["content_lengths"]["report_characters"], rows[1]["content_lengths"]["methods_characters"])
             selections = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())

@@ -36,9 +36,11 @@ def v3_issues(parsed, raw_errors):
     if raw_errors or contradictions:
         return False, contradictions
     core_addressed = all(analysis.get(key) or key in missing for key in ("motivation", "challenge", "difference"))
+    research_addressed = all(analysis.get(key) or missing.get(key, {}).get("status") == "not_applicable"
+                             for key in ("training_set", "benchmark", "results"))
     comparisons_addressed = all((item.get("prior_approach") and item.get("closest_methods")) or item.get("evidence_gap")
                                 for item in analysis.get("difference", ()))
-    return core_addressed and comparisons_addressed, contradictions
+    return core_addressed and research_addressed and comparisons_addressed, contradictions
 
 
 def normalize_v3(raw, paper):
@@ -83,13 +85,20 @@ def report_lengths(report):
             "methods_share_of_report": sections["methods"] / total, "methods_share_of_reading_body": sections["methods"] / body}
 
 
+def task_io_counts(tasks):
+    return {"task_entries": len(tasks), "with_input": sum(bool(task.get("input")) for task in tasks),
+            "with_output": sum(bool(task.get("output")) for task in tasks),
+            "with_both": sum(bool(task.get("input") and task.get("output")) for task in tasks)}
+
+
 def reading_report(report, escape):
-    """Render every generated V3 field, folding the abstract and scoring evidence."""
+    """Render the V3 report with reading and scoring citations in folded areas."""
     reassessment, analysis = report["reassessment"], report["analysis"]
     relevance, inspiration = (reassessment[key]["score"] for key in ("relevance", "inspiration"))
     tags = " · ".join(map(escape, report["research_types"]))
     lines = [f"**研究标签** {tags}  |  **R {relevance} / T {inspiration}**", "",
              "<details>", "<summary>中文摘要翻译</summary>", "", f"- {escape(report['abstract_zh'])}", "", "</details>"]
+    evidence = []
     for title, fields in GROUPS.items():
         lines.extend(["", f"#### {title}"])
         for key, label in fields.items():
@@ -99,7 +108,10 @@ def reading_report(report, escape):
                 gap = report["missing_information"][key]
                 reason = f" · {escape(gap['reason'])}" if "reason" in gap else ""
                 lines.append(f"- {GAP_LABELS[gap['status']]}{reason}")
-            lines.extend(reading_entry(key, item, escape) for item in entries)
+            for index, item in enumerate(entries, 1):
+                lines.append(reading_entry(key, item, escape))
+                evidence.append(f"- **{label} {index}**{citations(item)}")
+    lines.extend(["", "<details>", "<summary>正文证据引用（按栏目与条目顺序）</summary>", "", *evidence, "", "</details>"])
     lines.extend(["", "<details>", "<summary>R/T 评分依据与证据</summary>", ""])
     for key, label in (("relevance", "R"), ("inspiration", "T")):
         item = reassessment[key]
@@ -135,4 +147,4 @@ def reading_entry(section, item, escape):
         if (value := item.get(key)) is not None and value != []:
             rendered = "、".join(map(escape, value)) if isinstance(value, list) else escape(value)
             details.append(f"**{label}** {rendered}")
-    return "- " + " · ".join([text, *details]) + citations(item)
+    return "- " + " · ".join([text, *details])

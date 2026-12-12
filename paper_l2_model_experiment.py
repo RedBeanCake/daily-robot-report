@@ -24,7 +24,8 @@ from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
 from paper_l2_analysis import (VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
                                unique_json_object)
-from paper_l2_content import NORMALIZED_V3, OPTIONAL_SECTIONS, RESULT_METADATA, SECTIONS, V3, reading_report, report_lengths
+from paper_l2_content import (NORMALIZED_V3, OPTIONAL_SECTIONS, RESULT_METADATA, SECTIONS, V3, reading_report, report_lengths,
+                              task_io_counts)
 from paper_l2_dashscope import (BASE_URLS, BEIJING_BUSY_HOURS, FINAL_MODELS, MODELS, DashScopeL2Backend, RunBudget,
                                 load_profiles, price)
 from paper_l2_protocol import MISSING_SECTIONS, V2
@@ -231,6 +232,7 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
         if request.protocol == V3 and first["full_validation_passed"]:
             first["missing_sections"] = {name: gap["status"] for name, gap in analysis["missing_information"].items()}
             first["unknown_sections"] = [name for name, status in first["missing_sections"].items() if status == "unknown"]
+            first["task_io"] = task_io_counts(analysis["analysis"]["task"])
             first["missing_result_metadata"] = {name: sum(row.get(name) is None for row in analysis["analysis"]["results"])
                                                 for name in RESULT_METADATA}
             if selection is not None:
@@ -351,11 +353,25 @@ def content_metrics(results):
     lengths = [row["content_lengths"] for row in results if "content_lengths" in row]
     missing_required = Counter(".".join(map(str, (*error["path"], field))) for row in results
                                for error in row["first_output"]["errors"] for field in error.get("missing_fields", ()))
+    missing_by_section = {name: Counter(output["missing_sections"][name] for output in outputs
+                                        if name in output["missing_sections"]) for name in SECTIONS}
+    coverage = {}
+    for name, missing in missing_by_section.items():
+        unknown = missing["unknown"]
+        missing_count = sum(missing.values())
+        reported = len(outputs) - missing_count
+        coverage[name] = {"reported": reported, "explained_missing": missing_count - unknown, "unknown": unknown,
+                          "coverage_rate": ratio(reported, len(outputs))}
+    task_io = {key: sum(output.get("task_io", {}).get(key, 0) for output in outputs)
+               for key in ("task_entries", "with_input", "with_output", "with_both")}
+    task_io.update({f"{name}_rate": ratio(task_io[f"with_{name}"], task_io["task_entries"])
+                    for name in ("input", "output", "both")})
     return {"content_metrics": {
         "validated_outputs_measured": len(outputs),
         "published_lengths_measured": len(lengths),
-        "missing_sections_by_status": {name: dict(Counter(output["missing_sections"][name] for output in outputs
-                                                           if name in output["missing_sections"])) for name in SECTIONS},
+        "task_io": task_io,
+        "section_coverage": coverage,
+        "missing_sections_by_status": {name: dict(missing) for name, missing in missing_by_section.items()},
         "missing_result_metadata": {name: sum(output["missing_result_metadata"][name] for output in outputs)
                                     for name in RESULT_METADATA},
         "missing_required_fields": dict(sorted(missing_required.items())),
@@ -448,9 +464,8 @@ def render_review(targets, results, names):
                    "author_limitations": "作者局限", "analysis_limitations": "分析局限"}
     v3 = any(row.get("schema_version") == NORMALIZED_V3 for row in results)
     lines = ["# L2 盲评", "",
-             "核心方法 30% · 训练与实验事实 25% · 信息密度与阅读体验 20% · 科研启发 15% · R/T 合理性 10%", ""]
-    if not v3:
-        lines.extend(["证据引用仅校验 Block ID 的存在。请以原文核对语义和数值。", ""])
+             "核心方法 30% · 训练与实验事实 25% · 信息密度与阅读体验 20% · 科研启发 15% · R/T 合理性 10%", "",
+             "Block ID 存在性校验不代表语义正确。请以原文核对语义和数值。", ""]
     by_id = {(row["paper"]["id"], row["paper"]["version"], row["alias"]): row for row in results}
     aliases = sorted({row["alias"] for row in results})
     for paper in targets:

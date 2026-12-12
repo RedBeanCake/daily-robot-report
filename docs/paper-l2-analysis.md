@@ -41,9 +41,9 @@ V3 面向约 2–3 分钟的全文速读。Methods 依照真实执行流程按�
 
 Task 可逐项说明多任务与各自的场景和输入输出。Difference 单独保留常见路线、最近的方法、具体技术环节变化和证据缺口。Difference 与 Limitations 均区分作者主张和基于证据的分析。Results 要求结果文本及有效 Block ID，允许省略未知的比较条件、单位、基线或其他结构化元数据。给出的数值和引用严格校验，程序保留原值。V3 不要求非学习类论文填写模型输入输出、训练或基座。
 
-必填分析内容为 Task、Core Idea 和 Methods，标签、中文摘要译文及完整 R/T 复评也必填。空栏目可显式说明原文未报告、证据或解析不足、或不适用。缺少说明时保存为 `unknown`，内容与缺失声称冲突时拒绝。核心内容完整率还检查 Motivation、Challenge 和 Difference 是否提供内容或明确的缺失原因，并要求已有 Difference 提供常见路线及最近方法，或者标明证据缺口。该指标衡量结构覆盖，原文支持程度仍由人工评审。
+必填分析内容为 Task、Core Idea 和 Methods，标签、中文摘要译文及完整 R/T 复评也必填。空栏目可显式说明原文未报告、证据或解析不足、或不适用。缺少说明时保存为 `unknown`，内容与缺失声称冲突时拒绝。核心内容完整率检查 Motivation、Challenge 和 Difference 是否提供内容或明确的缺失原因，并要求已有 Difference 提供常见路线及最近方法，或者标明证据缺口。Training Set、Benchmark 和 Results 则须有实际内容或显式说明 `not_applicable`。例如纯理论论文可以说明没有训练或实验。原文未报告或证据不足仍可通过 Schema 校验，计入核心内容不完整。缺失理由是否合理及引用能否支持结论仍由人工评审。
 
-V3 单次请求正文继续使用完整 PaperDocument 投影，额外附上 SHA-256 相符的可信归档摘要。程序据此绑定新的请求哈希，原有 Markdown、正文及 PaperDocument 哈希相同。中文翻译和全文分析在同一调用返回。翻译的准确性及完整性仍须人工核对。公开报告只包含译文与经筛查的生成内容。默认展开四个阅读模块，并折叠中文摘要及 R/T 理由。标题区域保留版本固定的 arXiv 链接、研究标签和 R/T 分数。
+V3 单次请求正文继续使用完整 PaperDocument 投影，额外附上 SHA-256 相符的可信归档摘要。程序据此绑定新的请求哈希，原有 Markdown、正文及 PaperDocument 哈希相同。中文翻译和全文分析在同一调用返回。翻译的准确性及完整性仍须人工核对。公开报告只包含译文与经筛查的生成内容。默认展开四个阅读模块，正文引用按栏目和条目顺序放在单独的折叠区。中文摘要和 R/T 详细理由也各自折叠。标题区域保留版本固定的 arXiv 链接、研究标签和 R/T 分数。
 
 V3 保存为 `paper-l2-analysis-normalized-v3`。程序根据字段补充语义标签，保留可供原有 R/T 比较及 L3 使用的 `reassessment` 结构。旧协议继续使用各自的 Prompt、校验和呈现方式。 [V3 Schema](../schemas/paper-l2-analysis-v3.json) · [V3 Prompt](../prompts/paper-l2-analysis-v3.md) · [V3 合成示例](examples/paper-l2-analysis-v3.json)
 
