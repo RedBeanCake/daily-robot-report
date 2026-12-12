@@ -10,10 +10,11 @@ from zipfile import ZipFile
 from scripts import fulltext_experiment_inputs as inputs
 
 
-def diagnostic_zip(*, run_id="99-2", code_sha="a" * 40, alter=None, raw_file=None):
+def diagnostic_zip(*, run_id="99-2", code_sha="a" * 40, alter=None, raw_file=None, parse=False):
+    schemas = {**inputs.OUTPUT_SCHEMAS, **(inputs.OPTIONAL_OUTPUT_SCHEMAS if parse else {})}
     documents = {
         filename: json.dumps({"schema_version": schema, "run_id": run_id, "provenance": inputs.fixed_provenance()}).encode()
-        for filename, schema in inputs.OUTPUT_SCHEMAS.items()
+        for filename, schema in schemas.items()
     }
     documents["manifest.json"] = json.dumps({
         "schema_version": inputs.EXPERIMENT_SCHEMA, "run_id": run_id, "code_sha": code_sha,
@@ -83,6 +84,9 @@ class FulltextInputTests(unittest.TestCase):
     def test_rejects_tampered_or_extra_files_and_wrong_code_sha(self):
         cases = ((diagnostic_zip(alter="acquisition_state.json"), "a" * 40, "SHA-256"),
                  (diagnostic_zip(raw_file="cached-paper.html"), "a" * 40, "Unexpected files"),
+                 (diagnostic_zip(raw_file="paper.md", parse=True), "a" * 40, "Unexpected files"),
+                 (diagnostic_zip(raw_file="paper_document.json", parse=True), "a" * 40, "Unexpected files"),
+                 (diagnostic_zip(alter="parse_summary.json", parse=True), "a" * 40, "SHA-256"),
                  (diagnostic_zip(raw_file="../private.pdf"), "a" * 40, "Unexpected files"),
                  (diagnostic_zip(), "c" * 40, "run, code or expected"))
         output = self.root / "restored"
@@ -90,6 +94,11 @@ class FulltextInputTests(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 inputs.restore_diagnostics(archive, output, "99-2", code_sha)
             self.assertFalse(output.exists())
+
+    def test_restores_optional_summary_without_private_document(self):
+        output = self.root / "parsed"
+        inputs.restore_diagnostics(diagnostic_zip(parse=True), output, "99-2", "a" * 40)
+        self.assertEqual({item.name for item in output.iterdir()}, {*inputs.OUTPUT_NAMES, "parse_summary.json"})
 
     def test_resume_checks_same_repo_expected_workflow_run_and_api_digest(self):
         run = workflow_run()
@@ -126,7 +135,8 @@ class FulltextInputTests(unittest.TestCase):
         self.assertIn("--cache-dir \"$EXPERIMENT_DIR/private-cache\"", source)
         allowlist = source.split("          path: |\n", 1)[1].split("          if-no-files-found:", 1)[0]
         self.assertEqual({line.strip() for line in allowlist.splitlines() if line.strip()}, {
-            "${{ runner.temp }}/paper-fulltext-experiment/result/" + filename for filename in inputs.OUTPUT_NAMES
+            "${{ runner.temp }}/paper-fulltext-experiment/result/" + filename
+            for filename in (*inputs.OUTPUT_NAMES, *inputs.OPTIONAL_OUTPUT_SCHEMAS)
         })
 
 

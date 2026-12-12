@@ -20,7 +20,7 @@ HTML_IDENTIFIERS = {
 }
 OFFICIAL_HOSTS = {"arxiv.org", "www.arxiv.org", "export.arxiv.org"}
 ACCEPTED_VERSIONS = frozenset({"confirmed", "trusted_versioned_endpoint"})
-DIAGNOSTICS_VERSION = 2
+DIAGNOSTICS_VERSION = 3
 IDENTITY_PATH = re.compile(r"/(?:abs|html|pdf)/(.+?)(?:\.pdf)?/?$")
 PREFIX = re.compile(r"^(?:arxiv:\s*|oai:arxiv\.org:|10\.48550/arxiv\.)", re.I)
 PDF_IDENTITY = re.compile(
@@ -388,15 +388,20 @@ def fallback(scope, reasons, *, l2=False, l3=False):
             "needs_pdf_l2": l2, "needs_pdf_l3": l3, "needs_pdf": l2 or l3}
 
 
+def analysis_admission(accepted, warnings=()):
+    status = ("usable_with_warnings" if warnings else "usable") if accepted else "unusable"
+    return {"analysis_status": status, "accepted_for_analysis": accepted,
+            "usable_for_l2": accepted, "usable_for_l3": accepted}
+
+
 def html_fallback(grade, version_status, diagnostics, structure):
     if grade == "Q0" or version_status == "mismatch":
         return fallback("full_document", ["version_mismatch"] if version_status == "mismatch" else ["no_usable_body"],
                         l2=True, l3=True)
-    if version_status not in ACCEPTED_VERSIONS or {"title_mismatch", "abstract_mismatch", "severity_unknown"}.intersection(diagnostics):
-        return fallback("review_required", [
-            name for name in ("version_unverified", "title_mismatch", "abstract_mismatch", "severity_unknown")
-            if name == "version_" + version_status or name in diagnostics
-        ])
+    if version_status not in ACCEPTED_VERSIONS:
+        return fallback("review_required", ["version_unverified"])
+    if "severity_unknown" in diagnostics:
+        return fallback("review_required", ["severity_unknown"])
     if grade == "Q1":
         return fallback("targeted", diagnostics, l2=True, l3=True)
     if structure["important_figures_without_visual_markup"]:
@@ -416,21 +421,21 @@ def inspect_html(body: bytes, paper_id: str, version: int, title: str,
     document = paper_container(soup)
     structure = html_structure(document or soup)
     title_status, title_basis = title_identity(document or soup, citation_title, title)
-    abstract_status, abstract_source, abstract_matches = abstract_identity(document or soup, expected_abstract)
+    abstract_status, abstract_source, _ = abstract_identity(document or soup, expected_abstract)
     title_matches = title_status in {"exact_match", "normalized_match"}
     has_body = bool(document and structure["body_characters"] and (
-        "ltx_document" in document.get("class", []) or structure["has_abstract"] or title_matches))
-    auxiliary_conflict = title_status == "mismatch" or abstract_status == "mismatch"
+        "ltx_document" in document.get("class", []) or structure["has_abstract"]
+        or structure["section_nodes"] or structure["heading_nodes"]))
     if (provenance["version_status"] == "unverified"
             and official_html_identity(response.get("requested_url")) == official_html_identity(response.get("final_url"))
             == (paper_id, version) and response.get("redirects_verified") is True
             and response.get("http_status") == 200 and response.get("content_type") in {"text/html", "application/xhtml+xml"}
-            and has_body and not auxiliary_conflict and (title_matches or abstract_matches)
+            and has_body
             and any(item["id"] == paper_id and item["source"] != "response:final_url"
                     and (item["source"] in {"header:link[canonical]", "header:x-arxiv-id"} or item["declared_identity"])
                     for item in provenance["version_evidence"])):
         provenance.update(version_status="trusted_versioned_endpoint",
-                          verification_basis="official_versioned_url_matching_identity_and_auxiliary_evidence")
+                          verification_basis="official_versioned_url_with_independent_identity")
     truncated = bool(soup.select_one("[data-truncated='true'], meta[name='arxiv-truncated'][content='true']")
                      or (document and document.name == "article" and TRUNCATION.search(body)
                          and not CLOSING_ARTICLE.search(body)))
@@ -453,7 +458,7 @@ def inspect_html(body: bytes, paper_id: str, version: int, title: str,
     grade = ("Q0" if not has_body else "Q1" if critical.intersection(diagnostics)
              or severities.intersection({"critical", "severity_unknown"}) else "Q2" if diagnostics else "Q3")
     repair = html_fallback(grade, provenance["version_status"], diagnostics, structure)
-    accepted = has_body and provenance["version_status"] in ACCEPTED_VERSIONS and not auxiliary_conflict
+    accepted = has_body and provenance["version_status"] in ACCEPTED_VERSIONS
     if provenance["version_status"] == "mismatch":
         status = "version_mismatch"
     elif not has_body:
@@ -463,9 +468,7 @@ def inspect_html(body: bytes, paper_id: str, version: int, title: str,
     else:
         status = "partial" if diagnostics else "available"
     return {"status": status, **provenance, **repair, "has_paper_body": has_body,
-            "diagnostics_version": DIAGNOSTICS_VERSION, "quality_grade": grade, "accepted_for_analysis": accepted,
-            "usable_for_l2": accepted and not repair["needs_pdf_l2"] and repair["fallback_scope"] != "review_required",
-            "usable_for_l3": accepted and not repair["needs_pdf_l3"] and repair["fallback_scope"] != "review_required",
+            "diagnostics_version": DIAGNOSTICS_VERSION, "quality_grade": grade, **analysis_admission(accepted, diagnostics),
             "structure_status": "structural_warning" if diagnostics else "structural_pass",
             "structure": {**structure, "title_matches_archive": None if title_status == "unavailable" else title_matches,
                           "possibly_truncated": truncated},
@@ -489,6 +492,6 @@ def inspect_pdf(body: bytes, paper_id: str, version: int, *, headers: Mapping[st
         "available" if provenance["version_status"] == "confirmed" else "version_" + provenance["version_status"]
     )
     return {"status": status, **provenance, "diagnostics_version": DIAGNOSTICS_VERSION,
-            "accepted_for_analysis": status == "available", "has_pdf_signature": header_ok, "has_pdf_eof": eof_ok,
+            **analysis_admission(status == "available"), "has_pdf_signature": header_ok, "has_pdf_eof": eof_ok,
             "diagnostics": [name for name, valid in (("invalid_pdf_header", header_ok), ("missing_pdf_eof", eof_ok))
                             if not valid]}
