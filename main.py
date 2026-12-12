@@ -7,7 +7,7 @@ import re
 import time
 
 from arxiv_collector import (ARCHIVE, NEW, ArxivClient, collect, date_info as arxiv_date_info,
-                             report_candidates, save_collection, write_json)
+                             read_json, report_candidates, save_collection, write_json)
 from paper_filter import FilterConfig, filter_papers, save_run
 
 # --- 1. 核心配置 ---
@@ -456,7 +456,7 @@ def generate_archive_and_index(date_info, arxiv_content):
     for _, hist_title, f_name in indexed_history:
         index_md += f"- [{hist_title}](archive/{f_name})\n"
     
-    with open("index.html", "w", encoding="utf-8") as f:
+    with open("history.html", "w", encoding="utf-8") as f:
         f.write(get_html_template("📚 具身大模型科研日报 - 历史索引", index_md, True))
 
     # 飞书推送卡片只显示 VLA 数量
@@ -508,6 +508,25 @@ def run_daily_report(archive):
             processed.update(batch["ids"])
     delivery["ids"] = sorted(processed)
     write_json(archive / "delivery.json", delivery)
+    if archive == ARCHIVE:
+        update_legacy_index(archive.parent)
+
+
+def update_legacy_index(data_dir):
+    """Index single-score reports by announcement day. Never convert them into R/T."""
+    manifest = data_dir / "legacy-filters.json"
+    by_day = read_json(manifest, {})
+    known = {name for names in by_day.values() for name in names}
+    for path in sorted((data_dir / "paper-filter").glob("*.json")):
+        if path.name in known:
+            continue
+        run = read_json(path, {})
+        if run.get("prompt_version") == "paper-filter-v2.1":
+            days = {p["announcement_date"] for p in run["papers"]
+                    if p.get("announcement_date") and p.get("status") == "success"}
+            for day in sorted(days):
+                by_day.setdefault(day, []).append(path.name)
+    write_json(manifest, by_day)
 
 
 if __name__ == "__main__":
