@@ -1,6 +1,7 @@
 """Run the pinned, isolated T3-C2 model comparison and export analysis-only reports."""
 import argparse
-from collections import Counter
+from collections import Counter, deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import asdict
 from decimal import Decimal
 import html
@@ -12,7 +13,7 @@ import random
 import re
 from statistics import median
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 import time
 
 from openai import APIError, DefaultHttpxClient, OpenAI
@@ -30,8 +31,10 @@ from paper_signal_history import sha
 SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
 RETRY_POOL = {"smoke": 2, "full": 3}
 MAX_OUTPUT_TOKENS = 32_768
+DEFAULT_CONCURRENCY = 2
 REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.json",
                 "reassessment_comparison.json", "l3_selection_comparison.json")
+CHECKPOINT_NAME = "experiment_checkpoint.json"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PROFILE = ROOT / "configs/dashscope-l2-cn-beijing.json"
 
@@ -142,35 +145,103 @@ def observed_validation(content, block_ids):
             "citation_valid": sum(isinstance(item, str) and item in block_ids for item in references)}
 
 
-def compare_models(client, profiles, entries, plan, aliases, config, budget, *, api_key):
-    per_model = {name: [] for name in MODELS}
-    states = {name: empty_analysis_state() for name in MODELS}
-    results = []
-    for row, request, private_text in entries:
-        for name in MODELS:
-            backend = DashScopeL2Backend(client, profiles[name], budget, config["max_output_tokens"])
-            result = run_l2(request, backend)
-            outcome = result.to_dict()
-            for change in outcome["kind_normalizations"]:
-                before = change["before"]
-                if api_key in before or not safe_to_publish(before, private_text):
-                    change.update(before=None, before_withheld=True)
-            # Only validated and publishable generated analysis may enter public reports and comparison selection.
-            if (result.status == "validated" and api_key not in result.response_json
-                    and safe_to_publish(outcome["response"], private_text)):
-                record_attempt(states[name], row, "parsed", details=request.parse_hashes)
-                record_l2_completion(states[name], result)
-                per_model[name].append(result)
-            elif result.status == "validated":
-                outcome.update(status="publication_withheld", reason="private_content_detected", response=None)
-            elif backend.failure:
-                outcome["reason"] = backend.failure
-            first = observed_validation(backend.answer, request.block_ids)
-            first["full_validation_passed"] = result.status == "validated" if backend.answer is not None else None
-            results.append({"alias": aliases[name], **outcome, "attempts": backend.attempts,
-                            "first_output": first})
-    decisions = {aliases[name]: select_l3(plan, per_model[name], state=states[name]) for name in MODELS}
-    return results, decisions
+def pending_result(row, name, alias):
+    return {"paper": {"id": row["id"], "version": row["version"]}, "model": name, "alias": alias,
+            "task_state": "not_executed", "status": "not_executed", "reason": None, "response": None, "attempts": [],
+            "kind_normalization_count": 0, "kind_normalizations": [],
+            "first_output": {**observed_validation(None, ()), "full_validation_passed": None}}
+
+
+def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
+    row, request, private_text = entry
+    backend = DashScopeL2Backend(client, profile, budget, max_tokens)
+    started = time.monotonic()
+    selection = None
+    try:
+        result = run_l2(request, backend)
+        outcome = result.to_dict()
+        for change in outcome["kind_normalizations"]:
+            before = change["before"]
+            if api_key in before or not safe_to_publish(before, private_text):
+                change.update(before=None, before_withheld=True)
+        # Only validated and publishable generated analysis enters public results or later selection.
+        if (result.status == "validated" and api_key not in result.response_json
+                and safe_to_publish(outcome["response"], private_text)):
+            selection = result
+        elif result.status == "validated":
+            outcome.update(status="publication_withheld", reason="private_content_detected", response=None)
+        elif backend.failure:
+            outcome["reason"] = backend.failure
+        first = observed_validation(backend.answer, request.block_ids)
+        first["full_validation_passed"] = result.status == "validated" if backend.answer is not None else None
+        outcome.update(first_output=first, task_state="failed" if result.status == "failed" else "completed")
+        if result.status == "failed" and not backend.attempts and budget.stop_reason:
+            outcome.update(status="not_executed", task_state="not_executed")
+    except Exception:
+        # SDK errors or local processing exceptions can contain the private payload.
+        outcome = pending_result(row, profile.requested, alias)
+        outcome.update(task_state="failed", status="failed", reason="task_exception")
+        selection = None
+    return ({**outcome, "alias": alias, "attempts": backend.attempts,
+             "elapsed_seconds": round(time.monotonic() - started, 6)}, selection)
+
+
+def compare_models(client, profiles, entries, aliases, config, budget, results, checkpoint, on_completion, *, api_key):
+    slots = config["concurrency_per_model"]
+    queues = {name: deque(entries) for name in MODELS}
+    active = Counter()
+    futures = {}
+    selections = {}
+    with ThreadPoolExecutor(max_workers=len(MODELS) * slots) as pool:
+        while futures or (not budget.stop_reason and any(queues.values())):
+            submitted = False
+            for name in MODELS:
+                while queues[name] and active[name] < slots and not budget.stop_reason:
+                    entry = queues[name].popleft()
+                    task = (key(entry[0]), name)
+                    future = pool.submit(analyze_task, client, profiles[name], entry, aliases[name], budget,
+                                         config["max_output_tokens"], api_key)
+                    futures[future] = task
+                    active[name] += 1
+                    results[task]["task_state"] = "running"
+                    submitted = True
+            if submitted:
+                checkpoint("running")
+            if not futures:
+                break
+            try:
+                done, _ = wait(futures, return_when=FIRST_COMPLETED)
+            except KeyboardInterrupt:
+                budget.stop("comparison_interrupted")
+                continue
+            for future in done:
+                task = futures.pop(future)
+                active[task[1]] -= 1
+                try:
+                    outcome, selection = future.result()
+                except Exception:
+                    outcome = {**results[task], "task_state": "failed", "status": "failed",
+                               "reason": "task_exception", "elapsed_seconds": None}
+                    selection = None
+                results[task] = outcome
+                if selection is not None:
+                    selections[task] = selection
+                on_completion(task, outcome)
+    return selections
+
+
+def selection_results(plan, aliases, selections):
+    decisions = {}
+    for name in MODELS:
+        state = empty_analysis_state()
+        selected = []
+        for row in plan["l2"]:
+            if result := selections.get((key(row), name)):
+                record_attempt(state, row, "parsed", details=result.request.parse_hashes)
+                record_l2_completion(state, result)
+                selected.append(result)
+        decisions[aliases[name]] = select_l3(plan, selected, state=state)
+    return decisions
 
 
 def ratio(numerator, denominator):
@@ -194,7 +265,6 @@ def model_metrics(results, decisions, aliases, target_count):
         api_ok = sum(row["api_success"] for row in attempts)
         schema_ok = sum(row["schema_valid"] for row in outputs)
         full_ok = sum(row["full_validation_passed"] is True for row in outputs)
-        review = list(decisions.get(alias, {}).get("reassessments", {}).values())
         fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
         latencies = [row["elapsed_seconds"] for row in attempts]
         metrics[alias] = {"planned_papers": target_count, "started_papers": sum(bool(row["attempts"]) for row in rows),
@@ -206,7 +276,8 @@ def model_metrics(results, decisions, aliases, target_count):
                           "post_normalization_full_validation_pass_rate": ratio(full_ok, len(outputs)),
                           "kind_normalization_count": sum(row["kind_normalization_count"] for row in rows),
                           "fully_validated": sum(row["status"] in {"validated", "publication_withheld"} for row in rows),
-                          "published": len(review), "citations_total": citation_total, "citations_valid": citation_valid,
+                          "published": sum(row["status"] == "validated" for row in rows),
+                          "task_counts": task_counts(rows), "citations_total": citation_total, "citations_valid": citation_valid,
                           "citation_valid_rate": ratio(citation_valid, citation_total),
                           "usage": {metric: known_total([row["usage"][metric] for row in attempts])
                                     for metric in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")},
@@ -214,12 +285,14 @@ def model_metrics(results, decisions, aliases, target_count):
                           "attempts_with_unknown_cost": len(attempts) - len(fees),
                           "request_seconds_sum": round(sum(latencies), 6) if latencies else None,
                           "request_seconds_median": median(latencies) if latencies else None,
-                          "outcomes": dict(Counter(row["status"] for row in rows)),
-                          "scores": {axis: {score: sum(row["l2"][axis]["score"] == score for row in review)
-                                            for score in range(6)} for axis in ("relevance", "inspiration")},
-                          "score_delta": {axis: dict(sorted(Counter(row["score_delta"][axis] for row in review
-                                                    if row["score_delta"][axis] is not None).items()))
-                                          for axis in ("relevance", "inspiration")}}
+                          "outcomes": dict(Counter(row["status"] for row in rows))}
+        if alias in decisions:
+            review = decisions[alias]["reassessments"].values()
+            metrics[alias]["scores"] = {axis: {score: sum(row["l2"][axis]["score"] == score for row in review)
+                                               for score in range(6)} for axis in ("relevance", "inspiration")}
+            metrics[alias]["score_delta"] = {axis: dict(sorted(Counter(
+                row["score_delta"][axis] for row in review if row["score_delta"][axis] is not None
+            ).items())) for axis in ("relevance", "inspiration")}
     return metrics
 
 
@@ -300,20 +373,75 @@ def output_directory(cache, destination):
         raise ValueError("Reports require a new directory separate from the repository and private cache")
 
 
+def atomic_json(path, payload):
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            json.dump(payload, output, ensure_ascii=False, indent=2, allow_nan=False)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+            output.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def task_counts(results):
+    counts = Counter(row["task_state"] for row in results)
+    return {state: counts[state] for state in ("completed", "failed", "running", "not_executed")}
+
+
+def update_summary(report, budget, results, started, status):
+    report.update(**budget.snapshot(), task_counts=task_counts(results), experiment_status=status,
+                  comparison_complete=status == "complete",
+                  published_analyses=sum(row["status"] == "validated" for row in results),
+                  comparison_seconds=round(time.monotonic() - started, 6))
+
+
+def save_checkpoint(destination, report, results, decisions, aliases, target_count):
+    # Keep results and their matching metrics in one atomic file for abrupt runner termination.
+    atomic_json(destination / CHECKPOINT_NAME, {
+        "experiment_summary": report, "l2_results": results,
+        "model_metrics": model_metrics(results, decisions, aliases, target_count),
+    })
+
+
+def log_completion(task, outcome, report):
+    if outcome["task_state"] == "not_executed":
+        return
+    attempts = outcome["attempts"]
+    totals = {name: known_total([row["usage"][name] for row in attempts])
+              for name in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")}
+    fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
+    cost = str(sum(fees)) if fees else "unknown"
+    counts = report["task_counts"]
+    finished = counts["completed"] + counts["failed"]
+    planned = report["config"]["planned_analyses"]
+    elapsed = outcome["elapsed_seconds"]
+    print(f"L2 {finished}/{planned} | {task[1]} {task[0]} | {outcome['status']} "
+          f"| elapsed_seconds={elapsed if elapsed is not None else 'unknown'} "
+          f"| tokens={json.dumps(totals, separators=(',', ':'))} "
+          f"| estimated_cny={cost} (unknown_attempts={len(attempts) - len(fees)}) "
+          f"| cumulative_estimated_cny={report['known_estimated_cost_cny']} "
+          f"| charged_or_reserved_cny={report['cost_charged_or_reserved_cny']}", flush=True)
+
+
 def write_reports(destination, report, results, decisions, targets, model_mapping, names):
-    destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as temporary:
-        stage = Path(temporary) / "reports"
-        stage.mkdir(mode=0o700)
-        metrics = (report, model_metrics(results, decisions, model_mapping, len(targets)), results,
-                   {alias: value["reassessments"] for alias, value in decisions.items()},
-                   {alias: {name: value[name] for name in ("automatic", "automatic_unused", "not_eligible")}
-                    for alias, value in decisions.items()})
-        for name, payload in zip(REPORT_NAMES, metrics, strict=True):
+        stage = Path(temporary)
+        contents = [report, model_metrics(results, decisions, model_mapping, len(targets)), results]
+        if report["comparison_complete"]:
+            contents.extend([
+                {alias: value["reassessments"] for alias, value in decisions.items()},
+                {alias: {name: value[name] for name in ("automatic", "automatic_unused", "not_eligible")}
+                 for alias, value in decisions.items()},
+            ])
+            (stage / "review.md").write_text(render_review(targets, results, names), encoding="utf-8")
+        for name, payload in zip(REPORT_NAMES, contents):
             json_file(stage / name, payload)
-        (stage / "review.md").write_text(render_review(targets, results, names), encoding="utf-8")
-        json_file(stage / "model_mapping.json", {alias: name for name, alias in model_mapping.items()})
-        stage.rename(destination)
+        for path in stage.iterdir():
+            path.replace(destination / path.name)
 
 
 def model_client(region, api_key):
@@ -347,6 +475,7 @@ def compare(args, profile_data, *, client_factory=model_client):
     aliases = {name: f"M{index}" for index, name in enumerate(arbitrary_order, 1)}
     config = {"mode": args.mode, "planned_analyses": len(targets) * len(MODELS), "max_requests": max_requests,
               "max_retries_per_paper_model": 1, "retry_request_pool": extra_requests,
+              "concurrency_per_model": args.concurrency_per_model,
               "max_output_tokens": args.max_output_tokens, "max_run_output_tokens": budget.max_output_tokens,
               "max_cost_cny": str(args.max_cost_cny), "region": region, "price_profile_verified_on": verified_on}
     report = {"schema_version": "paper-l2-model-comparison-v1", "scope": "isolated_experiment",
@@ -355,8 +484,10 @@ def compare(args, profile_data, *, client_factory=model_client):
               "profiles": {aliases[name]: profile_metadata(profile) for name, profile in profiles.items()},
               "inputs": [{"paper": request.paper, "parse_hashes": request.parse_hashes,
                           "parser_version": request.parser_version} for _, request, _ in entries],
-              "arxiv_budget": arxiv_budget, "missing_parse": missing, "model_catalog_requests": 0}
-    results, decisions = [], {}
+              "arxiv_budget": arxiv_budget, "missing_parse": missing, "model_catalog_requests": 0,
+              "in_flight_usage_can_exceed_estimated_budget": True}
+    results = {(key(row), name): pending_result(row, name, aliases[name]) for row in targets for name in MODELS}
+    decisions, selections = {}, {}
     if missing:
         report["preflight"] = {"status": "fixed_cohort_incomplete"}
     else:
@@ -365,6 +496,23 @@ def compare(args, profile_data, *, client_factory=model_client):
         except ValueError as error:
             report["preflight"] = {"status": str(error)}
     started = time.monotonic()
+    destination.mkdir(mode=0o700, parents=True)
+    atomic_json(destination / "model_mapping.json", {alias: name for name, alias in aliases.items()})
+
+    def checkpoint(status):
+        rows = list(results.values())
+        update_summary(report, budget, rows, started, status)
+        try:
+            save_checkpoint(destination, report, rows, decisions, aliases, len(targets))
+        except OSError:
+            budget.stop("checkpoint_write_failed")
+            raise
+
+    def on_completion(task, outcome):
+        checkpoint("running")
+        log_completion(task, outcome, report)
+
+    checkpoint("running")
     if report["preflight"]["status"] == "ready":
         api_key = os.environ.get("DASHSCOPE_API_KEY")
         if not api_key:
@@ -379,17 +527,22 @@ def compare(args, profile_data, *, client_factory=model_client):
                     report["model_catalog_http_status"] = getattr(error, "status_code", None)
                 else:
                     if listed:
-                        results, decisions = compare_models(client, profiles, entries, plan, aliases, config, budget,
-                                                            api_key=api_key)
+                        selections = compare_models(client, profiles, entries, aliases, config, budget, results,
+                                                    checkpoint, on_completion, api_key=api_key)
                     else:
                         report["preflight"]["status"] = "required_exact_model_not_in_region_catalog"
-    report.update(paid_requests_attempted=budget.requests, retry_requests=budget.retry_requests,
-                  outputs_charged_or_reserved=budget.output_charged,
-                  cost_charged_or_reserved_cny=str(budget.charged), stop_reason=budget.stop_reason,
-                  published_analyses=sum(row["status"] == "validated" for row in results),
-                  comparison_seconds=round(time.monotonic() - started, 6))
-    names = set(MODELS) | {attempt["actual_model"] for row in results for attempt in row["attempts"] if attempt["actual_model"]}
-    write_reports(destination, report, results, decisions, targets, aliases, names)
+    for outcome in results.values():
+        if outcome["task_state"] == "not_executed" and outcome["reason"] is None:
+            outcome["reason"] = budget.stop_reason or report["preflight"]["status"]
+    rows = list(results.values())
+    complete = all(row["task_state"] in {"completed", "failed"} for row in rows)
+    if complete:
+        decisions = selection_results(plan, aliases, selections)
+    names = set(MODELS) | {attempt["actual_model"] for row in rows for attempt in row["attempts"] if attempt["actual_model"]}
+    status = "complete" if complete else "incomplete"
+    update_summary(report, budget, rows, started, status)
+    write_reports(destination, report, rows, decisions, targets, aliases, names)
+    checkpoint(status)
     return report
 
 
@@ -399,6 +552,8 @@ def load_options(args):
         raise ValueError("max_cost_cny must be in [0.01, 100]")
     if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
         raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
+    if type(args.concurrency_per_model) is not int or not 1 <= args.concurrency_per_model <= 3:
+        raise ValueError("concurrency_per_model must be in [1, 3]")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
     settings = os.environ.get("L2_DASHSCOPE_PROFILE") or DEFAULT_PROFILE.read_text(encoding="utf-8")
@@ -416,6 +571,7 @@ def main(argv=None):
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")
     shared.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
+    shared.add_argument("--concurrency-per-model", type=int, default=DEFAULT_CONCURRENCY)
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     stage = commands.add_parser("prepare", parents=[shared])
@@ -438,7 +594,7 @@ def main(argv=None):
         cli.exit(1, "The comparison could not complete. No request or private paper details were logged.\n")
     print(f"Comparison preflight: {report['preflight']['status']}. "
           f"Requests: {report['paid_requests_attempted']}. Published: {report['published_analyses']}.")
-    return 0 if report["preflight"]["status"] == "ready" and not report["stop_reason"] else 1
+    return 0 if report["comparison_complete"] and not report["stop_reason"] else 1
 
 
 if __name__ == "__main__":
