@@ -5,6 +5,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 import re
+from threading import Barrier
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -12,8 +13,9 @@ from unittest.mock import patch
 from paper_l2_analysis import CONCISE_PROMPT, prepare_l2, validate_response
 from paper_l2_content import GROUPS, NORMALIZED_V3, V3, V3_SCHEMA, V3_VALIDATOR, report_lengths
 from paper_l2_dashscope import FINAL_MODELS, load_profiles
-from paper_l2_model_experiment import (CONCISE, FLASH, content_metrics, CONTENT_VALIDATION, FINAL_PROFILE, FINAL_SELECTION, MAX_OUTPUT_TOKENS, compare,
-                                      load_prepared, render_review)
+from paper_l2_model_experiment import (CONCISE, CONCISE_COMPARISON, CONTENT_VALIDATION, FINAL_PROFILE,
+                                      FINAL_SELECTION, FLASH, FLASH_BASELINE, MAX_OUTPUT_TOKENS, compare,
+                                      content_metrics, load_options, load_prepared, render_review)
 from paper_l2_protocol import V2
 from test_paper_l2_analysis import synthetic_document, target
 from test_paper_l2_model_experiment import Client, create_prepared, provider_error, successful
@@ -189,6 +191,74 @@ class ContentProtocolTests(TestCase):
 
 
 class ContentValidationExperimentTests(TestCase):
+    def test_concise_comparison_parallel_inputs_and_shared_retry(self):
+        models = ("deepseek-v4.1-flash-1017", "glm-5.4", "kimi-k3.1-pro")
+        example = json.loads(EXAMPLE.with_name(CONCISE_PROMPT + ".json").read_bytes())
+        for transient in (False, True):
+            with self.subTest(transient=transient), TemporaryDirectory() as directory:
+                args, prepared = create_prepared(Path(directory), CONCISE_COMPARISON)
+                args.max_output_tokens = MAX_OUTPUT_TOKENS
+                args.max_cost_cny = "30"
+                with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
+                    profiles = load_options(args)
+                self.assertEqual(tuple(profiles[2]), models)
+                self.assertEqual(list(prepared), ["2612.11656"])
+                paper = prepared["2612.11656"]
+                barrier = Barrier(3)
+
+                def complete(**params):
+                    if len(client.requests) <= 3:
+                        barrier.wait(timeout=5)
+                        if transient:
+                            raise provider_error(503)
+                    return nullcontext(iter([{"model": params["model"], "choices": [
+                        {"index": 0, "delta": {"content": json.dumps(example)}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 12000, "completion_tokens": 1500}}]))
+
+                client = Client(complete, catalog=models)
+                with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}), patch.dict(
+                        FLASH_BASELINE, {"input_sha256": paper.input_sha256}):
+                    report = compare(args, profiles, client_factory=lambda *_: client)
+                self.assertEqual(report["config"]["planned_analyses"], 3)
+                self.assertEqual(report["config"]["max_requests"], 4)
+                self.assertEqual(report["config"]["max_concurrent_requests"], 3)
+                self.assertEqual(report["config"]["max_run_output_tokens"], 131072)
+                self.assertEqual(report["retry_requests"], int(transient))
+                self.assertEqual(report["published_analyses"], 1 if transient else 3)
+                self.assertEqual(len(client.requests), 4 if transient else 3)
+                self.assertEqual({call["model"] for call in client.requests}, set(models))
+                for call in client.requests:
+                    self.assertEqual(call["messages"][1], paper.messages()[1])
+                    self.assertEqual(sha256(call["messages"][0]["content"].encode()).hexdigest(),
+                                     FLASH_BASELINE["prompt_sha256"])
+                    self.assertEqual(call["max_completion_tokens"], 32768)
+                review = (args.output_dir / "review.md").read_text()
+                self.assertFalse(any(model in review for model in models))
+                rows = json.loads((args.output_dir / "l2_results.json").read_bytes())
+                self.assertEqual([row["attempts"][0]["requested_model"] for row in rows], list(models))
+                for row in rows:
+                    if row["response"]:
+                        lengths = row["content_lengths"]
+                        other = sum(n for k, n in lengths["visible_section_characters"].items() if k != "methods")
+                        self.assertEqual(lengths["other_sections_characters"], other)
+                        self.assertEqual(report["content_metrics"]["mean_other_sections_characters"], other)
+                        self.assertIn(example["analysis"]["methods"][-1]["text"], review)
+
+    def test_concise_comparison_stops_before_api_if_control_differs(self):
+        with TemporaryDirectory() as directory:
+            args, _ = create_prepared(Path(directory), CONCISE_COMPARISON)
+            args.max_cost_cny = "30"
+            with self.assertRaisesRegex(ValueError, "output limit"):
+                load_options(args)
+            args.max_output_tokens = MAX_OUTPUT_TOKENS
+            client = Client(lambda **_: self.fail("Unexpected generation"))
+            profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertEqual(report["preflight"]["status"], "flash_baseline_mismatch")
+            self.assertEqual(client.catalog_calls, 0)
+            self.assertEqual(report["paid_requests_attempted"], 0)
+
     def test_concise_mode_retries_once_and_uses_original_v3_input_and_new_prompt(self):
         profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=(FLASH,))
         with TemporaryDirectory() as directory:

@@ -90,6 +90,7 @@ def report_lengths(report):
     abstract = len(report["abstract_zh"])
     total = body + abstract + content_characters(report["research_types"]) + content_characters(report["reassessment"])
     return {"visible_section_characters": visible, "visible_body_characters": visible_body,
+            "other_sections_characters": visible_body - visible["methods"],
             "methods_share_of_visible_body": visible["methods"] / visible_body,
             "section_characters": sections, "reading_body_characters": body, "report_characters": total,
             "abstract_characters": abstract, "methods_characters": sections["methods"],

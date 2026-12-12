@@ -1,6 +1,6 @@
 # T3-C2 真实 L2 模型对照
 
-在 **Paper L2 Model Comparison Experiment** 手动执行。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=32768`、`concurrency_per_model=auto`。每个模型使用独立队列。`auto` 在对照模式下为每模型 2 路，允许 1–3 路。在 `production_validation` 模式下为 Flash 6 路，允许 1–6 路。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在模型分析步骤注入，该步骤的上传路径仅限公开报告。
+在 **Paper L2 Model Comparison Experiment** 手动执行。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=32768`、`concurrency_per_model=auto`。每个模型使用独立队列。`auto` 在 `concise_comparison` 下为每模型 1 路，其他对照模式下为每模型 2 路，允许 1–3 路。在 `production_validation` 模式下为 Flash 6 路，允许 1–6 路。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在模型分析步骤注入，该步骤的上传路径仅限公开报告。
 
 | 模式 | 固定论文 | 主分析调用 | 有限重试池 | 生成请求硬上限 | 默认总输出 Token 上限 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -11,6 +11,7 @@
 | `final_selection` | UniWAVE `2612.11656v1`、RoboWorld100 `2612.11069v1`、WE-Dream `2612.10741v1`，按原计划顺序 | 12 | 3 | 15 | 491,520 |
 | `content_validation` | 与 `final_selection` 相同，使用 V3 阅读报告协议 | 12 | 3 | 15 | 491,520 |
 | `concise_validation` | UniWAVE `2612.11656v1`，V3 精简版，仅 Flash | 1 | 1 | 2 | 65,536 |
+| `concise_comparison` | UniWAVE `2612.11656v1`，V3 精简版，DeepSeek、GLM、Kimi | 3 | 1 | 4 | 131,072 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
@@ -51,6 +52,14 @@ DeepSeek 在北京时间 08:00–22:00 为忙时。预检、请求预留和共�
 `content_lengths.visible_section_characters` 记录 13 栏默认可读的文字长度，含连接词、来源提示和缺失说明。合计为 `visible_body_characters`，排除标题、Markdown 标记、条目分隔符、摘要、实验明细、证据和评分理由。按渲染前 Unicode 字符计，未扣除匿名替换或空白合并造成的差异。`methods_characters` 除以可见正文长度得到 `methods_share_of_visible_body`。原 `reading_body_characters` 仍计入结构化实验字段。旧 V3 的长度统计可由公开结果重新计算。
 
 [历史 V3 运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48972016991) 的技术产物 `16616253017` 经 SHA-256 校验后离线回放。12 条记录中 10 份有公开分析，2 条保留缺失提示。10 份报告的 Block ID 序列保持一致。旧输出换用新展示后平均可见正文 5916.4 字符，Methods 平均 1431.6 字符。此数据仅作旧版基线，精简版生成效果待实测。
+
+## 精简版多模型对照
+
+手动选择 `mode=concise_comparison`，其余参数使用默认值。北京区的 `deepseek-v4.1-flash-1017`、`glm-5.4`、`kimi-k3.1-pro` 并行读取同一份 UniWAVE 全文和归档摘要，每个模型一次主分析。三者共用一次瞬时故障重试。输出上限固定为 32768，保留原模型配置、费用预检及校验策略。
+
+[Flash 历史对照](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48983555140/attempts/2) 取自技术产物 `16621256725`，ZIP SHA-256 为 `d6fe23a87424156a25fc0e02ea9ffa6e624604a9b0d583019d88d5d553bb0ed1`。已核验的指标快照保存在 `experiment_summary.json` 的 `historical_control`，与本轮三份匿名评审、调用统计及费用分开。无需再次请求 Flash 或在线下载历史产物。若本轮输入或实际系统消息哈希与历史记录不同，预检返回 `flash_baseline_mismatch`，不发送模型请求。
+
+历史报告通过 Schema 校验，覆盖 13 栏，三个 Task 均有输入输出。默认可见正文 4701 字符，其中 Methods 1055 字符（22.44%），其余十二栏共 3646 字符。新报告的 `content_lengths.other_sections_characters` 和 `content_metrics.mean_other_sections_characters` 使用相同的可见正文口径。通过校验和公开检查的结果保留完整内容。历史延迟及缓存命中情况受运行时间和服务状态影响，单篇样本无法衡量总体稳定性。
 
 ## 区域和模型配置
 
