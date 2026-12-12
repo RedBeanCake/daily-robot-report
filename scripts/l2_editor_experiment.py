@@ -6,13 +6,14 @@ import os
 import time
 from zipfile import ZipFile
 
+import paper_l2_resilient as resilient
 from paper_l2_analysis import ModelCallError, canonical_json
 from paper_l2_content import NORMALIZED_V3, report_lengths
 from paper_l2_dashscope import DashScopeL2Backend, RunBudget
 from paper_l2_editor import (BUDGET_PROMPT, BUDGET_VERSION, EditRequest, InvalidEdit, PROMPT, VERSION,
                              comparison, render_edit, validate_edit)
 from paper_l2_editor_budget import measure, summarize
-from paper_l2_model_experiment import (EDITOR_BUDGET, FLASH, atomic_json, estimated_cost, known_total, model_client,
+from paper_l2_model_experiment import (EDITOR_BUDGET, EDITOR_RESILIENT, FLASH, atomic_json, estimated_cost, known_total, model_client,
                                        output_directory, preflight, verify_model_catalog)
 from paper_signal_history import sha
 from scripts.fulltext_experiment_inputs import (checked_run, download_artifact, verify_file, verify_repository)
@@ -60,16 +61,23 @@ def load_sources(path):
 
 def edit(request, backend, secret):
     started = time.monotonic()
+    tolerant = isinstance(request, resilient.ResilientRequest)
     checks = {"links_checked": 0, "valid_links": 0}
     data = {"status": "fallback", "edited": None, "validation": checks,
             "after": None, "reduction_fraction": None}
     try:
         reply = backend.generate(request.messages())
-        edited = validate_edit(reply.content, request.source, checks, budgeted=request.budgeted)
+        if tolerant:
+            edited = resilient.recover(reply.content, request.source, checks)
+        else:
+            edited = validate_edit(reply.content, request.source, checks, budgeted=request.budgeted)
         if secret in canonical_json(edited):
             raise InvalidEdit("publication_withheld")
-        _, after = render_edit(edited, request.source, budgeted=request.budgeted)
-        if request.budgeted:
+        if tolerant:
+            _, after = resilient.render(edited, request.source)
+        else:
+            _, after = render_edit(edited, request.source, budgeted=request.budgeted)
+        if tolerant or request.budgeted:
             data["budget_metrics"] = measure(edited, request.source, after)
         before = report_lengths(request.source)["visible_body_characters"]
         data.update(status="edited", edited=edited, after=after, after_characters=sum(after.values()),
@@ -81,7 +89,15 @@ def edit(request, backend, secret):
     except Exception:
         # Never publish raw exceptions, messages or unvalidated model output.
         data["error"] = "editor_error"
-    checks["passed"] = data["status"] == "edited"
+    if tolerant:
+        if data["edited"] and (checks["warnings"] or checks["format_repairs"]):
+            data["status"] = "partial"
+        if not data["edited"]:
+            lengths = report_lengths(request.source)
+            data.update(after=lengths["visible_section_characters"], after_characters=lengths["visible_body_characters"],
+                        retained_fraction=1, reduction_fraction=0)
+        data["methods_share"] = data["after"]["methods"] / data["after_characters"]
+    checks["passed"] = data["status"] in {"edited", "partial"}
     checks["link_validity"] = (checks["valid_links"] / checks["links_checked"] if checks["links_checked"] else None)
     data.update(attempts=backend.attempts, elapsed_seconds=round(time.monotonic() - started, 6))
     return data
@@ -94,9 +110,14 @@ def run(args, profile_data, *, client_factory=model_client):
     output_directory(source_path.parent, output)
     output.mkdir(mode=0o700, parents=True)
     region, verified, profiles = profile_data
+    tolerant = args.mode == EDITOR_RESILIENT
     budgeted = args.mode == EDITOR_BUDGET
     version, prompt = (BUDGET_VERSION, BUDGET_PROMPT) if budgeted else (VERSION, PROMPT)
-    requests = [EditRequest(row["stage1"], budgeted) for row in rows]
+    if tolerant:
+        version, prompt = resilient.VERSION, resilient.PROMPT
+        requests = [resilient.ResilientRequest(row["stage1"]) for row in rows]
+    else:
+        requests = [EditRequest(row["stage1"], budgeted) for row in rows]
     for row, request in zip(rows, requests):
         row["before_characters"] = sum(row["before"].values())
         row["editor_input_sha256"] = sha(request.messages()[1]["content"].encode())
@@ -114,12 +135,12 @@ def run(args, profile_data, *, client_factory=model_client):
         attempts = [a for row in rows for a in row["attempts"]]
         cost, unknown = estimated_cost(attempts, "cost_cny")
         report.update(**budget.snapshot(), elapsed_seconds=round(time.monotonic() - started, 6),
-                      published_analyses=sum(row["status"] == "edited" for row in rows),
+                      published_analyses=sum(row["status"] in {"edited", "partial"} for row in rows),
                       comparison_complete=all(row["status"] != "pending" for row in rows),
                       estimated_cost_cny=cost, unknown_cost_attempts=unknown,
                       usage={k: known_total([a["usage"][k] for a in attempts])
                              for k in ("input_tokens", "output_tokens", "reasoning_tokens", "cached_tokens")})
-        if budgeted:
+        if budgeted or tolerant:
             report.update(budget_metrics=summarize(rows), requested_thinking=profiles[FLASH].thinking,
                           observed_thinking_modes=dict(Counter(a["observed_thinking_mode"] for a in attempts)),
                           edit_success_rate=report["published_analyses"] / len(rows))
@@ -128,10 +149,12 @@ def run(args, profile_data, *, client_factory=model_client):
                 u["input_tokens"] + u["output_tokens"]
                 if u["input_tokens"] is not None and u["output_tokens"] is not None else None
                 for u in (a["usage"] for a in attempts)])
+        if tolerant:
+            report.update(resilient.metrics(rows))
         atomic_json(output / "editor_results.json", rows)
         atomic_json(output / "experiment_summary.json", report)
         temporary = output / ".review.tmp"
-        temporary.write_text(comparison(rows), encoding="utf8")
+        temporary.write_text(resilient.comparison(rows) if tolerant else comparison(rows), encoding="utf8")
         temporary.replace(output / "review.md")
 
     save()
@@ -157,5 +180,8 @@ def run(args, profile_data, *, client_factory=model_client):
         for row in rows:
             if row["status"] == "pending":
                 row.update(status="not_executed", error="editor_unavailable")
+                if tolerant:
+                    row.update(after=row["before"], after_characters=row["before_characters"],
+                               methods_share=row["before"]["methods"] / row["before_characters"])
         save()
     return report

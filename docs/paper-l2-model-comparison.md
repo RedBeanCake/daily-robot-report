@@ -1,6 +1,6 @@
 # T3-C2 真实 L2 模型对照
 
-在 **Paper L2 Model Comparison Experiment** 手动执行。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=auto`、`concurrency_per_model=auto`。输出上限自动取 32768，只有 `editor_budget_validation` 取 8192。每个模型使用独立队列。`auto` 在 `concise_comparison` 下为每模型 1 路，其他对照模式下为每模型 2 路，允许 1–3 路。在 `production_validation` 模式下为 Flash 6 路，允许 1–6 路。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在模型分析步骤注入，该步骤的上传路径仅限公开报告。
+在 **Paper L2 Model Comparison Experiment** 手动执行。默认参数为 `mode=smoke`、`max_cost_cny=30`、`max_output_tokens=auto`、`concurrency_per_model=auto`。输出上限自动取 32768，`editor_budget_validation` 和 `editor_resilient_validation` 取 8192。每个模型使用独立队列。`auto` 在 `concise_comparison` 下为每模型 1 路，其他对照模式下为每模型 2 路，允许 1–3 路。在 `production_validation` 模式下为 Flash 6 路，允许 1–6 路。CLI 对应 `--concurrency-per-model`。使用仓库已有的 `DASHSCOPE_API_KEY`，只在模型分析步骤注入，该步骤的上传路径仅限公开报告。
 
 | 模式 | 固定论文 | 主分析调用 | 有限重试池 | 生成请求硬上限 | 默认总输出 Token 上限 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -14,6 +14,7 @@
 | `concise_comparison` | UniWAVE `2612.11656v1`，V3 精简版，DeepSeek、GLM、Kimi | 3 | 1 | 4 | 131,072 |
 | `editor_validation` | [三份历史 V3 分析的独立科研编辑](paper-l2-editor.md)，仅 Flash | 3 | 1 | 4 | 131,072 |
 | `editor_budget_validation` | 同三份历史分析，Flash 关闭思考，编辑器 V2 | 3 | 1 | 4 | 32,768 |
+| `editor_resilient_validation` | 同三份历史分析，Flash 关闭思考，编辑器 V3 局部恢复 | 3 | 1 | 4 | 32,768 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
