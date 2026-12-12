@@ -13,48 +13,28 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 
 模型 ID 固定为 `qwen3.8-flash`、`qwen3.7-plus`、`qwen4-max`。北京区域沿用原仓库的 `https://dashscope.aliyuncs.com/compatible-mode/v1`，也支持配置新加坡 API `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`。按 API Key 所属地域选择地址。唯一一次目录请求校验三个精确模型 ID，实际生成仍可能因账号授权或功能组合被供应商拒绝。返回模型必须为请求 ID 或配置时核验的同系列快照，其他实际返回模型会停止新请求。
 
-当前开发环境不能直连百炼的官方模型和计费页面。阿里云公开代码可旁证模型名称和部分调用方式，不能证明该 Secret 所属地域的权限、实时价格、上下文限制及 JSON／思考兼容性。因而没有写入猜测数值。人工运行前，请根据实际地域的模型文档及价格核验这三份配置。 [Flash](https://help.aliyun.com/zh/model-studio/qwen3-8-flash) · [Plus](https://help.aliyun.com/zh/model-studio/qwen3-7-plus) · [Max](https://help.aliyun.com/zh/model-studio/qwen4-max) · [JSON 输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output) · [阿里云 Flash 调用示例](https://github.com/aliyun/iac-code/blob/8bd42a0b295bc47cff500a596009ca132617ffdc/scripts/ci/model_pool.py)
+默认读取仓库的北京配置，无需新增 Actions 变量。价格取自本轮提供的已核验官方参考费率，单位为人民币/百万 Token。当前开发环境仍无法直连源页复核模型上下文、流式 JSON 和思考兼容性，配置保留未知上限，思考模式由提供方默认决定。默认发起流式 JSON Mode 请求，参数不兼容时记录失败。 [北京配置](../configs/dashscope-l2-cn-beijing.json) · [Flash](https://help.aliyun.com/zh/model-studio/qwen3-8-flash) · [Plus](https://help.aliyun.com/zh/model-studio/qwen3-7-plus) · [Max](https://help.aliyun.com/zh/model-studio/qwen4-max) · [Chat Completions 参数](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)
 
-在仓库 Actions **Variables** 中创建 `L2_DASHSCOPE_PROFILE`，内容是下列结构的地域快照。它不包含密钥。示例中的 null 表示必须核实后填写，各模型分别填写真实上限、功能组合和价格。运行前检查 `thinking` 与 `stream` 组合是否支持 JSON Mode，且 `max_tokens` 对该组合是否覆盖全部计费输出。无法确认时保留未配置状态。
+| 模型 | 输入价 | 输出价 |
+| --- | ---: | ---: |
+| `qwen3.8-flash` | 0.8 | 2.7 |
+| `qwen3.7-plus` · 输入不超过 256K | 2 | 8 |
+| `qwen3.7-plus` · 输入超过 256K | 6 | 24 |
+| `qwen4-max` | 10 | 30 |
 
-```json
-{
-  "region": "cn-beijing",
-  "currency": "CNY",
-  "verified_on": "YYYY-MM-DD",
-  "models": {
-    "qwen3.8-flash": {
-      "context_tokens": null,
-      "max_input_tokens": null,
-      "max_output_tokens": null,
-      "thinking": null,
-      "stream": false,
-      "json_mode": null,
-      "output_cap_includes_reasoning": null,
-      "capability_source": "https://help.aliyun.com/zh/model-studio/qwen3-8-flash",
-      "pricing_source": "https://help.aliyun.com/zh/model-studio/models",
-      "documented_snapshots": [],
-      "pricing_tiers": [
-        {"max_input_tokens": null, "input": null, "output": null, "cached_input": null}
-      ]
-    },
-    "qwen3.7-plus": {},
-    "qwen4-max": {}
-  }
-}
-```
+由于未复核到文档的 K 单位说明，默认将 Plus 的高档计价边界保守设为超过 256,000 Token。若地域、费率或已确认的能力不同，复制北京配置并用 Actions 变量 `L2_DASHSCOPE_PROFILE` 提供完整覆盖。其他地域须使用其自身费率。模型的 `context_tokens`、`max_input_tokens`、`max_output_tokens` 可选，已确认时才填。最后价格档的 `max_input_tokens: null` 表示该参考价无进一步档位，并不指定模型上下文。
 
-`thinking` 填 `off`、`on` 或 `default`。其中 `default` 省略供应商思考开关。`stream=true` 请求流式用量。读取最终回答和 usage，思考文本丢弃。仅供应商明确返回开关时才记录供应商报告的模式，可另外观察到思考内容或思考 Token。温度沿用提供方默认值。API 使用 JSON Mode，本地仍完整校验既有 Schema、ID、输入哈希与 Block ID；无工具或搜索调用，格式错误不重试。
+每次请求仅使用百炼 Chat Completions 的 `max_completion_tokens` 控制思考与答案的合计上限。模型配置可选 `thinking=off|on|default` 及 `stream=true|false`，默认思考模式不发送开关。仅供应商返回开关时记录报告模式，另记录是否观察到思考 Token 或思考内容。消费最终回答和 usage，丢弃思考文本。温度沿用提供方默认值。API 使用 JSON Mode，本地仍完整校验既有 Schema、ID、输入哈希与 Block ID。无工具或搜索调用，格式错误不重试。
 
 ## 费用预算与失败处理
 
-所有价格填 **人民币/百万 Token**。按最大输入 Token 从小到大列出区域各档价格，直到覆盖文档公布的最大输入上限。价表要涵盖选定调用配置的计费线，未知缓存读价填 null，此时估算不计折扣。供应商用量缺失保持 null，预算账本继续保留相应的费用和输出预留。估算会区分已知用量与未知尝试，费用以提供方账单为准。
+预检优先采用相同请求指纹的已知提供方 Token 数。可选配置 `known_input_tokens`，以每次尝试报告中的 `request_sha256` 为键，值为同地域、同模型版本、同一请求由供应商返回的 `input_tokens`。指纹涵盖完整消息与模型参数，参数变化后会回退估算。默认不额外调用计数服务。
 
-发送前先用完整消息的 UTF-8 大小做保守上下文预筛，失败时不裁剪。费用以已验证的模型输入上限及请求输出上限按区域阶梯价预留，并计入整个有限重试池。若官方资料同时保证该模型的 Token 字节上界与消息 framing 的最大 Token 数，可在对应条目增加 `"byte_token_upper_bound":{"framing_tokens":整数,"source":"官方文档链接"}`，按完整消息字节加已核验开销预留。缺少这些证明时，使用完整的模型输入上限，即使实际账单可能显著更低。保留所有主分析请求并给潜在重试按最贵的单请求预留。超过预算的轮次在任何生成前拒绝。
+无可靠计数时，用完整规范化 JSON 请求的 UTF-8 字节数 × 1.1，再加 1,024 Token 余量，作为输入 Token 的保守估算。结合输出上限及请求对应的阶梯价逐篇估算。预检比较主分析估算和预算，含重试池的估算另行展示。**该估算不构成费用硬上界。** 已知上下文限制时一并按完整请求预筛，失败时保留原输入。
 
-预留计算可在 `experiment_summary.json` 检查。单次费用上界为适用价档中最大的 `(输入上界 × 输入单价 + 输出上限 × 输出单价) / 1,000,000`。总上界为所有主分析之和，加上重试池乘以最大单次上界。例如只有在实际地域价格填入后，才能判断 30 元是否覆盖默认 30 次 full 调用和 3 次潜在重试。开发阶段未取得该账号的实际价格，当前没有可报告的真实金额。
+每次请求前重新检查剩余预算。收到 usage 后按实际报告的输入和输出 Token 及对应价档更新账本。缺少 usage 时保留该次预留，缓存用量或读价未知时不计折扣，未知值保留为 null。单次费用高于估算时，以实际报告用量更新账本。账本达到预算，或剩余预算不足以覆盖下一次估算时，停止发送后续请求。服务用量只能在调用后获知，触发停止的那次请求可能使总估算费用超过设置金额。
 
-仅明确的临时 HTTP 服务错误和可识别的限流允许每篇每模型最多重试一次，遵守可用的短 `Retry-After`。认证失败、返回其他模型或用量越过已核验上界会停止新增调用。连接错误、读超时、已开始流式响应后的异常、截断及格式问题不重试。SDK 自动重试和自动重定向关闭。运行用同一 arXiv 流水线的并发锁和保守访问策略，Job 总上限 115 分钟。
+仅明确的临时 HTTP 服务错误和可识别的限流允许每篇每模型最多重试一次，遵守可用的短 `Retry-After`。认证失败、返回其他模型、实际用量无法计价或超过请求输出上限时停止新增调用。连接错误、读超时、已开始流式响应后的异常、截断及格式问题不重试。SDK 自动重试和自动重定向关闭。运行用同一 arXiv 流水线的并发锁和保守访问策略，Job 总上限 115 分钟。
 
 ## 产物与评审
 

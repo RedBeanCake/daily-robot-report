@@ -32,6 +32,7 @@ RETRY_POOL = {"smoke": 2, "full": 3}
 REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.json",
                 "reassessment_comparison.json", "l3_selection_comparison.json")
 ROOT = Path(__file__).resolve().parent
+DEFAULT_PROFILE = ROOT / "configs/dashscope-l2-cn-beijing.json"
 
 
 def selected_papers(plan, mode):
@@ -113,16 +114,18 @@ def safe_to_publish(value, paper):
 
 
 def preflight(entries, profiles, max_tokens, extra_requests, limit_cny):
-    bounds = []
+    estimates = []
     for _, request, _ in entries:
         for name in MODELS:
-            bound, fee = profiles[name].request_bound(request.messages(), max_tokens)
-            bounds.append((bound, fee))
-    fees = [fee for _, fee in bounds]
-    reserved = sum(fees, Decimal(0)) + max(fees, default=Decimal(0)) * extra_requests
-    return {"status": "ready" if reserved <= limit_cny else "cost_preflight_refused",
-            "input_token_upper_bound_total": sum(bound for bound, _ in bounds),
-            "primary_cost_upper_cny": str(sum(fees, Decimal(0))), "with_retries_upper_cny": str(reserved)}
+            estimates.append(profiles[name].request_estimate(request.messages(), max_tokens))
+    fees = [item.cost_cny for item in estimates]
+    primary = sum(fees, Decimal(0))
+    with_retries = primary + max(fees, default=Decimal(0)) * extra_requests
+    return {"status": "ready" if primary <= limit_cny else "cost_preflight_refused",
+            "input_tokens_projected_total": sum(item.input_tokens for item in estimates),
+            "input_projection_counts": dict(Counter(item.input_basis for item in estimates)),
+            "primary_cost_estimate_cny": str(primary), "cost_estimate_with_retry_pool_cny": str(with_retries),
+            "strict_cost_upper_bound": False}
 
 
 def observed_validation(content, block_ids):
@@ -278,7 +281,6 @@ def profile_metadata(profile):
             "temperature": "provider_default", "json_mode": "json_object", "stream": profile.stream,
             "search": False, "tools": False,
             "capability_source": profile.capability_source, "pricing_source": profile.pricing_source,
-            "token_bound_source": profile.token_bound_source,
             "tariff_cny_per_million_tokens": [{"max_input_tokens": tier.max_input_tokens, "input": str(tier.input_rate),
                                             "output": str(tier.output_rate),
                                             "cached_input": str(tier.cache_rate) if tier.cache_rate is not None else None}
@@ -392,9 +394,7 @@ def load_options(args):
         raise ValueError("max_output_tokens must be in [1, 8192]")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
-    settings = os.environ.get("L2_DASHSCOPE_PROFILE")
-    if not settings:
-        raise ValueError("L2_DASHSCOPE_PROFILE is required with verified prices and capabilities")
+    settings = os.environ.get("L2_DASHSCOPE_PROFILE") or DEFAULT_PROFILE.read_text(encoding="utf-8")
     try:
         raw = json.loads(settings, object_pairs_hook=unique_json_object)
         return load_profiles(raw)
@@ -420,8 +420,8 @@ def main(argv=None):
     args = cli.parse_args(argv)
     try:
         profile_data = load_options(args)
-    except (ValueError, TypeError, ArithmeticError):
-        cli.exit(2, "Comparison settings are invalid or L2_DASHSCOPE_PROFILE is unverified. See the experiment guide.\n")
+    except (OSError, ValueError, TypeError, ArithmeticError):
+        cli.exit(2, "Comparison settings or the DashScope pricing profile are invalid. See the experiment guide.\n")
     try:
         if args.command == "prepare":
             prepare(args)

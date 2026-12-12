@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import replace
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -14,7 +15,8 @@ from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import run_l2, prepare_l2
 from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (REPORT_NAMES, compare, folded, observed_validation, preflight, prepare,
+from paper_l2_model_experiment import (DEFAULT_PROFILE, REPORT_NAMES, compare, folded, load_options,
+                                      observed_validation, preflight, prepare,
                                       safe_to_publish, selected_papers)
 from paper_signal_history import sha
 from test_paper_l2_analysis import plan, sample_output, synthetic_document, target
@@ -92,6 +94,8 @@ class DashScopeAdapterTests(TestCase):
         self.assertEqual(payload["extra_body"], {"enable_search": False, "enable_thinking": False})
         self.assertNotIn("tools", payload)
         self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["max_completion_tokens"], 2000)
+        self.assertNotIn("max_tokens", payload)
         self.assertNotIn("PRIVATE REASONING", str(result.to_dict()))
 
     def test_retry_pool_is_bounded_and_bad_json_is_not_retried(self):
@@ -173,6 +177,62 @@ class DashScopeAdapterTests(TestCase):
         small = load_profiles(profile_settings(max_input_tokens=5000))[2]
         with self.assertRaisesRegex(ValueError, "context_prescreen"):
             preflight(entries, small, 2000, 2, Decimal(10))
+
+    def test_default_profile_prices_and_smoke_with_observed_document_sizes(self):
+        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=6144, run_id="smoke")
+        with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
+            region, _, profiles = load_options(args)
+        self.assertEqual(region, "cn-beijing")
+        self.assertIsNone(profiles[MODELS[0]].context_tokens)
+        self.assertEqual(profiles[MODELS[0]].cost(1_000_000, 1_000_000), Decimal("3.5"))
+        self.assertEqual(profiles[MODELS[1]].cost(256000, 1000), Decimal("0.520"))
+        self.assertEqual(profiles[MODELS[1]].cost(256001, 1000), Decimal("1.560006"))
+        self.assertEqual(profiles[MODELS[2]].cost(1_000_000, 1_000_000), Decimal(40))
+        entries = [(None, replace(self.request, user_message=self.request.user_message + "x" * size), "")
+                   for size in (187246, 82200)]
+        estimate = preflight(entries, profiles, 6144, 2, Decimal(30))
+        self.assertEqual(estimate["status"], "ready")
+        self.assertFalse(estimate["strict_cost_upper_bound"])
+        self.assertEqual(estimate["input_projection_counts"], {"payload_bytes_with_margin": 6})
+
+    def test_known_tokens_are_preferred_only_for_the_exact_request_fingerprint(self):
+        settings = json.loads(DEFAULT_PROFILE.read_bytes())
+        name = MODELS[0]
+        original = load_profiles(settings)[2][name].request_estimate(self.request.messages(), 2000)
+        settings["models"][name]["known_input_tokens"] = {original.request_sha256: 4321}
+        profile = load_profiles(settings)[2][name]
+        known = profile.request_estimate(self.request.messages(), 2000)
+        self.assertEqual((known.input_tokens, known.input_basis), (4321, "recorded_provider_usage"))
+        self.assertEqual(known.cost_cny, profile.cost(4321, 2000))
+        self.assertEqual(profile.request_estimate(self.request.messages(), 2001).input_basis, "payload_bytes_with_margin")
+        # Retry reserves are informational during preflight.
+        profiles = load_profiles(settings)[2]
+        estimate = preflight([(None, self.request, "")], profiles, 2000, 2, Decimal(30))
+        primary = Decimal(estimate["primary_cost_estimate_cny"])
+        revised = preflight([(None, self.request, "")], profiles, 2000, 2, primary)
+        self.assertEqual(revised["status"], "ready")
+        self.assertGreater(Decimal(revised["cost_estimate_with_retry_pool_cny"]), primary)
+
+    def test_above_projection_uses_real_usage_then_stops_only_at_budget(self):
+        name = MODELS[2]
+        settings = json.loads(DEFAULT_PROFILE.read_bytes())
+        settings["models"][name]["stream"] = False
+        profile = load_profiles(settings)[2][name]
+        estimate = profile.request_estimate(self.request.messages(), 2000)
+        usage = {"prompt_tokens": estimate.input_tokens * 2, "completion_tokens": 100}
+        real_cost = profile.cost(usage["prompt_tokens"], usage["completion_tokens"])
+        self.assertGreater(real_cost, estimate.cost_cny)
+        limit = real_cost + estimate.cost_cny + Decimal("0.000001")
+        ledger = RunBudget(max_requests=3, max_output_tokens=6000, limit_cny=limit)
+        client = Client(lambda **_: successful(name, self.answer, usage=usage))
+        for step in range(2):
+            backend = DashScopeL2Backend(client, profile, ledger, 2000)
+            self.assertEqual(run_l2(self.request, backend).status, "validated")
+            self.assertEqual(ledger.charged, real_cost * (step + 1))
+            self.assertEqual(ledger.stop_reason, "cost_budget_exhausted" if step else None)
+        backend = DashScopeL2Backend(client, profile, ledger, 2000)
+        self.assertEqual(run_l2(self.request, backend).status, "failed")
+        self.assertEqual(len(client.requests), 2)
 
     def test_observed_evidence_counts_invalid_block_even_when_json_schema_passes(self):
         analysis = sample_output(self.request)

@@ -1,4 +1,4 @@
-"""DashScope OpenAI-compatible L2 adapter and conservative per-run billing ledger."""
+"""DashScope OpenAI-compatible L2 adapter and usage-based experiment ledger."""
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 
 from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError
 
-from paper_l2_analysis import LiveModelBackend, ModelCallError, ModelReply
+from paper_l2_analysis import LiveModelBackend, ModelCallError, ModelReply, canonical_json
+from paper_signal_history import sha
 
 MODELS = ("qwen3.8-flash", "qwen3.7-plus", "qwen4-max")
 BASE_URLS = {
@@ -18,6 +19,7 @@ BASE_URLS = {
 MILLION = Decimal(1_000_000)
 TEMPORARY = {408, 429, 500, 502, 503, 504}
 SAFE_LABEL = re.compile(r"[A-Za-z0-9_.:-]{1,100}")
+REQUEST_HASH = re.compile(r"[0-9a-f]{64}")
 
 
 def label(value):
@@ -60,7 +62,7 @@ def official_source(url):
 
 @dataclass(frozen=True)
 class PriceTier:
-    max_input_tokens: int
+    max_input_tokens: int | None
     input_rate: Decimal
     output_rate: Decimal
     cache_rate: Decimal | None
@@ -73,43 +75,72 @@ class PriceTier:
 
 
 @dataclass(frozen=True)
+class RequestEstimate:
+    input_tokens: int
+    input_basis: str
+    body_bytes: int
+    request_sha256: str
+    cost_cny: Decimal
+
+
+@dataclass(frozen=True)
 class ModelProfile:
     requested: str
     allowed_versions: frozenset
-    context_tokens: int
-    max_input_tokens: int
-    max_output_tokens: int
+    context_tokens: int | None
+    max_input_tokens: int | None
+    max_output_tokens: int | None
     thinking: str
     stream: bool
     tiers: tuple
     capability_source: str
     pricing_source: str
-    framing_upper_bound: int | None
-    token_bound_source: str | None
+    known_input_tokens: dict[str, int]
 
-    def request_bound(self, messages, max_tokens):
-        size = sum(len(message["content"].encode("utf-8")) for message in messages)
-        # This prescreen is deliberately conservative. It never trims input.
-        screen = size + (self.framing_upper_bound if self.framing_upper_bound is not None else 1024)
-        if max_tokens > self.max_output_tokens:
+    def request_payload(self, messages, output_cap):
+        extra = {"enable_search": False}
+        if self.thinking != "default":
+            extra["enable_thinking"] = self.thinking == "on"
+        payload = {"model": self.requested, "messages": messages, "response_format": {"type": "json_object"},
+                   "stream": self.stream, "n": 1, "max_completion_tokens": output_cap, "extra_body": extra}
+        if self.stream:
+            payload["stream_options"] = {"include_usage": True}
+        return payload
+
+    def request_estimate(self, messages, output_cap):
+        body = self.request_payload(messages, output_cap)
+        body.update(body.pop("extra_body"))
+        raw = canonical_json(body).encode()
+        digest = sha(raw)
+        known = self.known_input_tokens.get(digest)
+        # One estimated token per UTF-8 byte of the complete body, with 10% and a framing buffer.
+        projected = (len(raw) * 11 + 9) // 10 + 1024
+        input_tokens = projected if known is None else known
+        basis = "payload_bytes_with_margin" if known is None else "recorded_provider_usage"
+        if self.max_output_tokens is not None and output_cap > self.max_output_tokens:
             raise ValueError("output_limit_exceeds_documented_model_cap")
-        if screen > min(self.max_input_tokens, self.context_tokens - max_tokens):
+        if ((self.max_input_tokens is not None and input_tokens > self.max_input_tokens)
+                or (self.context_tokens is not None and input_tokens + output_cap > self.context_tokens)):
             raise ValueError("input_exceeds_conservative_context_prescreen")
-        # Without documented byte-token and framing bounds, reserve the full accepted input ceiling.
-        input_bound = screen if self.framing_upper_bound is not None else self.max_input_tokens
-        worst = max(tier.cost(min(tier.max_input_tokens, input_bound), max_tokens)
-                    for tier in self.tiers if input_bound > self.previous_limit(tier))
-        return input_bound, worst
+        fee = self.cost(input_tokens, output_cap)
+        if fee is None:
+            raise ValueError("no_tariff_for_projected_input")
+        return RequestEstimate(input_tokens, basis, len(raw), digest, fee)
 
-    def previous_limit(self, tier):
-        position = self.tiers.index(tier)
-        return self.tiers[position - 1].max_input_tokens if position else 0
+    def cost(self, input_tokens, output_tokens, cached_tokens=None):
+        tier = next((tier for tier in self.tiers
+                     if tier.max_input_tokens is None or input_tokens <= tier.max_input_tokens), None)
+        return tier.cost(input_tokens, output_tokens, cached_tokens) if tier else None
 
     def estimate(self, usage):
         if usage["input_tokens"] is None or usage["output_tokens"] is None:
             return None
-        tier = next((tier for tier in self.tiers if usage["input_tokens"] <= tier.max_input_tokens), None)
-        return tier.cost(usage["input_tokens"], usage["output_tokens"], usage["cached_tokens"]) if tier else None
+        return self.cost(usage["input_tokens"], usage["output_tokens"], usage["cached_tokens"])
+
+
+def optional_limit(entry, field):
+    amount = entry.get(field)
+    return None if amount is None else positive_integer(amount, field)
 
 
 def load_profiles(raw):
@@ -122,39 +153,39 @@ def load_profiles(raw):
     profiles = {}
     for name in MODELS:
         entry = entries[name]
-        context = positive_integer(entry.get("context_tokens"), "context_tokens")
-        prompt = positive_integer(entry.get("max_input_tokens"), "max_input_tokens")
-        output = positive_integer(entry.get("max_output_tokens"), "max_output_tokens")
-        thinking = entry.get("thinking")
+        context = optional_limit(entry, "context_tokens")
+        prompt = optional_limit(entry, "max_input_tokens")
+        output = optional_limit(entry, "max_output_tokens")
+        thinking = entry.get("thinking", "default")
         stream = entry.get("stream", False)
-        if (prompt > context or output >= context or thinking not in {"off", "on", "default"}
-                or type(stream) is not bool or entry.get("json_mode") is not True
-                or entry.get("output_cap_includes_reasoning") is not True):
-            raise ValueError(f"Unverified JSON mode, context or total output cap for {name}")
+        if ((context is not None and prompt is not None and prompt > context)
+                or (context is not None and output is not None and output >= context)
+                or thinking not in {"off", "on", "default"} or type(stream) is not bool
+                or entry.get("json_mode") is False or entry.get("output_cap_includes_reasoning") is False):
+            raise ValueError(f"Incompatible JSON mode, context or total output cap for {name}")
         versions = entry.get("documented_snapshots", [])
         if not isinstance(versions, list) or any(not label(item) or not item.startswith(name + "-") for item in versions):
             raise ValueError(f"Snapshot IDs must be documented versions of {name}")
         tiers = []
         previous = 0
         for row in entry.get("pricing_tiers", ()):
-            limit = positive_integer(row.get("max_input_tokens"), "max_input_tokens")
+            limit = optional_limit(row, "max_input_tokens")
             input_rate = price(row.get("input"), "input")
             output_rate = price(row.get("output"), "output")
             cache_rate = None if row.get("cached_input") is None else price(row["cached_input"], "cached_input", allow_zero=True)
-            if limit <= previous or (cache_rate is not None and cache_rate > input_rate):
+            if previous is None or (limit is not None and limit <= previous) or (cache_rate is not None and cache_rate > input_rate):
                 raise ValueError(f"Invalid increasing tariff tiers for {name}")
             tiers.append(PriceTier(limit, input_rate, output_rate, cache_rate))
             previous = limit
-        if previous < prompt:
-            raise ValueError(f"No verified tariff through the published input ceiling for {name}")
-        token_bound = entry.get("byte_token_upper_bound")
-        framing = token_source = None
-        if token_bound is not None:
-            framing = positive_integer(token_bound.get("framing_tokens"), "framing_tokens")
-            token_source = official_source(token_bound.get("source"))
+        if not tiers or (previous is not None and prompt is not None and previous < prompt):
+            raise ValueError(f"No verified tariff covering configured input for {name}")
+        known = entry.get("known_input_tokens", {})
+        if not isinstance(known, dict) or any(not REQUEST_HASH.fullmatch(digest) or count(amount) in {None, 0}
+                                             for digest, amount in known.items()):
+            raise ValueError(f"Invalid recorded provider usage for {name}")
         profiles[name] = ModelProfile(name, frozenset([name, *versions]), context, prompt, output, thinking, stream, tuple(tiers),
                                       official_source(entry.get("capability_source")),
-                                      official_source(entry.get("pricing_source")), framing, token_source)
+                                      official_source(entry.get("pricing_source")), known)
     return raw["region"], verified.isoformat(), profiles
 
 
@@ -179,22 +210,25 @@ class RunBudget:
         if self.output_charged + output > self.max_output_tokens:
             raise ModelCallError("output_budget_exhausted")
         if self.charged + fee > self.limit_cny:
-            raise ModelCallError("cost_budget_exhausted")
+            self.stop_reason = "cost_budget_exhausted"
+            raise ModelCallError(self.stop_reason)
         self.requests += 1
         self.retry_requests += retry
         self.output_charged += output
         self.charged += fee
 
-    def settle(self, *, output_cap, fee_cap, usage, fee, input_bound):
+    def settle(self, *, output_cap, reserved_fee, usage, fee, partial_projection=None):
         actual_output = usage["output_tokens"]
-        if (actual_output is not None and actual_output > output_cap
-                or usage["input_tokens"] is not None and usage["input_tokens"] > input_bound
-                or fee is not None and fee > fee_cap):
-            self.stop_reason = "provider_exceeded_verified_bound"
+        if actual_output is not None and actual_output > output_cap:
+            self.stop_reason = "provider_exceeded_output_cap"
         if actual_output is not None:
             self.output_charged += actual_output - output_cap
         if fee is not None:
-            self.charged += fee - fee_cap
+            self.charged += fee - reserved_fee
+        elif partial_projection is not None:
+            self.charged += max(Decimal(0), partial_projection - reserved_fee)
+        if self.charged >= self.limit_cny:
+            self.stop_reason = self.stop_reason or "cost_budget_exhausted"
 
 
 def token_usage(response):
@@ -258,13 +292,14 @@ class DashScopeL2Backend(LiveModelBackend):
 
     def generate(self, messages):
         try:
-            input_bound, fee = self.profile.request_bound(messages, self.max_tokens)
+            estimate = self.profile.request_estimate(messages, self.max_tokens)
         except ValueError as error:
             self.failure = str(error)
             raise ModelCallError(self.failure) from None
+        payload = self.profile.request_payload(messages, self.max_tokens)
         for index in range(self.retries + 1):
             try:
-                self.budget.reserve(self.max_tokens, fee, retry=index > 0)
+                self.budget.reserve(self.max_tokens, estimate.cost_cny, retry=index > 0)
             except ModelCallError as error:
                 self.failure = str(error)
                 raise
@@ -273,20 +308,15 @@ class DashScopeL2Backend(LiveModelBackend):
                    "api_success": False, "http_status": None, "failure_reason": None, "finish_reason": None,
                    "usage": token_usage(None), "reasoning_observed": None, "provider_reported_thinking": None,
                    "thinking_config_mismatch": None,
-                   "cost_cny": None, "reserved_cost_cny": str(fee), "input_token_upper_bound": input_bound,
+                   "cost_cny": None, "projected_cost_cny": str(estimate.cost_cny),
+                   "input_tokens_projected": estimate.input_tokens, "input_tokens_basis": estimate.input_basis,
+                   "request_sha256": estimate.request_sha256, "request_body_bytes": estimate.body_bytes,
                    "reserved_output_tokens": self.max_tokens}
             self.attempts.append(row)
-            extra = {"enable_search": False}
-            if self.profile.thinking != "default":
-                extra["enable_thinking"] = self.profile.thinking == "on"
             delay = None
             stream_started = False
-            options = {"stream_options": {"include_usage": True}} if self.profile.stream else {}
             try:
-                response = self.client.chat.completions.create(
-                    model=self.profile.requested, messages=messages, response_format={"type": "json_object"},
-                    stream=self.profile.stream, n=1, max_tokens=self.max_tokens, extra_body=extra, **options,
-                )
+                response = self.client.chat.completions.create(**payload)
                 if self.profile.stream:
                     stream_started = True
                     response = collect_stream(response)
@@ -310,7 +340,7 @@ class DashScopeL2Backend(LiveModelBackend):
             except APIError:
                 row["failure_reason"] = "provider_response_error"
             else:
-                return self.handle_response(response, row, input_bound, fee)
+                return self.handle_response(response, row, estimate)
             finally:
                 row["elapsed_seconds"] = round(self.clock() - started, 6)
             if delay is None:
@@ -320,7 +350,7 @@ class DashScopeL2Backend(LiveModelBackend):
             self.sleep(delay)
         raise AssertionError("Unreachable request state")
 
-    def handle_response(self, response, row, input_bound, fee_cap):
+    def handle_response(self, response, row, estimate):
         row.update(api_success=True, http_status=200, actual_model=label(value(response, "model")))
         row["usage"] = usage = token_usage(response)
         provider_thinking = value(response, "enable_thinking")
@@ -345,7 +375,13 @@ class DashScopeL2Backend(LiveModelBackend):
             raise ModelCallError(self.failure)
         cost = self.profile.estimate(usage)
         row["cost_cny"] = str(cost) if cost is not None else None
-        self.budget.settle(output_cap=self.max_tokens, fee_cap=fee_cap, usage=usage, fee=cost, input_bound=input_bound)
+        partial_projection = None
+        if cost is None and usage["input_tokens"] is not None:
+            partial_projection = self.profile.cost(usage["input_tokens"], self.max_tokens)
+            if partial_projection is None:
+                self.budget.stop_reason = "provider_usage_outside_configured_tariff"
+        self.budget.settle(output_cap=self.max_tokens, reserved_fee=estimate.cost_cny, usage=usage, fee=cost,
+                           partial_projection=partial_projection)
         answer = value(message, "content")
         if isinstance(answer, str) and answer.strip():
             self.answer = answer
