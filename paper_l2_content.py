@@ -78,9 +78,20 @@ def report_lengths(report):
     sections = {key: content_characters(report["analysis"][key])
                 + len(report["missing_information"].get(key, {}).get("reason", "")) for key in SECTIONS}
     body = sum(sections.values())
+    visible = {}
+    for key in SECTIONS:
+        entries = report["analysis"][key]
+        if entries:
+            visible[key] = sum(len(reading_entry(key, item, str, plain=True))
+                               for item in ([entries] if key == "core_idea" else entries))
+        else:
+            visible[key] = len(gap_text(report["missing_information"][key], str))
+    visible_body = sum(visible.values())
     abstract = len(report["abstract_zh"])
     total = body + abstract + content_characters(report["research_types"]) + content_characters(report["reassessment"])
-    return {"section_characters": sections, "reading_body_characters": body, "report_characters": total,
+    return {"visible_section_characters": visible, "visible_body_characters": visible_body,
+            "methods_share_of_visible_body": visible["methods"] / visible_body,
+            "section_characters": sections, "reading_body_characters": body, "report_characters": total,
             "abstract_characters": abstract, "methods_characters": sections["methods"],
             "methods_share_of_report": sections["methods"] / total, "methods_share_of_reading_body": sections["methods"] / body}
 
@@ -98,19 +109,24 @@ def reading_report(report, escape):
     tags = " · ".join(map(escape, report["research_types"]))
     lines = [f"**研究标签** {tags}  |  **R {relevance} / T {inspiration}**", "",
              "<details>", "<summary>中文摘要翻译</summary>", "", f"- {escape(report['abstract_zh'])}", "", "</details>"]
-    evidence = []
+    evidence, result_details = [], []
     for title, fields in GROUPS.items():
         lines.extend(["", f"#### {title}"])
         for key, label in fields.items():
             lines.extend(["", f"**{label}**"])
             entries = [analysis[key]] if key == "core_idea" else analysis[key]
             if not entries:
-                gap = report["missing_information"][key]
-                reason = f" · {escape(gap['reason'])}" if "reason" in gap else ""
-                lines.append(f"- {GAP_LABELS[gap['status']]}{reason}")
+                lines.append("- " + gap_text(report["missing_information"][key], escape))
             for index, item in enumerate(entries, 1):
-                lines.append(reading_entry(key, item, escape))
+                lines.append("- " + reading_entry(key, item, escape))
                 evidence.append(f"- **{label} {index}**{citations(item)}")
+                if key == "results":
+                    details = [f"**{name}** {escape(item[field])}" for field, name in RESULT_LABELS
+                               if item.get(field) is not None]
+                    if details:
+                        result_details.append(f"- **Results {index}** " + " · ".join(details))
+    if result_details:
+        lines.extend(["", "<details>", "<summary>实验数值与比较条件</summary>", "", *result_details, "", "</details>"])
     lines.extend(["", "<details>", "<summary>正文证据引用（按栏目与条目顺序）</summary>", "", *evidence, "", "</details>"])
     lines.extend(["", "<details>", "<summary>R/T 评分依据与证据</summary>", ""])
     for key, label in (("relevance", "R"), ("inspiration", "T")):
@@ -123,28 +139,49 @@ def reading_report(report, escape):
     return [*lines, "", "</details>", ""]
 
 
-DISPLAY_FIELDS = {
-    "task": (("scenario", "场景"), ("input", "输入"), ("output", "输出")),
-    "difference": (("prior_approach", "常见路线"), ("closest_methods", "最接近的方法"), ("evidence_gap", "证据缺口")),
-    "results": (("benchmark", "基准"), ("task", "任务"), ("metric", "指标"), ("method", "方法"),
-                ("value", "数值"), ("unit", "单位"), ("baseline", "基线"), ("baseline_value", "基线数值"),
-                ("condition", "比较条件")),
-}
+RESULT_LABELS = (
+    ("benchmark", "基准"), ("task", "任务"), ("metric", "指标"), ("method", "方法"),
+    ("value", "数值"), ("unit", "单位"), ("baseline", "基线"), ("baseline_value", "基线数值"),
+    ("condition", "比较条件"),
+)
+
+
+def gap_text(gap, escape):
+    reason = f" · {escape(gap['reason'])}" if "reason" in gap else ""
+    return GAP_LABELS[gap["status"]] + reason
 
 
 def citations(item):
     return f" 〔{', '.join(item['block_ids'])}〕"
 
 
-def reading_entry(section, item, escape):
-    primary = "technical_change" if section == "difference" else "task" if section == "task" else "text"
-    text = escape(item[primary])
+def reading_entry(section, item, escape, *, plain=False):
+    """Share the visible prose between Markdown rendering and character counts."""
+    if section == "task":
+        text = escape(item["task"])
+        if item.get("scenario"):
+            text = f"在{escape(item['scenario'])}中，{text}"
+        io = []
+        if item.get("input"):
+            io.append("输入为" + escape(item["input"]))
+        if item.get("output"):
+            io.append("输出为" + escape(item["output"]))
+        if io:
+            text += ("" if text.endswith(("。", "！", "？")) else "。") + "，".join(io)
+        return text if text.endswith(("。", "！", "？")) else text + "。"
+    if section == "difference":
+        parts = []
+        if item.get("prior_approach"):
+            parts.append(escape(item["prior_approach"]))
+        if item.get("closest_methods"):
+            parts.append("最接近的工作是" + "、".join(map(escape, item["closest_methods"])))
+        parts.append(escape(item["technical_change"]))
+        if item.get("evidence_gap"):
+            parts.append(escape(item["evidence_gap"]))
+        text = "".join(part if part.endswith(("。", "！", "？")) else part + "。" for part in parts)
+    else:
+        text = escape(item["text"])
     if "basis" in item:
         label = "基于证据的分析" if item["basis"] == "analysis" else "作者说明" if section == "limitations" else "作者主张"
-        text = f"**{label}** {text}"
-    details = []
-    for key, label in DISPLAY_FIELDS.get(section, ()):
-        if (value := item.get(key)) is not None and value != []:
-            rendered = "、".join(map(escape, value)) if isinstance(value, list) else escape(value)
-            details.append(f"**{label}** {rendered}")
-    return "- " + " · ".join([text, *details])
+        text = f"{label} {text}" if plain else f"**{label}** {text}"
+    return text

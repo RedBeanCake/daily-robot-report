@@ -10,6 +10,7 @@
 | `production_validation` | F1-A0 原定每日 L2 计划的全部 30 篇，按原顺序 | 30 | 3 | 33 | 1,081,344 |
 | `final_selection` | UniWAVE `2612.11656v1`、RoboWorld100 `2612.11069v1`、WE-Dream `2612.10741v1`，按原计划顺序 | 12 | 3 | 15 | 491,520 |
 | `content_validation` | 与 `final_selection` 相同，使用 V3 阅读报告协议 | 12 | 3 | 15 | 491,520 |
+| `concise_validation` | UniWAVE `2612.11656v1`，V3 精简版，仅 Flash | 1 | 1 | 2 | 65,536 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
@@ -42,6 +43,14 @@ DeepSeek 在北京时间 08:00–22:00 为忙时。预检、请求预留和共�
 - 每篇公开的有效结果保存 `content_lengths`。长度按 Unicode 字符计，涵盖生成的文本和数值。阅读正文为 13 栏及缺失原因的合计，完整报告还含标签、摘要译文、复评内容。Methods 占比同时按正文及完整报告计算。程序生成的标题、格式和 Block ID 不计入长度。
 - `content_metrics` 汇总各栏目长度及占比、可公开的长度样本数、已通过校验结果的缺失栏目和可选实验元数据，以及校验中缺失的必填字段。各请求仍记录输入、输出及思考 Token，原始 Schema 和核心内容完整率继续按收到的答案统计。实验结果可供人工核对可读性、技术区别及翻译忠实程度。
 - `section_coverage` 对 13 个栏目分别统计有内容、已说明缺失及未知的报告数，实际覆盖率以有内容的报告数除以通过完整校验的报告数。`missing_sections_by_status` 保留具体的缺失状态。`task_io` 以通过完整校验的 Task 条目为分母，分别统计输入、输出及两者齐全的数量和比例。省略或填 `null` 的输入输出计为未填写，适用性由人工评审判断。
+
+## 单篇精简版验证
+
+手动选择 `mode=concise_validation`，其余参数保持默认。复用北京区 `content_validation` 的 `qwen3.8-flash` 配置、默认思考模式、全文和可信摘要。只安排一次主分析，符合既有限制的瞬时 API 故障最多重试一次。格式失败不重试。通过校验和公开检查的完整结果在 `l2_results.json`，阅读稿在独立的 `review.md`。只有一个候选模型，匿名编号不能隐藏其身份。
+
+`content_lengths.visible_section_characters` 记录 13 栏默认可读的文字长度，含连接词、来源提示和缺失说明。合计为 `visible_body_characters`，排除标题、Markdown 标记、条目分隔符、摘要、实验明细、证据和评分理由。按渲染前 Unicode 字符计，未扣除匿名替换或空白合并造成的差异。`methods_characters` 除以可见正文长度得到 `methods_share_of_visible_body`。原 `reading_body_characters` 仍计入结构化实验字段。旧 V3 的长度统计可由公开结果重新计算。
+
+[历史 V3 运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48972016991) 的技术产物 `16616253017` 经 SHA-256 校验后离线回放。12 条记录中 10 份有公开分析，2 条保留缺失提示。10 份报告的 Block ID 序列保持一致。旧输出换用新展示后平均可见正文 5916.4 字符，Methods 平均 1431.6 字符。此数据仅作旧版基线，精简版生成效果待实测。
 
 ## 区域和模型配置
 

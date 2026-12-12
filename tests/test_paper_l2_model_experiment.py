@@ -20,7 +20,7 @@ from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import VERSION, ModelCallError, prepare_l2, run_l2
 from paper_l2_dashscope import DEEPSEEK_FLASH, FINAL_MODELS, MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (CHECKPOINT_NAME, CONTENT_VALIDATION, DEFAULT_PROFILE, FINAL_PROFILE, FINAL_SELECTION, FLASH,
+from paper_l2_model_experiment import (CHECKPOINT_NAME, CONCISE, CONTENT_VALIDATION, DEFAULT_PROFILE, FINAL_PROFILE, FINAL_SELECTION, FLASH,
                                       MAX_OUTPUT_TOKENS, PRODUCTION_VALIDATION,
                                       REPORT_NAMES, atomic_json, compare, experiment_protocol, folded, load_options, observed_validation,
                                       preflight, prepare, safe_to_publish, save_checkpoint, selected_papers)
@@ -451,7 +451,7 @@ def create_prepared(root, mode):
         markdown = to_markdown(document)
         (folder / "paper_document.json").write_bytes(data)
         (folder / "paper.md").write_text(markdown)
-        abstract = "synthetic abstract" if mode == CONTENT_VALIDATION else None
+        abstract = "synthetic abstract" if mode in {CONTENT_VALIDATION, CONCISE} else None
         if abstract:
             abstracts[f"{row['id']}v{row['version']}"] = abstract
         request = prepare_l2(document, row, markdown=markdown, protocol=protocol, archive_abstract=abstract)
