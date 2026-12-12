@@ -65,3 +65,31 @@
 - `complete_edit_rate` 表示无需修复或警告的编辑稿占比，`partial_recovery_rate` 含格式规范化、引用警告或局部恢复，`full_fallback_rate` 含整篇不可用或未执行而展示原稿的情况。三者均以计划篇数为分母。`usable_report_rate` 包括有正文的原稿回退。`risk_warnings`、`risk_actions` 汇总风险类型与处置。单篇 `validation.warnings`、`after`、`methods_share` 和 `attempts` 可用于定位差异。
 
 [历史运行 48995350733](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48995350733) 的技术产物 16625283933 显示三篇均在 Base Model 处回退。UniWAVE 和 WE-Dream 出现引用错误，RoboWorld100 出现数字错误。没有保存失败的原始模型回答，不能据此推断新版能恢复多少原稿。离线 Mock 报告只验证处理流程。
+
+## T3-C12 十二栏阅读稿
+
+在 Paper L2 Model Comparison Experiment 中手动选择 `editor_polish_validation`。它沿用 C11 固定输入、模型、关闭思考、8192 Token 上限和三次主调用共享一次瞬时重试的预算。历史模式仍使用原来的模板和渲染规则。
+
+[编辑器 V4 Prompt](../prompts/paper-l2-editor-v4.md) · [合成示例](examples/paper-l2-editor-v4.json)
+
+- Difference 用一两句话说明最接近的方法与本质技术改变，目标 50–100 字符。Training Set 只要求主要来源和规模。Methods 的生成要求和事实风险检查均沿用 V3。篇幅不参与拒绝判定。
+- 编辑请求、校验、栏目统计和默认正文均排除 Limitations，包括局部或整稿回退。展开 Stage 1 仍可查看完整原稿。新版实验的 `before` 按 Stage 1 的十二个对应栏目计数，`after` 按实际显示正文计数。
+- Results 只选择来源 ID，按选择顺序默认显示至多五项。对照数值、单位、任务或基准、指标、条件和双方名称齐全时程序直接排版。若方法名缺失，只接受原结论开头明确出现的固定论文简称及其型号后缀。信息不足则保留原结论及条件，不推算缺失基线。多余条目折叠，技术记录仍保留所有选项。训练设置只自动隐藏逗号分隔且单独标明的数值超参数，混合叙述保留供核查。
+
+### 历史展示回放
+
+下载 [Run 48998294115](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48998294115) 的原始技术 ZIP（16627141766）和盲评 ZIP（16627176542），分别保存为 technical.zip 和 review.zip。在仓库根目录运行以下命令，输出目录须尚未创建。
+
+```sh
+python -m scripts.replay_l2_polish technical.zip review.zip /tmp/l2-polish
+```
+
+脚本核对两份 ZIP 的 SHA-256，并要求旧渲染器逐字节复现原 review.md。每篇输出包含新旧完整阅读稿及各栏字符数。下表比较历史 Stage 2 与同一份编辑数据的新版展示，计数排除标题、Markdown 标记和折叠内容。
+
+| 论文 | 正文前 → 后 | Results 前 → 后 | 展示 / 已选 | Training Set 前 → 后 | Methods 前后相同 |
+|---|---:|---:|---:|---:|---:|
+| UniWAVE | 3276 → 2585 | 730 → 468 | 5 / 6 | 362 → 270 | 457 |
+| RoboWorld100 | 2907 → 2525 | 823 → 727 | 4 / 4 | 119 → 119 | 496 |
+| WE-Dream | 3397 → 2408 | 1383 → 649 | 5 / 10 | 336 → 336 | 453 |
+
+回放不重新决定结果的重要性。三篇 Difference 分别保留旧稿的 615、432、102 字符。新的差异概括、训练数据取舍和结果排序需另行生成后人工评审。

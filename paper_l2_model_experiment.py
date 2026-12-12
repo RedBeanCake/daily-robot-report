@@ -57,7 +57,8 @@ FOUR_MODEL_MODES = {FINAL_SELECTION, CONTENT_VALIDATION}
 EDITOR = "editor_validation"
 EDITOR_BUDGET = "editor_budget_validation"
 EDITOR_RESILIENT = "editor_resilient_validation"
-BUDGET_EDITOR_MODES = {EDITOR_BUDGET, EDITOR_RESILIENT}
+EDITOR_POLISH = "editor_polish_validation"
+BUDGET_EDITOR_MODES = {EDITOR_BUDGET, EDITOR_RESILIENT, EDITOR_POLISH}
 EDITOR_MODES = {EDITOR} | BUDGET_EDITOR_MODES
 BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES | EDITOR_MODES
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
@@ -780,8 +781,8 @@ def load_options(args):
         args.max_output_tokens = 8192 if args.mode in BUDGET_EDITOR_MODES else MAX_OUTPUT_TOKENS
     if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
         raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
-    if args.mode == EDITOR_RESILIENT and args.max_output_tokens > 8192:
-        raise ValueError("editor_resilient_validation is limited to 8192 output tokens")
+    if args.mode in {EDITOR_RESILIENT, EDITOR_POLISH} and args.max_output_tokens > 8192:
+        raise ValueError(f"{args.mode} is limited to 8192 output tokens")
     if args.mode == CONCISE_COMPARISON and args.max_output_tokens != FLASH_BASELINE["max_output_tokens"]:
         raise ValueError("concise_comparison requires the historical Flash output limit")
     args.concurrency_per_model = experiment_concurrency(args.mode, args.concurrency_per_model)
