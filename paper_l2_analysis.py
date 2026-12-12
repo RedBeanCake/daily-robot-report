@@ -1,5 +1,6 @@
 """Prepare and validate one full-paper L2 analysis without a configured model service."""
 from abc import ABC, abstractmethod
+from collections import deque
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
@@ -120,7 +121,32 @@ def evidence_lists(value):
             yield from evidence_lists(child)
 
 
-def validate_response(request, content):
+def normalize_kind_tags(parsed, errors):
+    """Use the existing schema's kind constants, including nested anyOf errors."""
+    expected_by_path = {}
+    pending = deque(errors)
+    while pending:
+        error = pending.popleft()
+        pending.extend(error.context)
+        path = tuple(error.absolute_path)
+        if (path and path[-1] == "kind" and error.validator == "const" and isinstance(error.instance, str)
+                and error.validator_value in ("Fact", "Analysis", "Recommendation")):
+            expected_by_path.setdefault(path, set()).add(error.validator_value)
+
+    changes = []
+    for path, expected in expected_by_path.items():
+        if len(expected) != 1:
+            continue
+        parent = parsed
+        for part in path[:-1]:
+            parent = parent[part]
+        before, after = parent["kind"], next(iter(expected))
+        parent["kind"] = after
+        changes.append({"path": ".".join(map(str, path)), "before": before, "after": after})
+    return changes
+
+
+def validate_response(request, content, *, kind_normalizations=None):
     """Validate structure and references, without asserting semantic support from a cited block."""
     if not isinstance(content, str):
         raise ValueError("L2 model response must be JSON text")
@@ -129,7 +155,14 @@ def validate_response(request, content):
         canonical_json(parsed)  # Reject NaN, infinities and overflowing JSON numbers.
     except (ValueError, RecursionError):
         raise ValueError("Invalid L2 model JSON") from None
-    if error := next(VALIDATOR.iter_errors(parsed), None):
+    errors = VALIDATOR.iter_errors(parsed)
+    error = next(errors, None)
+    if error is not None and kind_normalizations is not None:
+        changes = normalize_kind_tags(parsed, [error, *errors])
+        kind_normalizations.extend(changes)
+        if changes:
+            error = next(VALIDATOR.iter_errors(parsed), None)
+    if error is not None:
         field = ".".join(map(str, error.absolute_path)) or "root"
         raise ValueError(f"L2 schema violation at {field} ({error.validator})")
     if parsed["paper"] != request.paper or type(parsed["paper"]["version"]) is not int:
@@ -177,6 +210,7 @@ class L2Result:
     model: str | None
     response_json: str | None = None
     reason: str | None = None
+    kind_normalizations: tuple[dict, ...] = ()
 
     @property
     def response(self):
@@ -187,7 +221,9 @@ class L2Result:
                 "paper": self.request.paper, "prompt_version": VERSION, "prompt_sha256": SYSTEM_PROMPT_SHA256,
                 "l1_rubric_version": L1_PROMPT_VERSION, "l1_rubric_sha256": L1_RUBRIC_SHA256,
                 "schema_version": VERSION, "parser_version": self.request.parser_version,
-                "parse_hashes": self.request.parse_hashes, "response": self.response}
+                "parse_hashes": self.request.parse_hashes, "response": self.response,
+                "kind_normalization_count": len(self.kind_normalizations),
+                "kind_normalizations": [dict(change) for change in self.kind_normalizations]}
 
 
 class _LiveL2Result(L2Result):
@@ -212,12 +248,15 @@ def run_l2(request, backend):
         return L2Result(request, execution, "failed", None, reason="model_call_failed")
     if (not isinstance(reply, ModelReply) or not isinstance(reply.model, str) or not reply.model.strip()):
         return L2Result(request, execution, "failed", None, reason="invalid_model_metadata")
+    kind_normalizations = []
     try:
-        validated = validate_response(request, reply.content)
+        validated = validate_response(request, reply.content, kind_normalizations=kind_normalizations)
     except ValueError as error:
-        return L2Result(request, execution, "failed", reply.model, reason=str(error))
+        return L2Result(request, execution, "failed", reply.model, reason=str(error),
+                        kind_normalizations=tuple(kind_normalizations))
     result_type = _LiveL2Result if execution == "live" else L2Result
-    return result_type(request, execution, success, reply.model, response_json=canonical_json(validated))
+    return result_type(request, execution, success, reply.model, response_json=canonical_json(validated),
+                       kind_normalizations=tuple(kind_normalizations))
 
 
 def compare_reassessment(result, l1):

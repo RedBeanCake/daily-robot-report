@@ -112,6 +112,7 @@ class L2AnalysisTests(TestCase):
         self.assertEqual(calls, [self.request.messages()])
         self.assertEqual(result.status, "mock_validated")
         self.assertEqual(result.response, self.output)
+        self.assertEqual(result.kind_normalizations, ())
         self.assertEqual(result.to_dict()["schema_version"], SCHEMA["properties"]["schema_version"]["const"])
         self.assertEqual(result.to_dict()["parser_version"], PARSER_VERSION)
         self.assertEqual(result.to_dict()["paper"]["input_sha256"], self.request.input_sha256)
@@ -155,6 +156,86 @@ class L2AnalysisTests(TestCase):
             validate_response(self.request, json.dumps(changed))
         with self.assertRaisesRegex(ValueError, "Invalid L2 model JSON"):
             validate_response(self.request, '{"paper": 1, "paper": 2}')
+
+    def test_model_response_normalizes_demonstrated_kind_without_changing_content(self):
+        changed = deepcopy(self.output)
+        changed["analysis"]["evidence_and_limitations"]["demonstrated"]["items"][0]["kind"] = "Fact"
+        content = json.dumps(changed)
+        with self.assertRaisesRegex(ValueError, r"demonstrated\.items\.0\.kind \(const\)"):
+            validate_response(self.request, content)
+
+        calls = []
+
+        def backend(messages):
+            calls.append(messages)
+            return ModelReply("mock-one", content)
+
+        result = run_l2(self.request, MockModelBackend(backend))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result.status, "mock_validated")
+        self.assertEqual(result.response, self.output)
+        self.assertEqual(result.to_dict()["kind_normalizations"], [{
+            "path": "analysis.evidence_and_limitations.demonstrated.items.0.kind",
+            "before": "Fact", "after": "Analysis",
+        }])
+
+    def test_multiple_kind_corrections_cover_all_labels_and_nested_schema_errors(self):
+        self.output["reassessment"].update(uncertain=True, uncertainty={
+            "kind": "Analysis", "text": "原文未验证其他环境。", "block_ids": ["b000002"],
+        })
+        changed = deepcopy(self.output)
+        changed["overview"]["contribution"]["kind"] = "fact"
+        changed["overview"]["recommendation"]["kind"] = "Analysis"
+        changed["reassessment"]["uncertainty"]["kind"] = "Recommendation"
+        result = run_l2(self.request, MockModelBackend(lambda _: ModelReply("mock-one", json.dumps(changed))))
+        self.assertEqual(result.status, "mock_validated")
+        self.assertEqual(result.response, self.output)
+        self.assertEqual(result.to_dict()["kind_normalization_count"], 3)
+        self.assertEqual({entry["path"]: (entry["before"], entry["after"]) for entry in result.kind_normalizations}, {
+            "overview.contribution.kind": ("fact", "Fact"),
+            "overview.recommendation.kind": ("Analysis", "Recommendation"),
+            "reassessment.uncertainty.kind": ("Recommendation", "Analysis"),
+        })
+
+    def test_missing_and_non_string_kinds_are_never_repaired(self):
+        for kind in (None, False, 1, ["Fact"], {"tag": "Fact"}):
+            with self.subTest(kind=kind):
+                changed = deepcopy(self.output)
+                changed["overview"]["contribution"]["kind"] = kind
+                result = run_l2(self.request, MockModelBackend(lambda _: ModelReply("mock-one", json.dumps(changed))))
+                self.assertEqual(result.status, "failed")
+                self.assertIn("contribution.kind (const)", result.reason)
+                self.assertEqual(result.kind_normalizations, ())
+        del self.output["overview"]["contribution"]["kind"]
+        result = run_l2(self.request, MockModelBackend(lambda _: ModelReply("mock-one", json.dumps(self.output))))
+        self.assertEqual(result.status, "failed")
+        self.assertIn("contribution (required)", result.reason)
+        self.assertEqual(result.kind_normalizations, ())
+
+    def test_invalid_model_json_is_rejected_before_kind_normalization(self):
+        self.output["overview"]["contribution"]["kind"] = "Analysis"
+        duplicate = json.dumps(self.output).replace('"kind": "Analysis"', '"kind": "Fact", "kind": "Analysis"', 1)
+        result = run_l2(self.request, MockModelBackend(lambda _: ModelReply("mock-one", duplicate)))
+        self.assertEqual(result.reason, "Invalid L2 model JSON")
+        self.assertEqual(result.kind_normalizations, ())
+
+    def test_kind_repair_does_not_hide_other_validation_failures(self):
+        for change, reason in (
+            (lambda output: output["overview"]["contribution"].update(block_ids=["b999999"]), "Block ID"),
+            (lambda output: output["reassessment"]["relevance"].update(score=6), "score (maximum)"),
+            (lambda output: output.update(schema_version="wrong-schema"), "schema_version (const)"),
+            (lambda output: output["analysis"]["training"]["details"][0].update(kind="Fact"), "(additionalProperties)"),
+            (lambda output: output["overview"]["contribution"].pop("text"), "contribution (required)"),
+        ):
+            with self.subTest(reason=reason):
+                changed = deepcopy(self.output)
+                changed["overview"]["contribution"]["kind"] = "Analysis"
+                change(changed)
+                result = run_l2(self.request, MockModelBackend(lambda _: ModelReply("mock-one", json.dumps(changed))))
+                self.assertEqual(result.status, "failed")
+                self.assertIsNone(result.response)
+                self.assertIn(reason, result.reason)
+                self.assertEqual(result.to_dict()["kind_normalization_count"], 1)
 
     def test_reassessment_preserves_l1_scores_reasons_and_uses_shared_category(self):
         original = deepcopy(self.row["screening"])

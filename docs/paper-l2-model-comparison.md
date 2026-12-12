@@ -51,9 +51,11 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 ## 产物与评审
 
 - `experiment_summary.json` 保存区域及模型能力声明、价格依据、预算、原始和解析输入哈希。每次 API 尝试的模型 ID、Token、延迟、结束原因及估算写入 `l2_results.json`。原始失败响应及思考文本不公开。
-- `model_metrics.json` 区分 HTTP 成功率、实际收到最终输出的首次 Schema 通过率、全量计划分母、完整校验通过率、可识别引用、耗时、已知 Token 和估算费用。摘要评分分布及变化只统计可公开的有效结果。
+- `model_metrics.json` 区分 HTTP 成功率、实际收到最终输出的原始 Schema 通过率、全量计划分母、规范化后的完整校验通过率、`kind` 修正次数、可识别引用、耗时、已知 Token 和估算费用。摘要评分分布及变化只统计可公开的有效结果。
 - `reassessment_comparison.json` 和 `l3_selection_comparison.json` 分模型记录 R/T 复评及动态 L3 名单。阶段结果只进入各模型的独立临时状态，与生产 `l2_completed` 及 L3 名额无关。
 - `review.md` 独立上传为盲评 Artifact。按论文以 M1、M2、M3 展示生成分析。仅在评审结束后查阅独立 Artifact 中的 `model_mapping.json`。技术 Artifact 含实际模型标识，匿名是评审流程约定，同一仓库的可读权限并未分隔。
 - 公共产物不含原始 HTML、PDF、完整 Markdown、PaperDocument、API 请求或密钥。发现与私有正文连续大段逐字重合的输出时暂缓公开。该检查处理连续文本重合，无法替代人工版权或语义复核。
+
+三个模型的最终回答先按原始 JSON 和 Schema 校验。只有 Schema 对当前位置的 `kind` 指定了唯一的 `Fact`、`Analysis` 或 `Recommendation`，且已有值为错误字符串时，才替换该标签，然后重新进行完整校验。缺失标签、非字符串、引用和其他内容错误仍会失败。每条 `l2_results.json` 结果记录修正次数、路径和前后值。公开统计中的敏感或原文重合值仍受产物过滤约束。原始通过率继续读取修正前的回答，不需要模型再调用一次。
 
 人工评分为核心方法 30%、训练及实验事实 25%、信息密度与阅读体验 20%、科研启发 15%、R/T 合理性 10%。Block ID 有效率只衡量引用存在性，不使用额外模型裁判。真实运行、计费用量及科研分析质量仍待人工验证。

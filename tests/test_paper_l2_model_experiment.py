@@ -387,6 +387,47 @@ class ComparisonTests(TestCase):
                 self.assertEqual(no_inference.catalog_calls, 1)
                 self.assertFalse(no_inference.requests)
 
+    def test_three_models_report_raw_validation_and_kind_repairs_separately(self):
+        profiles = load_profiles(profile_settings())
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), "smoke")
+
+            def complete(**params):
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                answer = sample_output(prepared[paper_id])
+                if paper_id == "2612.11656":
+                    answer["analysis"]["evidence_and_limitations"]["demonstrated"]["items"][0]["kind"] = "Fact"
+                elif params["model"] == MODELS[0]:
+                    answer["overview"]["contribution"].update(kind="Analysis", block_ids=["b999999"])
+                elif params["model"] == MODELS[1]:
+                    answer["overview"]["contribution"]["kind"] = PRIVATE_PHRASE
+                return successful(params["model"], json.dumps(answer))
+
+            client = Client(complete)
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertEqual(report["published_analyses"], 5)
+            self.assertEqual(len(client.requests), 6)
+            results = json.loads((args.output_dir / "l2_results.json").read_bytes())
+            metrics = json.loads((args.output_dir / "model_metrics.json").read_bytes())
+            for row in results[:3]:
+                self.assertFalse(row["first_output"]["schema_valid"])
+                self.assertTrue(row["first_output"]["full_validation_passed"])
+                self.assertEqual(row["kind_normalization_count"], 1)
+                self.assertEqual(row["kind_normalizations"][0]["after"], "Analysis")
+            invalid, withheld_audit, valid = results[3:]
+            self.assertEqual(invalid["status"], "failed")
+            self.assertEqual(invalid["kind_normalization_count"], 1)
+            self.assertEqual(metrics[invalid["alias"]]["first_schema_pass_rate"], 0.0)
+            self.assertEqual(metrics[invalid["alias"]]["post_normalization_full_validation_pass_rate"], 0.5)
+            self.assertEqual(metrics[invalid["alias"]]["kind_normalization_count"], 2)
+            self.assertEqual(withheld_audit["status"], "validated")
+            self.assertIsNone(withheld_audit["kind_normalizations"][0]["before"])
+            self.assertTrue(withheld_audit["kind_normalizations"][0]["before_withheld"])
+            self.assertNotIn(PRIVATE_PHRASE.strip(), str(results))
+            self.assertEqual(metrics[valid["alias"]]["first_schema_pass_rate"], 0.5)
+            self.assertEqual(metrics[valid["alias"]]["post_normalization_full_validation_pass_rate"], 1.0)
+
     def test_missing_fixed_parse_never_sends_a_partial_cohort(self):
         profiles = load_profiles(profile_settings())
         with TemporaryDirectory() as directory:

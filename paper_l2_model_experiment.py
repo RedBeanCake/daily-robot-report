@@ -151,6 +151,10 @@ def compare_models(client, profiles, entries, plan, aliases, config, budget, *, 
             backend = DashScopeL2Backend(client, profiles[name], budget, config["max_output_tokens"])
             result = run_l2(request, backend)
             outcome = result.to_dict()
+            for change in outcome["kind_normalizations"]:
+                before = change["before"]
+                if api_key in before or not safe_to_publish(before, private_text):
+                    change.update(before=None, before_withheld=True)
             # Only validated and publishable generated analysis may enter public reports and comparison selection.
             if (result.status == "validated" and api_key not in result.response_json
                     and safe_to_publish(outcome["response"], private_text)):
@@ -189,6 +193,7 @@ def model_metrics(results, decisions, aliases, target_count):
         citation_valid = sum(item["citation_valid"] or 0 for item in outputs)
         api_ok = sum(row["api_success"] for row in attempts)
         schema_ok = sum(row["schema_valid"] for row in outputs)
+        full_ok = sum(row["full_validation_passed"] is True for row in outputs)
         review = list(decisions.get(alias, {}).get("reassessments", {}).values())
         fees = [Decimal(row["cost_cny"]) for row in attempts if row["cost_cny"] is not None]
         latencies = [row["elapsed_seconds"] for row in attempts]
@@ -197,8 +202,9 @@ def model_metrics(results, decisions, aliases, target_count):
                           "first_outputs": len(outputs), "first_schema_passes": schema_ok,
                           "first_schema_pass_rate": ratio(schema_ok, len(outputs)),
                           "first_schema_pass_rate_of_planned": ratio(schema_ok, target_count),
-                          "first_full_validation_pass_rate": ratio(sum(row["full_validation_passed"] is True
-                                                                      for row in outputs), len(outputs)),
+                          "first_full_validation_pass_rate": ratio(full_ok, len(outputs)),
+                          "post_normalization_full_validation_pass_rate": ratio(full_ok, len(outputs)),
+                          "kind_normalization_count": sum(row["kind_normalization_count"] for row in rows),
                           "fully_validated": sum(row["status"] in {"validated", "publication_withheld"} for row in rows),
                           "published": len(review), "citations_total": citation_total, "citations_valid": citation_valid,
                           "citation_valid_rate": ratio(citation_valid, citation_total),
