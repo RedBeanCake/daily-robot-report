@@ -63,6 +63,10 @@ EDITOR_MODES = {EDITOR} | BUDGET_EDITOR_MODES
 BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES | EDITOR_MODES
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
+# Internal mode of the separate two-stage runner, never a model comparison choice.
+PIPELINE = "l2_end_to_end"
+# Run 48957829829 l2_results.json, comma-joined versioned IDs in plan order.
+PIPELINE_DIGEST = "cd4330ad8ec7e923b9e3cb41fd722360fa231a16cfd4b2a50e76ec9a1d1e21be"
 COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
            FINAL_SELECTION: FINAL_SAMPLE, CONTENT_VALIDATION: FINAL_SAMPLE,
            CONCISE: CONCISE_SAMPLE, CONCISE_COMPARISON: CONCISE_SAMPLE}
@@ -82,8 +86,10 @@ FINAL_PROFILE = ROOT / "configs/dashscope-l2-final-selection-cn-beijing.json"
 
 
 def selected_papers(plan, mode):
-    if mode == PRODUCTION_VALIDATION:
+    if mode in (PRODUCTION_VALIDATION, PIPELINE):
         rows = plan["l2"]
+        if mode == PIPELINE and sha(",".join(map(key, rows)).encode()) != PIPELINE_DIGEST:
+            raise ValueError("Plan differs from the fixed 30 versioned papers")
         if len(rows) != PRODUCTION_VALIDATION_PAPERS or len({row["id"] for row in rows}) != len(rows):
             raise ValueError("Production validation requires the fixed 30-paper L2 plan")
         preview = {key(row) for row in plan["l3"]}
@@ -111,7 +117,7 @@ def check_region(mode, region):
 
 
 def experiment_protocol(mode):
-    return V3 if mode == CONTENT_VALIDATION or mode in CONCISE_MODES else EXPERIMENT_PROTOCOL
+    return V3 if mode in (CONTENT_VALIDATION, PIPELINE) or mode in CONCISE_MODES else EXPERIMENT_PROTOCOL
 
 
 def experiment_prompt(mode):
@@ -149,6 +155,9 @@ def prepare(args):
     parsed = parse_acquisition(targets, {key(row): row for row in response["results"]}, cache_dir=cache, run_id=args.run_id,
                                acquisition_seconds=time.monotonic() - started, provenance=provenance)
     prepared = {"plan": plan, "mode": args.mode, "run_id": args.run_id, "parsed": parsed, "arxiv_budget": response["budget"]}
+    if args.mode == PIPELINE:
+        for diag, result in zip(parsed["papers"], response["results"], strict=True):
+            diag["html_cache_hit"] = (result.get("html") or {}).get("reused") == "cache"
     if experiment_protocol(args.mode) == V3:
         prepared["archive_abstracts"] = {key(row): row["expected_abstract"] for row in targets}
     json_file(cache / "prepared.json", prepared)
@@ -174,21 +183,33 @@ def load_prepared(args):
             incomplete.append({"id": row["id"], "version": row["version"],
                                "reason": diag.get("failure_reason") or diag["status"]})
             continue
-        folder = cache / f"parse-{args.run_id}" / key(row)
-        document = (folder / "paper_document.json").read_bytes()
-        markdown = (folder / "paper.md").read_bytes()
-        if sha(document) != diag["paper_document_sha256"] or sha(markdown) != diag["markdown_sha256"]:
-            raise ValueError("Private parse output no longer matches its diagnostic SHA-256")
-        abstract, markdown_text = abstracts.get(key(row)), markdown.decode()
-        request = prepare_l2(json.loads(document), row, markdown=markdown_text, protocol=protocol, archive_abstract=abstract,
-                             prompt_version=experiment_prompt(args.mode))
-        if request.parse_hashes != {"body_sha256": diag["source_sha256"],
-                                    "paper_document_sha256": diag["paper_document_sha256"],
-                                    "markdown_sha256": diag["markdown_sha256"]}:
-            raise ValueError("Private paper identity no longer matches the fixed parse")
-        entries.append((row, request, folded(markdown_text + ("\n\n" + abstract if abstract is not None else ""))))
+        try:
+            folder = cache / f"parse-{args.run_id}" / key(row)
+            document = (folder / "paper_document.json").read_bytes()
+            markdown = (folder / "paper.md").read_bytes()
+            if sha(document) != diag["paper_document_sha256"] or sha(markdown) != diag["markdown_sha256"]:
+                raise ValueError("Private parse output no longer matches its diagnostic SHA-256")
+            abstract, markdown_text = abstracts.get(key(row)), markdown.decode()
+            parsed_document = json.loads(document)
+            request = prepare_l2(parsed_document, row, markdown=markdown_text, protocol=protocol,
+                                 archive_abstract=abstract, prompt_version=experiment_prompt(args.mode))
+            if args.mode == PIPELINE:
+                anchors = {b["block_id"]: b["source_anchor"] for b in parsed_document["blocks"]
+                           if re.fullmatch(r"[A-Za-z0-9.:-]{1,80}", b.get("source_anchor", ""))}
+                row = dict(row, anchors=anchors)
+            if request.parse_hashes != {"body_sha256": diag["source_sha256"],
+                                        "paper_document_sha256": diag["paper_document_sha256"],
+                                        "markdown_sha256": diag["markdown_sha256"]}:
+                raise ValueError("Private paper identity no longer matches the fixed parse")
+            entries.append((row, request, folded(markdown_text + ("\n\n" + abstract if abstract is not None else ""))))
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            if args.mode != PIPELINE:
+                raise
+            incomplete.append({"id": row["id"], "version": row["version"], "reason": "private_input_invalid"})
     summary_fields = ("planned", "acquired", "admitted", "parsed", "acquisition_seconds", "parse_seconds", "failure_reasons")
     parse_stats = {name: parsed[name] for name in summary_fields if name in parsed}
+    if args.mode == PIPELINE:
+        parse_stats["html_cache_hits"] = sum(bool(row.get("html_cache_hit")) for row in diagnostics.values())
     return {**plan, "l2": targets}, entries, incomplete, prepared["arxiv_budget"], parse_stats
 
 
@@ -284,8 +305,15 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
 
 
 def compare_models(client, profiles, entries, aliases, config, budget, results, checkpoint, on_completion, *, api_key):
-    slots = config["concurrency_per_model"]
-    queues = {name: deque(entries) for name in profiles}
+    def worker(name, entry):
+        return analyze_task(client, profiles[name], entry, aliases[name], budget, config["max_output_tokens"], api_key)
+
+    return dispatch(entries, profiles, config["concurrency_per_model"], budget, results, checkpoint, on_completion, worker)
+
+
+def dispatch(entries, models, slots, budget, results, checkpoint, on_completion, worker):
+    """Bound submitted work and keep checkpoint callbacks on the coordinating thread."""
+    queues = {name: deque(entries) for name in models}
     active = Counter()
     futures = {}
     selections = {}
@@ -296,8 +324,7 @@ def compare_models(client, profiles, entries, aliases, config, budget, results, 
                 while queues[name] and active[name] < slots and not budget.stop_reason:
                     entry = queues[name].popleft()
                     task = (key(entry[0]), name)
-                    future = pool.submit(analyze_task, client, profiles[name], entry, aliases[name], budget,
-                                         config["max_output_tokens"], api_key)
+                    future = pool.submit(worker, name, entry)
                     futures[future] = task
                     active[name] += 1
                     results[task]["task_state"] = "running"

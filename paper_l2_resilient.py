@@ -30,6 +30,7 @@ class ResilientRequest:
     source: dict
     polished: bool = False
     title: str = ""
+    include_title: bool = False
 
     def messages(self):
         data = {}
@@ -38,8 +39,11 @@ class ResilientRequest:
                 continue
             data[section] = [{**{k: v for k, v in entry.items() if k != "block_ids"},
                               "source_id": source_id(section, i)} for i, entry in enumerate(entries, 1)]
+        payload = {"analysis": data}
+        if self.include_title:
+            payload["title"] = self.title
         return [{"role": "system", "content": POLISH_PROMPT if self.polished else PROMPT},
-                {"role": "user", "content": canonical_json({"analysis": data})}]
+                {"role": "user", "content": canonical_json(payload)}]
 
 
 # Ignore identifiers such as Wan2.2-TI2V-5B. Preserve signs, percentages and scale.

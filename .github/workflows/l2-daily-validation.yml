@@ -1,0 +1,89 @@
+name: Paper L2 End-to-End Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_cost_cny:
+        description: Shared estimated CNY reservation limit (0.01–30)
+        type: number
+        default: 30
+        required: true
+      workers:
+        description: Concurrent Flash requests
+        type: choice
+        options: ['1', '2', '3', '4', '5', '6']
+        default: '6'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: paper-fulltext-acquisition-experiment
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      MAX_COST: ${{ inputs.max_cost_cny }}
+      WORKERS: ${{ inputs.workers }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
+
+      - name: Verify fixed inputs and overlapping arXiv workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          python -m scripts.fulltext_experiment_inputs prepare --repository "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/l2-daily/inputs"
+          python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
+
+      - name: Acquire and parse the fixed 30 papers
+        timeout-minutes: 30
+        run: |
+          umask 077
+          python -m scripts.l2_daily_validation prepare --root "$RUNNER_TEMP/l2-daily" --run-id "$RUN_ID" --max-cost-cny "$MAX_COST"
+
+      - name: Analyze and edit with Flash
+        timeout-minutes: 120
+        env:
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        run: |
+          umask 077
+          unset OPENAI_LOG
+          exec python -m scripts.l2_daily_validation validate --root "$RUNNER_TEMP/l2-daily" --run-id "$RUN_ID" --workers "$WORKERS" --max-cost-cny "$MAX_COST"
+
+      - name: Summarize last checkpoint
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "l2-daily/public/validation.json"
+          if path.exists():
+              s = json.loads(path.read_bytes())["summary"]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  print(f"## L2 · {s['status']} · readable {s['readable']}/{s['planned']}", file=out)
+                  print(f"Parsed {s['parse']['parsed']} · Requests {s['paid_requests_attempted']} · Retries {s['retry_requests']} · Estimated or reserved ¥{s['cost_charged_or_reserved_cny']} · {s['pipeline_seconds']} s", file=out)
+                  for stage in ('stage1', 'stage2'):
+                      print('\n' + stage + ' · ' + ' · '.join(f"{k} {v['count']}" for k, v in s[stage].items()), file=out)
+          PY
+
+      - name: Upload reading report and metrics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l2-daily-validation-${{ env.RUN_ID }}
+          path: |
+            ${{ runner.temp }}/l2-daily/public/reading.md
+            ${{ runner.temp }}/l2-daily/public/validation.json
+          if-no-files-found: warn

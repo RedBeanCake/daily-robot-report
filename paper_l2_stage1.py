@@ -236,14 +236,11 @@ def parse_stage1(request, content):
     return record
 
 
-def run_candidate(request, client, profile, budget, secret):
-    """Private one-paper experiment, with the caller's existing DashScope ledger."""
-    from scripts.l2_editor_experiment import edit
-
+def analyze(request, first):
+    profile = first.profile
     check_request(request)
     if profile.requested != MODEL or profile.thinking != "default":
         raise ValueError("Expected default-thinking qwen3.8-flash")
-    first = DashScopeL2Backend(client, profile, budget, 32768)
     output = {"stage1_attempts": first.attempts, "model": MODEL, "editor_version": POLISH_VERSION,
               "stage1_thinking": "default", "stage2_thinking": "off", "adapter_version": VERSION,
               "stage2": None, "paper": request.paper}
@@ -257,8 +254,21 @@ def run_candidate(request, client, profile, budget, secret):
     except ValueError:
         return dict(output, content_status="unusable", error="identity_conflict")
     output.update(record)
-    source = record["response"]
+    return output
+
+
+def editor_request(source, title):
     if source and any(v for k, v in source["analysis"].items() if k != "limitations"):
+        return ResilientRequest(source, polished=True, title=title, include_title=True)
+
+
+def run_candidate(request, client, profile, budget, secret):
+    """Private one-paper experiment, with the caller's existing DashScope ledger."""
+    from scripts.l2_editor_experiment import edit
+
+    output = analyze(request, DashScopeL2Backend(client, profile, budget, 32768))
+    title = json.loads(request.user_message)["source"]["title"]
+    if candidate := editor_request(output.get("response"), title):
         second = DashScopeL2Backend(client, replace(profile, thinking="off"), budget, 8192)
-        output["stage2"] = edit(ResilientRequest(source, polished=True), second, secret)
+        output["stage2"] = edit(candidate, second, secret)
     return output
