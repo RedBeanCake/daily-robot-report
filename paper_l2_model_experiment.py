@@ -22,7 +22,7 @@ from paper_analysis_scheduler import ScheduleConfig, analysis_key, empty_analysi
 from paper_fulltext_experiment import attach_pinned_abstracts, prepare_fixed_plan
 from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
-from paper_l2_analysis import (VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
+from paper_l2_analysis import (CONCISE_PROMPT, VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
                                unique_json_object)
 from paper_l2_content import (NORMALIZED_V3, OPTIONAL_SECTIONS, RESULT_METADATA, SECTIONS, V3, reading_report, report_lengths,
                               task_io_counts)
@@ -36,13 +36,16 @@ SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
 REGRESSION = frozenset({"2612.10741v1", "2612.09794v1", "2612.11656v1"})
 FINAL_SELECTION = "final_selection"
 CONTENT_VALIDATION = "content_validation"
+CONCISE = "concise_validation"
 FOUR_MODEL_MODES = {FINAL_SELECTION, CONTENT_VALIDATION}
+BEIJING_MODES = FOUR_MODEL_MODES | {CONCISE}
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
 FLASH = "qwen3.8-flash"
 COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
-           FINAL_SELECTION: FINAL_SAMPLE, CONTENT_VALIDATION: FINAL_SAMPLE}
-RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3, FINAL_SELECTION: 3, CONTENT_VALIDATION: 3}
+           FINAL_SELECTION: FINAL_SAMPLE, CONTENT_VALIDATION: FINAL_SAMPLE, CONCISE: {"2612.11656v1"}}
+RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3, FINAL_SELECTION: 3, CONTENT_VALIDATION: 3,
+              CONCISE: 1}
 EXPERIMENT_PROTOCOL = V2
 MAX_OUTPUT_TOKENS = 32_768
 DEFAULT_CONCURRENCY = 2
@@ -75,16 +78,20 @@ def key(row):
 def selected_models(mode):
     if mode in FOUR_MODEL_MODES:
         return FINAL_MODELS
-    return (FLASH,) if mode == PRODUCTION_VALIDATION else MODELS
+    return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE} else MODELS
 
 
 def check_region(mode, region):
-    if mode in FOUR_MODEL_MODES and region != "cn-beijing":
+    if mode in BEIJING_MODES and region != "cn-beijing":
         raise ValueError(f"{mode} requires the Beijing DashScope endpoint")
 
 
 def experiment_protocol(mode):
-    return V3 if mode == CONTENT_VALIDATION else EXPERIMENT_PROTOCOL
+    return V3 if mode in {CONTENT_VALIDATION, CONCISE} else EXPERIMENT_PROTOCOL
+
+
+def experiment_prompt(mode):
+    return CONCISE_PROMPT if mode == CONCISE else experiment_protocol(mode)
 
 
 def experiment_concurrency(mode, requested):
@@ -147,7 +154,8 @@ def load_prepared(args):
         if sha(document) != diag["paper_document_sha256"] or sha(markdown) != diag["markdown_sha256"]:
             raise ValueError("Private parse output no longer matches its diagnostic SHA-256")
         abstract, markdown_text = abstracts.get(key(row)), markdown.decode()
-        request = prepare_l2(json.loads(document), row, markdown=markdown_text, protocol=protocol, archive_abstract=abstract)
+        request = prepare_l2(json.loads(document), row, markdown=markdown_text, protocol=protocol, archive_abstract=abstract,
+                             prompt_version=experiment_prompt(args.mode))
         if request.parse_hashes != {"body_sha256": diag["source_sha256"],
                                     "paper_document_sha256": diag["paper_document_sha256"],
                                     "markdown_sha256": diag["markdown_sha256"]}:
@@ -195,9 +203,9 @@ def observed_validation(content, block_ids, protocol=VERSION):
     return inspect_response(content, block_ids, protocol)[2]
 
 
-def pending_result(row, name, alias, protocol):
+def pending_result(row, name, alias, protocol, prompt_version):
     return {"paper": {"id": row["id"], "version": row["version"]}, "model": name, "alias": alias,
-            **protocol_metadata(protocol),
+            **protocol_metadata(protocol, prompt_version),
             "task_state": "not_executed", "status": "not_executed", "reason": None, "response": None, "attempts": [],
             "kind_normalization_count": 0, "kind_normalizations": [],
             "first_output": observed_validation(None, (), protocol)}
@@ -242,7 +250,7 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
             outcome.update(status="not_executed", task_state="not_executed")
     except Exception:
         # SDK errors or local processing exceptions can contain the private payload.
-        outcome = pending_result(row, profile.requested, alias, request.protocol)
+        outcome = pending_result(row, profile.requested, alias, request.protocol, request.prompt_version)
         outcome.update(task_state="failed", status="failed", reason="task_exception")
         selection = None
     return ({**outcome, "alias": alias, "attempts": backend.attempts,
@@ -350,7 +358,9 @@ def content_metrics(results):
     if not any(row.get("schema_version") == NORMALIZED_V3 for row in results):
         return {}
     outputs = [row["first_output"] for row in results if "missing_sections" in row["first_output"]]
-    lengths = [row["content_lengths"] for row in results if "content_lengths" in row]
+    # Historical V3 rows predate the visible-body counters. Replay from the public response.
+    lengths = [row["content_lengths"] if "visible_body_characters" in row["content_lengths"]
+               else report_lengths(row["response"]) for row in results if "content_lengths" in row]
     missing_required = Counter(".".join(map(str, (*error["path"], field))) for row in results
                                for error in row["first_output"]["errors"] for field in error.get("missing_fields", ()))
     missing_by_section = {name: Counter(output["missing_sections"][name] for output in outputs
@@ -375,11 +385,15 @@ def content_metrics(results):
         "missing_result_metadata": {name: sum(output["missing_result_metadata"][name] for output in outputs)
                                     for name in RESULT_METADATA},
         "missing_required_fields": dict(sorted(missing_required.items())),
+        "mean_visible_section_characters": {
+            name: ratio(sum(row["visible_section_characters"][name] for row in lengths), len(lengths))
+            for name in SECTIONS},
         "mean_section_characters": {name: ratio(sum(row["section_characters"][name] for row in lengths), len(lengths))
                                     for name in SECTIONS},
         **{f"mean_{field}": ratio(sum(row[field] for row in lengths), len(lengths))
            for field in ("report_characters", "reading_body_characters", "abstract_characters", "methods_characters",
-                         "methods_share_of_report", "methods_share_of_reading_body")},
+                         "methods_share_of_report", "methods_share_of_reading_body",
+                         "visible_body_characters", "methods_share_of_visible_body")},
     }}
 
 
@@ -651,7 +665,7 @@ def compare(args, profile_data, *, client_factory=model_client):
               "max_output_tokens": args.max_output_tokens, "max_run_output_tokens": budget.max_output_tokens,
               "max_cost_cny": str(args.max_cost_cny), "region": region, "price_profile_verified_on": verified_on}
     protocol = experiment_protocol(args.mode)
-    metadata = protocol_metadata(protocol)
+    metadata = protocol_metadata(protocol, experiment_prompt(args.mode))
     report = {"schema_version": "paper-l2-model-comparison-v1", "scope": "isolated_experiment",
               "run_id": args.run_id, "code_sha": plan["code_sha"], "input_provenance": plan["provenance"],
               "prompt_sha256": metadata["prompt_sha256"], "analysis_protocol": metadata, "config": config,
@@ -662,7 +676,8 @@ def compare(args, profile_data, *, client_factory=model_client):
               "arxiv_budget": arxiv_budget, "parse_summary": parse_stats, "missing_parse": missing,
               "model_catalog_requests": 0, "model_catalog": None,
               "in_flight_usage_can_exceed_estimated_budget": True}
-    results = {(key(row), name): pending_result(row, name, aliases[name], protocol) for row in targets for name in models}
+    results = {(key(row), name): pending_result(row, name, aliases[name], protocol, metadata["prompt_version"])
+               for row in targets for name in models}
     decisions, selections = {}, {}
     if missing:
         report["preflight"] = {"status": "fixed_cohort_incomplete"}
@@ -731,7 +746,7 @@ def load_options(args):
     args.concurrency_per_model = experiment_concurrency(args.mode, args.concurrency_per_model)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
-    profile_path = FINAL_PROFILE if args.mode in FOUR_MODEL_MODES else DEFAULT_PROFILE
+    profile_path = FINAL_PROFILE if args.mode in BEIJING_MODES else DEFAULT_PROFILE
     settings = os.environ.get("L2_DASHSCOPE_PROFILE") or profile_path.read_text(encoding="utf-8")
     try:
         raw = json.loads(settings, object_pairs_hook=unique_json_object)

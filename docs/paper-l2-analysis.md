@@ -8,7 +8,7 @@ L2 依据固定版本 PaperDocument 形成快速概览、详细分析和结构�
 
 | 接口 | 输入与输出 |
 | --- | --- |
-| `prepare_l2(document, target, markdown=None, protocol=..., archive_abstract=None)` | 验证固定 ID、版本、归档标题指纹及官方来源。私有 Markdown 须与 PaperDocument 完整投影相符。原调用默认 V1。对照实验使用 V2，`content_validation` 显式使用 V3 并校验归档摘要 |
+| `prepare_l2(document, target, markdown=None, protocol=..., archive_abstract=None, prompt_version=None)` | 验证固定 ID、版本、归档标题指纹及官方来源。私有 Markdown 须与 PaperDocument 完整投影相符。原调用默认 V1。对照实验使用 V2，`content_validation` 和 `concise_validation` 显式使用 V3 并校验归档摘要 |
 | `run_l2(request, backend)` | 调用已显式注入的后端一次，校验返回的 JSON、版本、输入哈希和证据。失败返回 `failed` 和原因。有效输出记录模型、Schema、Prompt、L1 规则、解析器版本和哈希 |
 | `compare_reassessment(result, l1)` | 读出原 L1 保存的字段，独立计算 L2 分类、分数差和是否改变类别。L1 未生成的理由保持缺失，对应评分不存在时差值为 null |
 | `record_l2_completion(state, result)` | 仅接受由正式适配器产生、通过校验的结果，并验证已持久化的正文、PaperDocument 和 Markdown 哈希。Mocks 及失败结果无法写入 `l2_completed` |
@@ -44,6 +44,12 @@ Task 可逐项说明多任务与各自的场景和输入输出。Difference 单�
 必填分析内容为 Task、Core Idea 和 Methods，标签、中文摘要译文及完整 R/T 复评也必填。空栏目可显式说明原文未报告、证据或解析不足、或不适用。缺少说明时保存为 `unknown`，内容与缺失声称冲突时拒绝。核心内容完整率检查 Motivation、Challenge 和 Difference 是否提供内容或明确的缺失原因，并要求已有 Difference 提供常见路线及最近方法，或者标明证据缺口。Training Set、Benchmark 和 Results 则须有实际内容或显式说明 `not_applicable`。例如纯理论论文可以说明没有训练或实验。原文未报告或证据不足仍可通过 Schema 校验，计入核心内容不完整。缺失理由是否合理及引用能否支持结论仍由人工评审。
 
 V3 单次请求正文继续使用完整 PaperDocument 投影，额外附上 SHA-256 相符的可信归档摘要。程序据此绑定新的请求哈希，原有 Markdown、正文及 PaperDocument 哈希相同。中文翻译和全文分析在同一调用返回。翻译的准确性及完整性仍须人工核对。公开报告只包含译文与经筛查的生成内容。默认展开四个阅读模块，正文引用按栏目和条目顺序放在单独的折叠区。中文摘要和 R/T 详细理由也各自折叠。标题区域保留版本固定的 arXiv 链接、研究标签和 R/T 分数。
+
+V3 阅读稿用自然语言串联 Task 和 Difference。Results 默认只显示各条原始 `text`。展开“实验数值与比较条件”可按结果序号逐条核对指标、单位、方法、基线和适用条件。仅有文字结论时没有对应的结构化明细。旧 V3 报告也使用这一展示方式，程序不补写结论或删减正文。
+
+`concise_validation` 使用[精简版 Prompt](../prompts/paper-l2-analysis-v3-concise-1.md) 和[完整合成示例](examples/paper-l2-analysis-v3-concise-1.json)。默认阅读正文目标约 800–1300 字，其中 Methods 默认 300–500 字，其他栏目合计约 500–800 字。方法复杂时可超过 600 字。所有篇幅建议仅用于引导生成，不参与校验、重试或截断。示例默认展示 945 个字符，其中 Methods 329 个字符。
+
+`content_validation` 继续使用原 V3 模板及示例。复现任一系统消息时，请使用对应运行的代码提交。技术产物中 `prompt_version` 标明模板版本，`prompt_sha256` 根据实际系统消息计算，覆盖共用评分规则、Schema 和合成示例。两种 Prompt 共享同一份 V3 输入及校验逻辑。
 
 V3 保存为 `paper-l2-analysis-normalized-v3`。程序根据字段补充语义标签，保留可供原有 R/T 比较及 L3 使用的 `reassessment` 结构。旧协议继续使用各自的 Prompt、校验和呈现方式。 [V3 Schema](../schemas/paper-l2-analysis-v3.json) · [V3 Prompt](../prompts/paper-l2-analysis-v3.md) · [V3 合成示例](examples/paper-l2-analysis-v3.json)
 

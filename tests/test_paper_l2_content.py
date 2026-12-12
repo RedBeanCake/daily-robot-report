@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+from hashlib import sha256
 from copy import deepcopy
 from dataclasses import replace
 import json
@@ -7,14 +9,14 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from paper_l2_analysis import prepare_l2, validate_response
+from paper_l2_analysis import CONCISE_PROMPT, prepare_l2, validate_response
 from paper_l2_content import GROUPS, NORMALIZED_V3, V3, V3_SCHEMA, V3_VALIDATOR, report_lengths
 from paper_l2_dashscope import FINAL_MODELS, load_profiles
-from paper_l2_model_experiment import (CONTENT_VALIDATION, FINAL_PROFILE, FINAL_SELECTION, MAX_OUTPUT_TOKENS, compare,
+from paper_l2_model_experiment import (CONCISE, FLASH, content_metrics, CONTENT_VALIDATION, FINAL_PROFILE, FINAL_SELECTION, MAX_OUTPUT_TOKENS, compare,
                                       load_prepared, render_review)
 from paper_l2_protocol import V2
 from test_paper_l2_analysis import synthetic_document, target
-from test_paper_l2_model_experiment import Client, create_prepared, successful
+from test_paper_l2_model_experiment import Client, create_prepared, provider_error, successful
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "docs/examples/paper-l2-analysis-v3.json"
 ARCHIVE_ABSTRACT = "synthetic abstract"
@@ -153,7 +155,9 @@ class ContentProtocolTests(TestCase):
         self.assertEqual(re.findall(r"\bb\d{6,}\b", folded_refs), expected_refs)
         self.assertIn("**R 5** 直接研究动作条件状态预测。 〔b000002〕", evidence)
         self.assertIn("<br><br>完结标记", rendered)
-        self.assertIn("**常见路线**", rendered)
+        self.assertNotIn("**常见路线**", rendered)
+        self.assertIn("在合成拾取中，动作条件状态预测。输入为当前状态、动作，输出为下一状态。", rendered)
+        self.assertIn("用一条转移路径预测所有状态。最接近的工作是SingleTransition。将共享转移", rendered)
         self.assertIn("**基于证据的分析**", rendered)
         self.assertIn("**作者说明** &lt;script&gt;关键作者说明&lt;/script&gt;", rendered)
         self.assertIn("**基线数值** 74", rendered)
@@ -161,7 +165,77 @@ class ContentProtocolTests(TestCase):
         self.assertEqual(report_lengths(response)["methods_characters"], len(methods["text"]))
 
 
+    def test_visible_lengths_and_folded_results_preserve_historical_content(self):
+        result = self.raw["analysis"]["results"][0]
+        result.update(value=0, condition="仅折叠展示的实验条件")
+        self.raw["analysis"]["results"].insert(0, {"text": "仅定性结论", "block_ids": ["b000002"]})
+        response = validate_response(self.request, json.dumps(self.raw))
+        before = deepcopy(response)
+        row = {"paper": self.request.paper, "alias": "M1", "response": response, "schema_version": NORMALIZED_V3}
+        review = render_review([self.target], [row], ())
+        visible = re.sub(r"<details>.*?</details>", "", review, flags=re.S)
+        self.assertIn(result["text"], visible)
+        self.assertIn("仅定性结论", visible)
+        self.assertNotIn(result["condition"], visible)
+        folded = review.split("<summary>实验数值与比较条件</summary>")[1].split("</details>")[0]
+        for detail in ("**Results 2**", "**数值** 0", result["condition"], "**基线数值** 74"):
+            self.assertIn(detail, folded)
+        lengths = report_lengths(response)
+        self.assertEqual(lengths["visible_section_characters"]["results"], len(result["text"]) + len("仅定性结论"))
+        self.assertEqual(lengths["visible_body_characters"], sum(lengths["visible_section_characters"].values()))
+        self.assertEqual(lengths["methods_share_of_visible_body"],
+                         lengths["methods_characters"] / lengths["visible_body_characters"])
+        self.assertEqual(before, response)
+
+
 class ContentValidationExperimentTests(TestCase):
+    def test_concise_mode_retries_once_and_uses_original_v3_input_and_new_prompt(self):
+        profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=(FLASH,))
+        with TemporaryDirectory() as directory:
+            args, original = create_prepared(Path(directory), CONCISE)
+            args.max_output_tokens = MAX_OUTPUT_TOKENS
+            self.assertEqual(list(original), ["2612.11656"])
+            old = original["2612.11656"]
+            example = json.loads(EXAMPLE.with_name(CONCISE_PROMPT + ".json").read_bytes())
+            V3_VALIDATOR.validate(example)
+
+            def complete(**params):
+                if len(client.requests) == 1:
+                    raise provider_error(503)
+                return nullcontext(iter([{"model": FLASH, "choices": [
+                    {"index": 0, "delta": {"content": json.dumps(example)}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 15000, "completion_tokens": 1200}}]))
+
+            client = Client(complete, catalog=(FLASH,))
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertEqual(len(client.requests), 2)
+            self.assertEqual(report["published_analyses"], 1)
+            self.assertEqual(report["config"]["models"], [FLASH])
+            self.assertEqual(report["config"]["planned_analyses"], 1)
+            self.assertEqual(report["config"]["max_requests"], 2)
+            self.assertEqual(report["config"]["retry_request_pool"], 1)
+            self.assertEqual(report["config"]["max_run_output_tokens"], 65536)
+            system, user = client.requests[0]["messages"]
+            self.assertEqual(user, old.messages()[1])
+            self.assertNotEqual(system, old.messages()[0])
+            self.assertIn("800–1300", system["content"])
+            self.assertEqual(report["prompt_sha256"], sha256(system["content"].encode()).hexdigest())
+            rows = json.loads((args.output_dir / "l2_results.json").read_bytes())
+            row, = rows
+            self.assertEqual(row["paper"], old.paper)
+            self.assertEqual(row["prompt_version"], CONCISE_PROMPT)
+            self.assertEqual(row["prompt_sha256"], report["prompt_sha256"])
+            self.assertEqual(row["model_output_schema_version"], V3)
+            self.assertEqual(row["schema_version"], NORMALIZED_V3)
+            lengths = row["content_lengths"]
+            self.assertEqual(len(lengths["visible_section_characters"]), 13)
+            self.assertEqual(lengths["visible_body_characters"], report["content_metrics"]["mean_visible_body_characters"])
+            self.assertIn(example["analysis"]["results"][0]["text"], (args.output_dir / "review.md").read_text())
+            del lengths["visible_body_characters"], lengths["visible_section_characters"], lengths["methods_share_of_visible_body"]
+            self.assertEqual(content_metrics(rows)["content_metrics"], report["content_metrics"])
+
+
     def test_four_models_share_verified_abstract_and_v3_input_with_separate_artifacts(self):
         region, verified, raw_profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
         profiles = {name: replace(profile, stream=False) for name, profile in raw_profiles.items()}

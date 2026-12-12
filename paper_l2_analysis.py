@@ -38,9 +38,13 @@ def canonical_json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def load_prompt(protocol=VERSION):
+CONCISE_PROMPT = "paper-l2-analysis-v3-concise-1"
+
+
+def load_prompt(protocol=VERSION, prompt_version=None):
     """Reuse the active L1 rubric, changing only references to its abstract-only input."""
-    template = (ROOT / "prompts" / f"{protocol}.md").read_text(encoding="utf-8")
+    prompt_version = prompt_version or protocol
+    template = (ROOT / "prompts" / f"{prompt_version}.md").read_text(encoding="utf-8")
     source = L1_PROMPT_PATH.read_text(encoding="utf-8")
     rubric_positions = [source.index("\n" + heading + "\n") for heading in RUBRIC_HEADINGS]
     if rubric_positions != sorted(rubric_positions):
@@ -49,7 +53,7 @@ def load_prompt(protocol=VERSION):
     rubric = rubric.replace("如果摘要不足以确定", "如果全文证据不足以确定").replace("必须以摘要中的实际内容", "必须以全文中的实际内容")
     system = template.replace("{{L1_RUBRIC}}", rubric).replace("{{RESPONSE_SCHEMA}}", canonical_json(PROTOCOLS[protocol][0]))
     if protocol in NORMALIZERS:
-        example = json.loads((ROOT / "docs" / "examples" / f"{protocol}.json").read_bytes())
+        example = json.loads((ROOT / "docs" / "examples" / f"{prompt_version}.json").read_bytes())
         system = system.replace("{{RESPONSE_EXAMPLE}}", canonical_json(example))
     return system, sha(source.encode())
 
@@ -57,11 +61,15 @@ def load_prompt(protocol=VERSION):
 SYSTEM_PROMPT, L1_RUBRIC_SHA256 = load_prompt()
 SYSTEM_PROMPT_SHA256 = sha(SYSTEM_PROMPT.encode())
 PROMPTS = {VERSION: SYSTEM_PROMPT, **{name: load_prompt(name)[0] for name in NORMALIZERS}}
+PROMPTS[CONCISE_PROMPT] = load_prompt(V3, CONCISE_PROMPT)[0]
 
 
-def protocol_metadata(protocol):
+def protocol_metadata(protocol, prompt_version=None):
+    prompt_version = prompt_version or protocol
+    if prompt_version != protocol and (protocol, prompt_version) != (V3, CONCISE_PROMPT):
+        raise ValueError("Incompatible L2 prompt and protocol")
     schema, adapter = NORMALIZED_PROTOCOLS.get(protocol, (VERSION, None))
-    return {"prompt_version": protocol, "prompt_sha256": sha(PROMPTS[protocol].encode()),
+    return {"prompt_version": prompt_version, "prompt_sha256": sha(PROMPTS[prompt_version].encode()),
             "model_output_schema_version": protocol,
             "schema_version": schema, "adapter_version": adapter}
 
@@ -80,6 +88,7 @@ class L2Request:
     target_abstract_sha256: str
     user_message: str
     protocol: str = VERSION
+    prompt_version: str | None = None
 
     @property
     def paper(self):
@@ -95,13 +104,15 @@ class L2Request:
                 "markdown_sha256": self.markdown_sha256}
 
     def messages(self):
-        return [{"role": "system", "content": PROMPTS[self.protocol]}, {"role": "user", "content": self.user_message}]
+        return [{"role": "system", "content": PROMPTS[self.prompt_version or self.protocol]},
+                {"role": "user", "content": self.user_message}]
 
 
-def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abstract=None):
+def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abstract=None, prompt_version=None):
     """Bind a verified PaperDocument to the planned ID, version and archive title."""
     if protocol not in PROTOCOLS:
         raise ValueError("Unsupported L2 model output protocol")
+    protocol_metadata(protocol, prompt_version)
     archived = document_bytes(document)
     paper_id, version = target["id"], target["version"]
     hashes = target.get("content_hashes")
@@ -128,7 +139,7 @@ def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abs
     inputs["paper"]["input_sha256"] = input_hash
     return L2Request(paper_id, version, input_hash, source["source_sha256"], source["paper_document_sha256"],
                      source["markdown_sha256"], document["parser_version"], frozenset(block_ids),
-                     hashes["title_sha256"], hashes["abstract_sha256"], canonical_json(inputs), protocol)
+                     hashes["title_sha256"], hashes["abstract_sha256"], canonical_json(inputs), protocol, prompt_version)
 
 
 class DuplicateJSONKey(ValueError):
@@ -294,7 +305,7 @@ class L2Result:
 
     def to_dict(self):
         return {"status": self.status, "execution": self.execution, "model": self.model, "reason": self.reason,
-                "paper": self.request.paper, **protocol_metadata(self.request.protocol),
+                "paper": self.request.paper, **protocol_metadata(self.request.protocol, self.request.prompt_version),
                 **({"archive_abstract_sha256": self.request.target_abstract_sha256} if self.request.protocol == V3 else {}),
                 "l1_rubric_version": L1_PROMPT_VERSION, "l1_rubric_sha256": L1_RUBRIC_SHA256,
                 "parser_version": self.request.parser_version,
@@ -356,7 +367,7 @@ def compare_reassessment(result, l1):
 
 
 def completion_details(result):
-    metadata = protocol_metadata(result.request.protocol)
+    metadata = protocol_metadata(result.request.protocol, result.request.prompt_version)
     if result.request.protocol == VERSION:
         # Match states recorded before model-output and saved-schema versions were split.
         del metadata["model_output_schema_version"], metadata["adapter_version"]
