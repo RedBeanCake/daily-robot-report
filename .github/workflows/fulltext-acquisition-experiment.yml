@@ -1,0 +1,129 @@
+name: Paper Fulltext Acquisition Experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Acquisition mode (PDF fallback uses prior HTML diagnostics)
+        type: choice
+        default: plan-only
+        options:
+          - plan-only
+          - html-only
+          - pdf-fallback
+      sample:
+        description: Fixed F1 sample (daily 30 or extended 139)
+        type: choice
+        default: daily
+        options:
+          - daily
+          - extended
+      batch:
+        description: One-based batch number
+        type: number
+        default: 1
+      previous_run_id:
+        description: Previous fulltext experiment run with diagnostic state, required for PDF or extended acquisition
+        type: string
+        default: ''
+      first_batch_reviewed:
+        description: Confirm human review of the first real HTML batch before extended or PDF acquisition
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: paper-fulltext-acquisition-experiment
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    # 25 minutes for acquisition plus time for checkout, input validation and artifact publication.
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out dispatched revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing acquisition dependencies
+        run: python -m pip install requests beautifulsoup4
+      - name: Verify and stage pinned inputs
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-fulltext-experiment
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE: ${{ inputs.sample }}
+          MODE: ${{ inputs.mode }}
+          PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+          FIRST_BATCH_REVIEWED: ${{ inputs.first_batch_reviewed }}
+        run: |
+          if [[ "$MODE" == pdf-fallback || ( "$MODE" == html-only && "$SAMPLE" == extended ) ]]; then
+            if [[ "$FIRST_BATCH_REVIEWED" != true || -z "$PREVIOUS_RUN_ID" ]]; then
+              echo 'Extended or PDF acquisition requires first batch review and a previous run ID.' >&2
+              exit 1
+            fi
+          fi
+          python -m scripts.fulltext_experiment_inputs prepare --output-dir "$EXPERIMENT_DIR/inputs" \
+            --repository "$GITHUB_REPOSITORY" --previous-run-id "$PREVIOUS_RUN_ID"
+      - name: Check for overlapping arXiv workflows
+        if: inputs.mode != 'plan-only'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
+      - name: Plan or acquire the selected batch
+        timeout-minutes: 30
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-fulltext-experiment
+          SAMPLE: ${{ inputs.sample }}
+          MODE: ${{ inputs.mode }}
+          BATCH: ${{ inputs.batch }}
+          FIRST_BATCH_REVIEWED: ${{ inputs.first_batch_reviewed }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          umask 077
+          args=(
+            --mode "$MODE" --sample "$SAMPLE" --batch "$BATCH"
+            --filter "$EXPERIMENT_DIR/inputs/h2.zip"
+            --signals "$EXPERIMENT_DIR/inputs/s4-b.zip"
+            --archive-dir "$EXPERIMENT_DIR/inputs/archives"
+            --output-dir "$EXPERIMENT_DIR/result"
+            --cache-dir "$EXPERIMENT_DIR/private-cache"
+            --run-id "$RUN_ID" --code-sha "$GITHUB_SHA"
+          )
+          if [[ -f "$EXPERIMENT_DIR/inputs/previous/acquisition_state.json" ]]; then
+            args+=(--previous-state "$EXPERIMENT_DIR/inputs/previous/acquisition_state.json")
+          fi
+          if [[ "$FIRST_BATCH_REVIEWED" == true ]]; then
+            args+=(--first-batch-reviewed)
+          fi
+          python -m paper_fulltext_experiment "${args[@]}"
+      - name: Write acquisition summary
+        if: always()
+        env:
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-fulltext-experiment
+        run: |
+          summary="$EXPERIMENT_DIR/result/acquisition_summary.json"
+          if [[ -f "$summary" ]]; then
+            python -m paper_fulltext_experiment --summary "$summary" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No acquisition diagnostics were produced. See the failed step for details.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload acquisition diagnostics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-fulltext-acquisition-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/paper-fulltext-experiment/result/analysis_plan.json
+            ${{ runner.temp }}/paper-fulltext-experiment/result/acquisition_state.json
+            ${{ runner.temp }}/paper-fulltext-experiment/result/acquisition_summary.json
+            ${{ runner.temp }}/paper-fulltext-experiment/result/manifest.json
+          if-no-files-found: warn
