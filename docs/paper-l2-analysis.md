@@ -8,7 +8,7 @@ L2 依据固定版本 PaperDocument 形成快速概览、详细分析和结构�
 
 | 接口 | 输入与输出 |
 | --- | --- |
-| `prepare_l2(document, target, markdown=None, protocol=...)` | 验证固定 ID、版本、归档标题指纹及官方来源。提供私有 Markdown 时须与 PaperDocument 的完整投影相符。返回确定性的 `L2Request`。原调用默认 V1，模型对照实验显式使用 V2 |
+| `prepare_l2(document, target, markdown=None, protocol=..., archive_abstract=None)` | 验证固定 ID、版本、归档标题指纹及官方来源。私有 Markdown 须与 PaperDocument 完整投影相符。原调用默认 V1。对照实验使用 V2，`content_validation` 显式使用 V3 并校验归档摘要 |
 | `run_l2(request, backend)` | 调用已显式注入的后端一次，校验返回的 JSON、版本、输入哈希和证据。失败返回 `failed` 和原因。有效输出记录模型、Schema、Prompt、L1 规则、解析器版本和哈希 |
 | `compare_reassessment(result, l1)` | 读出原 L1 保存的字段，独立计算 L2 分类、分数差和是否改变类别。L1 未生成的理由保持缺失，对应评分不存在时差值为 null |
 | `record_l2_completion(state, result)` | 仅接受由正式适配器产生、通过校验的结果，并验证已持久化的正文、PaperDocument 和 Markdown 哈希。Mocks 及失败结果无法写入 `l2_completed` |
@@ -28,12 +28,31 @@ L2 依据固定版本 PaperDocument 形成快速概览、详细分析和结构�
 
 V2 要求贡献、研究标签、推荐理由、非空动机和方法、两项复评及所有分析栏目。训练、实验、证据与局限、科研启发等栏目可以确实无材料。实验协议和主要实验结果可分别说明缺失原因。Block ID 校验确认引用在输入中可见，引用是否支持事实仍由人工核对。历史 V1 文件保留原格式。 [V1 Schema](../schemas/paper-l2-analysis-v1.json) · [V1 示例](examples/paper-l2-analysis-v1.json) · [V2 Schema](../schemas/paper-l2-analysis-v2.json) · [V2 示例](examples/paper-l2-analysis-v2.json)
 
+## V3 阅读报告协议
+
+V3 面向约 2–3 分钟的全文速读。Methods 依照真实执行流程按需展开。移除 V2 的单独推荐理由，将五个证据与局限子栏目合并为 Limitations。
+
+| 模块 | 默认阅读字段 |
+| --- | --- |
+| 整体逻辑 | Task、Motivation、Challenge、Core Idea、Difference |
+| 技术方法 | Methods、Base Model、Training Set |
+| 实验验证 | Benchmark、Baselines、Results |
+| 科研判断 | Limitations、Inspiration |
+
+Task 可逐项说明多任务与各自的场景和输入输出。Difference 单独保留常见路线、最近的方法、具体技术环节变化和证据缺口。Difference 与 Limitations 均区分作者主张和基于证据的分析。Results 要求结果文本及有效 Block ID，允许省略未知的比较条件、单位、基线或其他结构化元数据。给出的数值和引用严格校验，程序保留原值。V3 不要求非学习类论文填写模型输入输出、训练或基座。
+
+必填分析内容为 Task、Core Idea 和 Methods，标签、中文摘要译文及完整 R/T 复评也必填。空栏目可显式说明原文未报告、证据或解析不足、或不适用。缺少说明时保存为 `unknown`，内容与缺失声称冲突时拒绝。核心内容完整率检查 Motivation、Challenge 和 Difference 是否提供内容或明确的缺失原因，并要求已有 Difference 提供常见路线及最近方法，或者标明证据缺口。Training Set、Benchmark 和 Results 则须有实际内容或显式说明 `not_applicable`。例如纯理论论文可以说明没有训练或实验。原文未报告或证据不足仍可通过 Schema 校验，计入核心内容不完整。缺失理由是否合理及引用能否支持结论仍由人工评审。
+
+V3 单次请求正文继续使用完整 PaperDocument 投影，额外附上 SHA-256 相符的可信归档摘要。程序据此绑定新的请求哈希，原有 Markdown、正文及 PaperDocument 哈希相同。中文翻译和全文分析在同一调用返回。翻译的准确性及完整性仍须人工核对。公开报告只包含译文与经筛查的生成内容。默认展开四个阅读模块，正文引用按栏目和条目顺序放在单独的折叠区。中文摘要和 R/T 详细理由也各自折叠。标题区域保留版本固定的 arXiv 链接、研究标签和 R/T 分数。
+
+V3 保存为 `paper-l2-analysis-normalized-v3`。程序根据字段补充语义标签，保留可供原有 R/T 比较及 L3 使用的 `reassessment` 结构。旧协议继续使用各自的 Prompt、校验和呈现方式。 [V3 Schema](../schemas/paper-l2-analysis-v3.json) · [V3 Prompt](../prompts/paper-l2-analysis-v3.md) · [V3 合成示例](examples/paper-l2-analysis-v3.json)
+
 ## 完整 Prompt
 
-系统消息由对应的 L2 模板、当前 L1 Prompt 中第 1–5 节以及对应的 JSON Schema 组合。V2 另附一份合成合法 JSON 示例。L1 研究方向、硬性排除、条件保留及 R/T 定义直接引用原文。仅将两处关于依据摘要的上下文改为依据全文。L2 的 R/T 均为 0–5 整数。程序复用既有分类函数，硬排除优先于分数。可用以下命令输出实验使用的完整系统消息。
+系统消息由对应的 L2 模板、当前 L1 Prompt 中第 1–5 节以及对应的 JSON Schema 组合。V2 与 V3 各附一份合成合法 JSON 示例。L1 研究方向、硬性排除、条件保留及 R/T 定义直接引用原文。仅将两处关于依据摘要的上下文改为依据全文。L2 的 R/T 均为 0–5 整数。程序复用既有分类函数，硬排除优先于分数。可用以下命令输出 V3 实验使用的完整系统消息。
 
 ```bash
-python -c 'from paper_l2_analysis import PROMPTS, V2; print(PROMPTS[V2])'
+python -c 'from paper_l2_analysis import PROMPTS, V3; print(PROMPTS[V3])'
 ```
 
 校验在程序端完成。`MockModelBackend` 和实验用的百炼适配器共享 V2 校验规则，模拟结果保持独立状态。归档包含 `prompt_version`、`prompt_sha256`、`model_output_schema_version`、保存用 `schema_version` 及 `adapter_version`。 [V1 Prompt](../prompts/paper-l2-analysis-v1.md) · [V2 Prompt](../prompts/paper-l2-analysis-v2.md) · [共用 L1 规则](../prompts/paper-filter-v3.0.3.md)
