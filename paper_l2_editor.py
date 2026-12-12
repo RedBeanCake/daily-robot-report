@@ -19,7 +19,8 @@ NUMBER = re.compile(r"[-+−]?\d+(?:,\d{3})*(?:\.\d+)?%?")
 
 
 def indexed(report):
-    return {key: [value] if key == "core_idea" else value for key, value in report["analysis"].items()}
+    return {key: [value] if key == "core_idea" and value else value or []
+            for key, value in report["analysis"].items()}
 
 
 @dataclass(frozen=True)

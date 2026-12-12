@@ -51,7 +51,14 @@ def normalize_v3(raw, paper):
         analysis.setdefault(key, [])
     parsed["missing_information"] = {key: missing.get(key, {"status": "unknown"})
                                      for key in OPTIONAL_SECTIONS if not analysis[key]}
+    label_entries(analysis, parsed["reassessment"])
+    return {**parsed, "paper": dict(paper), "schema_version": NORMALIZED_V3}
+
+
+def label_entries(analysis, scores):
     for key in SECTIONS:
+        if not analysis[key]:
+            continue
         entries = [analysis[key]] if key == "core_idea" else analysis[key]
         for entry in entries:
             if key == "inspiration":
@@ -60,10 +67,10 @@ def normalize_v3(raw, paper):
                 entry["kind"] = "Analysis"
             else:
                 entry["kind"] = "Fact"
-    for key in ("exclusion", "uncertainty"):
-        if (statement := parsed["reassessment"].setdefault(key, None)) is not None:
-            statement["kind"] = "Analysis"
-    return {**parsed, "paper": dict(paper), "schema_version": NORMALIZED_V3}
+    if scores is not None:
+        for key in ("exclusion", "uncertainty"):
+            if (statement := scores.setdefault(key, None)) is not None:
+                statement["kind"] = "Analysis"
 
 
 def content_characters(value):
@@ -87,8 +94,8 @@ def report_lengths(report):
         else:
             visible[key] = len(gap_text(report["missing_information"][key], str))
     visible_body = sum(visible.values())
-    abstract = len(report["abstract_zh"])
-    total = body + abstract + content_characters(report["research_types"]) + content_characters(report["reassessment"])
+    abstract = len(report.get("abstract_zh", ""))
+    total = body + abstract + content_characters(report.get("research_types")) + content_characters(report["reassessment"])
     return {"visible_section_characters": visible, "visible_body_characters": visible_body,
             "other_sections_characters": visible_body - visible["methods"],
             "methods_share_of_visible_body": visible["methods"] / visible_body,
@@ -106,16 +113,17 @@ def task_io_counts(tasks):
 def reading_report(report, escape):
     """Render the V3 report with reading and scoring citations in folded areas."""
     reassessment, analysis = report["reassessment"], report["analysis"]
-    relevance, inspiration = (reassessment[key]["score"] for key in ("relevance", "inspiration"))
-    tags = " · ".join(map(escape, report["research_types"]))
+    relevance, inspiration = (reassessment[key]["score"] if reassessment else "未知"
+                              for key in ("relevance", "inspiration"))
+    tags = " · ".join(map(escape, report.get("research_types", []))) or "未知"
     lines = [f"**研究标签** {tags}  |  **R {relevance} / T {inspiration}**", "",
-             "<details>", "<summary>中文摘要翻译</summary>", "", f"- {escape(report['abstract_zh'])}", "", "</details>"]
+             "<details>", "<summary>中文摘要翻译</summary>", "", f"- {escape(report.get('abstract_zh', '未知'))}", "", "</details>"]
     evidence, result_details = [], []
     for title, fields in GROUPS.items():
         lines.extend(["", f"#### {title}"])
         for key, label in fields.items():
             lines.extend(["", f"**{label}**"])
-            entries = [analysis[key]] if key == "core_idea" else analysis[key]
+            entries = [analysis[key]] if key == "core_idea" and analysis[key] else analysis[key] or []
             if not entries:
                 lines.append("- " + gap_text(report["missing_information"][key], escape))
             for index, item in enumerate(entries, 1):
@@ -130,6 +138,8 @@ def reading_report(report, escape):
         lines.extend(["", "<details>", "<summary>实验数值与比较条件</summary>", "", *result_details, "", "</details>"])
     lines.extend(["", "<details>", "<summary>正文证据引用（按栏目与条目顺序）</summary>", "", *evidence, "", "</details>"])
     lines.extend(["", "<details>", "<summary>R/T 评分依据与证据</summary>", ""])
+    if reassessment is None:
+        return [*lines, "复评信息不完整，未采用评分和排除判断。", "", "</details>", ""]
     for key, label in (("relevance", "R"), ("inspiration", "T")):
         item = reassessment[key]
         lines.append(f"- **{label} {item['score']}** {escape(item['reason'])}{citations(item)}")
