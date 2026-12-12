@@ -8,7 +8,7 @@
 
 每日 L2 默认 A 20、B 4、补充审阅 3、历史 3。原队列保持 C6 顺序，缺额按 A、B、补充审阅、历史补充。历史回看前 30 个自然日，先看有效新增信号，再按 A、B、补充审阅分组沿用各自 C6，最后按公告日和基础 ID 确定顺序。历史强增长须有有效的滚动增长依据。首次历史观测不会变成增长，模型和数据集事件仅表示新发现候选。未筛选的历史论文无自动名额。
 
-L3 默认选 A 4、B 1，优先当日论文，从当前 L2 或已成功完成 L2 的同版本对象升级。B 不足可用 A 补足。补充审阅对象默认只规划 L2。人工选择可传 `--manual`，输入例如 `[{"id":"2612.10944","version":1,"depth":3}]`。未筛选者只能显式人工指定，不补造 R/T。D-hard 须额外提供 `"override_exclusion":true`。人工选择占常规预算，超额显式报错。可用 `--l2-a`、`--l2-b`、`--l2-supplementary`、`--l2-history`、`--l3-a`、`--l3-b`、`--history-days` 调整初始参数。
+L1 预选对照默认取 A 4、B 1，优先当日论文，从当前 L2 或已成功完成 L2 的同版本对象升级。B 不足可用 A 补足。补充审阅对象默认只规划 L2。人工选择可传 `--manual`，输入例如 `[{"id":"2612.10944","version":1,"depth":3}]`。未筛选者只能显式人工指定，不补造 R/T。D-hard 须额外提供 `"override_exclusion":true`。旧预选对照中的人工选择占常规预算，超额显式报错。正式 L3 使用完成 L2 后的全文复评独立选拔，人工追加名额另行记录。 [L2 全文复评与动态 L3](paper-l2-analysis.md)可用 `--l2-a`、`--l2-b`、`--l2-supplementary`、`--l2-history`、`--l3-a`、`--l3-b`、`--history-days` 调整初始参数。
 
 `paper_analysis_scheduler.build_plan` 接受多份经验证的 C6 结果和与之一一对应的原筛选 `inputs`。实验 CLI 固定为 H2／S4-B，便于复现 F1。状态按基础 ID 与版本记录最新尝试、最近成功和既有成功记录。同版本、同内容且有正文 SHA-256 的成功 L2 不重新规划。新版本标记 `version_changed`，文件字节变化本身无法确认科研内容变化。`planned`、`fetching`、`acquired`、`acquisition_failed`、`parsed`、`l2_completed`、`l3_completed` 是独立状态。获取模式只写获取状态。`html-parse` 仅在校验并保存 JSON 及 Markdown 后记录 `parsed`。进程退出前发布诊断快照，尚未发布的运行状态不具备跨 Runner 检查点。
 

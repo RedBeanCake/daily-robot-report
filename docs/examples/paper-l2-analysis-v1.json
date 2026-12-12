@@ -1,0 +1,158 @@
+{
+  "schema_version": "paper-l2-analysis-v1",
+  "paper": {
+    "id": "2612.10944",
+    "version": 1,
+    "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "overview": {
+    "contribution": {
+      "kind": "Fact",
+      "text": "作者提出带接触门控的状态转移模块，用于在合成拾取任务中预测下一状态。",
+      "block_ids": ["b000002"]
+    },
+    "research_types": ["World Model", "模型架构", "IL"],
+    "recommendation": {
+      "kind": "Recommendation",
+      "text": "值得进一步关注接触门控机制。结果只覆盖同分布合成任务。",
+      "block_ids": ["b000002", "b000004"]
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文的核心问题为动作条件状态预测，直接对应世界模型。",
+      "block_ids": ["b000002"]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "将接触事件编码为门控信号可作为灵巧操作世界模型的状态切换线索，因为接触前后的转移机制不同。",
+      "block_ids": ["b000002"]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "analysis": {
+    "motivation": {
+      "status": "reported",
+      "items": [
+        {
+          "kind": "Fact",
+          "text": "现有同构转移模块难以拟合合成环境中接触事件前后的动态切换。",
+          "block_ids": ["b000001"]
+        }
+      ]
+    },
+    "method": {
+      "status": "reported",
+      "items": [
+        {
+          "kind": "Fact",
+          "text": "编码器接收状态与动作，接触预测器控制两路转移特征混合，再解码下一状态。训练最小化预测与真实状态的距离，推理时递归使用预测状态。",
+          "block_ids": ["b000002"]
+        }
+      ]
+    },
+    "training": {
+      "status": "reported",
+      "details": [
+        {
+          "field": "data_scale",
+          "name": "SyntheticPick-Train",
+          "value": 8000,
+          "unit": "trajectories",
+          "condition": "训练集",
+          "block_ids": ["b000003"]
+        }
+      ]
+    },
+    "experiments": {
+      "status": "reported",
+      "protocols": [
+        {
+          "benchmark": "SyntheticPick",
+          "dataset": "SyntheticPick-Test",
+          "task": "拾取",
+          "metrics": ["Success Rate"],
+          "protocol": "两种方法使用相同任务分布，各进行 100 次独立测试。",
+          "block_ids": ["b000004"]
+        }
+      ],
+      "key_results": [
+        {
+          "benchmark": "SyntheticPick",
+          "task": "拾取",
+          "metric": "Success Rate",
+          "method": "ContactGate",
+          "value": 82,
+          "unit": "%",
+          "condition": "相同任务分布，各 100 次测试，随机种子协议一致",
+          "baseline": {
+            "method": "SingleTransition",
+            "value": 74
+          },
+          "block_ids": ["b000004"]
+        }
+      ]
+    },
+    "evidence_and_limitations": {
+      "author_claims": {
+        "status": "reported",
+        "items": [
+          {
+            "kind": "Fact",
+            "text": "作者声称接触门控有助于处理状态转移突变。",
+            "block_ids": ["b000002"]
+          }
+        ]
+      },
+      "demonstrated": {
+        "status": "reported",
+        "items": [
+          {
+            "kind": "Analysis",
+            "text": "同分布合成拾取协议支持 ContactGate 相对所列基线的表现提升。",
+            "block_ids": ["b000004"]
+          }
+        ]
+      },
+      "unverified": {
+        "status": "reported",
+        "items": [
+          {
+            "kind": "Analysis",
+            "text": "现有测试不支持对跨具身或真实机器人性能的结论。",
+            "block_ids": ["b000004"]
+          }
+        ]
+      },
+      "author_limitations": {
+        "status": "not_reported",
+        "reason": "可读原文没有作者明确陈述的局限。",
+        "items": []
+      },
+      "analysis_limitations": {
+        "status": "reported",
+        "items": [
+          {
+            "kind": "Analysis",
+            "text": "两个方法只在同一任务分布比较，不能据此分离环境多样性对结果的影响。",
+            "block_ids": ["b000004"]
+          }
+        ]
+      }
+    },
+    "research_inspiration": {
+      "status": "reported",
+      "items": [
+        {
+          "kind": "Recommendation",
+          "text": "显式事件可作为时空世界模型的分段条件，潜在用于动态机制发生突变的具身环境。",
+          "block_ids": ["b000002"]
+        }
+      ]
+    }
+  }
+}
