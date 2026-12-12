@@ -16,6 +16,7 @@ PAPER = {"id": "2612.10001", "version": 2, "title": "Example paper"}
 OTHER = {"id": "2612.10002", "version": 1, "title": "Example paper"}
 HTML_URL = BASE + "/html/2612.10001v2"
 PDF_URL = BASE + "/pdf/2612.10001v2"
+PDF_WITH_ID = b"%PDF-1.4\n<arxiv:identifier>2612.10001v2</arxiv:identifier>\n%%EOF\n"
 POLICY = b"User-agent: *\nCrawl-delay: 15\nAllow: /html\nAllow: /pdf\n"
 
 
@@ -119,7 +120,41 @@ class FetchTests(TestCase):
         unknown, _ = self.run_fetch([Response(html(version=None))])
         self.assertEqual(unknown["results"][0]["status"], "version_unverified")
         self.assertEqual(list(self.cache.iterdir()), [])
-        self.assertTrue(unknown["results"][0]["needs_pdf"])
+        self.assertFalse(unknown["results"][0]["needs_pdf"])
+        self.assertEqual(unknown["results"][0]["fallback_scope"], "review_required")
+
+    def test_versioned_endpoint_caches_bytes_and_does_not_count_as_confirmed(self):
+        headers = {"Link": '<https://arxiv.org/html/2612.10001>; rel="canonical"'}
+        report, _ = self.run_fetch([Response(html(version=None), headers=headers)])
+        row = report["results"][0]
+        self.assertEqual(row["state"], "acquired")
+        self.assertEqual(row["html"]["version_status"], "trusted_versioned_endpoint")
+        self.assertIsNone(row["html"]["returned_version"])
+        self.assertTrue(row["html"]["accepted_for_analysis"])
+        summary = summarize_acquisition(report["results"])
+        self.assertEqual((summary["html_version_confirmed"], summary["html_version_trusted"]), (0, 1))
+        self.assertEqual(summary["html_quality_grades"], {"Q3": 1, "Q2": 0, "Q1": 0, "Q0": 0})
+        self.assertEqual((summary["html_usable_for_l2"], summary["html_usable_for_l3"]), (1, 1))
+        cached, session = self.run_fetch([], include_policy=False)
+        self.assertEqual(session.calls, [])
+        self.assertEqual(cached["results"][0]["html"]["reused"], "cache")
+        self.assertTrue(cached["results"][0]["html"]["local_file_available"])
+        self.cache = self.root / "new-runner"
+        restored, session = self.run_fetch([], include_policy=False, previous_results=report["results"])
+        self.assertEqual(session.calls, [])
+        self.assertEqual(restored["results"][0]["html"]["reused"], "previous_diagnostics")
+        self.assertFalse(restored["results"][0]["html"]["local_file_available"])
+
+    def test_old_unverified_diagnostics_must_be_fetched_again(self):
+        baseline, _ = self.run_fetch([Response(html(version=None))])
+        old_html = baseline["results"][0]["html"]
+        old_html.pop("diagnostics_version")
+        old_html.update(needs_pdf=True, fallback_scope="full_document", needs_pdf_l2=True)
+        with_new_rule, session = self.run_fetch([Response(html())], previous_results=baseline["results"])
+        self.assertEqual([call[0] for call in session.calls], [ROBOTS, HTML_URL])
+        self.assertIsNone(old_html["returned_version"])
+        self.assertTrue(with_new_rule["results"][0]["html"]["attempted_this_run"])
+        self.assertEqual(with_new_rule["results"][0]["html"]["returned_version"], 2)
 
     def test_unknown_version_makes_no_network_request(self):
         report, session = self.run_fetch([], [{**PAPER, "version": None}], include_policy=False)
@@ -153,30 +188,36 @@ class FetchTests(TestCase):
         first, _ = self.run_fetch([Response(code=404)])
         self.cache = self.root / "later-cache"
         second, session = self.run_fetch([
-            Response(b"%PDF-1.4\n%%EOF\n", mime="application/pdf", headers={"X-Arxiv-ID": "2612.10001v2"}),
+            Response(PDF_WITH_ID, mime="application/pdf"),
         ], mode="pdf-fallback", previous_results=first["results"])
         self.assertEqual([call[0] for call in session.calls], [ROBOTS, PDF_URL])
         self.assertEqual(second["results"][0]["html"]["reused"], "previous_diagnostics")
         self.assertEqual(second["results"][0]["state"], "acquired")
 
-    def test_pdf_reuses_unverified_html_and_records_archive_license(self):
+    def test_pdf_reuses_mismatched_html_diagnostic_and_records_archive_license(self):
         target = {**PAPER, "license": "https://creativecommons.org/licenses/by/4.0/"}
-        first, _ = self.run_fetch([Response(html(version=None))], targets=[target])
-        self.assertEqual(first["results"][0]["html"]["status"], "version_unverified")
+        first, _ = self.run_fetch([Response(html(version=1))], targets=[target])
+        self.assertEqual(first["results"][0]["html"]["status"], "version_mismatch")
         self.cache = self.root / "later-cache"
         second, session = self.run_fetch([
-            Response(b"%PDF-1.4\n%%EOF\n", mime="application/pdf", headers={"X-Arxiv-ID": "2612.10001v2"}),
+            Response(PDF_WITH_ID, mime="application/pdf"),
         ], targets=[target], mode="pdf-fallback", previous_results=first["results"])
         self.assertEqual([call[0] for call in session.calls], [ROBOTS, PDF_URL])
         result = second["results"][0]
         self.assertEqual(result["html"]["reused"], "previous_diagnostics")
         self.assertEqual(result["pdf"]["license_source"], "pinned_arxiv_archive")
 
+    def test_unverified_identity_without_conflict_requires_review_instead_of_pdf(self):
+        report, session = self.run_fetch([Response(html(version=None))], mode="pdf-fallback")
+        self.assertEqual([call[0] for call in session.calls], [ROBOTS, HTML_URL])
+        self.assertIsNone(report["results"][0]["pdf"])
+
     def test_redirects_cannot_change_domain_path_or_version(self):
         values = (
             ("https://outside.example/file?token=secret", "access_denied"),
             ("/html/2612.10001", "version_unverified"),
             ("/html/2612.10001v3", "version_mismatch"),
+            ("/html/2612.10002v2", "version_mismatch"),
             ("/abs/2612.10001v2", "not_available"),
         )
         for url, expected in values:
@@ -184,12 +225,13 @@ class FetchTests(TestCase):
                 report, session = self.run_fetch([Response(code=302, headers={"Location": url})])
                 self.assertEqual(len(session.calls), 2)
                 self.assertEqual(report["results"][0]["status"], expected)
+                self.assertIsNone(report["results"][0]["html"]["returned_version"])
                 self.assertNotIn("secret", json.dumps(report))
 
     def test_safe_redirect_counts_a_request_and_honors_interval(self):
         report, session = self.run_fetch([
             Response(code=404), Response(code=301, headers={"Location": "/pdf/2612.10001v2.pdf"}),
-            Response(b"%PDF-1.4\n%%EOF\n", mime="application/pdf", headers={"X-Arxiv-ID": "2612.10001v2"}),
+            Response(PDF_WITH_ID, mime="application/pdf"),
         ], mode="pdf-fallback")
         self.assertEqual(report["budget"]["http_requests"], 4)
         self.assertEqual([time for _, time, _ in session.calls], [100, 115, 130, 145])

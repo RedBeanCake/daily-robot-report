@@ -17,9 +17,23 @@ L3 默认选 A 4、B 1，优先当日论文，从当前 L2 或已成功完成 L2
 - 仅请求 `https://arxiv.org/html/<id>v<n>`、`https://arxiv.org/pdf/<id>v<n>` 和实时 `robots.txt`。每次请求、重试和重定向都计数。重定向不能改变官方主机或文档版本，也不会回退到无版本全文。禁止抓取论文里的其他链接与资源。
 - 本地独占锁和单连接串行请求，至少间隔 15 秒，同时遵守实时爬虫规则和 `Retry-After`。遇 403、429 等访问限制或连续临时故障会停止，不切换镜像。GitHub Actions 会检查现有 arXiv 工作流是否运行或排队。该预检无法锁住之后才启动的独立工作流，安排实验时应避开生产采集窗口。
 - 默认每批最多 30 篇、100 个 HTTP 请求、HTML 20 MiB、PDF 100 MiB、累计 1 GiB、单请求 30 秒、临时错误最多 2 次重试、全批 25 分钟。CLI 提供 `--max-papers`、`--max-requests`、`--html-max-bytes`、`--pdf-max-bytes`、`--max-total-bytes`、`--request-timeout-seconds`、`--max-retries`、`--max-runtime-seconds` 和 `--interval-seconds`。可降低硬上界，访问间隔可加长。以流式实际字节数核验，受底层连接／读取超时粒度限制。
-- 版本证据须来自明确的文档标识或有版本的文档身份元数据。记录请求标识、返回版本、最终 URL、判定依据、时间、SHA-256、字节与已知许可证来源。HTTP 200、请求 URL、原始 ETag 和无版本 canonical 不足以核验版本。PDF 只检查基础签名、结束标记与可读取身份元数据，缺少版本证据时保持 `version_unverified`，没有解析全文。
-- HTML 检查正文容器、标题、摘要、正文字符、章节层次、MathML／LaTeX、表格与单元格、图片引用及图注、附录、参考文献、占位符、转换错误和截断线索。没有某一种可选结构不会单独判失败。`structural_pass` 与 `structural_warning` 只描述可见 DOM。测试未下载图片，真实公式和表格是否忠实仍需人工抽查。
-- 原始文件仅在仓库外的用户专用缓存保存，默认目录权限 0700。可用且版本确认的文件才进入可复用缓存。已有可靠诊断可跨运行恢复，恢复后的 Runner 未必有原始文件。默认公开产物只含元数据、统计、诊断和哈希。许可未知或仅 arXiv 分发许可的文件不再分发。未使用公开 Actions Cache。
+- HTML 的 `confirmed` 需要文档明确声明匹配的 arXiv ID 和版本。`trusted_versioned_endpoint` 要求官方 HTTPS 请求及最终路径都固定至同一版本、安全重定向、HTTP 200 和正确 MIME、真实正文、独立官方身份信息、标题或摘要匹配、且没有未解释的身份冲突。无版本 Canonical 可补充基础 ID。`returned_version` 仍为空。可靠证据指向其他 ID 或版本时优先记为 `mismatch`，证据不足记为 `unverified`。PDF 独立检查签名、结束标记及可读明确身份元数据。
+- 每篇记录 `verification_basis`、结构化身份来源及其一致性、请求与最终 URL、可读声明的版本、时间、原始文件 SHA-256、字节与已知许可来源。标题匹配保留正文标题和 `citation_title` 的判断依据，区分 `exact_match`、`normalized_match`、`mismatch`、`unavailable`。归一化只处理已知的 Unicode、连字符、转义、空格和简单数学排版差异。固定归档摘要用来核对正文摘要，缺少可识别 DOM 时记录 `pinned_archive` 来源。摘要容器有标签但缺内容记 `missing`，找不到容器记 `not_recognized`。存在未解释的标题或摘要冲突时进入人工审阅。
+- HTML 检查正文、章节、MathML／LaTeX、表格及单元格、图片及图注、附录、参考文献、转换异常和截断线索。报告表格内部转换异常，排除公式排版表格。图片检查识别嵌套容器、子图和 SVG，并将图片可访问性明确记为 `not_checked`。报告最多 80 条转换异常的元素、位置、结构类别和严重程度依据，超出范围或无法定位时保留 `severity_unknown`。没有某个可选元素不会单独判失败。
+- 原始文件仅在仓库外的用户专用缓存保存，默认目录权限 0700。两类接受的版本状态都可保存通过身份及正文检查的文件。恢复跨运行诊断须匹配目标、归档指纹和诊断规则版本。旧版未核验诊断用于对照，不能代替新获取。公开产物只含元数据、统计、诊断和哈希。许可未知或仅 arXiv 分发许可的文件保留在本地私有目录。未使用公开 Actions Cache。
+
+### HTML 质量与 PDF 补救
+
+| 质量 | 依据 | 典型补救 |
+| --- | --- | --- |
+| Q3 | 可见结构无明显警告 | 无 |
+| Q2 | 可解释的标题排版差异、摘要未识别、局部图像结构或转换警告 | 一般无需 PDF。重要架构图、流程图或实验图缺失可给 L3 提出针对性补救 |
+| Q1 | 正文、公式、附录或实验表格出现明确转换风险，或严重程度无法判断 | 已知关键异常提出针对性补救。位置或影响不明时待审阅 |
+| Q0 | HTML 明确不可用、为非论文页面或无有效正文 | PDF 全文兜底 |
+
+`quality_grade`、`structure_status`、获取 `status` 和 `version_status` 分开记录。`accepted_for_analysis` 表示版本及正文可作为后续分析或补救材料，`usable_for_l2` 和 `usable_for_l3` 表示对应深度当前可直接使用。网络失败和身份未确认单独报告。可靠身份或版本冲突禁止接受该 HTML，可单独获取 PDF 验证正确版本。
+
+`fallback_scope` 为 `none`、`targeted`、`full_document` 或 `review_required`。`needs_pdf_l2`、`needs_pdf_l3` 是各深度的明确 PDF 补救建议，旧字段 `needs_pdf` 保留为两者的逻辑或。单纯需要人工审阅不会自动触发 PDF。兜底计划不执行局部 PDF 解析、整篇 OCR 或公式校验。Q3 只表示此规则未发现结构问题，内容忠实度仍需人工抽查。
 
 ### 官方访问路径核验
 
@@ -49,15 +63,31 @@ python -m paper_fulltext_experiment \
 | --- | --- | --- |
 | F1-A0 | `mode=plan-only`、`sample=daily`、`batch=1` | 离线生成计划 |
 | F1-A1 | `mode=html-only`、`sample=daily`、`batch=1` | 避开生产和其他 arXiv 采集，运行首批 30 篇 |
-| F1-A1 重试 | 同上，并填此前的 `previous_run_id` | 校验诊断来源和指纹后只重试未取得可靠结果的目标 |
+| F1-A1-R1 | 选择包含本修复的分支，`mode=html-only`、`sample=daily`、`batch=1`、`previous_run_id=48921959406`、`first_batch_reviewed=false` | 恢复旧诊断用于对照，按原顺序重新获取 30 篇原始 v1。保持固定 H2／S4-B、归档、C6 评估时间与既有访问限制 |
 | F1-A2 | `mode=html-only`、`sample=extended`、`batch=2` 至 `5` | 人工审核首批真实 HTML 结果后，填上一轮 ID 并勾选 `first_batch_reviewed` |
 | PDF 小样本 | `mode=pdf-fallback`、原样本和批次 | 填已完成 HTML 检查的运行 ID 并勾选审核。每轮最多 5 个有明确兜底依据的目标 |
 
 139 篇按固定次序分为 30／30／30／30／19，首批与 F1-A1 相同。恢复验证同仓库、工作流、运行、代码、SHA-256 清单和固定输入，压缩包白名单不包含正文。Workflow Job 上限 40 分钟，获取 Step 上限 30 分钟。上报 HTML 可获取率、结构通过率和固定样本累计覆盖率，同时区分有正文未确认版本、明确缺失、临时失败、未完成、需 PDF、实际请求和重试。版本不匹配的正文不计入可获取分子。未请求或预算跳过保留在固定样本覆盖分母。
 
+R1 的 Summary 独立报告文档确认、可信指定路径、身份或版本冲突、Q3–Q0、L2/L3 可用性及 PDF 需求。恢复旧状态的运行另输出逐篇 `html_comparison`，包括是否尝试新请求、旧证据、新判定证据与补救原因。[F1-A1 旧数据复核](paper-fulltext-f1-a1-review.md)
+
+### 手动双版本控制实验
+
+固定归档记录 `2612.05650v1` 于 2026-12-04 公告，题名涉及 PushT，并记录 `2612.05650v2` 于 2026-12-11 的交叉修订公告，题名及摘要增加 ACT 和 ALOHA。归档版本和元数据已离线校验。两个 HTML 端点的可用性和正文差异仍需实测。[arXiv 版本历史](https://arxiv.org/abs/2612.05650v2#submission-history)
+
+```bash
+python -m scripts.fulltext_version_control --output /tmp/arxiv-version-control-plan.json
+# 人工审批后，避开采集时段。预检与获取需要在同一环境执行。
+python -m scripts.fulltext_experiment_inputs guard --repository RedBeanCake/daily-robot-report
+python -m scripts.fulltext_version_control --fetch \
+  --cache-dir /tmp/arxiv-version-control-private --output /tmp/arxiv-version-control-result.json
+```
+
+手动获取沿用单连接、实时 robots.txt、15 秒最低间隔、既有访问限制熔断与私有缓存。此样本最多两篇、五次 HTTP 请求（含 robots.txt 和跳转）、零重试、四分钟。结果记录请求及最终 URL、身份核验状态、原始字节哈希、规范化正文段落哈希和正文中是否出现 ALOHA。正文指纹排除页面摘要、标题、参考文献等非正文元素。只有两份可用正文均存在、规范化正文不同且命中 v2 增加 ALOHA 的预设检查时，才报告观察到该差异。正文相同、差异不符合检查或证据不足均单独记录。公开报告不含全文或段落。
+
 ## F1-A0 固定离线结果
 
-H2 `48316615906 / 16292200872` 和 S4-B `48494535804 / 16376546258` 的 ZIP 哈希均已核验。归档提交为 `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000`，`analysis_date=2026-12-08`，C6 评估时间为 `2026-12-10T07:19:18.385849+00:00`。实际 L2 为 A 23、B 4、补充审阅 3、历史 0。三个历史缺额由当日 A 补足，214 篇无筛选结果的历史论文未参与。L3 是其中 A 4、B 1。扩展计划恰有 A 126、B 8、补充审阅 5。F1-A1、F1-A2 的真实获取及 PDF 小样本尚未启动。
+H2 `48316615906 / 16292200872` 和 S4-B `48494535804 / 16376546258` 的 ZIP 哈希均已核验。归档提交为 `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000`，`analysis_date=2026-12-08`，C6 评估时间为 `2026-12-10T07:19:18.385849+00:00`。实际 L2 为 A 23、B 4、补充审阅 3、历史 0。三个历史缺额由当日 A 补足，214 篇无筛选结果的历史论文未参与。L3 是其中 A 4、B 1。扩展计划恰有 A 126、B 8、补充审阅 5。F1-A1 已执行。R1、F1-A2 和 PDF 小样本尚未执行。
 
 | L2 顺序 | arXiv ID 和版本 | 论文标题 | R/T | 原分类 | C6 队列和位置 | 入选原因 | 深度 |
 | ---: | --- | --- | --- | --- | --- | --- | --- |

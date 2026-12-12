@@ -9,6 +9,7 @@ from unittest.mock import patch
 import paper_fulltext_experiment as experiment
 from paper_analysis_scheduler import empty_analysis_state
 from paper_fulltext_fetch import FetchConfig
+from paper_fulltext_structure import DIAGNOSTICS_VERSION, fallback
 from paper_signal_history import sha
 from scripts.fulltext_experiment_inputs import OUTPUT_NAMES
 
@@ -63,12 +64,53 @@ class ExperimentTests(unittest.TestCase):
         args = SimpleNamespace(sample="daily", mode="pdf-fallback", batch=1, batch_size=30,
                                first_batch_reviewed=True, pdf_limit=5)
         record = {"id": TARGET["id"], "version": 1, "content_hashes": TARGET["content_hashes"],
-                  "needs_pdf": True, "html": {"status": "version_unverified"}, "pdf": None}
+                  "needs_pdf": True, "html": {"status": "partial", "diagnostics_version": DIAGNOSTICS_VERSION,
+                                             **fallback("targeted", ["formula"], l2=True, l3=True)}, "pdf": None}
         state = {"acquisition_results": {"2612.10944v1": record}}
         self.assertEqual(experiment.select_targets({"l2": [TARGET]}, state, args), ([TARGET], 1))
         record["content_hashes"] = {}
         with self.assertRaisesRegex(ValueError, "prior HTML diagnostics"):
             experiment.select_targets({"l2": [TARGET]}, state, args)
+
+    def test_legacy_need_pdf_is_not_reused_and_l3_repair_requires_l3_target(self):
+        args = SimpleNamespace(sample="daily", mode="pdf-fallback", batch=1, batch_size=30,
+                               first_batch_reviewed=True, pdf_limit=5)
+        record = {**TARGET, "html": {"status": "version_unverified", "needs_pdf": True}}
+        state = {"acquisition_results": {"2612.10944v1": record}}
+        plan = {"l2": [TARGET], "l3": [TARGET]}
+        with self.assertRaisesRegex(ValueError, "prior HTML diagnostics"):
+            experiment.select_targets(plan, state, args)
+        record["html"] = {"status": "partial", "diagnostics_version": DIAGNOSTICS_VERSION,
+                          **fallback("targeted", ["important_figure_markup_missing"], l3=True)}
+        with self.assertRaisesRegex(ValueError, "prior HTML diagnostics"):
+            experiment.select_targets({"l2": [TARGET]}, state, args)
+        self.assertEqual(experiment.select_targets(plan, state, args), ([TARGET], 1))
+
+    def test_comparison_distinguishes_old_diagnostics_from_new_network_attempt(self):
+        old = {**TARGET, "html": {"status": "version_unverified", "needs_pdf": True, "attempted_this_run": True}}
+        new = {**TARGET, "html": {"status": "available", "version_status": "trusted_versioned_endpoint",
+                                 "quality_grade": "Q3", "attempted_this_run": False, "reused": "cache"}}
+        comparison, = experiment.compare_html([old], [new])
+        self.assertFalse(comparison["attempted_this_run"])
+        self.assertIsNone(comparison["previous"]["quality_grade"])
+        self.assertEqual(comparison["current"]["quality_grade"], "Q3")
+        self.assertEqual(comparison["reused"], "cache")
+
+    def test_private_fetch_input_uses_only_hash_matched_pinned_abstract(self):
+        day = "2026-12-08"
+        target = {**TARGET, "announcement_date": day}
+        archive = {"papers": [{**target, "announcement_type": "new", "abstract": "Abstract"}]}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / f"{day}.json"
+            data = json.dumps(archive).encode()
+            path.write_bytes(data)
+            self.assertEqual(experiment.attach_pinned_abstracts([target], root, {day: sha(data)}),
+                             [{**target, "expected_abstract": "Abstract"}])
+            self.assertNotIn("expected_abstract", target)
+            path.write_bytes(data + b" ")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                experiment.attach_pinned_abstracts([target], root, {day: sha(data)})
 
     def test_private_cache_cannot_be_nested_in_public_output(self):
         with TemporaryDirectory() as directory:

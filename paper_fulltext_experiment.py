@@ -10,8 +10,8 @@ import time
 from zipfile import BadZipFile
 
 from paper_analysis_scheduler import (ScheduleConfig, analysis_key, build_plan, empty_analysis_state, load_archives,
-                                      record_attempt, validate_analysis_state)
-from paper_fulltext_fetch import FetchConfig, acquire, summarize_acquisition
+                                      normalize_archive_row, record_attempt, validate_analysis_state)
+from paper_fulltext_fetch import FetchConfig, accepted_document, acquire, pdf_repair_planned, summarize_acquisition
 from paper_priority import load_filter, load_signals, prioritize
 from paper_signal_history import COMMIT, STATE_LIMIT, sha
 from scripts.fulltext_experiment_inputs import (ANALYSIS_DATE, ARCHIVE_REF, EVALUATION_AT, EXPERIMENT_SCHEMA,
@@ -136,17 +136,54 @@ def select_targets(plan, state, args):
         if not 1 <= args.pdf_limit <= PDF_SAMPLE_CAP:
             raise ValueError(f"PDF fallback is limited to {PDF_SAMPLE_CAP} targets")
         prior = {analysis_key(row["id"], row["version"]): row for row in matching_results(state, selected)}
+        l3 = {(target["id"], target["version"]) for target in plan.get("l3", ())}
+
         def needs_pdf(target):
             result = prior.get(analysis_key(target["id"], target["version"]), {})
             html = result.get("html") or {}
             pdf = result.get("pdf") or {}
-            return (result.get("needs_pdf") and html.get("status") in {
-                "not_available", "partial", "invalid_content", "version_unverified", "version_mismatch", "size_limit",
-            } and not (pdf.get("status") == "available" and pdf.get("version_status") == "confirmed"))
+            depth_key = "needs_pdf_l3" if (target["id"], target["version"]) in l3 else "needs_pdf_l2"
+            return pdf_repair_planned(html) and html[depth_key] and not accepted_document(pdf)
+
         selected = [target for target in selected if needs_pdf(target)][:args.pdf_limit]
         if not selected:
             raise ValueError("PDF fallback requires prior HTML diagnostics for the selected batch")
     return selected, total
+
+
+def attach_pinned_abstracts(targets, directory, archive_files):
+    """Attach verified abstract text only to the private fetch input."""
+    abstracts = {}
+    for archive_day in {target["announcement_date"] for target in targets}:
+        source = (directory / f"{archive_day}.json").read_bytes()
+        if sha(source) != archive_files[archive_day]:
+            raise ValueError(f"Archive SHA-256 mismatch for {archive_day}")
+        for raw in json.loads(source)["papers"]:
+            row = normalize_archive_row(raw, archive_day)
+            hashes = row["content_hashes"]
+            key = (archive_day, row["id"], hashes["title_sha256"], hashes["abstract_sha256"])
+            abstracts[key] = raw["abstract"]
+    return [{**target, "expected_abstract": abstracts[
+        (target["announcement_date"], target["id"], target["content_hashes"]["title_sha256"],
+         target["content_hashes"]["abstract_sha256"])
+    ]} for target in targets]
+
+
+def compare_html(previous, current):
+    """Summarize evidence changes in sample order without treating restored data as new requests."""
+    prior = {(row["id"], row["version"]): row.get("html") for row in previous}
+    fields = ("status", "version_status", "verification_basis", "version_evidence", "structure_status",
+              "quality_grade", "accepted_for_analysis", "needs_pdf", "needs_pdf_l2", "needs_pdf_l3", "fallback_scope",
+              "fallback_reasons", "title_match_status", "title_match_basis", "abstract_status", "diagnostics")
+    comparison = []
+    for row in current:
+        key = row["id"], row["version"]
+        old, new = prior.get(key) or {}, row.get("html") or {}
+        comparison.append({"id": row["id"], "version": row["version"],
+                           "attempted_this_run": new.get("attempted_this_run", False), "reused": new.get("reused"),
+                           "previous": {field: old.get(field) for field in fields} if old else None,
+                           "current": {field: new.get(field) for field in fields} if new else None})
+    return comparison
 
 
 def run_experiment(args):
@@ -165,7 +202,8 @@ def run_experiment(args):
     acquired, fetch_summary = [], {}
     config = FetchConfig(**{key: getattr(args, key) for key in asdict(FetchConfig())})
     if args.mode != "plan-only" and selected:
-        outcome = acquire(selected, cache_dir=args.cache_dir, config=config, mode=args.mode,
+        fetch_targets = attach_pinned_abstracts(selected, args.archive_dir, provenance["archive_files"])
+        outcome = acquire(fetch_targets, cache_dir=args.cache_dir, config=config, mode=args.mode,
                           previous_results=previous)
         acquired = outcome["results"]
         fetch_summary = outcome["budget"]
@@ -217,6 +255,7 @@ def run_experiment(args):
         "planned": {"l2": len(plan["l2"]), "l3": len(plan["l3"]), "population": population, "selected": len(selected)},
         "selected": [{"id": target["id"], "version": target["version"]} for target in selected],
         "acquisition": counts, "budget": fetch_summary, "results": acquired,
+        "html_comparison": compare_html(previous, acquired) if args.previous_state else [],
         "previous_state_sha256": sha(args.previous_state.read_bytes()) if args.previous_state else None,
     }
     save_public(args.output_dir.resolve(), {"analysis_plan.json": plan, "acquisition_state.json": state,

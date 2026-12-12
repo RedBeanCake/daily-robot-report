@@ -18,7 +18,8 @@ import requests
 from urllib3.exceptions import HTTPError, ReadTimeoutError
 
 from arxiv_collector import ID, normalize_id
-from paper_fulltext_structure import inspect_html, inspect_pdf, valid_license
+from paper_fulltext_structure import (ACCEPTED_VERSIONS, DIAGNOSTICS_VERSION, fallback, inspect_html,
+                                     inspect_pdf, valid_license)
 from paper_signal_sources.http_utils import retry_delay, utc_now
 
 
@@ -28,7 +29,6 @@ ROBOTS = BASE + "/robots.txt"
 USER_AGENT = "daily-robot-report-fulltext/1.0 (+https://github.com/RedBeanCake/daily-robot-report)"
 MIB = 2**20
 CHUNK_SIZE = 64 * 1024
-HTML_FALLBACK = {"not_available", "partial", "invalid_content", "version_mismatch", "version_unverified", "size_limit"}
 VERIFIED_BODY = {"available", "partial"}
 TRANSPORT_ERRORS = (requests.RequestException, HTTPError)
 TIMEOUT_ERRORS = (requests.Timeout, ReadTimeoutError, TimeoutError)
@@ -67,11 +67,11 @@ class FetchConfig:
 
 
 class FetchError(Exception):
-    def __init__(self, status, reason, *, code=None, temporary=False, retry_after=None, returned_version=None):
+    def __init__(self, status, reason, *, code=None, temporary=False, retry_after=None, redirect_identity=None):
         super().__init__(reason)
         self.status, self.reason = status, reason
         self.code, self.temporary = code, temporary
-        self.retry_after, self.returned_version = retry_after, returned_version
+        self.retry_after, self.redirect_identity = retry_after, redirect_identity
 
 
 def trusted_url(url, kind, identifier):
@@ -96,13 +96,14 @@ def trusted_url(url, kind, identifier):
         if ID.fullmatch(candidate):
             pid, version = normalize_id(candidate)
             requested_pid, requested_version = normalize_id(identifier)
-            if pid == requested_pid:
-                if version is not None and version != requested_version:
-                    raise FetchError("version_mismatch", "redirect_names_different_version", returned_version=version)
-                if kind == "html" and path[1] == "abs":
-                    raise FetchError("not_available", "official_html_redirect_to_abstract")
-                if version is None and path[1] == kind:
-                    raise FetchError("version_unverified", "redirect_drops_version")
+            if pid != requested_pid:
+                raise FetchError("version_mismatch", "redirect_names_different_paper", redirect_identity=(pid, version))
+            if version is not None and version != requested_version:
+                raise FetchError("version_mismatch", "redirect_names_different_version", redirect_identity=(pid, version))
+            if kind == "html" and path[1] == "abs":
+                raise FetchError("not_available", "official_html_redirect_to_abstract")
+            if version is None and path[1] == kind:
+                raise FetchError("version_unverified", "redirect_drops_version")
     raise FetchError("access_denied", "unsafe_document_redirect")
 
 
@@ -384,14 +385,27 @@ def cache_paths(cache, identifier, kind):
     return cache / f"{key}.{kind}", cache / f"{key}.{kind}.json"
 
 
-def fits_target(document, identifier, version, title_hash):
+def fits_target(document, identifier, version, title_hash, abstract_hash=None):
     return (isinstance(document, dict) and document.get("requested_id") == identifier
-            and document.get("target_version") == version and document.get("expected_title_sha256") == title_hash)
+            and document.get("target_version") == version and document.get("expected_title_sha256") == title_hash
+            and document.get("expected_abstract_sha256") == abstract_hash)
+
+
+def accepted_document(document):
+    return (bool(document) and document.get("status") in VERIFIED_BODY
+            and document.get("version_status") in ACCEPTED_VERSIONS
+            and document.get("accepted_for_analysis") is True)
 
 
 def reusable_document(document):
-    return (document.get("status") == "not_available"
-            or (document.get("status") in VERIFIED_BODY and document.get("version_status") == "confirmed"))
+    return (document.get("diagnostics_version") == DIAGNOSTICS_VERSION
+            and (document.get("status") == "not_available" or accepted_document(document)))
+
+
+def pdf_repair_planned(document):
+    return (bool(document) and document.get("diagnostics_version") == DIAGNOSTICS_VERSION
+            and document.get("fallback_scope") in {"targeted", "full_document"}
+            and (document.get("needs_pdf_l2") is True or document.get("needs_pdf_l3") is True))
 
 
 def reused(document, source):
@@ -399,15 +413,16 @@ def reused(document, source):
             "local_file_available": source == "cache"}
 
 
-def load_cache(body, record, identifier, version, title_hash):
+def load_cache(body, record, identifier, version, title_hash, abstract_hash):
     if not body.is_file() or not record.is_file() or body.is_symlink() or record.is_symlink():
         return None
     try:
         if record.stat().st_size > 1024 * 1024:
             return None
         document = json.loads(record.read_bytes())
-        if (not fits_target(document, identifier, version, title_hash) or not reusable_document(document)
-                or document.get("version_status") != "confirmed" or document.get("bytes") != body.stat().st_size):
+        if (not fits_target(document, identifier, version, title_hash, abstract_hash)
+                or not reusable_document(document) or not accepted_document(document)
+                or document.get("bytes") != body.stat().st_size):
             return None
         with body.open("rb") as cached:
             checksum = sha256()
@@ -432,16 +447,22 @@ def store_cache(downloaded, body, record, result):
             staged.unlink(missing_ok=True)
 
 
-def use_private_cache(batch, cache, pid, version, title, kind, previous=None):
+def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
+                      expected_abstract=None, reuse_repair_plan=False):
     identifier = f"{pid}v{version}"
     title_hash = sha256(title.encode()).hexdigest()
+    abstract_hash = sha256(expected_abstract.encode()).hexdigest() if expected_abstract else None
     body, record = cache_paths(cache, identifier, kind)
-    if cached := load_cache(body, record, identifier, version, title_hash):
+    if cached := load_cache(body, record, identifier, version, title_hash, abstract_hash):
         return cached
-    if fits_target(previous, identifier, version, title_hash) and reusable_document(previous):
+    if fits_target(previous, identifier, version, title_hash, abstract_hash) and (
+        reusable_document(previous) or (reuse_repair_plan and pdf_repair_planned(previous))
+    ):
         return reused(previous, "previous_diagnostics")
     result = {"requested_id": identifier, "target_version": version, "expected_title_sha256": title_hash,
+              "expected_abstract_sha256": abstract_hash, "diagnostics_version": DIAGNOSTICS_VERSION,
               "requested_url": f"{BASE}/{kind}/{identifier}", "returned_version": None, "version_status": "unverified",
+              "verification_basis": "no_verified_document", "accepted_for_analysis": False,
               "source": "official_arxiv", "document_kind": kind, "license": None, "license_source": None,
               "local_file_available": False}
     cap = batch.config.html_max_bytes if kind == "html" else batch.config.pdf_max_bytes
@@ -459,21 +480,29 @@ def use_private_cache(batch, cache, pid, version, title, kind, previous=None):
             downloaded.seek(0)
             # Bound text parsing or PDF signature inspection by the corresponding stream cap.
             raw = downloaded.read(cap + 1)
-            inspector = inspect_html(raw, pid, version, title, headers=headers) if kind == "html" else inspect_pdf(
-                raw, pid, version, headers=headers,
-            )
+            if kind == "html":
+                inspector = inspect_html(raw, pid, version, title, headers=headers, expected_abstract=expected_abstract,
+                                         response={**result, "redirects_verified": True})
+            else:
+                inspector = inspect_pdf(raw, pid, version, headers=headers)
             result.update(inspector)
-            if result["status"] in VERIFIED_BODY and result["version_status"] == "confirmed":
+            if accepted_document(result):
                 store_cache(staging, body, record, result)
                 result["local_file_available"] = True
     except FetchError as error:
         result.update(status=error.status, reason=error.reason, http_status=error.code,
-                      final_url=getattr(error, "final_url", result["requested_url"]),
-                      returned_version=error.returned_version)
+                      final_url=getattr(error, "final_url", result["requested_url"]))
         if error.status == "version_mismatch":
-            result.update(version_status="mismatch", version_evidence=[{
-                "source": "official_redirect_target", "version": error.returned_version,
+            redirect_id, redirect_version = error.redirect_identity
+            result.update(version_status="mismatch", verification_basis="conflicting_redirect_target", version_evidence=[{
+                "source": "official_redirect_target", "id": redirect_id, "version": redirect_version,
+                "declared_identity": False,
             }])
+        if kind == "html":
+            full = error.status in {"not_available", "invalid_content", "version_mismatch"}
+            result.update(fallback("full_document" if full else "review_required", [error.reason], l2=full, l3=full),
+                          quality_grade="Q0" if error.status in {"not_available", "invalid_content"} else None,
+                          usable_for_l2=False, usable_for_l3=False)
         if error.retry_after is not None and math.isfinite(error.retry_after):
             result["retry_after_seconds"] = error.retry_after
     finally:
@@ -499,7 +528,10 @@ def validate_target(target):
     title = target.get("title") or ""
     if not isinstance(title, str):
         raise ValueError("Fulltext target title must be text")
-    return pid, version, title, valid_license(target.get("license"))
+    abstract = target.get("expected_abstract")
+    if abstract is not None and not isinstance(abstract, str):
+        raise ValueError("Fulltext target abstract must be text")
+    return pid, version, title, valid_license(target.get("license")), abstract
 
 
 def acquire(
@@ -510,7 +542,7 @@ def acquire(
     if mode not in {"html-only", "pdf-fallback"}:
         raise ValueError("Expected html-only or pdf-fallback")
     targets = [validate_target(target) for target in targets]
-    if len({(pid, version) for pid, version, _, _ in targets}) != len(targets):
+    if len({(pid, version) for pid, version, _, _, _ in targets}) != len(targets):
         raise ValueError("Duplicate fulltext target")
     cache = private_cache(cache_dir)
     gate = gate_path or Path(gettempdir()) / f"daily-robot-report-arxiv-fulltext-{os.getuid()}.lock"
@@ -518,8 +550,8 @@ def acquire(
     previous = {(row["id"], row["version"]): row for row in previous_results}
     results = []
     try:
-        for position, (pid, version, title, archive_license) in enumerate(targets):
-            result = {"id": pid, "version": version, "html": None, "pdf": None, "needs_pdf": False}
+        for position, (pid, version, title, archive_license, abstract) in enumerate(targets):
+            result = {"id": pid, "version": version, "html": None, "pdf": None, **fallback("review_required", [])}
             if position >= config.max_papers:
                 result.update(status="budget_skipped", state="planned", reason="paper_budget_exhausted")
                 batch.exhausted = batch.exhausted or "paper"
@@ -529,23 +561,18 @@ def acquire(
             else:
                 old = previous.get((pid, version), {})
                 prior_html = old.get("html")
-                if (mode == "pdf-fallback"
-                        and fits_target(prior_html, f"{pid}v{version}", version, sha256(title.encode()).hexdigest())
-                        and prior_html["status"] in HTML_FALLBACK):
-                    html = reused(prior_html, "previous_diagnostics")
-                else:
-                    html = use_private_cache(batch, cache, pid, version, title, "html", prior_html)
-                needs_pdf = html["status"] in HTML_FALLBACK
+                html = use_private_cache(batch, cache, pid, version, title, "html", prior_html, expected_abstract=abstract,
+                                         reuse_repair_plan=mode == "pdf-fallback")
+                repair = {name: html[name] for name in fallback("none", [])}
                 pdf = use_private_cache(batch, cache, pid, version, title, "pdf", old.get("pdf")) if (
-                    needs_pdf and mode == "pdf-fallback"
+                    mode == "pdf-fallback" and pdf_repair_planned(html)
                 ) else None
                 for document in (html, pdf):
                     if document and archive_license and not document.get("license"):
                         document.update(license=archive_license, license_source="pinned_arxiv_archive")
-                acquired = any(doc and doc["status"] in VERIFIED_BODY and doc["version_status"] == "confirmed"
-                               for doc in (html, pdf))
+                acquired = any(accepted_document(doc) for doc in (html, pdf))
                 status = (pdf or html)["status"]
-                result.update(html=html, pdf=pdf, needs_pdf=needs_pdf, status=status,
+                result.update(html=html, pdf=pdf, **repair, status=status,
                               state="acquired" if acquired else "planned" if status == "budget_skipped" else "acquisition_failed")
             results.append(result)
     finally:
@@ -567,6 +594,14 @@ def summarize_acquisition(results):
         "target_count": len(results), "html_attempted": len(attempted), "html_attempts_completed": len(completed),
         "html_bodies_acquired": len(raw), "html_bodies_acquired_in_completed_attempts": completed_bodies,
         "html_version_confirmed": sum(doc["version_status"] == "confirmed" for doc in raw),
+        "html_version_trusted": sum(doc["version_status"] == "trusted_versioned_endpoint" for doc in raw),
+        "html_identity_or_version_conflicts": sum(
+            doc["version_status"] == "mismatch" or bool({"title_mismatch", "abstract_mismatch"}.intersection(
+                doc.get("diagnostics", ()))) for doc in documents),
+        "html_quality_grades": {grade: sum(doc.get("quality_grade") == grade for doc in documents)
+                                for grade in ("Q3", "Q2", "Q1", "Q0")},
+        "html_usable_for_l2": sum(doc.get("usable_for_l2") is True for doc in documents),
+        "html_usable_for_l3": sum(doc.get("usable_for_l3") is True for doc in documents),
         "html_structural_pass": passes, "html_structural_warning": len(raw) - passes,
         "html_with_conversion_issues": sum(bool(set(doc.get("diagnostics", ())) & {
             "conversion_error", "placeholder", "formula_representation_missing", "figure_visual_markup_missing",
@@ -574,6 +609,9 @@ def summarize_acquisition(results):
         "html_not_available": sum(doc["status"] == "not_available" for doc in documents),
         "html_temporary_or_indeterminate": sum((row["html"] or row)["status"] in uncertain for row in results),
         "needs_pdf": sum(row["needs_pdf"] for row in results),
+        "needs_pdf_l2": sum(row.get("needs_pdf_l2") is True for row in results),
+        "needs_pdf_l3": sum(row.get("needs_pdf_l3") is True for row in results),
+        "fallback_scope_counts": dict(Counter(row.get("fallback_scope", "legacy_unspecified") for row in results)),
         "pdf_attempted": sum(bool(row["pdf"] and row["pdf"]["attempted_this_run"]) for row in results),
         "html_reused": sum(bool(doc.get("reused")) for doc in documents),
         "html_availability_rate": completed_bodies / len(completed) if completed else None,
