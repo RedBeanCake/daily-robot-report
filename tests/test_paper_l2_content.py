@@ -1,0 +1,189 @@
+from copy import deepcopy
+from dataclasses import replace
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from paper_l2_analysis import prepare_l2, validate_response
+from paper_l2_content import GROUPS, NORMALIZED_V3, V3, V3_SCHEMA, V3_VALIDATOR, report_lengths
+from paper_l2_dashscope import FINAL_MODELS, load_profiles
+from paper_l2_model_experiment import (CONTENT_VALIDATION, FINAL_PROFILE, FINAL_SELECTION, MAX_OUTPUT_TOKENS, compare,
+                                      load_prepared, render_review)
+from paper_l2_protocol import V2
+from test_paper_l2_analysis import synthetic_document, target
+from test_paper_l2_model_experiment import Client, create_prepared, successful
+
+EXAMPLE = Path(__file__).resolve().parents[1] / "docs/examples/paper-l2-analysis-v3.json"
+ARCHIVE_ABSTRACT = "synthetic abstract"
+
+
+class ContentProtocolTests(TestCase):
+    def setUp(self):
+        self.target = target("2612.11656")
+        self.document = synthetic_document(self.target)
+        self.request = prepare_l2(self.document, self.target, protocol=V3, archive_abstract=ARCHIVE_ABSTRACT)
+        self.raw = json.loads(EXAMPLE.read_bytes())
+
+    def test_pinned_abstract_is_added_without_changing_the_full_paper_projection(self):
+        v2 = prepare_l2(self.document, self.target, protocol=V2)
+        body = json.loads(self.request.user_message)
+        old = json.loads(v2.user_message)
+        self.assertEqual(body["archive_abstract"], ARCHIVE_ABSTRACT)
+        self.assertEqual(body["paper_markdown"], old["paper_markdown"])
+        self.assertEqual(body["block_ids"], old["block_ids"])
+        self.assertEqual(self.request.parse_hashes, v2.parse_hashes)
+        self.assertNotEqual(self.request.input_sha256, v2.input_sha256)
+        for supplied in (None, "", "author-modified abstract"):
+            with self.subTest(supplied=supplied), self.assertRaisesRegex(ValueError, "archive abstract"):
+                prepare_l2(self.document, self.target, protocol=V3, archive_abstract=supplied)
+        system = self.request.messages()[0]["content"]
+        rubric = v2.messages()[0]["content"].split("# 与 L1 共用的研究方向和评分依据")[1].split("# 分析要求")[0]
+        self.assertIn(rubric, system)
+        self.assertIn("完整翻译", system)
+        self.assertIn("性能提升或泛化增强本身不是技术区别", system)
+
+    def test_strict_normalization_binds_identity_without_rewriting_content(self):
+        V3_VALIDATOR.check_schema(V3_SCHEMA)
+        normalized = validate_response(self.request, json.dumps(self.raw))
+        self.assertEqual(normalized["paper"], self.request.paper)
+        self.assertEqual(normalized["schema_version"], NORMALIZED_V3)
+        self.assertNotIn("overview", normalized)
+        self.assertEqual(normalized["analysis"]["difference"][0],
+                         {**self.raw["analysis"]["difference"][0], "kind": "Analysis"})
+        self.assertEqual(normalized["analysis"]["task"][0]["kind"], "Fact")
+        self.assertEqual(normalized["analysis"]["inspiration"][0]["kind"], "Recommendation")
+        result = normalized["analysis"]["results"][0]
+        self.assertEqual(result, {**self.raw["analysis"]["results"][0], "kind": "Fact"})
+        self.assertEqual(result["baseline_value"], 74)
+
+    def test_non_learning_paper_and_incomplete_experiment_metadata_remain_valid(self):
+        analysis = self.raw["analysis"]
+        analysis["task"] = [{"task": "构建机器人评测数据集", "block_ids": ["b000001"]}]
+        analysis["results"] = [{"text": "覆盖了未见过的物体类别。", "block_ids": ["b000004"], "value": 0}]
+        analysis.pop("training_set")
+        analysis.pop("difference")
+        self.raw["missing_information"]["training_set"] = {"status": "not_applicable", "reason": "无模型训练。"}
+        self.raw["missing_information"]["difference"] = {"status": "insufficient_evidence", "reason": "原文只给结果对比。"}
+        checks = {}
+        normalized = validate_response(self.request, json.dumps(self.raw), diagnostics=checks)
+        self.assertTrue(checks["core_content_complete"])
+        self.assertEqual(normalized["analysis"]["results"][0]["value"], 0)
+        self.assertNotIn("baseline", normalized["analysis"]["results"][0])
+        self.assertEqual(normalized["analysis"]["training_set"], [])
+        del self.raw["missing_information"]["difference"]
+        normalized = validate_response(self.request, json.dumps(self.raw), diagnostics=checks)
+        self.assertFalse(checks["core_content_complete"])
+        self.assertEqual(normalized["missing_information"]["difference"], {"status": "unknown"})
+
+    def test_contradictions_bad_reference_invalid_number_and_missing_core_fail(self):
+        changes = (
+            (lambda raw: raw["analysis"].pop("methods"), "required"),
+            (lambda raw: raw["analysis"].update(methods=[]), "minItems"),
+            (lambda raw: raw["analysis"]["results"][0].update(block_ids=["b999999"]), "block_id"),
+            (lambda raw: raw["analysis"]["results"][0].update(value=float("nan")), "json_nonfinite_number"),
+            (lambda raw: raw["reassessment"]["relevance"].update(score=6), "maximum"),
+            (lambda raw: raw["reassessment"]["relevance"].update(score=4.0), "type"),
+            (lambda raw: raw.update(abstract_zh="English only"), "pattern"),
+            (lambda raw: raw.update(paper={"id": "2612.00001"}), "additionalProperties"),
+            (lambda raw: raw["missing_information"].update(
+                difference={"status": "not_reported", "reason": "矛盾。"}), "conflicting_missing_information"),
+        )
+        for edit, constraint in changes:
+            with self.subTest(constraint=constraint):
+                raw = deepcopy(self.raw)
+                edit(raw)
+                checks = {}
+                with self.assertRaises(ValueError):
+                    validate_response(self.request, json.dumps(raw), diagnostics=checks)
+                self.assertIn(constraint, {row["constraint"] for row in checks["errors"]})
+
+    def test_reading_report_folds_translation_and_scores_and_retains_all_content(self):
+        methods = self.raw["analysis"]["methods"][0]
+        methods.update(text="连续完整段落。" * 1000 + "\n\n完结标记")
+        self.raw["analysis"]["limitations"].append({"text": "<script>关键作者说明</script>", "basis": "author_claim",
+                                                   "block_ids": ["b000004"]})
+        response = validate_response(self.request, json.dumps(self.raw))
+        rendered = render_review([self.target], [{"paper": self.request.paper, "alias": "M1", "response": response,
+                                                 "schema_version": NORMALIZED_V3}], ())
+        self.assertIn("https://arxiv.org/abs/2612.11656v1", rendered)
+        for group in GROUPS.values():
+            for name in group.values():
+                self.assertIn(f"**{name}**", rendered)
+        self.assertIn("<summary>中文摘要翻译</summary>", rendered)
+        self.assertIn("<summary>R/T 评分依据与证据</summary>", rendered)
+        self.assertIn("<br><br>完结标记", rendered)
+        self.assertIn("**常见路线**", rendered)
+        self.assertIn("**基于证据的分析**", rendered)
+        self.assertIn("**作者说明** &lt;script&gt;关键作者说明&lt;/script&gt;", rendered)
+        self.assertIn("**基线数值** 74", rendered)
+        self.assertNotIn("推荐理由", rendered)
+        self.assertEqual(report_lengths(response)["methods_characters"], len(methods["text"]))
+
+
+class ContentValidationExperimentTests(TestCase):
+    def test_four_models_share_verified_abstract_and_v3_input_with_separate_artifacts(self):
+        region, verified, raw_profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
+        profiles = {name: replace(profile, stream=False) for name, profile in raw_profiles.items()}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            args, inputs = create_prepared(root, CONTENT_VALIDATION)
+            (root / "v2").mkdir()
+            _, old_inputs = create_prepared(root / "v2", FINAL_SELECTION)
+            args.max_output_tokens = MAX_OUTPUT_TOKENS
+            self.assertEqual(list(inputs), list(old_inputs))
+            self.assertEqual(inputs.keys(), old_inputs.keys())
+            self.assertTrue(all(inputs[key].parse_hashes == old_inputs[key].parse_hashes for key in inputs))
+
+            def complete(**params):
+                body = json.loads(params["messages"][1]["content"])
+                request = inputs[body["paper"]["id"]]
+                self.assertEqual(ARCHIVE_ABSTRACT, body["archive_abstract"])
+                self.assertEqual(request.messages(), params["messages"])
+                raw = json.loads(EXAMPLE.read_bytes())
+                if request.paper_id == "2612.11656" and params["model"] == FINAL_MODELS[0]:
+                    del raw["analysis"]["methods"]
+                usage = {"prompt_tokens": 12345, "completion_tokens": 1500,
+                         "completion_tokens_details": {"reasoning_tokens": 500}}
+                return successful(params["model"], json.dumps(raw), usage=usage)
+
+            client = Client(complete, catalog=FINAL_MODELS)
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "only-a-mock"}):
+                report = compare(args, (region, verified, profiles), client_factory=lambda *_: client)
+            self.assertEqual(report["config"]["models"], list(FINAL_MODELS))
+            self.assertEqual(report["config"]["max_concurrent_requests"], 8)
+            self.assertEqual(report["config"]["max_requests"], 15)
+            self.assertEqual(report["analysis_protocol"]["model_output_schema_version"], V3)
+            self.assertTrue(all(row["archive_abstract_sha256"] == inputs[row["paper"]["id"]].target_abstract_sha256
+                                for row in report["inputs"]))
+            self.assertEqual(len(client.requests), 12)
+            self.assertEqual(report["published_analyses"], 11)
+            self.assertEqual(report["validation"]["first_schema_pass_rate"], 11 / 12)
+            self.assertEqual(report["validation"]["core_content_complete_rate"], 11 / 12)
+            content = report["content_metrics"]
+            self.assertEqual(content["published_lengths_measured"], 11)
+            self.assertEqual(content["missing_required_fields"], {"analysis.methods": 1})
+            self.assertEqual(content["missing_sections_by_status"]["base_model"], {"not_applicable": 11})
+            self.assertGreater(content["mean_methods_share_of_report"], 0)
+            rows = json.loads((args.output_dir / "l2_results.json").read_bytes())
+            self.assertEqual({row["schema_version"] for row in rows}, {NORMALIZED_V3})
+            self.assertEqual(rows[1]["attempts"][0]["usage"]["reasoning_tokens"], 500)
+            self.assertGreater(rows[1]["content_lengths"]["report_characters"], rows[1]["content_lengths"]["methods_characters"])
+            selections = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())
+            self.assertEqual(set(selections), {"M1", "M2", "M3", "M4"})
+            self.assertEqual(sorted(len(entry["automatic"]) for entry in selections.values()), [2, 3, 3, 3])
+            self.assertTrue(all(ARCHIVE_ABSTRACT not in path.read_text() for path in args.output_dir.iterdir()))
+            review = (args.output_dir / "review.md").read_text()
+            self.assertEqual(review.count("<summary>中文摘要翻译</summary>"), 11)
+            self.assertTrue(all(model not in review for model in FINAL_MODELS))
+
+    def test_tampered_cached_archive_abstract_cannot_reach_the_model(self):
+        with TemporaryDirectory() as directory:
+            args, _ = create_prepared(Path(directory), CONTENT_VALIDATION)
+            path = args.cache_dir / "prepared.json"
+            prepared = json.loads(path.read_bytes())
+            prepared["archive_abstracts"]["2612.11656v1"] = "tampered"
+            path.write_text(json.dumps(prepared))
+            with self.assertRaisesRegex(ValueError, "archive abstract"):
+                load_prepared(args)

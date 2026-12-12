@@ -9,6 +9,7 @@
 | `regression` | `2612.11656v1`、`2612.10741v1`、`2612.09794v1`，按原计划顺序 | 9 | 3 | 12 | 393,216 |
 | `production_validation` | F1-A0 原定每日 L2 计划的全部 30 篇，按原顺序 | 30 | 3 | 33 | 1,081,344 |
 | `final_selection` | UniWAVE `2612.11656v1`、RoboWorld100 `2612.11069v1`、WE-Dream `2612.10741v1`，按原计划顺序 | 12 | 3 | 15 | 491,520 |
+| `content_validation` | 与 `final_selection` 相同，使用 V3 阅读报告协议 | 12 | 3 | 15 | 491,520 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
@@ -32,6 +33,14 @@ Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,24
 本次开发环境访问百炼帮助站返回 403。参数及费率与固定公开文档快照、北京区目录记录交叉核对。较早 Chat Completions 参数快照没有按名称列出新发布的 `glm-5.4`。它的 JSON Object 与总输出参数组合仍需以该账号实际运行确认。工作流在生成前用现有密钥查一次模型目录，检查四个精确 ID，缺少任一 ID 时停止。目录只验证该密钥能查询到的模型，单模型生成授权和账号限额以实际 API 响应为准。 [Chat Completions](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions) · [结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output) · [百炼计费](https://help.aliyun.com/zh/model-studio/model-pricing) · [固定官方文档快照](https://github.com/chujianyun/skills/tree/568075a4f515b87d26af65729ca54d8188d07dfe/skills/qianwenai-wiki/references/docs) · [GLM 北京区目录记录](https://github.com/anomalyco/models.dev/blob/684c6c62f511b68b4af3f65ce3f0d37503f84a64/providers/alibaba-cn/models/glm-5.4.toml)
 
 DeepSeek 在北京时间 08:00–22:00 为忙时。预检、请求预留和共享账本结算使用忙时单价。报告根据请求开始、结束时间和实际返回的 Token 另外估算适用费率。跨越忙闲时边界时标记 `beijing_boundary_unknown`，适用费用保留为 `null`，账本仍按忙时结算。估算以公开按量费率为基础，实际扣费由百炼账单确认。对照中的模型化名为 `M1`–`M4`，以独立映射文件揭晓。 [DeepSeek 模型与费率](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash) · [费率快照](https://github.com/chujianyun/skills/blob/568075a4f515b87d26af65729ca54d8188d07dfe/skills/qianwenai-wiki/references/docs/models/deepseek-v4-1-flash.md) · [Kimi API](https://help.aliyun.com/zh/model-studio/kimi-api)
+
+## V3 内容验证
+
+在同一手动工作流选择 `mode=content_validation`，并使用 `concurrency_per_model=auto`、`max_output_tokens=32768`、`max_cost_cny=30`。本模式沿用最终选型的论文、全文投影、四模型北京区配置、默认思考模式及调用控制。单次请求额外附上校验过的归档摘要以生成中文译文。输入哈希反映这一变化。 `final_selection` 仍使用 V2，可作为对照。 [阅读报告协议](paper-l2-analysis.md)
+
+- 盲评、技术结果和模型映射保存在各自的 Artifact 中。V3 的盲评稿显示四个阅读模块，并折叠译文、复评理由与引用。
+- 每篇公开的有效结果保存 `content_lengths`。长度按 Unicode 字符计，涵盖生成的文本和数值。阅读正文为 13 栏及缺失原因的合计，完整报告还含标签、摘要译文、复评内容。Methods 占比同时按正文及完整报告计算。程序生成的标题、格式和 Block ID 不计入长度。
+- `content_metrics` 汇总各栏目长度及占比、可公开的长度样本数、已通过校验结果的缺失栏目和可选实验元数据，以及校验中缺失的必填字段。各请求仍记录输入、输出及思考 Token，原始 Schema 和核心内容完整率继续按收到的答案统计。实验结果可供人工核对可读性、技术区别及翻译忠实程度。
 
 ## 区域和模型配置
 

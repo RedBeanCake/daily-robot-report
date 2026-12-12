@@ -20,9 +20,9 @@ from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import VERSION, ModelCallError, prepare_l2, run_l2
 from paper_l2_dashscope import DEEPSEEK_FLASH, FINAL_MODELS, MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, FINAL_PROFILE, FINAL_SELECTION, FLASH,
+from paper_l2_model_experiment import (CHECKPOINT_NAME, CONTENT_VALIDATION, DEFAULT_PROFILE, FINAL_PROFILE, FINAL_SELECTION, FLASH,
                                       MAX_OUTPUT_TOKENS, PRODUCTION_VALIDATION,
-                                      REPORT_NAMES, atomic_json, compare, folded, load_options, observed_validation,
+                                      REPORT_NAMES, atomic_json, compare, experiment_protocol, folded, load_options, observed_validation,
                                       preflight, prepare, safe_to_publish, save_checkpoint, selected_papers)
 from paper_l2_protocol import NORMALIZED_V2, V2
 from paper_signal_history import sha
@@ -440,6 +440,8 @@ def create_prepared(root, mode):
     cache = root / "cache"
     cache.mkdir(mode=0o700)
     output_rows, by_id = [], {}
+    abstracts = {}
+    protocol = experiment_protocol(mode)
     for row in selected_papers(fixed, mode):
         document = synthetic_document(row)
         document["blocks"][0]["content"] += PRIVATE_PHRASE
@@ -449,13 +451,18 @@ def create_prepared(root, mode):
         markdown = to_markdown(document)
         (folder / "paper_document.json").write_bytes(data)
         (folder / "paper.md").write_text(markdown)
-        request = prepare_l2(document, row, markdown=markdown, protocol=V2)
+        abstract = "synthetic abstract" if mode == CONTENT_VALIDATION else None
+        if abstract:
+            abstracts[f"{row['id']}v{row['version']}"] = abstract
+        request = prepare_l2(document, row, markdown=markdown, protocol=protocol, archive_abstract=abstract)
         by_id[row["id"]] = request
         output_rows.append({"id": row["id"], "version": row["version"], "status": "parsed",
                             "source_sha256": document["source_sha256"], "paper_document_sha256": sha(data),
                             "markdown_sha256": sha(markdown.encode())})
-    (cache / "prepared.json").write_text(json.dumps({"mode": mode, "run_id": "comparison", "plan": fixed,
-                                                   "parsed": {"papers": output_rows}, "arxiv_budget": {}}))
+    prepared = {"mode": mode, "run_id": "comparison", "plan": fixed, "parsed": {"papers": output_rows}, "arxiv_budget": {}}
+    if abstracts:
+        prepared["archive_abstracts"] = abstracts
+    (cache / "prepared.json").write_text(json.dumps(prepared))
     return SimpleNamespace(mode=mode, run_id="comparison", output_dir=root / "reports", cache_dir=cache,
                            max_output_tokens=3000, max_cost_cny=Decimal(30), concurrency_per_model=None), by_id
 
@@ -789,6 +796,7 @@ class ComparisonTests(TestCase):
         self.assertIn("default: 32768", workflow)
         self.assertIn("- production_validation", workflow)
         self.assertIn("- final_selection", workflow)
+        self.assertIn("- content_validation", workflow)
         self.assertIn("default: auto", workflow)
         self.assertIn("options: [auto, '1', '2', '3', '4', '5', '6']", workflow)
         self.assertIn("timeout-minutes: 150", workflow)

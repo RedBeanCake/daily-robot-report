@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Fixed cohort (smoke 2, full 10, regression 3, production_validation 30 Flash-only, final_selection 3)
+        description: Fixed cohort and content protocol (content_validation uses V3)
         type: choice
         default: smoke
         options:
@@ -13,6 +13,7 @@ on:
           - regression
           - production_validation
           - final_selection
+          - content_validation
       max_cost_cny:
         description: Maximum reserved model cost in CNY (0.01 to 100)
         type: number
