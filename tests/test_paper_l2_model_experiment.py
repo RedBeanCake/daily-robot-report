@@ -19,10 +19,9 @@ from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import VERSION, ModelCallError, prepare_l2, run_l2
 from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, MAX_OUTPUT_TOKENS, REPORT_NAMES, atomic_json,
-                                      compare, folded, load_options,
-                                      observed_validation, preflight, prepare,
-                                      safe_to_publish, save_checkpoint, selected_papers)
+from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, FLASH, MAX_OUTPUT_TOKENS, PRODUCTION_VALIDATION,
+                                      REPORT_NAMES, atomic_json, compare, folded, load_options, observed_validation,
+                                      preflight, prepare, safe_to_publish, save_checkpoint, selected_papers)
 from paper_l2_protocol import NORMALIZED_V2, V2
 from paper_signal_history import sha
 from test_paper_l2_analysis import plan, sample_output, synthetic_document, target
@@ -248,16 +247,18 @@ class DashScopeAdapterTests(TestCase):
             preflight(entries, small, 2000, 2, Decimal(10))
 
     def test_default_profile_prices_and_smoke_with_observed_document_sizes(self):
-        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke", concurrency_per_model=2)
+        args = SimpleNamespace(mode="smoke", max_cost_cny="30", max_output_tokens=32_768, run_id="smoke",
+                               concurrency_per_model=None)
         with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
             region, _, profiles = load_options(args)
             with self.assertRaisesRegex(ValueError, r"\[1, 32768\]"):
-                load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_769, run_id="smoke",
+                load_options(SimpleNamespace(mode="smoke", max_cost_cny="30", max_output_tokens=32_769, run_id="smoke",
                                              concurrency_per_model=2))
             for slots in (0, 4, 1.5, True):
                 with self.subTest(slots=slots), self.assertRaisesRegex(ValueError, "concurrency_per_model"):
-                    load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke",
+                    load_options(SimpleNamespace(mode="smoke", max_cost_cny="30", max_output_tokens=32_768, run_id="smoke",
                                                  concurrency_per_model=slots))
+        self.assertEqual(args.concurrency_per_model, 2)
         self.assertEqual(region, "cn-beijing")
         self.assertIsNone(profiles[MODELS[0]].context_tokens)
         self.assertEqual(profiles[MODELS[0]].cost(1_000_000, 1_000_000), Decimal("3.5"))
@@ -424,10 +425,16 @@ class ConcurrentBudgetTests(TestCase):
         self.assertEqual(summary["paid_requests_attempted"], 2)
 
 
-def create_prepared(root, mode):
+def fixed_test_plan():
     rows = [target(identifier[:-2], position=index) for index, (identifier, _) in enumerate(PARSE_SAMPLE)]
+    rows.extend(target(f"2612.{20000 + position}", position=position) for position in range(len(rows), 30))
     fixed = plan(rows, [row for row in rows if row["id"] + "v1" in PARSE_L3])
     fixed.update(code_sha="b" * 40, provenance={"archive_ref": "a" * 40})
+    return fixed
+
+
+def create_prepared(root, mode):
+    fixed = fixed_test_plan()
     cache = root / "cache"
     cache.mkdir(mode=0o700)
     output_rows, by_id = [], {}
@@ -448,7 +455,7 @@ def create_prepared(root, mode):
     (cache / "prepared.json").write_text(json.dumps({"mode": mode, "run_id": "comparison", "plan": fixed,
                                                    "parsed": {"papers": output_rows}, "arxiv_budget": {}}))
     return SimpleNamespace(mode=mode, run_id="comparison", output_dir=root / "reports", cache_dir=cache,
-                           max_output_tokens=3000, max_cost_cny=Decimal(30), concurrency_per_model=2), by_id
+                           max_output_tokens=3000, max_cost_cny=Decimal(30), concurrency_per_model=None), by_id
 
 
 class ComparisonTests(TestCase):
@@ -760,22 +767,27 @@ class ComparisonTests(TestCase):
 
     def test_missing_fixed_parse_never_sends_a_partial_cohort(self):
         profiles = load_profiles(profile_settings())
-        with TemporaryDirectory() as directory:
-            args, _ = create_prepared(Path(directory), "smoke")
-            prepared = args.cache_dir / "prepared.json"
-            data = json.loads(prepared.read_bytes())
-            data["parsed"]["papers"][1]["status"] = "failed"
-            prepared.write_text(json.dumps(data))
-            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
-                report = compare(args, profiles, client_factory=lambda *_: self.fail("model client created"))
-            self.assertEqual(report["preflight"]["status"], "fixed_cohort_incomplete")
-            self.assertEqual(report["paid_requests_attempted"], 0)
+        for mode, planned in (("smoke", 6), (PRODUCTION_VALIDATION, 30)):
+            with self.subTest(mode=mode), TemporaryDirectory() as directory:
+                args, _ = create_prepared(Path(directory), mode)
+                prepared = args.cache_dir / "prepared.json"
+                data = json.loads(prepared.read_bytes())
+                data["parsed"]["papers"][1].update(status="failed", failure_reason="local_html_validation_failed")
+                prepared.write_text(json.dumps(data))
+                with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                    report = compare(args, profiles, client_factory=lambda *_: self.fail("model client created"))
+                self.assertEqual(report["preflight"]["status"], "fixed_cohort_incomplete")
+                self.assertEqual(report["paid_requests_attempted"], 0)
+                self.assertEqual(report["failures"]["not_executed_reasons"], {"fixed_cohort_incomplete": planned})
+                self.assertEqual(report["missing_parse"][0]["reason"], "local_html_validation_failed")
 
     def test_workflow_is_manual_and_only_uploads_allowlisted_files(self):
         workflow = (REPO / ".github/workflows/l2-model-comparison-experiment.yml").read_text()
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("default: 32768", workflow)
-        self.assertIn("default: '2'", workflow)
+        self.assertIn("- production_validation", workflow)
+        self.assertIn("default: auto", workflow)
+        self.assertIn("options: [auto, '1', '2', '3', '4', '5', '6']", workflow)
         self.assertIn("timeout-minutes: 150", workflow)
         self.assertIn("timeout-minutes: 120", workflow)
         self.assertIn("timeout-minutes: 30", workflow)
@@ -784,3 +796,156 @@ class ComparisonTests(TestCase):
         self.assertIn("DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}", workflow)
         paths = [line.strip().split("/")[-1] for line in workflow.splitlines() if "/reports/" in line]
         self.assertEqual(set(paths), {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json"})
+
+
+class ProductionValidationTests(TestCase):
+    def test_mode_defaults_to_six_and_only_validates_the_flash_profile(self):
+        settings = profile_settings()
+        settings["models"] = {FLASH: settings["models"][FLASH]}
+        with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": json.dumps(settings)}):
+            for slots, expected in ((None, 6), (1, 1), (3, 3), (6, 6)):
+                args = SimpleNamespace(mode=PRODUCTION_VALIDATION, max_cost_cny="30", max_output_tokens=32_768,
+                                       run_id="fixed", concurrency_per_model=slots)
+                _, _, profiles = load_options(args)
+                self.assertEqual((list(profiles), args.concurrency_per_model), ([FLASH], expected))
+            for slots in (0, 7, True, 2.5):
+                args.concurrency_per_model = slots
+                with self.subTest(slots=slots), self.assertRaisesRegex(ValueError, r"\[1, 6\]"):
+                    load_options(args)
+            args.mode, args.concurrency_per_model = "full", 6
+            with self.assertRaisesRegex(ValueError, r"\[1, 3\]"):
+                load_options(args)
+            args.concurrency_per_model = 2
+            with self.assertRaisesRegex(ValueError, "every participating model"):
+                load_options(args)
+
+    def test_prepare_acquires_the_entire_daily_plan_in_order_at_existing_arxiv_rate(self):
+        fixed = fixed_test_plan()
+        provenance = {"archive_files": {}}
+        clock = Clock()
+        body = (b'<article class="ltx_document"><h1>Synthetic paper</h1>'
+                b'<section><h2>Method</h2><p>Synthetic experimental details.</p></section></article>')
+        session = Session(clock, [Response(POLICY, mime="text/plain"), *[
+            Response(body, headers={"Link": f"<{BASE}/abs/{row['id']}>; rel=canonical"}) for row in fixed["l2"]
+        ]])
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = SimpleNamespace(cache_dir=root / "cache", mode=PRODUCTION_VALIDATION, run_id="fixed",
+                                   archive_dir=root / "archive")
+
+            def mock_acquire(targets, **kwargs):
+                return acquire(targets, **kwargs, clock=clock, sleep=clock.sleep,
+                               gate_path=root / "gate", session_factory=lambda: session)
+
+            with (patch("paper_l2_model_experiment.prepare_fixed_plan", return_value=(fixed, {}, provenance)),
+                  patch("paper_l2_model_experiment.attach_pinned_abstracts", side_effect=lambda targets, *_: targets),
+                  patch("paper_l2_model_experiment.acquire", side_effect=mock_acquire)):
+                prepare(args)
+            parsed = json.loads((args.cache_dir / "prepared.json").read_bytes())["parsed"]
+            self.assertEqual(parsed["parsed"], 30)
+            self.assertEqual(parsed["planned_l3"], 5)
+            self.assertEqual([row["id"] for row in parsed["papers"]], [row["id"] for row in fixed["l2"]])
+            self.assertEqual(len(session.calls), 31)
+            self.assertTrue(all(right[1] - left[1] >= 15 for left, right in zip(session.calls, session.calls[1:])))
+            with self.assertRaisesRegex(ValueError, "fixed 30-paper"):
+                selected_papers({**fixed, "l2": fixed["l2"][:-1]}, PRODUCTION_VALIDATION)
+
+    def test_flash_only_catalog_preflight_six_workers_report_and_dynamic_l3(self):
+        settings = profile_settings(max_output_tokens=32_768, thinking="default")
+        settings["models"][MODELS[1]]["max_output_tokens"] = 1
+        profiles = load_profiles(settings)
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), PRODUCTION_VALIDATION)
+            args.max_output_tokens = MAX_OUTPUT_TOKENS
+            first_six = set(list(prepared)[:6])
+            partial_id = next(iter(prepared))
+            barrier = Barrier(6)
+
+            def complete(**params):
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                if paper_id in first_six:
+                    barrier.wait(5)
+                raw = v2_output(prepared[paper_id])
+                if paper_id == partial_id:
+                    raw["analysis"]["training"] = []
+                    raw["analysis"]["experiments"]["protocols"] = []
+                    raw["missing_information"]["experiments.protocols"] = {"status": "insufficient_parse", "reason": "协议表缺失"}
+                usage = {"prompt_tokens": 30, "completion_tokens": 20, "prompt_tokens_details": {"cached_tokens": 5}}
+                return successful(params["model"], json.dumps(raw), usage=usage)
+
+            client = Client(complete, catalog=(FLASH,))
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertTrue(report["comparison_complete"])
+            self.assertEqual(report["config"]["models"], [FLASH])
+            self.assertEqual(report["preflight"]["input_projection_counts"], {"payload_bytes_with_margin": 30})
+            self.assertEqual(report["config"]["max_requests"], 33)
+            self.assertEqual(report["config"]["max_run_output_tokens"], 1_081_344)
+            self.assertEqual(report["config"]["concurrency_per_model"], 6)
+            self.assertEqual(report["peak_requests_in_flight"], 6)
+            self.assertEqual(report["published_analyses"], 30)
+            self.assertEqual(len(client.requests), 30)
+            self.assertEqual(client.catalog_calls, 1)
+            self.assertTrue(all(row["model"] == FLASH and row["max_completion_tokens"] == 32768
+                                and "enable_thinking" not in row["extra_body"] for row in client.requests))
+            output = args.output_dir
+            results = json.loads((output / "l2_results.json").read_bytes())
+            self.assertEqual([(row["paper"]["id"], row["model"]) for row in results],
+                             [(paper_id, FLASH) for paper_id in prepared])
+            self.assertEqual(report["validation"]["full_validation_pass_rate_of_planned"], 1.0)
+            self.assertEqual(report["validation"]["core_content_complete_rate"], 29 / 30)
+            self.assertEqual(report["validation"]["citation_valid_rate"], 1.0)
+            unknowns = report["validation"]["unknown_sections"]
+            self.assertEqual((unknowns["validated_outputs_measured"], unknowns["outputs_with_unknown_sections"]), (30, 1))
+            self.assertEqual(unknowns["counts_by_section"]["training"], 1)
+            self.assertEqual(unknowns["counts_by_section"]["experiments.protocols"], 0)
+            metrics = json.loads((output / "model_metrics.json").read_bytes())["M1"]
+            self.assertEqual(metrics["usage"]["input_tokens"]["known_total"], 900)
+            self.assertEqual(metrics["usage"]["output_tokens"]["known_total"], 600)
+            self.assertIsNone(metrics["usage"]["reasoning_tokens"]["known_total"])
+            self.assertEqual(Decimal(metrics["estimated_cost_cny"]), Decimal("0.005175"))
+            l3 = json.loads((output / "l3_selection_comparison.json").read_bytes())
+            self.assertEqual(list(l3), ["M1"])
+            self.assertEqual(len(l3["M1"]["automatic"]), 5)
+            review = (output / "review.md").read_text()
+            self.assertEqual(review.count("### M1\n"), 30)
+            self.assertNotIn("### M2", review)
+            self.assertFalse((args.cache_dir / "acquisition_state.json").exists())
+
+    def test_flash_retry_pool_stops_at_33_and_isolates_an_invalid_analysis(self):
+        profiles = load_profiles(profile_settings(), models=(FLASH,))
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), PRODUCTION_VALIDATION)
+            transient_ids = set(list(prepared)[:4])
+            invalid_id = list(prepared)[4]
+            first_attempts = set()
+            lock = Lock()
+
+            def complete(**params):
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                with lock:
+                    first = paper_id not in first_attempts
+                    first_attempts.add(paper_id)
+                if first and paper_id in transient_ids:
+                    raise provider_error(503)
+                raw = v2_output(prepared[paper_id])
+                if paper_id == invalid_id:
+                    raw["analysis"]["method"][0]["block_ids"] = ["b987654"]
+                return successful(params["model"], json.dumps(raw))
+
+            client = Client(complete, catalog=(FLASH,))
+            with (patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}),
+                  patch("paper_l2_dashscope.retry_delay", return_value=0)):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertTrue(report["comparison_complete"])
+            self.assertEqual(len(client.requests), 33)
+            self.assertEqual(report["retry_requests"], 3)
+            self.assertEqual(report["published_analyses"], 28)
+            self.assertEqual(report["validation"]["validation_failure_counts"], {"block_id": 1})
+            self.assertEqual(report["failures"]["request_failure_reasons"], {"http_503": 4})
+            self.assertEqual(sum(report["failures"]["failed_analysis_reasons"].values()), 2)
+            results = json.loads((args.output_dir / "experiment_checkpoint.json").read_bytes())["l2_results"]
+            self.assertEqual(len(results), 30)
+            rejected = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())["M1"]["not_eligible"]
+            self.assertEqual(len(rejected), 2)
+            self.assertIn(f"{invalid_id}v1", rejected)

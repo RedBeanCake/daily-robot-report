@@ -25,17 +25,21 @@ from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
 from paper_l2_analysis import (VERSION, inspect_response, prepare_l2, protocol_metadata, record_l2_completion, run_l2,
                                unique_json_object)
 from paper_l2_dashscope import BASE_URLS, MODELS, DashScopeL2Backend, RunBudget, load_profiles, price
-from paper_l2_protocol import V2
+from paper_l2_protocol import MISSING_SECTIONS, V2
 from paper_l3_selection import select_l3
 from paper_signal_history import sha
 
 SMOKE = frozenset({"2612.09138v1", "2612.11656v1"})
 REGRESSION = frozenset({"2612.10741v1", "2612.09794v1", "2612.11656v1"})
-COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION}
-RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3}
+PRODUCTION_VALIDATION = "production_validation"
+FLASH = "qwen3.8-flash"
+COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None}
+RETRY_POOL = {"smoke": 2, "full": 3, "regression": 3, PRODUCTION_VALIDATION: 3}
 EXPERIMENT_PROTOCOL = V2
 MAX_OUTPUT_TOKENS = 32_768
 DEFAULT_CONCURRENCY = 2
+FLASH_MAX_CONCURRENCY = 6
+PRODUCTION_VALIDATION_PAPERS = 30
 REPORT_NAMES = ("experiment_summary.json", "model_metrics.json", "l2_results.json",
                 "reassessment_comparison.json", "l3_selection_comparison.json")
 CHECKPOINT_NAME = "experiment_checkpoint.json"
@@ -44,6 +48,12 @@ DEFAULT_PROFILE = ROOT / "configs/dashscope-l2-cn-beijing.json"
 
 
 def selected_papers(plan, mode):
+    if mode == PRODUCTION_VALIDATION:
+        rows = plan["l2"]
+        if len(rows) != PRODUCTION_VALIDATION_PAPERS or len({row["id"] for row in rows}) != len(rows):
+            raise ValueError("Production validation requires the fixed 30-paper L2 plan")
+        preview = {key(row) for row in plan["l3"]}
+        return [{**row, "planned_l3": key(row) in preview, "parse_selection_reason": "fixed_daily_l2_plan"} for row in rows]
     targets = parser_sample(plan)
     cohort = COHORTS[mode]
     return [row for row in targets if key(row) in cohort] if cohort is not None else targets
@@ -51,6 +61,20 @@ def selected_papers(plan, mode):
 
 def key(row):
     return analysis_key(row["id"], row["version"])
+
+
+def selected_models(mode):
+    return (FLASH,) if mode == PRODUCTION_VALIDATION else MODELS
+
+
+def experiment_concurrency(mode, requested):
+    flash_only = mode == PRODUCTION_VALIDATION
+    maximum = FLASH_MAX_CONCURRENCY if flash_only else 3
+    if requested is None:
+        return FLASH_MAX_CONCURRENCY if flash_only else DEFAULT_CONCURRENCY
+    if type(requested) is not int or not 1 <= requested <= maximum:
+        raise ValueError(f"concurrency_per_model must be in [1, {maximum}] for {mode}")
+    return requested
 
 
 def json_file(path, content):
@@ -82,14 +106,16 @@ def load_prepared(args):
         raise ValueError("Prepared input belongs to another comparison")
     plan = prepared["plan"]
     targets = selected_papers(plan, args.mode)
-    diagnostics = {key(row): row for row in prepared["parsed"]["papers"]}
+    parsed = prepared["parsed"]
+    diagnostics = {key(row): row for row in parsed["papers"]}
     if set(diagnostics) != {key(row) for row in targets}:
         raise ValueError("Prepared parse diagnostics disagree with the fixed sample")
     entries, incomplete = [], []
     for row in targets:
         diag = diagnostics[key(row)]
         if diag["status"] != "parsed":
-            incomplete.append({"id": row["id"], "version": row["version"], "reason": diag["status"]})
+            incomplete.append({"id": row["id"], "version": row["version"],
+                               "reason": diag.get("failure_reason") or diag["status"]})
             continue
         folder = cache / f"parse-{args.run_id}" / key(row)
         document = (folder / "paper_document.json").read_bytes()
@@ -102,7 +128,9 @@ def load_prepared(args):
                                     "markdown_sha256": diag["markdown_sha256"]}:
             raise ValueError("Private paper identity no longer matches the fixed parse")
         entries.append((row, request, folded(markdown.decode())))
-    return {**plan, "l2": targets}, entries, incomplete, prepared["arxiv_budget"]
+    summary_fields = ("planned", "acquired", "admitted", "parsed", "acquisition_seconds", "parse_seconds", "failure_reasons")
+    parse_stats = {name: parsed[name] for name in summary_fields if name in parsed}
+    return {**plan, "l2": targets}, entries, incomplete, prepared["arxiv_budget"], parse_stats
 
 
 def folded(text):
@@ -125,8 +153,8 @@ def safe_to_publish(value, paper):
 def preflight(entries, profiles, max_tokens, extra_requests, limit_cny):
     estimates = []
     for _, request, _ in entries:
-        for name in MODELS:
-            estimates.append(profiles[name].request_estimate(request.messages(), max_tokens))
+        for profile in profiles.values():
+            estimates.append(profile.request_estimate(request.messages(), max_tokens))
     fees = [item.cost_cny for item in estimates]
     primary = sum(fees, Decimal(0))
     with_retries = primary + max(fees, default=Decimal(0)) * extra_requests
@@ -157,13 +185,14 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
     try:
         result = run_l2(request, backend)
         outcome = result.to_dict()
+        analysis = outcome["response"]
         for change in outcome["kind_normalizations"]:
             before = change["before"]
             if api_key in before or not safe_to_publish(before, private_text):
                 change.update(before=None, before_withheld=True)
         # Only validated and publishable generated analysis enters public results or later selection.
         if (result.status == "validated" and api_key not in result.response_json
-                and safe_to_publish(outcome["response"], private_text)):
+                and safe_to_publish(analysis, private_text)):
             selection = result
         elif result.status == "validated":
             outcome.update(status="publication_withheld", reason="private_content_detected", response=None)
@@ -171,6 +200,9 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
             outcome["reason"] = backend.failure
         first = result.validation or observed_validation(backend.answer, request.block_ids, request.protocol)
         first["full_validation_passed"] = result.status == "validated" if backend.answer is not None else None
+        if request.protocol == V2 and first["full_validation_passed"]:
+            missing = analysis["missing_information"]
+            first["unknown_sections"] = [name for name in MISSING_SECTIONS if missing.get(name, {}).get("status") == "unknown"]
         outcome.update(first_output=first, task_state="failed" if result.status == "failed" else "completed")
         if result.status == "failed" and not backend.attempts and budget.stop_reason:
             outcome.update(status="not_executed", task_state="not_executed")
@@ -185,14 +217,14 @@ def analyze_task(client, profile, entry, alias, budget, max_tokens, api_key):
 
 def compare_models(client, profiles, entries, aliases, config, budget, results, checkpoint, on_completion, *, api_key):
     slots = config["concurrency_per_model"]
-    queues = {name: deque(entries) for name in MODELS}
+    queues = {name: deque(entries) for name in profiles}
     active = Counter()
     futures = {}
     selections = {}
-    with ThreadPoolExecutor(max_workers=len(MODELS) * slots) as pool:
+    with ThreadPoolExecutor(max_workers=len(queues) * slots) as pool:
         while futures or (not budget.stop_reason and any(queues.values())):
             submitted = False
-            for name in MODELS:
+            for name in queues:
                 while queues[name] and active[name] < slots and not budget.stop_reason:
                     entry = queues[name].popleft()
                     task = (key(entry[0]), name)
@@ -227,9 +259,9 @@ def compare_models(client, profiles, entries, aliases, config, budget, results, 
     return selections
 
 
-def selection_results(plan, aliases, selections):
+def selection_results(plan, models, aliases, selections):
     decisions = {}
-    for name in MODELS:
+    for name in models:
         state = empty_analysis_state()
         selected = []
         for row in plan["l2"]:
@@ -262,14 +294,29 @@ def validation_metrics(results, planned):
     valid = sum(row["citation_valid"] or 0 for row in outputs)
     errors = Counter(error["constraint"] for row in outputs if row["full_validation_passed"] is False
                      for error in row["errors"])
+    with_unknowns = [row["unknown_sections"] for row in outputs if "unknown_sections" in row]
+    unknowns = Counter(name for sections in with_unknowns for name in sections)
     return {"first_outputs": count, "first_json_parse_passes": json_ok, "first_json_parse_pass_rate": ratio(json_ok, count),
             "first_schema_passes": schema_ok, "first_schema_pass_rate": ratio(schema_ok, count),
             "first_schema_pass_rate_of_planned": ratio(schema_ok, planned),
             "first_full_validation_pass_rate": ratio(full_ok, count),
             "post_normalization_full_validation_pass_rate": ratio(full_ok, count),
+            "full_validation_pass_rate_of_planned": ratio(full_ok, planned),
             "core_content_complete_count": core_ok, "core_content_complete_rate": ratio(core_ok, count),
+            "core_content_complete_rate_of_planned": ratio(core_ok, planned),
             "citations_total": cited, "citations_valid": valid, "citation_valid_rate": ratio(valid, cited),
+            "unknown_sections": {"validated_outputs_measured": len(with_unknowns),
+                                 "outputs_with_unknown_sections": sum(bool(sections) for sections in with_unknowns),
+                                 "counts_by_section": {name: unknowns[name] for name in MISSING_SECTIONS}},
             "validation_failure_counts": dict(sorted(errors.items()))}
+
+
+def failure_metrics(results):
+    return {"failed_analysis_reasons": dict(Counter(row["reason"] for row in results if row["task_state"] == "failed")),
+            "not_executed_reasons": dict(Counter(row["reason"] for row in results
+                                                if row["task_state"] == "not_executed" and row["reason"])),
+            "request_failure_reasons": dict(Counter(attempt["failure_reason"] for row in results
+                                                   for attempt in row["attempts"] if attempt["failure_reason"]))}
 
 
 def model_metrics(results, decisions, aliases, target_count):
@@ -283,6 +330,7 @@ def model_metrics(results, decisions, aliases, target_count):
         metrics[alias] = {"planned_papers": target_count, "started_papers": sum(bool(row["attempts"]) for row in rows),
                           "api_attempts": len(attempts), "api_successes": api_ok, "api_success_rate": ratio(api_ok, len(attempts)),
                           **validation_metrics(rows, target_count),
+                          **failure_metrics(rows),
                           "kind_normalization_count": sum(row["kind_normalization_count"] for row in rows),
                           "fully_validated": sum(row["status"] in {"validated", "publication_withheld"} for row in rows),
                           "published": sum(row["status"] == "validated" for row in rows),
@@ -336,9 +384,10 @@ def render_review(targets, results, names):
              "核心方法 30% · 训练与实验事实 25% · 信息密度与阅读体验 20% · 科研启发 15% · R/T 合理性 10%", "",
              "证据引用仅校验 Block ID 的存在。请以原文核对语义和数值。", ""]
     by_id = {(row["paper"]["id"], row["paper"]["version"], row["alias"]): row for row in results}
+    aliases = sorted({row["alias"] for row in results})
     for paper in targets:
         lines.extend([f"## {key(paper)} · {review_text(paper['title'], names)}", ""])
-        for alias in ("M1", "M2", "M3"):
+        for alias in aliases:
             row = by_id.get((paper["id"], paper["version"], alias))
             lines.extend([f"### {alias}", ""])
             if not row or not row["response"]:
@@ -410,6 +459,7 @@ def update_summary(report, budget, results, started, status):
                   comparison_complete=status == "complete",
                   published_analyses=sum(row["status"] == "validated" for row in results),
                   validation=validation_metrics(results, report["config"]["planned_analyses"]),
+                  failures=failure_metrics(results),
                   comparison_seconds=round(time.monotonic() - started, 6))
 
 
@@ -467,29 +517,33 @@ def model_client(region, api_key):
                   http_client=DefaultHttpxClient(follow_redirects=False, trust_env=False))
 
 
-def verify_model_catalog(client):
+def verify_model_catalog(client, models):
     """One non-generation request. Refuse runs that cannot confirm all exact IDs in this region."""
     data = client.models.list().data
-    return set(MODELS) <= {item.id for item in data}
+    return set(models) <= {item.id for item in data}
 
 
 def compare(args, profile_data, *, client_factory=model_client):
     cache = private_cache(args.cache_dir)
     destination = args.output_dir.resolve()
     output_directory(cache, destination)
-    region, verified_on, profiles = profile_data
-    plan, entries, missing, arxiv_budget = load_prepared(args)
+    region, verified_on, configured_profiles = profile_data
+    models = selected_models(args.mode)
+    profiles = {name: configured_profiles[name] for name in models}
+    concurrency = experiment_concurrency(args.mode, args.concurrency_per_model)
+    plan, entries, missing, arxiv_budget, parse_stats = load_prepared(args)
     targets = plan["l2"]
     extra_requests = RETRY_POOL[args.mode]
-    max_requests = len(targets) * len(MODELS) + extra_requests
+    planned_analyses = len(targets) * len(models)
+    max_requests = planned_analyses + extra_requests
     budget = RunBudget(max_requests=max_requests, max_output_tokens=max_requests * args.max_output_tokens,
                        limit_cny=args.max_cost_cny, max_retry_requests=extra_requests)
-    arbitrary_order = list(MODELS)
+    arbitrary_order = list(models)
     random.SystemRandom().shuffle(arbitrary_order)
     aliases = {name: f"M{index}" for index, name in enumerate(arbitrary_order, 1)}
-    config = {"mode": args.mode, "planned_analyses": len(targets) * len(MODELS), "max_requests": max_requests,
+    config = {"mode": args.mode, "models": list(models), "planned_analyses": planned_analyses, "max_requests": max_requests,
               "max_retries_per_paper_model": 1, "retry_request_pool": extra_requests,
-              "concurrency_per_model": args.concurrency_per_model,
+              "concurrency_per_model": concurrency, "max_concurrent_requests": concurrency * len(models),
               "max_output_tokens": args.max_output_tokens, "max_run_output_tokens": budget.max_output_tokens,
               "max_cost_cny": str(args.max_cost_cny), "region": region, "price_profile_verified_on": verified_on}
     protocol = protocol_metadata(EXPERIMENT_PROTOCOL)
@@ -499,9 +553,9 @@ def compare(args, profile_data, *, client_factory=model_client):
               "profiles": {aliases[name]: profile_metadata(profile) for name, profile in profiles.items()},
               "inputs": [{"paper": request.paper, "parse_hashes": request.parse_hashes,
                           "parser_version": request.parser_version} for _, request, _ in entries],
-              "arxiv_budget": arxiv_budget, "missing_parse": missing, "model_catalog_requests": 0,
+              "arxiv_budget": arxiv_budget, "parse_summary": parse_stats, "missing_parse": missing, "model_catalog_requests": 0,
               "in_flight_usage_can_exceed_estimated_budget": True}
-    results = {(key(row), name): pending_result(row, name, aliases[name]) for row in targets for name in MODELS}
+    results = {(key(row), name): pending_result(row, name, aliases[name]) for row in targets for name in models}
     decisions, selections = {}, {}
     if missing:
         report["preflight"] = {"status": "fixed_cohort_incomplete"}
@@ -536,7 +590,7 @@ def compare(args, profile_data, *, client_factory=model_client):
             with client_factory(region, api_key) as client:
                 report["model_catalog_requests"] += 1
                 try:
-                    listed = verify_model_catalog(client)
+                    listed = verify_model_catalog(client, models)
                 except APIError as error:
                     report["preflight"]["status"] = "regional_model_catalog_unavailable"
                     report["model_catalog_http_status"] = getattr(error, "status_code", None)
@@ -552,8 +606,8 @@ def compare(args, profile_data, *, client_factory=model_client):
     rows = list(results.values())
     complete = all(row["task_state"] in {"completed", "failed"} for row in rows)
     if complete:
-        decisions = selection_results(plan, aliases, selections)
-    names = set(MODELS) | {attempt["actual_model"] for row in rows for attempt in row["attempts"] if attempt["actual_model"]}
+        decisions = selection_results(plan, models, aliases, selections)
+    names = set(models) | {attempt["actual_model"] for row in rows for attempt in row["attempts"] if attempt["actual_model"]}
     status = "complete" if complete else "incomplete"
     update_summary(report, budget, rows, started, status)
     write_reports(destination, report, rows, decisions, targets, aliases, names)
@@ -567,14 +621,13 @@ def load_options(args):
         raise ValueError("max_cost_cny must be in [0.01, 100]")
     if not 1 <= args.max_output_tokens <= MAX_OUTPUT_TOKENS:
         raise ValueError(f"max_output_tokens must be in [1, {MAX_OUTPUT_TOKENS}]")
-    if type(args.concurrency_per_model) is not int or not 1 <= args.concurrency_per_model <= 3:
-        raise ValueError("concurrency_per_model must be in [1, 3]")
+    args.concurrency_per_model = experiment_concurrency(args.mode, args.concurrency_per_model)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.run_id):
         raise ValueError("Invalid run ID")
     settings = os.environ.get("L2_DASHSCOPE_PROFILE") or DEFAULT_PROFILE.read_text(encoding="utf-8")
     try:
         raw = json.loads(settings, object_pairs_hook=unique_json_object)
-        return load_profiles(raw)
+        return load_profiles(raw, models=selected_models(args.mode))
     except (TypeError, AttributeError, KeyError):
         raise ValueError("Invalid L2_DASHSCOPE_PROFILE structure") from None
 
@@ -586,7 +639,8 @@ def main(argv=None):
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")
     shared.add_argument("--max-output-tokens", type=int, default=MAX_OUTPUT_TOKENS)
-    shared.add_argument("--concurrency-per-model", type=int, default=DEFAULT_CONCURRENCY)
+    shared.add_argument("--concurrency-per-model", type=lambda raw: None if raw == "auto" else int(raw),
+                        help="auto uses 6 for production_validation and 2 for comparison modes")
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     stage = commands.add_parser("prepare", parents=[shared])
