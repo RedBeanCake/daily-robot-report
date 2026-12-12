@@ -16,6 +16,7 @@ on:
           - content_validation
           - concise_validation
           - concise_comparison
+          - editor_validation
       max_cost_cny:
         description: Maximum reserved model cost in CNY (0.01 to 100)
         type: number
@@ -58,7 +59,22 @@ jobs:
       - name: Install experiment dependencies
         run: python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
 
+      - name: Download pinned V3 analysis only
+        if: inputs.mode == 'editor_validation'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
+        run: |
+          umask 077
+          python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from scripts.l2_editor_experiment import download
+          download(os.environ["GITHUB_REPOSITORY"], Path(os.environ["EXPERIMENT_DIR"]) / "private-cache/stage1.zip")
+          PYTHON
+
       - name: Verify fixed inputs and check for overlapping arXiv workflows
+        if: inputs.mode != 'editor_validation'
         env:
           GH_TOKEN: ${{ github.token }}
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
@@ -69,6 +85,7 @@ jobs:
           python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
 
       - name: Acquire and parse each paper once
+        if: inputs.mode != 'editor_validation'
         timeout-minutes: 30
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
@@ -123,6 +140,7 @@ jobs:
             ${{ runner.temp }}/paper-l2-model-comparison/reports/experiment_summary.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/model_metrics.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/l2_results.json
+            ${{ runner.temp }}/paper-l2-model-comparison/reports/editor_results.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/reassessment_comparison.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/l3_selection_comparison.json
           if-no-files-found: ignore

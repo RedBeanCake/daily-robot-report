@@ -798,6 +798,10 @@ class ComparisonTests(TestCase):
         self.assertIn("- production_validation", workflow)
         self.assertIn("- final_selection", workflow)
         self.assertIn("- content_validation", workflow)
+        self.assertIn("- editor_validation", workflow)
+        self.assertIn("Download pinned V3 analysis only\n        if: inputs.mode == 'editor_validation'", workflow)
+        for step in ("Verify fixed inputs and check for overlapping arXiv workflows", "Acquire and parse each paper once"):
+            self.assertIn(step + "\n        if: inputs.mode != 'editor_validation'", workflow)
         self.assertIn("default: auto", workflow)
         self.assertIn("options: [auto, '1', '2', '3', '4', '5', '6']", workflow)
         self.assertIn("timeout-minutes: 150", workflow)
@@ -807,7 +811,8 @@ class ComparisonTests(TestCase):
         self.assertIn("group: paper-fulltext-acquisition-experiment", workflow)
         self.assertIn("DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}", workflow)
         paths = [line.strip().split("/")[-1] for line in workflow.splitlines() if "/reports/" in line]
-        self.assertEqual(set(paths), {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json"})
+        self.assertEqual(set(paths), {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json",
+                                      "editor_results.json"})
 
 
 class ProductionValidationTests(TestCase):

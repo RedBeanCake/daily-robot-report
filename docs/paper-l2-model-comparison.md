@@ -12,6 +12,7 @@
 | `content_validation` | 与 `final_selection` 相同，使用 V3 阅读报告协议 | 12 | 3 | 15 | 491,520 |
 | `concise_validation` | UniWAVE `2612.11656v1`，V3 精简版，仅 Flash | 1 | 1 | 2 | 65,536 |
 | `concise_comparison` | UniWAVE `2612.11656v1`，V3 精简版，DeepSeek、GLM、Kimi | 3 | 1 | 4 | 131,072 |
+| `editor_validation` | [三份历史 V3 分析的独立科研编辑](paper-l2-editor.md)，仅 Flash | 3 | 1 | 4 | 131,072 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
