@@ -1,7 +1,8 @@
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from io import StringIO
 import json
@@ -17,9 +18,10 @@ from openai import APIStatusError
 from paper_document import document_bytes, to_markdown
 from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
 from paper_l2_analysis import VERSION, ModelCallError, prepare_l2, run_l2
-from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
+from paper_l2_dashscope import DEEPSEEK_FLASH, FINAL_MODELS, MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, FLASH, MAX_OUTPUT_TOKENS, PRODUCTION_VALIDATION,
+from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, FINAL_PROFILE, FINAL_SELECTION, FLASH,
+                                      MAX_OUTPUT_TOKENS, PRODUCTION_VALIDATION,
                                       REPORT_NAMES, atomic_json, compare, folded, load_options, observed_validation,
                                       preflight, prepare, safe_to_publish, save_checkpoint, selected_papers)
 from paper_l2_protocol import NORMALIZED_V2, V2
@@ -786,6 +788,7 @@ class ComparisonTests(TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("default: 32768", workflow)
         self.assertIn("- production_validation", workflow)
+        self.assertIn("- final_selection", workflow)
         self.assertIn("default: auto", workflow)
         self.assertIn("options: [auto, '1', '2', '3', '4', '5', '6']", workflow)
         self.assertIn("timeout-minutes: 150", workflow)
@@ -949,3 +952,168 @@ class ProductionValidationTests(TestCase):
             rejected = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())["M1"]["not_eligible"]
             self.assertEqual(len(rejected), 2)
             self.assertIn(f"{invalid_id}v1", rejected)
+
+
+class FinalSelectionTests(TestCase):
+    def test_beijing_profile_enforces_documented_limits_and_shared_json_contract(self):
+        args = SimpleNamespace(mode=FINAL_SELECTION, max_cost_cny="30", max_output_tokens=32_768,
+                               run_id="final", concurrency_per_model=None)
+        with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
+            region, _, profiles = load_options(args)
+        self.assertEqual((region, tuple(profiles), args.concurrency_per_model), ("cn-beijing", FINAL_MODELS, 2))
+        self.assertEqual([p.max_output_tokens for p in profiles.values()], [131072, 393216, 131072, 1048576])
+        self.assertEqual([p.context_tokens for p in profiles.values()], [1000000, 1000000, 1048576, 1048576])
+        self.assertEqual([p.documented_reasoning_effort for p in profiles.values()], ["xhigh", "high", "max", "max"])
+        self.assertEqual([p.cost(1_000_000, 1_000_000) for p in profiles.values()],
+                         [Decimal("3.5"), Decimal(10), Decimal(36), Decimal(81)])
+        for name, profile in profiles.items():
+            payload = profile.request_payload([], 32768)
+            self.assertEqual(payload["response_format"], {"type": "json_object"})
+            self.assertEqual(payload["max_completion_tokens"], 32768)
+            self.assertEqual(payload["stream_options"], {"include_usage": True})
+            for key in ("tools", "temperature", "max_tokens", "reasoning_effort"):
+                self.assertNotIn(key, payload)
+            if name == "glm-5.4":
+                self.assertNotIn("extra_body", payload)
+            else:
+                self.assertEqual(payload["extra_body"], {"enable_search": False})
+        override = json.loads(FINAL_PROFILE.read_bytes())
+        override["region"] = "sg-international"
+        with (patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": json.dumps(override)}),
+              self.assertRaisesRegex(ValueError, "requires the Beijing")):
+            load_options(args)
+
+    def test_deepseek_window_estimates_and_peak_ledger_are_separate(self):
+        profile = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)[2][DEEPSEEK_FLASH]
+        paper = target("2612.10944")
+        request = prepare_l2(synthetic_document(paper), paper, protocol=V2)
+        projected = profile.request_estimate(request.messages(), 32768)
+        self.assertEqual(projected.cost_cny, profile.cost(projected.input_tokens, 32768))
+        self.assertEqual(profile.budget_rate_basis, "beijing_peak")
+        profile = replace(profile, stream=False)
+        usage = {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 100}}
+        base_fee = Decimal("0.002604")
+        result = json.dumps(v2_output(request))
+        for hour, minute, duration, band, applicable_fee in (
+                (12, 0, 30, "beijing_peak", base_fee), (14, 0, 30, "beijing_off_peak", base_fee / 2),
+                (15, 59, 90, "beijing_off_peak", base_fee / 2),
+                (13, 59, 90, "beijing_boundary_unknown", None),
+                (23, 59, 90, "beijing_boundary_unknown", None)):
+            with self.subTest(hour=hour, minute=minute):
+                start = datetime(2026, 12, 12, hour, minute, tzinfo=timezone.utc)
+                stamps = iter((start, start + timedelta(seconds=duration)))
+                client = Client(lambda **_: successful(DEEPSEEK_FLASH, result, usage=usage))
+                ledger = RunBudget(max_requests=1, max_output_tokens=32_768, limit_cny=Decimal(30))
+                backend = DashScopeL2Backend(client, profile, ledger, 32_768, wall_clock=lambda: next(stamps))
+                self.assertEqual(run_l2(request, backend).status, "validated")
+                row = backend.attempts[0]
+                self.assertEqual(row["cost_rate_basis"], band)
+                fee = None if row["cost_cny"] is None else Decimal(row["cost_cny"])
+                self.assertEqual(fee, applicable_fee)
+                self.assertEqual(row["budget_cost_cny"], str(base_fee))
+                self.assertEqual(Decimal(ledger.snapshot()["known_estimated_cost_cny"]), base_fee)
+
+    def test_four_model_fixed_cohort_uses_eight_workers_and_all_blind_aliases(self):
+        profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), FINAL_SELECTION)
+            args.max_output_tokens = MAX_OUTPUT_TOKENS
+            self.assertEqual(list(prepared), ["2612.11656", "2612.11069", "2612.10741"])
+            first_two = set(list(prepared)[:2])
+            barrier = Barrier(8)
+
+            @contextmanager
+            def stream(params):
+                model = params["model"]
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                if paper_id in first_two:
+                    barrier.wait(5)
+                output = json.dumps(v2_output(prepared[paper_id]))
+                reasoning = model != "glm-5.4"
+                yield iter([
+                    {"model": model, "enable_thinking": True if reasoning else None, "reasoning_effort": "high",
+                     "choices": [{"index": 0, "delta": {"reasoning_content": PRIVATE_PHRASE if reasoning else None}}]},
+                    {"model": model, "choices": [{"index": 0, "delta": {"content": output}, "finish_reason": "stop"}]},
+                    {"model": model, "choices": [], "usage": {"prompt_tokens": 1000, "completion_tokens": 100}},
+                ])
+
+            client = Client(lambda **params: stream(params), catalog=FINAL_MODELS)
+            with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertEqual(report["model_catalog"]["listed_models"], list(FINAL_MODELS))
+            self.assertFalse(report["model_catalog"]["generation_permission_verified"])
+            self.assertEqual(report["config"]["planned_analyses"], 12)
+            self.assertEqual(report["config"]["max_requests"], 15)
+            self.assertEqual(report["config"]["retry_request_pool"], 3)
+            self.assertEqual(report["config"]["max_run_output_tokens"], 491_520)
+            self.assertEqual(report["peak_requests_in_flight"], 8)
+            self.assertEqual(report["preflight"]["budget_rate_basis_by_model"][DEEPSEEK_FLASH], "beijing_peak")
+            self.assertEqual(len(client.requests), 12)
+            self.assertEqual(report["published_analyses"], 12)
+            for payload in client.requests:
+                paper_id = json.loads(payload["messages"][1]["content"])["paper"]["id"]
+                self.assertEqual(payload["messages"], prepared[paper_id].messages())
+                self.assertEqual(payload["max_completion_tokens"], 32768)
+            result = json.loads((args.output_dir / "l2_results.json").read_bytes())
+            self.assertEqual([(row["paper"]["id"], row["model"]) for row in result],
+                             [(paper_id, name) for paper_id in prepared for name in FINAL_MODELS])
+            for row in result:
+                attempt = row["attempts"][0]
+                self.assertEqual(attempt["provider_reported_reasoning_effort"], "high")
+                self.assertEqual(attempt["observed_thinking_mode"], "unknown" if row["model"] == "glm-5.4" else "on")
+            self.assertTrue(all(PRIVATE_PHRASE.strip() not in path.read_text() for path in args.output_dir.iterdir()))
+            review = (args.output_dir / "review.md").read_text()
+            self.assertTrue(all(model not in review for model in FINAL_MODELS))
+            self.assertEqual(review.count("### M4\n"), 3)
+            l3 = json.loads((args.output_dir / "l3_selection_comparison.json").read_bytes())
+            self.assertEqual(set(l3), {"M1", "M2", "M3", "M4"})
+
+    def test_catalog_does_not_substitute_a_namespaced_model_or_generate_after_auth_failure(self):
+        profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
+        variant = (*FINAL_MODELS[:-1], "kimi/kimi-k3.1-pro")
+        for denied in (False, True):
+            with self.subTest(denied=denied), TemporaryDirectory() as directory:
+                args, _ = create_prepared(Path(directory), FINAL_SELECTION)
+                client = Client(lambda **_: self.fail("unexpected generation"), catalog=variant)
+                catalog_method = patch.object(client.models, "list", side_effect=provider_error(403)) if denied else patch.object(
+                    client.models, "list", wraps=client.models.list)
+                with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}), catalog_method:
+                    report = compare(args, profiles, client_factory=lambda *_: client)
+                self.assertFalse(report["comparison_complete"])
+                self.assertEqual(report["model_catalog_requests"], 1)
+                self.assertEqual(report["paid_requests_attempted"], 0)
+                if denied:
+                    self.assertEqual(report["model_catalog_http_status"], 403)
+                    self.assertEqual(report["preflight"]["status"], "regional_model_catalog_unavailable")
+                else:
+                    self.assertEqual(report["model_catalog"]["missing_models"], ["kimi-k3.1-pro"])
+                    self.assertEqual(report["preflight"]["status"], "required_exact_model_not_in_region_catalog")
+
+    def test_final_selection_retry_pool_caps_generation_at_fifteen(self):
+        region, verified, profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=FINAL_MODELS)
+        profiles = {model: replace(profile, stream=False) for model, profile in profiles.items()}
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), FINAL_SELECTION)
+            fail_paper = next(iter(prepared))
+            seen = set()
+            guard = Lock()
+
+            def complete(**params):
+                model = params["model"]
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                with guard:
+                    first = model not in seen and paper_id == fail_paper
+                    if first:
+                        seen.add(model)
+                if first:
+                    raise provider_error(503)
+                return successful(model, json.dumps(v2_output(prepared[paper_id])))
+
+            client = Client(complete, catalog=FINAL_MODELS)
+            with (patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}),
+                  patch("paper_l2_dashscope.retry_delay", return_value=0)):
+                report = compare(args, (region, verified, profiles), client_factory=lambda *_: client)
+            self.assertTrue(report["comparison_complete"])
+            self.assertEqual(report["paid_requests_attempted"], 15)
+            self.assertEqual(report["retry_requests"], 3)
+            self.assertEqual(report["published_analyses"], 11)

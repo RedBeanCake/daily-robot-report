@@ -8,12 +8,30 @@
 | `full` | T3-B2 原顺序的十篇 | 30 | 3 | 33 | 1,081,344 |
 | `regression` | `2612.11656v1`、`2612.10741v1`、`2612.09794v1`，按原计划顺序 | 9 | 3 | 12 | 393,216 |
 | `production_validation` | F1-A0 原定每日 L2 计划的全部 30 篇，按原顺序 | 30 | 3 | 33 | 1,081,344 |
+| `final_selection` | UniWAVE `2612.11656v1`、RoboWorld100 `2612.11069v1`、WE-Dream `2612.10741v1`，按原计划顺序 | 12 | 3 | 15 | 491,520 |
 
 Smoke 选择依据来自此前真实解析诊断。长样本 Markdown 为 187,246 字节和 22 张表，普通样本为 82,200 字节和 6 张表。T3-B2 输出清单 SHA-256 已核验，字节数不能当作 Token 数。三个模型在同一 Job 中共用同一份解析字节、完整 L2 输入哈希、Prompt 和 Schema。任一固定文章解析缺失时整轮不发起生成请求。 [T3-B2 真实解析运行](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48929909336) · [十篇固定清单](paper-document-parser.md)
 
 `regression` 用于核对 V2 输出协议。历史 Full 中，WE-Dream 和 Navigation 各有三次校验失败，UniWAVE 三次全部通过。实验使用这三个版本原有的全文输入，模型和推理参数与其他模式相同。 [历史 Full 结果](https://github.com/RedBeanCake/daily-robot-report/actions/runs/48948281554) · [V2 协议与校验](paper-l2-analysis.md)
 
 `production_validation` 复用同一份固定归档和调度参数，使用完整 30 篇计划。只向 `qwen3.8-flash` 发出生成请求，费用预检、模型目录核验和统计均只考虑 Flash。默认仍使用 Schema V2、供应商默认思考模式、32,768 输出 Token 上限及 ¥30 预算。全文阶段沿用单连接及 arXiv 至少 15 秒请求间隔，模型并发从获取和解析完成后开始。任一固定样本缺少合格解析时，该模式也会在模型调用前停止并记录原因。
+
+## 最终模型选型
+
+手动选择 `mode=final_selection`、`concurrency_per_model=auto`。四个模型按固定计划并行运行，默认每个模型 2 路，共 8 路。四模型共用当次解析的完整输入、Schema V2 与 Prompt。默认输出额度为 32,768，默认费用预算为 ¥30。该模式固定使用北京地域，读取仓库内独立费率配置。若提供 `L2_DASHSCOPE_PROFILE` 覆盖配置，须包含全部四个精确模型 ID 和北京地域费率。 [北京最终选型配置](../configs/dashscope-l2-final-selection-cn-beijing.json)
+
+| 北京模型 ID | 上下文 / 最大输出 Token | 文档默认推理强度 | 输入 / 输出 / 缓存命中，¥/百万 Token |
+| --- | ---: | --- | ---: |
+| `qwen3.8-flash` | 1,000,000 / 131,072 | `xhigh` | 0.8 / 2.7 / 0.1 |
+| `deepseek-v4.1-flash-1017` | 1,000,000 / 393,216 | `high`，默认开启 | 忙时 2 / 8 / 0.04，闲时 1 / 4 / 0.02 |
+| `glm-5.4` | 1,048,576 / 131,072 | `max`，目录记录为开启 | 8 / 28 / 2 |
+| `kimi-k3.1-pro` | 1,048,576 / 1,048,576 | `max`，默认开启 | 13 / 68 / 1.3 |
+
+四模型通过 OpenAI 兼容 Chat Completions 请求 `response_format.type=json_object` 和 `max_completion_tokens`，结合本地 Schema V2 完整校验。采样、思考开关和推理强度由服务端默认决定。GLM 模型省略不支持的 `enable_search`，其余显式关闭联网。Kimi 使用百炼托管的 `kimi-k3.1-pro` ID。归档区分文档默认配置、实际发出的参数和 API 观察到的思考状态。没有观察到思考证据时标记 `unknown`。模型思考文本不进入报告。
+
+本次开发环境访问百炼帮助站返回 403。参数及费率与固定公开文档快照、北京区目录记录交叉核对。较早 Chat Completions 参数快照没有按名称列出新发布的 `glm-5.4`。它的 JSON Object 与总输出参数组合仍需以该账号实际运行确认。工作流在生成前用现有密钥查一次模型目录，检查四个精确 ID，缺少任一 ID 时停止。目录只验证该密钥能查询到的模型，单模型生成授权和账号限额以实际 API 响应为准。 [Chat Completions](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions) · [结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output) · [百炼计费](https://help.aliyun.com/zh/model-studio/model-pricing) · [固定官方文档快照](https://github.com/chujianyun/skills/tree/568075a4f515b87d26af65729ca54d8188d07dfe/skills/qianwenai-wiki/references/docs) · [GLM 北京区目录记录](https://github.com/anomalyco/models.dev/blob/684c6c62f511b68b4af3f65ce3f0d37503f84a64/providers/alibaba-cn/models/glm-5.4.toml)
+
+DeepSeek 在北京时间 08:00–22:00 为忙时。预检、请求预留和共享账本结算使用忙时单价。报告根据请求开始、结束时间和实际返回的 Token 另外估算适用费率。跨越忙闲时边界时标记 `beijing_boundary_unknown`，适用费用保留为 `null`，账本仍按忙时结算。估算以公开按量费率为基础，实际扣费由百炼账单确认。对照中的模型化名为 `M1`–`M4`，以独立映射文件揭晓。 [DeepSeek 模型与费率](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash) · [费率快照](https://github.com/chujianyun/skills/blob/568075a4f515b87d26af65729ca54d8188d07dfe/skills/qianwenai-wiki/references/docs/models/deepseek-v4-1-flash.md) · [Kimi API](https://help.aliyun.com/zh/model-studio/kimi-api)
 
 ## 区域和模型配置
 
@@ -30,7 +48,7 @@ Smoke、Regression 和 Full 使用 `qwen3.8-flash`、`qwen3.7-plus`、`qwen4-max
 
 由于未复核到文档的 K 单位说明，默认将 Plus 的高档计价边界保守设为超过 256,000 Token。若地域、费率或已确认的能力不同，复制北京配置并用 Actions 变量 `L2_DASHSCOPE_PROFILE` 提供完整覆盖。其他地域须使用其自身费率。模型的 `context_tokens`、`max_input_tokens`、`max_output_tokens` 可选，已确认时才填。最后价格档的 `max_input_tokens: null` 表示该参考价无进一步档位，并不指定模型上下文。
 
-每次请求仅使用百炼 Chat Completions 的 `max_completion_tokens` 控制思考与答案的合计上限。模型配置可选 `thinking=off|on|default` 及 `stream=true|false`，默认思考模式不发送开关。仅供应商返回开关时记录报告模式，另记录是否观察到思考 Token 或思考内容。消费最终回答和 usage，丢弃思考文本。温度沿用提供方默认值。API 使用 JSON Mode，本地仍完整校验既有 Schema、ID、输入哈希与 Block ID。无工具或搜索调用，格式错误不重试。
+每次请求仅使用百炼 Chat Completions 的 `max_completion_tokens` 控制思考与答案的合计上限。模型配置可选 `thinking=off|on|default` 及 `stream=true|false`，默认思考模式省略开关。仅供应商返回开关或推理强度时记录对应值，另记录是否观察到思考 Token 或思考内容。消费最终回答和 usage，丢弃思考文本。温度沿用提供方默认值。API 使用 JSON Mode，本地仍完整校验既有 Schema、ID、输入哈希与 Block ID。无工具或搜索调用，格式错误不重试。
 
 ### 32,768 Token 默认值
 
@@ -61,7 +79,7 @@ Smoke、Regression 和 Full 使用 `qwen3.8-flash`、`qwen3.7-plus`、`qwen4-max
 - `model_metrics.json` 按模型记录原始 JSON 解析率、原始 Schema 通过率、规范化后完整通过率、核心内容完整率、Block ID 有效率和各类约束失败次数。`experiment_summary.json` 含全模型汇总。通过率以收到的答案为分母，另保留以计划数为分母的 Schema 通过率。核心内容完整率也检查空栏目是否提供了缺失依据，因此已通过校验但含 `unknown` 的结果可能计为不完整。引用通过率的分母为实际提交的引用项。
 - `unknown_sections` 按栏目统计通过完整校验的结果中的 `unknown`，同时给出计数分母。`failures` 汇总失败分析、未执行分析和请求失败。模型统计记录实际报告的 Token、请求耗时和按费率估算的费用，实验摘要另记录全文获取、解析和模型分析的耗时。
 - `reassessment_comparison.json`、`l3_selection_comparison.json` 和盲评稿仅在所有任务都已完成或失败后生成。未完整运行的快照以 `comparison_complete: false` 标记。有效结果只进入各模型的独立临时状态，与生产 `l2_completed` 及 L3 名额无关。
-- `review.md` 独立上传为盲评 Artifact。按论文以 M1、M2、M3 展示生成分析。仅在评审结束后查阅独立 Artifact 中的 `model_mapping.json`。技术 Artifact 含实际模型标识，匿名是评审流程约定，同一仓库的可读权限并未分隔。
+- `review.md` 独立上传为盲评 Artifact。按论文及参与模型的化名展示生成分析。仅在评审结束后查阅独立 Artifact 中的 `model_mapping.json`。技术 Artifact 含实际模型标识，匿名是评审流程约定，同一仓库的可读权限并未分隔。
 - 生产规模验证的 `l2_results.json` 按固定顺序保存 30 条任务记录，`review.md` 和 `l3_selection_comparison.json` 只使用 Flash 对应的 `M1`。L3 继续从完整校验且可公开的有效分析动态选拔，最多 5 篇。该验证在实验目录执行，生产分析状态及每日调度不受影响。
 - 公共产物不含原始 HTML、PDF、完整 Markdown、PaperDocument、API 请求或密钥。发现与私有正文连续大段逐字重合的输出时暂缓公开。该检查处理连续文本重合，无法替代人工版权或语义复核。
 
