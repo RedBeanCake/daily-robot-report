@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   build:
+    if: vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != ''
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout latest main
@@ -59,8 +60,91 @@ jobs:
           git push origin main
 
       - name: Deploy to Pages
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./
           publish_branch: gh-pages
+
+  library:
+    if: vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare library
+        run: |
+          test -f library.js
+          python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
+          echo "LIBRARY_DAY=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_ENV"
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/library.gpg
+          key: library-sealed-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: library-sealed-v1-
+      - name: Restore optional encrypted cache
+        continue-on-error: true
+        env:
+          LIBRARY_CACHE_KEY: ${{ secrets.LIBRARY_CACHE_KEY }}
+        run: python -m scripts.library_cache restore
+      - name: Process pending papers
+        id: process
+        timeout-minutes: 300
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          DAILY_CNY: ${{ vars.LIBRARY_DAILY_CNY }}
+          L2_LIMIT: ${{ vars.LIBRARY_L2_LIMIT }}
+          L1_INPUT_CNY: ${{ vars.LIBRARY_L1_INPUT_CNY }}
+          L1_OUTPUT_CNY: ${{ vars.LIBRARY_L1_OUTPUT_CNY }}
+        run: |
+          umask 077
+          python -m scripts.library_daily update
+      - name: Persist only publishable checkpoints
+        if: always() && steps.process.outcome != 'skipped'
+        run: |
+          if test -d library; then
+            git add -- library data/arxiv
+            git diff --cached --quiet || git commit -m "Library checkpoint $LIBRARY_DAY"
+            git pull --rebase origin main
+            git push origin main
+          fi
+      - name: Seal cache
+        id: seal
+        if: always() && steps.process.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          LIBRARY_CACHE_KEY: ${{ secrets.LIBRARY_CACHE_KEY }}
+        run: |
+          if test -n "$LIBRARY_CACHE_KEY"; then
+            python -m scripts.library_cache save
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache/save@v4
+        if: always() && steps.seal.outputs.ready == 'true'
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/library.gpg
+          key: library-sealed-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./
+          publish_branch: gh-pages
+      - name: Brief after deployment
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+        run: |
+          python -m scripts.library_daily notify
+          git add -- library/runs data/arxiv/delivery.json
+          git diff --cached --quiet || git commit -m "Confirm library delivery $LIBRARY_DAY"
+          git pull --rebase origin main
+          git push origin main
