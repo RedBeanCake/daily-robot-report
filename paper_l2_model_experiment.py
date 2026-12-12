@@ -54,7 +54,8 @@ FLASH_BASELINE = {
     "estimated_cost_cny": "0.0602193", "request_seconds_sum": 148.764246,
 }
 FOUR_MODEL_MODES = {FINAL_SELECTION, CONTENT_VALIDATION}
-BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES
+EDITOR = "editor_validation"
+BEIJING_MODES = FOUR_MODEL_MODES | CONCISE_MODES | {EDITOR}
 FINAL_SAMPLE = frozenset({"2612.11656v1", "2612.10741v1", "2612.11069v1"})
 PRODUCTION_VALIDATION = "production_validation"
 COHORTS = {"smoke": SMOKE, "full": None, "regression": REGRESSION, PRODUCTION_VALIDATION: None,
@@ -96,7 +97,7 @@ def selected_models(mode):
         return tuple(model for model in FINAL_MODELS if model != FLASH)
     if mode in FOUR_MODEL_MODES:
         return FINAL_MODELS
-    return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE} else MODELS
+    return (FLASH,) if mode in {PRODUCTION_VALIDATION, CONCISE, EDITOR} else MODELS
 
 
 def check_region(mode, region):
@@ -791,7 +792,7 @@ def load_options(args):
 
 def main(argv=None):
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument("--mode", choices=COHORTS, default="smoke")
+    shared.add_argument("--mode", choices=[*COHORTS, EDITOR], default="smoke")
     shared.add_argument("--run-id", required=True)
     shared.add_argument("--cache-dir", type=Path, required=True)
     shared.add_argument("--max-cost-cny", default="30")
@@ -812,6 +813,13 @@ def main(argv=None):
     except (OSError, ValueError, TypeError, ArithmeticError):
         cli.exit(2, "Comparison settings or the DashScope pricing profile are invalid. See the experiment guide.\n")
     try:
+        if args.mode == EDITOR:
+            if args.command != "compare":
+                cli.error("editor_validation uses pinned Stage 1 results only")
+            from scripts.l2_editor_experiment import run
+            report = run(args, profile_data)
+            print(f"Validated edits: {report['published_analyses']}/{report['planned']}")
+            return 0 if report["published_analyses"] == report["planned"] else 1
         if args.command == "prepare":
             prepare(args)
             return 0
