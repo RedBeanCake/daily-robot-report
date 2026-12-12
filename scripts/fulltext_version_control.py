@@ -45,7 +45,7 @@ def pinned_versions():
 
 def body_probe(document, cache):
     if (not accepted_document(document) or document.get("local_file_available") is not True
-            or document.get("usable_for_l2") is not True):
+            or document.get("quality_grade") not in {"Q2", "Q3"}):
         return None
     path, _ = cache_paths(cache, document["requested_id"], "html")
     with path.open("rb") as handle:

@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Acquisition mode (PDF fallback uses prior HTML diagnostics)
+        description: Acquisition mode (html-parse uses the fixed ten-paper sample)
         type: choice
         default: plan-only
         options:
           - plan-only
           - html-only
+          - html-parse
           - pdf-fallback
       sample:
         description: Fixed F1 sample (daily 30 or extended 139)
@@ -78,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
-      - name: Plan or acquire the selected batch
+      - name: Plan, acquire or parse the selected batch
         timeout-minutes: 30
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-fulltext-experiment
@@ -125,5 +126,6 @@ jobs:
             ${{ runner.temp }}/paper-fulltext-experiment/result/analysis_plan.json
             ${{ runner.temp }}/paper-fulltext-experiment/result/acquisition_state.json
             ${{ runner.temp }}/paper-fulltext-experiment/result/acquisition_summary.json
+            ${{ runner.temp }}/paper-fulltext-experiment/result/parse_summary.json
             ${{ runner.temp }}/paper-fulltext-experiment/result/manifest.json
           if-no-files-found: warn

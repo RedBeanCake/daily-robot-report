@@ -18,7 +18,7 @@ import requests
 from urllib3.exceptions import HTTPError, ReadTimeoutError
 
 from arxiv_collector import ID, normalize_id
-from paper_fulltext_structure import (ACCEPTED_VERSIONS, DIAGNOSTICS_VERSION, fallback, inspect_html,
+from paper_fulltext_structure import (ACCEPTED_VERSIONS, DIAGNOSTICS_VERSION, analysis_admission, fallback, inspect_html,
                                      inspect_pdf, valid_license)
 from paper_signal_sources.http_utils import retry_delay, utc_now
 
@@ -448,21 +448,21 @@ def store_cache(downloaded, body, record, result):
 
 
 def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
-                      expected_abstract=None, reuse_repair_plan=False):
+                      expected_abstract=None, reuse_repair_plan=False, require_local_body=False):
     identifier = f"{pid}v{version}"
     title_hash = sha256(title.encode()).hexdigest()
     abstract_hash = sha256(expected_abstract.encode()).hexdigest() if expected_abstract else None
     body, record = cache_paths(cache, identifier, kind)
     if cached := load_cache(body, record, identifier, version, title_hash, abstract_hash):
         return cached
-    if fits_target(previous, identifier, version, title_hash, abstract_hash) and (
+    if not require_local_body and fits_target(previous, identifier, version, title_hash, abstract_hash) and (
         reusable_document(previous) or (reuse_repair_plan and pdf_repair_planned(previous))
     ):
         return reused(previous, "previous_diagnostics")
     result = {"requested_id": identifier, "target_version": version, "expected_title_sha256": title_hash,
               "expected_abstract_sha256": abstract_hash, "diagnostics_version": DIAGNOSTICS_VERSION,
               "requested_url": f"{BASE}/{kind}/{identifier}", "returned_version": None, "version_status": "unverified",
-              "verification_basis": "no_verified_document", "accepted_for_analysis": False,
+              "verification_basis": "no_verified_document", **analysis_admission(False),
               "source": "official_arxiv", "document_kind": kind, "license": None, "license_source": None,
               "local_file_available": False}
     cap = batch.config.html_max_bytes if kind == "html" else batch.config.pdf_max_bytes
@@ -501,8 +501,7 @@ def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
         if kind == "html":
             full = error.status in {"not_available", "invalid_content", "version_mismatch"}
             result.update(fallback("full_document" if full else "review_required", [error.reason], l2=full, l3=full),
-                          quality_grade="Q0" if error.status in {"not_available", "invalid_content"} else None,
-                          usable_for_l2=False, usable_for_l3=False)
+                          quality_grade="Q0" if error.status in {"not_available", "invalid_content"} else None)
         if error.retry_after is not None and math.isfinite(error.retry_after):
             result["retry_after_seconds"] = error.retry_after
     finally:
@@ -534,9 +533,30 @@ def validate_target(target):
     return pid, version, title, valid_license(target.get("license")), abstract
 
 
+def read_local_html(cache, target, document):
+    """Return the exact private bytes associated with an admitted acquisition result."""
+    pid, version, title, _, abstract = validate_target(target)
+    identifier = f"{pid}v{version}"
+    if (not accepted_document(document) or document.get("diagnostics_version") != DIAGNOSTICS_VERSION
+            or document.get("local_file_available") is not True or document.get("document_kind") != "html"
+            or not fits_target(document, identifier, version, sha256(title.encode()).hexdigest(),
+                               sha256(abstract.encode()).hexdigest() if abstract else None)):
+        raise ValueError("No verified local HTML for this target")
+    trusted_url(document["final_url"], "html", identifier)
+    path, _ = cache_paths(cache, identifier, "html")
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Local HTML file is missing or invalid")
+    with path.open("rb") as handle:
+        content = handle.read(FetchConfig.html_max_bytes + 1)
+    if (len(content) > FetchConfig.html_max_bytes or len(content) != document.get("bytes")
+            or sha256(content).hexdigest() != document.get("sha256")):
+        raise ValueError("Local HTML does not match the acquired SHA-256")
+    return content
+
+
 def acquire(
     targets, *, cache_dir, config=FetchConfig(), mode="html-only", previous_results=(),
-    session_factory=requests.Session, clock=time.monotonic, sleep=time.sleep, gate_path=None,
+    require_local_body=False, session_factory=requests.Session, clock=time.monotonic, sleep=time.sleep, gate_path=None,
 ):
     """Acquire documents in input order. The returned report contains diagnostics, never document bytes."""
     if mode not in {"html-only", "pdf-fallback"}:
@@ -562,7 +582,7 @@ def acquire(
                 old = previous.get((pid, version), {})
                 prior_html = old.get("html")
                 html = use_private_cache(batch, cache, pid, version, title, "html", prior_html, expected_abstract=abstract,
-                                         reuse_repair_plan=mode == "pdf-fallback")
+                                         reuse_repair_plan=mode == "pdf-fallback", require_local_body=require_local_body)
                 repair = {name: html[name] for name in fallback("none", [])}
                 pdf = use_private_cache(batch, cache, pid, version, title, "pdf", old.get("pdf")) if (
                     mode == "pdf-fallback" and pdf_repair_planned(html)
@@ -595,9 +615,10 @@ def summarize_acquisition(results):
         "html_bodies_acquired": len(raw), "html_bodies_acquired_in_completed_attempts": completed_bodies,
         "html_version_confirmed": sum(doc["version_status"] == "confirmed" for doc in raw),
         "html_version_trusted": sum(doc["version_status"] == "trusted_versioned_endpoint" for doc in raw),
-        "html_identity_or_version_conflicts": sum(
-            doc["version_status"] == "mismatch" or bool({"title_mismatch", "abstract_mismatch"}.intersection(
-                doc.get("diagnostics", ()))) for doc in documents),
+        "html_identity_or_version_conflicts": sum(doc["version_status"] == "mismatch" for doc in documents),
+        "html_auxiliary_identity_warnings": sum(bool({"title_mismatch", "abstract_mismatch"}.intersection(
+            doc.get("diagnostics", ()))) for doc in documents),
+        "html_analysis_status_counts": dict(Counter(doc.get("analysis_status", "legacy_unspecified") for doc in documents)),
         "html_quality_grades": {grade: sum(doc.get("quality_grade") == grade for doc in documents)
                                 for grade in ("Q3", "Q2", "Q1", "Q0")},
         "html_usable_for_l2": sum(doc.get("usable_for_l2") is True for doc in documents),

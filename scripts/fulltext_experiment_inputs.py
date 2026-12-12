@@ -27,6 +27,8 @@ OUTPUT_SCHEMAS = {
     "acquisition_summary.json": EXPERIMENT_SCHEMA,
 }
 OUTPUT_NAMES = (*OUTPUT_SCHEMAS, "manifest.json")
+PARSE_SUMMARY_SCHEMA = "paper-fulltext-parse-summary-v1"
+OPTIONAL_OUTPUT_SCHEMAS = {"parse_summary.json": PARSE_SUMMARY_SCHEMA}
 ARTIFACT_LIMIT = 64 * 1024 * 1024
 RUN_ID_PATTERN = re.compile(r"[1-9][0-9]{0,18}")
 SHA_PATTERN = re.compile(r"[0-9a-f]{64}")
@@ -103,16 +105,19 @@ def restore_diagnostics(source, destination, run_identity, code_sha):
     """Accept only the four public JSON files with matching hashes and F1 provenance."""
     with ZipFile(source) as archive:
         entries = archive.infolist()
-        if (len(entries) != len(OUTPUT_NAMES) or {entry.filename for entry in entries} != set(OUTPUT_NAMES)
+        names = {entry.filename for entry in entries}
+        if (len(names) != len(entries) or not set(OUTPUT_NAMES) <= names
+                or names - set(OUTPUT_NAMES) - OPTIONAL_OUTPUT_SCHEMAS.keys()
                 or sum(entry.file_size for entry in entries) > ARTIFACT_LIMIT):
             raise ValueError("Unexpected files or excessive size in fulltext diagnostics Artifact")
-        contents = {filename: archive.read(filename) for filename in OUTPUT_NAMES}
+        contents = {filename: archive.read(filename) for filename in sorted(names)}
+    schemas = {**OUTPUT_SCHEMAS, **{name: schema for name, schema in OPTIONAL_OUTPUT_SCHEMAS.items() if name in names}}
     manifest = json.loads(contents["manifest.json"])
     if (manifest["schema_version"] != EXPERIMENT_SCHEMA or manifest["run_id"] != run_identity
-            or manifest["code_sha"] != code_sha or set(manifest["files"]) != set(OUTPUT_SCHEMAS)):
+            or manifest["code_sha"] != code_sha or set(manifest["files"]) != set(schemas)):
         raise ValueError("Diagnostics manifest does not match this run, code or expected filenames")
     provenance = fixed_provenance()
-    for filename, schema in OUTPUT_SCHEMAS.items():
+    for filename, schema in schemas.items():
         data = contents[filename]
         if sha256(data).hexdigest() != manifest["files"][filename]:
             raise ValueError(f"Diagnostics SHA-256 mismatch for {filename}")
@@ -120,7 +125,7 @@ def restore_diagnostics(source, destination, run_identity, code_sha):
         if (payload["schema_version"] != schema
                 or any(payload["provenance"].get(key) != value for key, value in provenance.items())):
             raise ValueError(f"Diagnostics schema or pinned F1 provenance mismatch for {filename}")
-        if filename == "acquisition_summary.json" and payload["run_id"] != run_identity:
+        if filename in {"acquisition_summary.json", "parse_summary.json"} and payload["run_id"] != run_identity:
             raise ValueError("Diagnostics summary does not match the selected run")
     destination.mkdir()
     for filename, data in contents.items():

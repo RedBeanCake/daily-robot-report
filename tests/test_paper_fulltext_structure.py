@@ -163,7 +163,8 @@ class FulltextHTMLStructureTests(TestCase):
         self.assertEqual(matched["quality_grade"], "Q2")
         wrong = inspect_html(document, PID, 2, "R3SI – Robot Learning", headers=CANONICAL, response=RESPONSE)
         self.assertEqual(wrong["title_match_status"], "mismatch")
-        self.assertEqual(wrong["version_status"], "unverified")
+        self.assertEqual(wrong["version_status"], "trusted_versioned_endpoint")
+        self.assertEqual(wrong["analysis_status"], "usable_with_warnings")
         citation = f'<meta name="citation_title" content="{TITLE}">'.encode()
         abstract_moved = b'<section role="doc-abstract"><header><h2>Abstract</h2></header><p>A brief summary.</p></section>'
         no_heading = html(b"<p>Research prose.</p>", title="", meta=citation, abstract=abstract_moved)
@@ -180,12 +181,14 @@ class FulltextHTMLStructureTests(TestCase):
         conflict = inspect_html(no_heading, PID, 2, TITLE, headers=CANONICAL, response=RESPONSE,
                                 expected_abstract="A materially different study.")
         self.assertEqual(conflict["abstract_status"], "mismatch")
-        self.assertFalse(conflict["accepted_for_analysis"])
+        self.assertTrue(conflict["accepted_for_analysis"])
+        self.assertTrue(conflict["usable_for_l2"] and conflict["usable_for_l3"])
+        self.assertFalse(conflict["needs_pdf"])
         unavailable = inspect_html(html(b"<p>Research prose.</p>", title="", meta=b"", abstract=b""), PID, 2, TITLE,
                                    headers=CANONICAL, response=RESPONSE, expected_abstract="Archive-only summary.")
         self.assertEqual(unavailable["abstract_status"], "not_recognized")
         self.assertEqual(unavailable["abstract_source"], "pinned_archive")
-        self.assertFalse(unavailable["accepted_for_analysis"])
+        self.assertEqual(unavailable["analysis_status"], "usable_with_warnings")
         self.assertNotIn("Archive-only summary", str(unavailable))
 
     def test_minor_figures_and_svg_do_not_necessitate_l2_pdf(self):
@@ -214,6 +217,8 @@ class FulltextHTMLStructureTests(TestCase):
         self.assertIsNone(unknown["may_impair_understanding"])
         self.assertEqual(report["quality_grade"], "Q1")
         self.assertEqual(report["fallback_scope"], "review_required")
+        self.assertEqual(report["analysis_status"], "usable_with_warnings")
+        self.assertTrue(report["usable_for_l2"] and report["usable_for_l3"])
         self.assertNotIn("Private conversion content", str(report))
 
     def test_metadata_for_different_id_or_version_is_mismatch(self):

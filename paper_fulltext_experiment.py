@@ -12,6 +12,7 @@ from zipfile import BadZipFile
 from paper_analysis_scheduler import (ScheduleConfig, analysis_key, build_plan, empty_analysis_state, load_archives,
                                       normalize_archive_row, record_attempt, validate_analysis_state)
 from paper_fulltext_fetch import FetchConfig, accepted_document, acquire, pdf_repair_planned, summarize_acquisition
+from paper_fulltext_parse_experiment import parse_acquisition, parser_sample
 from paper_priority import load_filter, load_signals, prioritize
 from paper_signal_history import COMMIT, STATE_LIMIT, sha
 from scripts.fulltext_experiment_inputs import (ANALYSIS_DATE, ARCHIVE_REF, EVALUATION_AT, EXPERIMENT_SCHEMA,
@@ -20,7 +21,7 @@ from scripts.fulltext_experiment_inputs import (ANALYSIS_DATE, ARCHIVE_REF, EVAL
 ROOT = Path(__file__).resolve().parent
 MAX_BATCH = 30
 PDF_SAMPLE_CAP = 5
-MODES = ("plan-only", "html-only", "pdf-fallback")
+MODES = ("plan-only", "html-only", "pdf-fallback", "html-parse")
 
 
 def read_json(path):
@@ -100,6 +101,8 @@ def prepare_fixed_plan(args, code_sha):
     if not isinstance(manual, list):
         raise ValueError("Manual selections must be a JSON list")
     scheduling = ScheduleConfig(**{key: getattr(args, key) for key in asdict(ScheduleConfig())})
+    if args.mode == "html-parse" and (manual or scheduling != ScheduleConfig()):
+        raise ValueError("HTML parse uses the original daily plan without scheduling overrides")
     plan = build_plan([c6], archives, rolling, ANALYSIS_DATE, prior_state=state, manual=manual, config=scheduling,
                       priority_inputs=[ratings["inputs"]], extended=args.sample == "extended",
                       signal_evaluation_at=EVALUATION_AT)
@@ -119,6 +122,11 @@ def matching_results(state, targets):
 
 
 def select_targets(plan, state, args):
+    if args.mode == "html-parse":
+        if args.sample != "daily" or args.batch != 1 or args.batch_size != MAX_BATCH:
+            raise ValueError("HTML parse uses the fixed ten-paper daily sample in batch one")
+        selected = parser_sample(plan)
+        return selected, len(selected)
     pool = plan["extended_targets"] if args.sample == "extended" else plan["l2"]
     total = len(pool)
     if args.batch < 1 or not 1 <= args.batch_size <= MAX_BATCH:
@@ -173,7 +181,7 @@ def compare_html(previous, current):
     """Summarize evidence changes in sample order without treating restored data as new requests."""
     prior = {(row["id"], row["version"]): row.get("html") for row in previous}
     fields = ("status", "version_status", "verification_basis", "version_evidence", "structure_status",
-              "quality_grade", "accepted_for_analysis", "needs_pdf", "needs_pdf_l2", "needs_pdf_l3", "fallback_scope",
+              "quality_grade", "analysis_status", "accepted_for_analysis", "needs_pdf", "needs_pdf_l2", "needs_pdf_l3", "fallback_scope",
               "fallback_reasons", "title_match_status", "title_match_basis", "abstract_status", "diagnostics")
     comparison = []
     for row in current:
@@ -199,12 +207,17 @@ def run_experiment(args):
     plan, state, provenance = prepare_fixed_plan(args, code_sha)
     selected, population = select_targets(plan, state, args)
     previous = matching_results(state, selected)
+    parsing = args.mode == "html-parse"
     acquired, fetch_summary = [], {}
+    fetch_targets = []
+    acquisition_seconds = 0.0
     config = FetchConfig(**{key: getattr(args, key) for key in asdict(FetchConfig())})
     if args.mode != "plan-only" and selected:
         fetch_targets = attach_pinned_abstracts(selected, args.archive_dir, provenance["archive_files"])
-        outcome = acquire(fetch_targets, cache_dir=args.cache_dir, config=config, mode=args.mode,
-                          previous_results=previous)
+        acquisition_started = time.monotonic()
+        outcome = acquire(fetch_targets, cache_dir=args.cache_dir, config=config,
+                          mode="html-only" if parsing else args.mode, require_local_body=parsing, previous_results=previous)
+        acquisition_seconds = time.monotonic() - acquisition_started
         acquired = outcome["results"]
         fetch_summary = outcome["budget"]
     counts = summarize_acquisition(acquired)
@@ -216,6 +229,11 @@ def run_experiment(args):
         raise ValueError("Duplicate acquisition results")
     if acquired and set(results) != {analysis_key(row["id"], row["version"]) for row in selected}:
         raise ValueError("Acquisition results include unexpected targets")
+    parse_summary, parsed = None, {}
+    if parsing:
+        parse_summary = parse_acquisition(fetch_targets, results, cache_dir=args.cache_dir, run_id=args.run_id,
+                                          acquisition_seconds=acquisition_seconds, provenance=provenance)
+        parsed = {(row["id"], row["version"]): row for row in parse_summary["papers"] if row["status"] == "parsed"}
     for target in selected:
         key = analysis_key(target["id"], target["version"])
         if key not in state["records"]:
@@ -233,10 +251,16 @@ def run_experiment(args):
                 record_attempt(state, target, row["state"], observed_at=stamp(),
                                details={"html_status": (row.get("html") or {}).get("status"),
                                         "pdf_status": (row.get("pdf") or {}).get("status")})
+        if parsed_row := parsed.get((target["id"], target["version"])):
+            record_attempt(state, target, "parsed", observed_at=stamp(), details={
+                "body_sha256": parsed_row["source_sha256"],
+                "paper_document_sha256": parsed_row["paper_document_sha256"],
+                "markdown_sha256": parsed_row["markdown_sha256"],
+            })
     if (args.mode == "html-only" and args.sample == "daily" and args.batch == 1 and args.batch_size == MAX_BATCH
             and len(selected) == 30 and counts["html_attempts_completed"] > 0):
         state["daily_a1_reviewable"] = True
-    pool = plan["extended_targets"] if args.sample == "extended" else plan["l2"]
+    pool = selected if parsing else plan["extended_targets"] if args.sample == "extended" else plan["l2"]
     population_results = matching_results(state, pool)
     population_bodies = sum(doc.get("has_paper_body") is True and doc.get("version_status") != "mismatch"
                             for row in population_results if (doc := row.get("html")))
@@ -258,8 +282,12 @@ def run_experiment(args):
         "html_comparison": compare_html(previous, acquired) if args.previous_state else [],
         "previous_state_sha256": sha(args.previous_state.read_bytes()) if args.previous_state else None,
     }
-    save_public(args.output_dir.resolve(), {"analysis_plan.json": plan, "acquisition_state.json": state,
-                                            "acquisition_summary.json": report}, provenance, code_sha, args.run_id)
+    documents = {"analysis_plan.json": plan, "acquisition_state.json": state, "acquisition_summary.json": report}
+    if parse_summary:
+        report["parse"] = {key: parse_summary[key] for key in ("planned", "acquired", "admitted", "parsed",
+                           "planned_l3", "parsed_l3", "acquisition_seconds", "parse_seconds", "failure_reasons")}
+        documents["parse_summary.json"] = parse_summary
+    save_public(args.output_dir.resolve(), documents, provenance, code_sha, args.run_id)
     return report
 
 
@@ -270,7 +298,10 @@ def markdown_summary(report):
              f"Planned {planned['l2']} L2 and {planned['l3']} L3. Selected {planned['selected']} of {planned['population']}.",
              f"Runtime {report['elapsed_seconds']} seconds.", ""]
     if report["budget"]:
-        for title, details in (("Coverage and outcomes", report["acquisition"]), ("Requests and limits", report["budget"])):
+        sections = [("Coverage and outcomes", report["acquisition"]), ("Requests and limits", report["budget"])]
+        if report.get("parse"):
+            sections.append(("HTML parsing", report["parse"]))
+        for title, details in sections:
             lines.extend([f"### {title}", "", "| Measure | Value |", "| --- | --- |"])
             for key, value in details.items():
                 rendered = json.dumps(value, ensure_ascii=False).replace("|", "&#124;")

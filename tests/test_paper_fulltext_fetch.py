@@ -9,7 +9,7 @@ from requests import Timeout
 from requests.structures import CaseInsensitiveDict
 from urllib3.exceptions import ProtocolError
 
-from paper_fulltext_fetch import BASE, CHUNK_SIZE, ROBOTS, FetchConfig, acquire, summarize_acquisition
+from paper_fulltext_fetch import BASE, CHUNK_SIZE, ROBOTS, FetchConfig, acquire, read_local_html, summarize_acquisition
 
 
 PAPER = {"id": "2612.10001", "version": 2, "title": "Example paper"}
@@ -307,3 +307,21 @@ class FetchTests(TestCase):
         self.assertIsNone(summary["html_availability_rate"])
         self.assertEqual(summary["fixed_sample_html_body_coverage"], 1)
         self.assertFalse(report["results"][0]["html"]["local_file_available"])
+
+    def test_require_local_html_refetches_diagnostics_then_reuses_verified_private_bytes(self):
+        first, _ = self.run_fetch([Response(html())])
+        original, = first["results"]
+        self.cache = self.root / "new-job-cache"
+        second, session = self.run_fetch([Response(html())], require_local_body=True, previous_results=[original])
+        self.assertEqual([call[0] for call in session.calls], [ROBOTS, HTML_URL])
+        document = second["results"][0]["html"]
+        self.assertTrue(document["local_file_available"])
+        self.assertEqual(read_local_html(self.cache, PAPER, document), html())
+        third, cached = self.run_fetch([], include_policy=False, require_local_body=True)
+        self.assertEqual(cached.calls, [])
+        self.assertEqual(third["results"][0]["html"]["reused"], "cache")
+        (next(self.cache.glob("*.html"))).write_bytes(b"altered")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            read_local_html(self.cache, PAPER, document)
+        with self.assertRaisesRegex(ValueError, "verified local HTML"):
+            read_local_html(self.cache, OTHER, document)

@@ -114,6 +114,10 @@ def empty_analysis_state():
     return {"schema_version": STATE_SCHEMA, "records": {}}
 
 
+def parsed_hashes_valid(record):
+    return all(valid_hash(record.get(field)) for field in ("body_sha256", "paper_document_sha256", "markdown_sha256"))
+
+
 def validate_analysis_state(state):
     if not isinstance(state, dict) or state.get("schema_version") != STATE_SCHEMA or not isinstance(state.get("records"), dict):
         raise ValueError("Invalid paper analysis state schema")
@@ -126,6 +130,8 @@ def validate_analysis_state(state):
         attempt = record.get("latest_attempt")
         if attempt is not None and (not isinstance(attempt, dict) or attempt.get("status") not in STATES):
             raise ValueError(f"Invalid analysis attempt for {key}")
+        if attempt and attempt["status"] == "parsed" and (version is None or not parsed_hashes_valid(attempt)):
+            raise ValueError(f"Invalid parsed attempt for {key}")
         successes = record.get("success_history", [])
         if not isinstance(successes, list):
             raise ValueError(f"Invalid analysis success history for {key}")
@@ -134,6 +140,7 @@ def validate_analysis_state(state):
         for result in successes:
             if (not isinstance(result, dict) or result.get("status") not in SUCCESS_DEPTH
                     or not hashes_valid(result.get("content_hashes", record["content_hashes"]))
+                    or (result["status"] == "parsed" and (version is None or not parsed_hashes_valid(result)))
                     or (result["status"] in {"l2_completed", "l3_completed"}
                         and (version is None or not valid_hash(result.get("body_sha256"))))):
                 raise ValueError(f"Invalid analysis success for {key}")
@@ -151,10 +158,12 @@ def completion_depth(state, target):
 
 
 def record_attempt(state, target, status, *, observed_at=None, details=None):
-    """Write acquisition status without replacing a stronger completion."""
-    if status not in {"planned", "fetching", "acquired", "acquisition_failed"}:
-        raise ValueError("This stage can only record acquisition status")
+    """Write acquisition or validated parsing status without replacing a stronger completion."""
+    if status not in {"planned", "fetching", "acquired", "acquisition_failed", "parsed"}:
+        raise ValueError("This stage can only record acquisition or parsing status")
     pid, version, hashes = (target[field] for field in ("id", "version", "content_hashes"))
+    if status == "parsed" and (version is None or not parsed_hashes_valid(details or {})):
+        raise ValueError("Parsed status requires a version and validated document hashes")
     key = analysis_key(pid, version)
     record = state["records"].setdefault(key, {"id": pid, "version": version, "content_hashes": hashes,
                                                 "latest_attempt": None, "last_success": None})
@@ -163,7 +172,7 @@ def record_attempt(state, target, status, *, observed_at=None, details=None):
     result["content_hashes"] = hashes
     record["latest_attempt"] = result
     previous = record.get("last_success")
-    if status == "acquired" and (not previous or previous["status"] == "acquired"):
+    if status in {"acquired", "parsed"} and (not previous or SUCCESS_DEPTH[status] >= SUCCESS_DEPTH[previous["status"]]):
         if previous and previous.get("content_hashes", record["content_hashes"]) != hashes:
             success = {**previous, "content_hashes": previous.get("content_hashes", record["content_hashes"])}
             record.setdefault("success_history", []).append(success)
