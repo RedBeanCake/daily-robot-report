@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper L2 analysis model response v1",
+  "type": "object",
+  "required": ["schema_version", "paper", "overview", "reassessment", "analysis"],
+  "properties": {
+    "schema_version": {"const": "paper-l2-analysis-v1"},
+    "paper": {
+      "type": "object",
+      "required": ["id", "version", "input_sha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "version": {"type": "integer", "minimum": 1},
+        "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "overview": {
+      "type": "object",
+      "required": ["contribution", "research_types", "recommendation"],
+      "properties": {
+        "contribution": {"$ref": "#/$defs/fact"},
+        "research_types": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1, "uniqueItems": true},
+        "recommendation": {"$ref": "#/$defs/recommendation"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {"$ref": "#/$defs/reassessment"},
+    "analysis": {
+      "type": "object",
+      "required": ["motivation", "method", "training", "experiments", "evidence_and_limitations", "research_inspiration"],
+      "properties": {
+        "motivation": {"$ref": "#/$defs/facts"},
+        "method": {"$ref": "#/$defs/facts"},
+        "training": {
+          "type": "object",
+          "required": ["status", "details"],
+          "properties": {
+            "status": {"enum": ["reported", "not_reported", "insufficient_parse", "not_applicable"]},
+            "reason": {"$ref": "#/$defs/text"},
+            "details": {"type": "array", "items": {"$ref": "#/$defs/training_detail"}, "minItems": 0}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"status": {"const": "reported"}}},
+          "then": {
+            "properties": {"reason": false},
+            "anyOf": [{"properties": {"details": {"minItems": 1}}, "required": ["details"]}]
+          },
+          "else": {"properties": {"details": {"maxItems": 0}}, "required": ["reason"]}
+        },
+        "experiments": {
+          "type": "object",
+          "required": ["status", "protocols", "key_results"],
+          "properties": {
+            "status": {"enum": ["reported", "not_reported", "insufficient_parse", "not_applicable"]},
+            "reason": {"$ref": "#/$defs/text"},
+            "protocols": {"type": "array", "items": {"$ref": "#/$defs/protocol"}, "minItems": 0},
+            "key_results": {"type": "array", "items": {"$ref": "#/$defs/experiment_result"}, "minItems": 0}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"status": {"const": "reported"}}},
+          "then": {
+            "properties": {"reason": false},
+            "anyOf": [
+              {"properties": {"protocols": {"minItems": 1}}, "required": ["protocols"]},
+              {"properties": {"key_results": {"minItems": 1}}, "required": ["key_results"]}
+            ]
+          },
+          "else": {"properties": {"protocols": {"maxItems": 0}, "key_results": {"maxItems": 0}}, "required": ["reason"]}
+        },
+        "evidence_and_limitations": {
+          "type": "object",
+          "required": ["author_claims", "demonstrated", "unverified", "author_limitations", "analysis_limitations"],
+          "properties": {
+            "author_claims": {"$ref": "#/$defs/facts"},
+            "demonstrated": {"$ref": "#/$defs/interpretations"},
+            "unverified": {"$ref": "#/$defs/interpretations"},
+            "author_limitations": {"$ref": "#/$defs/facts"},
+            "analysis_limitations": {"$ref": "#/$defs/interpretations"}
+          },
+          "additionalProperties": false
+        },
+        "research_inspiration": {"$ref": "#/$defs/recommendations"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "block_ids": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^b[0-9]{6,}$"},
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "value": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "number"}]},
+    "judgment": {
+      "type": "object",
+      "required": ["score", "reason", "block_ids"],
+      "properties": {
+        "score": {"type": "integer", "minimum": 0, "maximum": 5},
+        "reason": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {
+      "type": "object",
+      "required": ["relevance", "inspiration", "excluded", "exclusion", "uncertain", "uncertainty"],
+      "properties": {
+        "relevance": {"$ref": "#/$defs/judgment"},
+        "inspiration": {"$ref": "#/$defs/judgment"},
+        "excluded": {"type": "boolean"},
+        "exclusion": {"anyOf": [{"$ref": "#/$defs/analysis"}, {"type": "null"}]},
+        "uncertain": {"type": "boolean"},
+        "uncertainty": {"anyOf": [{"$ref": "#/$defs/analysis"}, {"type": "null"}]}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"excluded": {"const": true}}},
+          "then": {"properties": {"exclusion": {"$ref": "#/$defs/analysis"}}},
+          "else": {"properties": {"exclusion": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"uncertain": {"const": true}}},
+          "then": {"properties": {"uncertainty": {"$ref": "#/$defs/analysis"}}},
+          "else": {"properties": {"uncertainty": {"type": "null"}}}
+        }
+      ]
+    },
+    "fact": {
+      "type": "object",
+      "required": ["kind", "text", "block_ids"],
+      "properties": {"kind": {"const": "Fact"}, "text": {"$ref": "#/$defs/text"}, "block_ids": {"$ref": "#/$defs/block_ids"}},
+      "additionalProperties": false
+    },
+    "analysis": {
+      "type": "object",
+      "required": ["kind", "text", "block_ids"],
+      "properties": {
+        "kind": {"const": "Analysis"},
+        "text": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "recommendation": {
+      "type": "object",
+      "required": ["kind", "text", "block_ids"],
+      "properties": {
+        "kind": {"const": "Recommendation"},
+        "text": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "facts": {
+      "type": "object",
+      "required": ["status", "items"],
+      "properties": {
+        "status": {"enum": ["reported", "not_reported", "insufficient_parse", "not_applicable"]},
+        "reason": {"$ref": "#/$defs/text"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/fact"}, "minItems": 0}
+      },
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "reported"}}},
+      "then": {
+        "properties": {"reason": false},
+        "anyOf": [{"properties": {"items": {"minItems": 1}}, "required": ["items"]}]
+      },
+      "else": {"properties": {"items": {"maxItems": 0}}, "required": ["reason"]}
+    },
+    "interpretations": {
+      "type": "object",
+      "required": ["status", "items"],
+      "properties": {
+        "status": {"enum": ["reported", "not_reported", "insufficient_parse", "not_applicable"]},
+        "reason": {"$ref": "#/$defs/text"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/analysis"}, "minItems": 0}
+      },
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "reported"}}},
+      "then": {
+        "properties": {"reason": false},
+        "anyOf": [{"properties": {"items": {"minItems": 1}}, "required": ["items"]}]
+      },
+      "else": {"properties": {"items": {"maxItems": 0}}, "required": ["reason"]}
+    },
+    "recommendations": {
+      "type": "object",
+      "required": ["status", "items"],
+      "properties": {
+        "status": {"enum": ["reported", "not_reported", "insufficient_parse", "not_applicable"]},
+        "reason": {"$ref": "#/$defs/text"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/recommendation"}, "minItems": 0}
+      },
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "reported"}}},
+      "then": {
+        "properties": {"reason": false},
+        "anyOf": [{"properties": {"items": {"minItems": 1}}, "required": ["items"]}]
+      },
+      "else": {"properties": {"items": {"maxItems": 0}}, "required": ["reason"]}
+    },
+    "training_detail": {
+      "type": "object",
+      "required": ["field", "name", "value", "unit", "condition", "block_ids"],
+      "properties": {
+        "field": {
+          "enum": [
+            "model",
+            "base_model",
+            "dataset",
+            "data_scale",
+            "parameter_count",
+            "strategy",
+            "compute",
+            "training_cost",
+            "other"
+          ]
+        },
+        "name": {"$ref": "#/$defs/text"},
+        "value": {"$ref": "#/$defs/value"},
+        "unit": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "condition": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "protocol": {
+      "type": "object",
+      "required": ["benchmark", "dataset", "task", "metrics", "protocol", "block_ids"],
+      "properties": {
+        "benchmark": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "dataset": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "task": {"$ref": "#/$defs/text"},
+        "metrics": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 0},
+        "protocol": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "experiment_result": {
+      "type": "object",
+      "required": ["benchmark", "task", "metric", "method", "value", "unit", "condition", "baseline", "block_ids"],
+      "properties": {
+        "benchmark": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "task": {"$ref": "#/$defs/text"},
+        "metric": {"$ref": "#/$defs/text"},
+        "method": {"$ref": "#/$defs/text"},
+        "value": {"type": "number"},
+        "unit": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "condition": {"$ref": "#/$defs/text"},
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["method", "value"],
+              "properties": {"method": {"$ref": "#/$defs/text"}, "value": {"type": "number"}},
+              "additionalProperties": false
+            },
+            {"type": "null"}
+          ]
+        },
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

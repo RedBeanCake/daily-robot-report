@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper L2 reading report model response v3",
+  "type": "object",
+  "required": ["research_types", "abstract_zh", "analysis", "reassessment"],
+  "properties": {
+    "research_types": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1, "uniqueItems": true},
+    "abstract_zh": {"type": "string", "pattern": "[\\u3400-\\u9fff]"},
+    "analysis": {
+      "type": "object",
+      "required": ["task", "core_idea", "methods"],
+      "properties": {
+        "task": {"type": "array", "items": {"$ref": "#/$defs/task"}, "minItems": 1},
+        "motivation": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "challenge": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "core_idea": {"$ref": "#/$defs/statement"},
+        "difference": {"type": "array", "items": {"$ref": "#/$defs/difference"}},
+        "methods": {"type": "array", "items": {"$ref": "#/$defs/statement"}, "minItems": 1},
+        "base_model": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "training_set": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "benchmark": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "baselines": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "results": {"type": "array", "items": {"$ref": "#/$defs/result"}},
+        "limitations": {"type": "array", "items": {"$ref": "#/$defs/limitation"}},
+        "inspiration": {"type": "array", "items": {"$ref": "#/$defs/statement"}}
+      },
+      "additionalProperties": false
+    },
+    "missing_information": {
+      "type": "object",
+      "properties": {
+        "motivation": {"$ref": "#/$defs/missing"},
+        "challenge": {"$ref": "#/$defs/missing"},
+        "difference": {"$ref": "#/$defs/missing"},
+        "base_model": {"$ref": "#/$defs/missing"},
+        "training_set": {"$ref": "#/$defs/missing"},
+        "benchmark": {"$ref": "#/$defs/missing"},
+        "baselines": {"$ref": "#/$defs/missing"},
+        "results": {"$ref": "#/$defs/missing"},
+        "limitations": {"$ref": "#/$defs/missing"},
+        "inspiration": {"$ref": "#/$defs/missing"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {"$ref": "#/$defs/reassessment"}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "block_ids": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^b[0-9]{6,}$"},
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "statement": {
+      "type": "object",
+      "required": ["text", "block_ids"],
+      "properties": {"text": {"$ref": "#/$defs/text"}, "block_ids": {"$ref": "#/$defs/block_ids"}},
+      "additionalProperties": false
+    },
+    "judgment": {
+      "type": "object",
+      "required": ["score", "reason", "block_ids"],
+      "properties": {
+        "score": {"type": "integer", "minimum": 0, "maximum": 5},
+        "reason": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {
+      "type": "object",
+      "required": ["relevance", "inspiration", "excluded", "uncertain"],
+      "properties": {
+        "relevance": {"$ref": "#/$defs/judgment"},
+        "inspiration": {"$ref": "#/$defs/judgment"},
+        "excluded": {"type": "boolean"},
+        "exclusion": {"type": ["object", "null"]},
+        "uncertain": {"type": "boolean"},
+        "uncertainty": {"type": ["object", "null"]}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"required": ["excluded"], "properties": {"excluded": {"const": true}}},
+          "then": {"required": ["exclusion"], "properties": {"exclusion": {"$ref": "#/$defs/statement"}}},
+          "else": {"properties": {"exclusion": {"type": "null"}}}
+        },
+        {
+          "if": {"required": ["uncertain"], "properties": {"uncertain": {"const": true}}},
+          "then": {"required": ["uncertainty"], "properties": {"uncertainty": {"$ref": "#/$defs/statement"}}},
+          "else": {"properties": {"uncertainty": {"type": "null"}}}
+        }
+      ]
+    },
+    "missing": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": {"enum": ["not_reported", "insufficient_parse", "not_applicable", "insufficient_evidence"]},
+        "reason": {"$ref": "#/$defs/text"}
+      },
+      "additionalProperties": false
+    },
+    "nullable_text": {"type": ["string", "null"], "pattern": "\\S"},
+    "task": {
+      "type": "object",
+      "required": ["task", "block_ids"],
+      "properties": {
+        "task": {"$ref": "#/$defs/text"},
+        "scenario": {"$ref": "#/$defs/nullable_text"},
+        "input": {"$ref": "#/$defs/nullable_text"},
+        "output": {"$ref": "#/$defs/nullable_text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "basis": {"enum": ["author_claim", "analysis"]},
+    "difference": {
+      "type": "object",
+      "required": ["technical_change", "basis", "block_ids"],
+      "properties": {
+        "prior_approach": {"$ref": "#/$defs/nullable_text"},
+        "closest_methods": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true},
+        "technical_change": {"$ref": "#/$defs/text"},
+        "basis": {"$ref": "#/$defs/basis"},
+        "evidence_gap": {"$ref": "#/$defs/nullable_text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "limitation": {
+      "type": "object",
+      "required": ["text", "basis", "block_ids"],
+      "properties": {
+        "text": {"$ref": "#/$defs/text"},
+        "basis": {"$ref": "#/$defs/basis"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "required": ["text", "block_ids"],
+      "properties": {
+        "text": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"},
+        "benchmark": {"$ref": "#/$defs/nullable_text"},
+        "task": {"$ref": "#/$defs/nullable_text"},
+        "metric": {"$ref": "#/$defs/nullable_text"},
+        "method": {"$ref": "#/$defs/nullable_text"},
+        "baseline": {"$ref": "#/$defs/nullable_text"},
+        "unit": {"$ref": "#/$defs/nullable_text"},
+        "condition": {"$ref": "#/$defs/nullable_text"},
+        "value": {"type": ["number", "null"]},
+        "baseline_value": {"type": ["number", "null"]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "task": [
+    {
+      "text": "桌面拾取规划中，输入物体当前位姿、夹爪开合量与候选动作，输出执行一步后物体的位置和朝向，供规划器比较。",
+      "source_ids": [
+        "task:01"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "若把夹爪接触前的移动误判成推动，规划器就会在错误的位置追踪物体。",
+      "source_ids": [
+        "motivation:01"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "接触时刻相差一帧就能改变物体的运动状态，执行时却没有模拟器的接触标签。",
+      "source_ids": [
+        "challenge:01"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "以预测的接触概率为权重，混合自由运动和受接触约束的两种位姿预测。",
+      "source_ids": [
+        "core_idea:01"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "SingleTransition 用同一个网络预测所有位姿增量，本文保留状态编码器，拆分回归头，并用接触事件监督分支权重。",
+      "source_ids": [
+        "difference:01"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "规划器先采样多条候选动作序列。每一步，共享编码器将物体位姿、夹爪开合量和当前动作编码成状态特征。自由运动分支据此预测惯性和摩擦导致的位姿变化。接触分支还读取夹爪相对物体的位移，估计推动或抓取造成的变化。门控头从共享特征估计这一步内发生接触的概率。模型按该概率和剩余概率分别加权接触与自由运动分支，将混合增量加回当前位姿。",
+      "source_ids": [
+        "methods:01"
+      ]
+    },
+    {
+      "text": "训练时，模拟器的逐步接触标签监督门控头做二分类，混合后的预测误差同时更新两个分支。训练后期逐步用模型预测的位姿替代真实位姿，让模型适应连续预测时的输入。推理时去掉接触标签，模型沿每条候选序列滚动预测十步。规划器比较最终物体位置与目标的距离，选出距离最小的序列，只执行第一步，获得新观测后再规划。",
+      "source_ids": [
+        "methods:02"
+      ]
+    }
+  ],
+  "base_model": [
+    "base_model:01"
+  ],
+  "training_set": [
+    {
+      "text": "训练数据来自 SyntheticPick-Train，共 8,000 条模拟拾取轨迹。",
+      "source_ids": [
+        "training_set:01"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "SyntheticPick-Test 在训练材质和未见材质上各做 100 次配对种子拾取测试，比较成功率和十步位置误差。",
+      "source_ids": [
+        "benchmark:01"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "单分支 SingleTransition、硬切换 HardGate 和双头均值 MeanGate。",
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03"
+      ]
+    }
+  ],
+  "results": [
+    "results:01",
+    "results:02",
+    "results:03"
+  ],
+  "inspiration": [
+    {
+      "text": "插接时可尝试用进入导向槽的概率混合自由运动和沿槽滑动预测，缓解边界附近的切换误差。",
+      "source_ids": [
+        "inspiration:01"
+      ]
+    }
+  ]
+}

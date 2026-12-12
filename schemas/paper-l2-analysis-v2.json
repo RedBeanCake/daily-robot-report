@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper L2 analysis model response v2",
+  "type": "object",
+  "required": ["overview", "reassessment", "analysis"],
+  "properties": {
+    "overview": {
+      "type": "object",
+      "required": ["contribution", "research_types", "recommendation"],
+      "properties": {
+        "contribution": {"$ref": "#/$defs/statement"},
+        "research_types": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1, "uniqueItems": true},
+        "recommendation": {"$ref": "#/$defs/statement"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {"$ref": "#/$defs/reassessment"},
+    "analysis": {
+      "type": "object",
+      "required": [
+        "motivation",
+        "method",
+        "training",
+        "experiments",
+        "evidence_and_limitations",
+        "research_inspiration"
+      ],
+      "properties": {
+        "motivation": {"type": "array", "items": {"$ref": "#/$defs/statement"}, "minItems": 1},
+        "method": {"type": "array", "items": {"$ref": "#/$defs/statement"}, "minItems": 1},
+        "training": {"type": "array", "items": {"$ref": "#/$defs/training_detail"}},
+        "experiments": {
+          "type": "object",
+          "required": ["protocols", "key_results"],
+          "properties": {
+            "protocols": {"type": "array", "items": {"$ref": "#/$defs/protocol"}},
+            "key_results": {"type": "array", "items": {"$ref": "#/$defs/experiment_result"}}
+          },
+          "additionalProperties": false
+        },
+        "evidence_and_limitations": {
+          "type": "object",
+          "required": ["author_claims", "demonstrated", "unverified", "author_limitations", "analysis_limitations"],
+          "properties": {
+            "author_claims": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+            "demonstrated": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+            "unverified": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+            "author_limitations": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+            "analysis_limitations": {"type": "array", "items": {"$ref": "#/$defs/statement"}}
+          },
+          "additionalProperties": false
+        },
+        "research_inspiration": {"type": "array", "items": {"$ref": "#/$defs/statement"}}
+      },
+      "additionalProperties": false
+    },
+    "missing_information": {
+      "type": "object",
+      "properties": {
+        "training": {"$ref": "#/$defs/missing"},
+        "experiments.protocols": {"$ref": "#/$defs/missing"},
+        "experiments.key_results": {"$ref": "#/$defs/missing"},
+        "evidence_and_limitations.author_claims": {"$ref": "#/$defs/missing"},
+        "evidence_and_limitations.demonstrated": {"$ref": "#/$defs/missing"},
+        "evidence_and_limitations.unverified": {"$ref": "#/$defs/missing"},
+        "evidence_and_limitations.author_limitations": {"$ref": "#/$defs/missing"},
+        "evidence_and_limitations.analysis_limitations": {"$ref": "#/$defs/missing"},
+        "research_inspiration": {"$ref": "#/$defs/missing"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "block_ids": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^b[0-9]{6,}$"},
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "value": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "number"}]},
+    "judgment": {
+      "type": "object",
+      "required": ["score", "reason", "block_ids"],
+      "properties": {
+        "score": {"type": "integer", "minimum": 0, "maximum": 5},
+        "reason": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "reassessment": {
+      "type": "object",
+      "required": ["relevance", "inspiration", "excluded", "uncertain"],
+      "properties": {
+        "relevance": {"$ref": "#/$defs/judgment"},
+        "inspiration": {"$ref": "#/$defs/judgment"},
+        "excluded": {"type": "boolean"},
+        "exclusion": {"type": ["object", "null"]},
+        "uncertain": {"type": "boolean"},
+        "uncertainty": {"type": ["object", "null"]}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"required": ["excluded"], "properties": {"excluded": {"const": true}}},
+          "then": {"required": ["exclusion"], "properties": {"exclusion": {"$ref": "#/$defs/statement"}}},
+          "else": {"properties": {"exclusion": {"type": "null"}}}
+        },
+        {
+          "if": {"required": ["uncertain"], "properties": {"uncertain": {"const": true}}},
+          "then": {"required": ["uncertainty"], "properties": {"uncertainty": {"$ref": "#/$defs/statement"}}},
+          "else": {"properties": {"uncertainty": {"type": "null"}}}
+        }
+      ]
+    },
+    "training_detail": {
+      "type": "object",
+      "required": ["field", "name", "value", "block_ids"],
+      "properties": {
+        "field": {
+          "enum": [
+            "model",
+            "base_model",
+            "dataset",
+            "data_scale",
+            "parameter_count",
+            "strategy",
+            "compute",
+            "training_cost",
+            "other"
+          ]
+        },
+        "name": {"$ref": "#/$defs/text"},
+        "value": {"$ref": "#/$defs/value"},
+        "unit": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "condition": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "protocol": {
+      "type": "object",
+      "required": ["task", "metrics", "protocol", "block_ids"],
+      "properties": {
+        "benchmark": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "dataset": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "task": {"$ref": "#/$defs/text"},
+        "metrics": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 0},
+        "protocol": {"$ref": "#/$defs/text"},
+        "block_ids": {"$ref": "#/$defs/block_ids"}
+      },
+      "additionalProperties": false
+    },
+    "experiment_result": {
+      "type": "object",
+      "required": ["task", "metric", "method", "value", "block_ids"],
+      "properties": {
+        "benchmark": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "task": {"$ref": "#/$defs/text"},
+        "metric": {"$ref": "#/$defs/text"},
+        "method": {"$ref": "#/$defs/text"},
+        "value": {"type": "number"},
+        "unit": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "condition": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+        "baseline": {
+          "type": ["object", "null"],
+          "required": ["method", "value"],
+          "properties": {"method": {"$ref": "#/$defs/text"}, "value": {"type": "number"}},
+          "additionalProperties": false
+        },
+        "block_ids": {"$ref": "#/$defs/block_ids"},
+        "dataset": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"}
+      },
+      "additionalProperties": false
+    },
+    "statement": {
+      "type": "object",
+      "required": ["text", "block_ids"],
+      "properties": {"text": {"$ref": "#/$defs/text"}, "block_ids": {"$ref": "#/$defs/block_ids"}},
+      "additionalProperties": false
+    },
+    "missing": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": {"enum": ["not_reported", "insufficient_parse", "not_applicable"]},
+        "reason": {"$ref": "#/$defs/text"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "region": "cn-beijing",
+  "currency": "CNY",
+  "verified_on": "2026-12-12",
+  "models": {
+    "qwen3.8-flash": {
+      "stream": true,
+      "capability_source": "https://help.aliyun.com/zh/model-studio/qwen3-8-flash",
+      "pricing_source": "https://help.aliyun.com/zh/model-studio/qwen3-8-flash",
+      "pricing_tiers": [
+        {"max_input_tokens": null, "input": "0.8", "output": "2.7"}
+      ]
+    },
+    "qwen3.7-plus": {
+      "stream": true,
+      "capability_source": "https://help.aliyun.com/zh/model-studio/qwen3-7-plus",
+      "pricing_source": "https://help.aliyun.com/zh/model-studio/qwen3-7-plus",
+      "pricing_tiers": [
+        {"max_input_tokens": 256000, "input": "2", "output": "8"},
+        {"max_input_tokens": null, "input": "6", "output": "24"}
+      ]
+    },
+    "qwen4-max": {
+      "stream": true,
+      "capability_source": "https://help.aliyun.com/zh/model-studio/qwen4-max",
+      "pricing_source": "https://help.aliyun.com/zh/model-studio/qwen4-max",
+      "pricing_tiers": [
+        {"max_input_tokens": null, "input": "10", "output": "30"}
+      ]
+    }
+  }
+}

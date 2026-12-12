@@ -1,0 +1,219 @@
+{
+  "research_types": [
+    "World Model",
+    "机器人操作"
+  ],
+  "abstract_zh": "接触前后的动力学突变会导致长时预测漂移。我们提出 ContactGate，用接触概率混合自由运动与接触状态下的预测，并用同一规划器评估两种转移模型。在合成拾取中，成功率从 74% 提高到 82%。换用未见材质后，优势缩小至两个百分点。",
+  "analysis": {
+    "task": [
+      {
+        "task": "预测机械臂动作对物体状态的影响",
+        "scenario": "桌面拾取规划",
+        "input": "当前物体位置和朝向、夹爪开合量与候选动作",
+        "output": "下一时刻的物体位姿",
+        "block_ids": [
+          "b000002"
+        ]
+      }
+    ],
+    "motivation": [
+      {
+        "text": "规划器需要比较整段动作的后果。模型若把夹爪尚未接触物体时的移动误当成推动，后续规划就会追踪错误的位置。",
+        "block_ids": [
+          "b000001"
+        ]
+      }
+    ],
+    "challenge": [
+      {
+        "text": "接触时刻相差一帧，物体就可能从静止变成随夹爪运动。执行时又拿不到模拟器的接触标签。",
+        "block_ids": [
+          "b000001"
+        ]
+      }
+    ],
+    "core_idea": {
+      "text": "以预测的接触概率为权重，混合自由运动和受接触约束的两种位姿预测。",
+      "block_ids": [
+        "b000002"
+      ]
+    },
+    "difference": [
+      {
+        "prior_approach": "单一转移网络对所有样本回归同一种位姿增量。",
+        "closest_methods": [
+          "SingleTransition"
+        ],
+        "technical_change": "本文保留状态编码器，将回归头拆成两个分支，训练时用模拟器接触事件监督两者的混合权重。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000001",
+          "b000002"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每个规划周期先采样多条候选动作序列。对每条序列，模型将物体位姿、夹爪开合量和当前动作送入共享编码器。自由运动分支估计物体在惯性和摩擦作用下的位姿增量，接触分支额外接收夹爪相对物体的位移，用来估计推动或抓取造成的运动。门控头读取同一编码，预测这一步内发生接触的概率。模型用该概率给接触分支加权，用剩余权重给自由分支加权，再将混合增量加到当前位姿上。",
+        "block_ids": [
+          "b000002"
+        ]
+      },
+      {
+        "text": "训练时，模拟器为每个时间步提供接触标签，门控头据此学习二分类。两个分支通过混合后的位姿预测误差共同更新。为防止模型在连续预测时依赖真实状态，训练后期逐步改用上一步预测的位姿作为输入。推理时不再读取接触标签，模型沿每条候选序列向前滚动十步。规划器选择末端物体位置最接近目标的序列，只执行第一步，再用新观测重新规划。",
+        "block_ids": [
+          "b000002",
+          "b000003"
+        ]
+      }
+    ],
+    "training_set": [
+      {
+        "text": "SyntheticPick-Train 包含 8,000 条合成轨迹。模拟器提供逐步接触标签。",
+        "block_ids": [
+          "b000003"
+        ]
+      }
+    ],
+    "benchmark": [
+      {
+        "text": "SyntheticPick-Test 在训练材质和未见材质上各测试 100 次拾取，比较配对种子下的 Success Rate 和十步位置误差。",
+        "block_ids": [
+          "b000004"
+        ]
+      }
+    ],
+    "baselines": [
+      {
+        "text": "SingleTransition 使用单分支状态转移。",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "HardGate 硬切换",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "MeanGate 双头均值",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "WideMLP 加宽网络",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "SmallMLP 缩小网络",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "LateFusion 晚期融合",
+        "block_ids": [
+          "b000004"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "同种子下成功率更高。",
+        "benchmark": "Pick",
+        "metric": "成功率",
+        "method": "ContactGate",
+        "value": 82,
+        "unit": "%",
+        "baseline": "SingleTransition",
+        "baseline_value": 74,
+        "condition": "训练材质",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "滚动预测漂移减小。",
+        "benchmark": "Pick",
+        "metric": "位置误差",
+        "method": "ContactGate",
+        "value": 4.2,
+        "unit": "cm",
+        "baseline": "SingleTransition",
+        "baseline_value": 6.1,
+        "condition": "十步同材质",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "仅领先两个百分点。",
+        "benchmark": "Pick",
+        "metric": "成功率",
+        "method": "ContactGate",
+        "value": 63,
+        "unit": "%",
+        "baseline": "SingleTransition",
+        "baseline_value": 61,
+        "condition": "未见材质",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "辅助消融只测试隐藏层宽度。",
+        "block_ids": [
+          "b000004"
+        ]
+      }
+    ],
+    "limitations": [
+      {
+        "text": "未报告多次重复实验的波动，未见材质上的小幅差距能否稳定复现仍不清楚。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000004"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "在插接任务中，可用零件进入导向槽这一事件划分自由移动与受约束滑动，让预测模型在边界附近平滑过渡。",
+        "block_ids": [
+          "b000002"
+        ]
+      }
+    ],
+    "base_model": [
+      {
+        "text": "沿用 SingleTransition 的状态编码器，从头训练全部参数。",
+        "block_ids": [
+          "b000002"
+        ]
+      }
+    ]
+  },
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接研究动作条件状态预测。",
+      "block_ids": [
+        "b000002"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "接触事件能为灵巧操作中的动态机制切换提供显式线索。",
+      "block_ids": [
+        "b000002"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  }
+}
