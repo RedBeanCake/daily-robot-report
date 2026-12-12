@@ -15,6 +15,12 @@ EXAMPLE = (ROOT / "docs/examples" / f"{VERSION}.json").read_text(encoding="utf8"
 PROMPT = (ROOT / "prompts" / f"{VERSION}.md").read_text(encoding="utf8").replace("{{EXAMPLE}}", EXAMPLE)
 
 
+POLISH_VERSION = "paper-l2-editor-v4"
+POLISH_EXAMPLE = (ROOT / "docs/examples" / f"{POLISH_VERSION}.json").read_text(encoding="utf8")
+POLISH_PROMPT = (ROOT / "prompts" / f"{POLISH_VERSION}.md").read_text(encoding="utf8").replace("{{EXAMPLE}}", POLISH_EXAMPLE)
+VISIBLE_RESULTS = 5
+
+
 def source_id(section, index):
     return f"{section}:{index:02}"
 
@@ -22,13 +28,17 @@ def source_id(section, index):
 @dataclass(frozen=True)
 class ResilientRequest:
     source: dict
+    polished: bool = False
+    title: str = ""
 
     def messages(self):
         data = {}
         for section, entries in indexed(self.source).items():
+            if self.polished and section == "limitations":
+                continue
             data[section] = [{**{k: v for k, v in entry.items() if k != "block_ids"},
                               "source_id": source_id(section, i)} for i, entry in enumerate(entries, 1)]
-        return [{"role": "system", "content": PROMPT},
+        return [{"role": "system", "content": POLISH_PROMPT if self.polished else PROMPT},
                 {"role": "user", "content": canonical_json({"analysis": data})}]
 
 
@@ -66,7 +76,7 @@ def as_list(value):
     return value if isinstance(value, list) else [value] if value is not None else []
 
 
-def decode(answer, checks):
+def decode(answer, checks, polished):
     text = answer.strip().lstrip("\ufeff").strip()
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.I | re.S)
     if fence:
@@ -84,19 +94,63 @@ def decode(answer, checks):
     sections = {}
     for name, value in raw.items():
         key = re.sub(r"[\s_-]+", "_", name.strip().lower())
-        if key in SECTIONS:
+        if key in SECTIONS and not (polished and key == "limitations"):
             if key != name or not isinstance(value, list):
                 checks["format_repairs"].append(key)
             sections.setdefault(key, []).extend(as_list(value))
     return sections
 
 
-def recover(answer, source, checks):
+def inherited(key, i, entry, origin):
+    row = {"refs": [i], "source_ids": [source_id(key, i)], "block_ids": entry["block_ids"], "origin": origin}
+    if key == "results":
+        row["result"] = entry
+    else:
+        row["text"] = reading_entry(key, entry, str, plain=True)
+    return row
+
+
+def original_items(source):
+    return {key: [inherited(key, i, entry, "fallback") for i, entry in enumerate(entries, 1)]
+            for key, entries in indexed(source).items() if key != "limitations"}
+
+
+# Strip only isolated, explicitly named numeric settings, never arbitrary prose.
+SETTING = re.compile(
+    r"[,，]\s*(?:global batch size|batch size|peak learning rate|learning rate|training steps|"
+    r"学习率|训练步数|分辨率|resolution)\s*[:：=为]?\s*"
+    r"\d+(?:\.\d+)?(?:e[+-]?\d+|\s*[x×]\s*\d+)?(?=\s*(?:,(?!\d)|[，。；;]|$))", re.I)
+
+
+def compact_result(result, title=""):
+    """Never derive missing values from deltas or invent an experimental arm."""
+    text = result["text"]
+    scope = list(dict.fromkeys(result[k] for k in ("benchmark", "task") if result.get(k)))
+    method = result.get("method")
+    # Some Stage 1 records name the evaluated model only at the start of the conclusion.
+    if not method and title:
+        match = re.match(re.escape(title) + r"(?:-[a-zA-Z0-9]+)*(?=\s|[的在])", text)
+        if match:
+            method = match[0]
+    if (scope and method and result.get("metric") and result.get("baseline") and result.get("unit")
+            and result.get("condition")
+            and all(type(result.get(k)) in (float, int) for k in ("value", "baseline_value"))):
+        text = (f"{' / '.join(scope)}，{result['metric']}（{result['unit']}）"
+                f"：{method} {result['value']} vs. {result['baseline']} {result['baseline_value']}")
+    condition = result.get("condition")
+    if condition and condition not in text:
+        text += f"（{condition}）"
+    return text
+
+
+def recover(answer, source, checks, *, polished=False):
     checks.update(warnings=[], format_repairs=[], numbers_checked=0, unsupported_numbers=0, links_checked=0, valid_links=0)
-    sections = decode(answer, checks)
+    sections = decode(answer, checks, polished)
     edited = {}
     accepted = 0
     for key, originals in indexed(source).items():
+        if polished and key == "limitations":
+            continue
         items = edited[key] = []
         lookup = {source_id(key, i): i for i in range(1, len(originals) + 1)}
         restored = set()
@@ -109,13 +163,7 @@ def recover(answer, source, checks):
             if i in restored:
                 return
             restored.add(i)
-            entry = originals[i - 1]
-            row = {"refs": [i], "source_ids": [source_id(key, i)], "block_ids": entry["block_ids"], "origin": action}
-            if key == "results":
-                row["result"] = entry
-            else:
-                row["text"] = reading_entry(key, entry, str, plain=True)
-            items.append(row)
+            items.append(inherited(key, i, originals[i - 1], action))
 
         if not originals:
             continue
@@ -180,11 +228,14 @@ def recover(answer, source, checks):
     return edited
 
 
-def render(edited, source):
+def render(edited, source, *, polished=False, title=""):
+    overflow = []
     lines, evidence, details, lengths = [], [], [], {}
-    for title, group in GROUPS.items():
-        lines.extend(["", f"#### {title}"])
+    for heading, group in GROUPS.items():
+        lines.extend(["", f"#### {heading}"])
         for key, label in group.items():
+            if polished and key == "limitations":
+                continue
             lines.extend(["", f"**{label}**", ""])
             lengths[key] = 0
             if not edited[key]:
@@ -194,9 +245,9 @@ def render(edited, source):
             for n, item in enumerate(edited[key], 1):
                 if key == "results":
                     result = item["result"]
-                    text = result["text"]
+                    text = compact_result(result, title) if polished else result["text"]
                     condition = result.get("condition")
-                    if condition and condition not in text:
+                    if not polished and condition and condition not in text:
                         text += f"（{condition}）"
                     fields = [f"**{name}** {escape(result[k])}" for k, name in RESULT_LABELS if result.get(k) is not None]
                     if fields:
@@ -204,25 +255,33 @@ def render(edited, source):
                 else:
                     prefix = {"analysis": "分析判断 · ", "author_claim": "作者说明 · "}.get(item.get("basis"), "")
                     text = prefix + item["text"]
+                if polished and key == "training_set":
+                    text = SETTING.sub("", text)
                 text = " ".join(text.split())
-                lines.append("- " + escape(text))
-                lengths[key] += len(text)
+                if polished and key == "results" and n > VISIBLE_RESULTS:
+                    overflow.append("- " + escape(text))
+                else:
+                    lines.append("- " + escape(text))
+                    lengths[key] += len(text)
                 if item["block_ids"]:
                     evidence.append(f"- {label} {n} → " + ", ".join(item["source_ids"]) + " → " + ", ".join(item["block_ids"]))
+            if key == "results" and overflow:
+                lines.extend(["", "<details>", "<summary>其余结果</summary>", "", *overflow, "", "</details>"])
     for title, content in (("实验数值与比较条件", details), ("编辑条目与原文证据", evidence)):
         if content:
             lines.extend(["", "<details>", f"<summary>{title}</summary>", "", *content, "", "</details>"])
     return lines, lengths
 
 
-def comparison(rows):
+def comparison(rows, *, polished=False):
     lines = ["# L2 科研编辑前后对照", "", "来源关联与数字检查仅提示风险，科研事实仍需核查。"]
     for row in rows:
         lines.extend(["", f"## [{row['title']}](https://arxiv.org/abs/{row['id']})", ""])
         source = row["stage1"]
         original = reading_report(source, escape)
-        if row["edited"]:
-            lines.extend([original[0], *render(row["edited"], source)[0], "",
+        if polished or row["edited"]:
+            items = row["edited"] or original_items(source)
+            lines.extend([original[0], *render(items, source, polished=polished, title=row["title"])[0], "",
                           "<details>", "<summary>Stage 1 完整报告、译文、实验明细、评分与证据</summary>",
                           "", *original, "", "</details>"])
         else:

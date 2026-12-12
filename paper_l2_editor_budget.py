@@ -53,6 +53,8 @@ def measure(edited, source, lengths):
     tasks = task_coverage(edited["task"], source["analysis"]["task"])
     sections = {}
     for name, (low, high, minimum, maximum) in BUDGETS.items():
+        if name not in lengths:
+            continue
         n = len(edited[name])
         if name == "task":
             minimum = maximum = tasks["source_tasks"]
@@ -77,7 +79,7 @@ def measure(edited, source, lengths):
             "methods_share": lengths["methods"] / total}
 
 
-def summarize(rows):
+def summarize(rows, sections=BUDGETS):
     measured = [row["budget_metrics"] for row in rows if "budget_metrics" in row]
     tasks = [m["tasks"] for m in measured]
     checks = [row["validation"] for row in rows if "validation" in row]
@@ -89,4 +91,4 @@ def summarize(rows):
             "overrun_factors": dict(Counter(reason for m in measured for section in m["sections"].values()
                                              for reason in section["overrun_factors"])),
             "sections": {name: {field: dict(Counter(m["sections"][name][field] for m in measured))
-                                for field in ("length_status", "count_status")} for name in BUDGETS}}
+                                for field in ("length_status", "count_status")} for name in sections}}
