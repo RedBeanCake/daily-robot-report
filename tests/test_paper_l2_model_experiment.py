@@ -794,14 +794,14 @@ class ComparisonTests(TestCase):
     def test_workflow_is_manual_and_only_uploads_allowlisted_files(self):
         workflow = (REPO / ".github/workflows/l2-model-comparison-experiment.yml").read_text()
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("auto uses 8192 for editor_budget_validation, 32768 otherwise", workflow)
+        self.assertIn("auto uses 8192 for budget and resilient editors, 32768 otherwise", workflow)
         self.assertIn("- production_validation", workflow)
         self.assertIn("- final_selection", workflow)
         self.assertIn("- content_validation", workflow)
         self.assertIn("- editor_validation", workflow)
-        self.assertIn("Download pinned V3 analysis only\n        if: inputs.mode == 'editor_validation' || inputs.mode == 'editor_budget_validation'", workflow)
+        self.assertIn("Download pinned V3 analysis only\n        if: inputs.mode == 'editor_validation' || inputs.mode == 'editor_budget_validation' || inputs.mode == 'editor_resilient_validation'", workflow)
         for step in ("Verify fixed inputs and check for overlapping arXiv workflows", "Acquire and parse each paper once"):
-            self.assertIn(step + "\n        if: inputs.mode != 'editor_validation' && inputs.mode != 'editor_budget_validation'", workflow)
+            self.assertIn(step + "\n        if: inputs.mode != 'editor_validation' && inputs.mode != 'editor_budget_validation' && inputs.mode != 'editor_resilient_validation'", workflow)
         self.assertIn("default: auto", workflow)
         self.assertIn("options: [auto, '1', '2', '3', '4', '5', '6']", workflow)
         self.assertIn("timeout-minutes: 150", workflow)
