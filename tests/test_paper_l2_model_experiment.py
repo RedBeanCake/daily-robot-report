@@ -1,9 +1,13 @@
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
 from dataclasses import replace
 from decimal import Decimal
+from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier, Event, Lock
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -12,12 +16,13 @@ from openai import APIStatusError
 
 from paper_document import document_bytes, to_markdown
 from paper_fulltext_parse_experiment import PARSE_L3, PARSE_SAMPLE
-from paper_l2_analysis import run_l2, prepare_l2
+from paper_l2_analysis import ModelCallError, prepare_l2, run_l2
 from paper_l2_dashscope import MODELS, RunBudget, DashScopeL2Backend, load_profiles
 from paper_fulltext_fetch import BASE, acquire
-from paper_l2_model_experiment import (DEFAULT_PROFILE, MAX_OUTPUT_TOKENS, REPORT_NAMES, compare, folded, load_options,
+from paper_l2_model_experiment import (CHECKPOINT_NAME, DEFAULT_PROFILE, MAX_OUTPUT_TOKENS, REPORT_NAMES, atomic_json,
+                                      compare, folded, load_options,
                                       observed_validation, preflight, prepare,
-                                      safe_to_publish, selected_papers)
+                                      safe_to_publish, save_checkpoint, selected_papers)
 from paper_signal_history import sha
 from test_paper_l2_analysis import plan, sample_output, synthetic_document, target
 from test_paper_fulltext_fetch import Clock, POLICY, Response, Session
@@ -37,8 +42,8 @@ def profile_settings(**changes):
             "models": {name: deepcopy(model) for name in MODELS}}
 
 
-def provider_error(status, code="Overloaded"):
-    response = SimpleNamespace(status_code=status, headers={"retry-after": "2"}, request=SimpleNamespace(headers={}),
+def provider_error(status, code="Overloaded", retry_after="2"):
+    response = SimpleNamespace(status_code=status, headers={"retry-after": retry_after}, request=SimpleNamespace(headers={}),
                                history=[], next_request=None)
     return APIStatusError("Sensitive provider details", response=response, body={"code": code})
 
@@ -110,16 +115,23 @@ class DashScopeAdapterTests(TestCase):
             return response
 
         client = Client(complete)
-        ledger = RunBudget(max_requests=4, max_output_tokens=10000, limit_cny=Decimal(6), max_retry_requests=1)
+        clock = Clock()
+        ledger = RunBudget(max_requests=4, max_output_tokens=10000, limit_cny=Decimal(6), max_retry_requests=1, clock=clock)
         sleep = []
-        backend = DashScopeL2Backend(client, profile, ledger, 2000, sleep=sleep.append)
-        result = run_l2(self.request, backend)
+
+        def wait_for_cooldown(delay):
+            sleep.append(delay)
+            clock.sleep(delay)
+
+        backend = DashScopeL2Backend(client, profile, ledger, 2000)
+        with patch.object(ledger._condition, "wait", side_effect=wait_for_cooldown):
+            result = run_l2(self.request, backend)
         self.assertEqual(result.status, "failed")
         self.assertEqual(result.reason, "Invalid L2 model JSON")
         self.assertEqual([item["http_status"] for item in backend.attempts], [503, 200])
         self.assertEqual(ledger.retry_requests, 1)
         self.assertEqual(sleep, [2])
-        next_call = DashScopeL2Backend(client, profile, ledger, 2000, sleep=sleep.append)
+        next_call = DashScopeL2Backend(client, profile, ledger, 2000)
         run_l2(self.request, next_call)
         self.assertEqual(len(next_call.attempts), 1)
         self.assertEqual(len(client.requests), 3)
@@ -141,6 +153,61 @@ class DashScopeAdapterTests(TestCase):
         backend = DashScopeL2Backend(mismatch, profile, ledger, 2000)
         self.assertEqual(run_l2(self.request, backend).status, "failed")
         self.assertEqual(ledger.stop_reason, "unexpected_returned_model")
+
+    def test_retry_after_is_shared_across_models_even_when_throttled_task_cannot_retry(self):
+        profiles = load_profiles(profile_settings())[2]
+        clock = Clock()
+        ledger = RunBudget(max_requests=2, max_output_tokens=4000, limit_cny=Decimal(10), clock=clock)
+
+        def complete(**params):
+            if params["model"] == MODELS[0]:
+                raise provider_error(429, "Throttling.RateQuota", retry_after="7")
+            self.assertEqual(clock(), 107)
+            return successful(params["model"], self.answer)
+
+        client = Client(complete)
+        first = DashScopeL2Backend(client, profiles[MODELS[0]], ledger, 2000)
+        self.assertEqual(run_l2(self.request, first).status, "failed")
+        self.assertEqual(first.attempts[0]["retry_after_seconds"], 7)
+        second = DashScopeL2Backend(client, profiles[MODELS[1]], ledger, 2000)
+        with patch.object(ledger._condition, "wait", side_effect=clock.sleep) as wait:
+            self.assertEqual(run_l2(self.request, second).status, "validated")
+        wait.assert_called_once_with(7)
+        self.assertEqual(ledger.retry_requests, 0)
+
+    def test_long_retry_after_stops_all_models_without_new_attempts(self):
+        name = MODELS[0]
+        profile = load_profiles(profile_settings())[2][name]
+        ledger = RunBudget(max_requests=3, max_output_tokens=6000, limit_cny=Decimal(10), max_retry_requests=1)
+
+        def complete(**_):
+            raise provider_error(429, "Throttling.RateQuota", retry_after="31")
+
+        client = Client(complete)
+        for _ in range(2):
+            self.assertEqual(run_l2(self.request, DashScopeL2Backend(client, profile, ledger, 2000)).status, "failed")
+        self.assertEqual(ledger.stop_reason, "provider_retry_after_exceeds_limit")
+        self.assertEqual(len(client.requests), 1)
+
+    def test_eligible_throttle_retries_once_after_http_date(self):
+        name = MODELS[0]
+        profile = load_profiles(profile_settings())[2][name]
+        clock = Clock()
+        ledger = RunBudget(max_requests=2, max_output_tokens=4000, limit_cny=Decimal(10),
+                           max_retry_requests=1, clock=clock)
+
+        def complete(**_):
+            if clock() == 100:
+                raise provider_error(429, "Throttling.RateQuota", retry_after="Thu, 01 Jan 1970 00:00:07 GMT")
+            return successful(name, self.answer)
+
+        backend = DashScopeL2Backend(Client(complete), profile, ledger, 2000)
+        with (patch("paper_l2_dashscope.time.time", return_value=2),
+              patch.object(ledger._condition, "wait", side_effect=clock.sleep) as wait):
+            self.assertEqual(run_l2(self.request, backend).status, "validated")
+        wait.assert_called_once_with(5)
+        self.assertEqual([attempt["http_status"] for attempt in backend.attempts], [429, 200])
+        self.assertEqual(ledger.retry_requests, 1)
 
     def test_stream_reads_only_final_answer_and_usage(self):
         name = MODELS[0]
@@ -179,11 +246,16 @@ class DashScopeAdapterTests(TestCase):
             preflight(entries, small, 2000, 2, Decimal(10))
 
     def test_default_profile_prices_and_smoke_with_observed_document_sizes(self):
-        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke")
+        args = SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke", concurrency_per_model=2)
         with patch.dict("os.environ", {"L2_DASHSCOPE_PROFILE": ""}):
             region, _, profiles = load_options(args)
             with self.assertRaisesRegex(ValueError, r"\[1, 32768\]"):
-                load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_769, run_id="smoke"))
+                load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_769, run_id="smoke",
+                                             concurrency_per_model=2))
+            for slots in (0, 4, 1.5, True):
+                with self.subTest(slots=slots), self.assertRaisesRegex(ValueError, "concurrency_per_model"):
+                    load_options(SimpleNamespace(max_cost_cny="30", max_output_tokens=32_768, run_id="smoke",
+                                                 concurrency_per_model=slots))
         self.assertEqual(region, "cn-beijing")
         self.assertIsNone(profiles[MODELS[0]].context_tokens)
         self.assertEqual(profiles[MODELS[0]].cost(1_000_000, 1_000_000), Decimal("3.5"))
@@ -271,6 +343,85 @@ class DashScopeAdapterTests(TestCase):
         self.assertTrue(safe_to_publish({"text": "概述。"}, folded(PRIVATE_PHRASE)))
 
 
+class ConcurrentBudgetTests(TestCase):
+    def test_reservations_wait_for_actual_cost_or_output_to_release_capacity(self):
+        for max_output, cost_limit in ((10, 100), (100, 10)):
+            with self.subTest(max_output=max_output, cost_limit=cost_limit):
+                ledger = RunBudget(max_requests=2, max_output_tokens=max_output, limit_cny=Decimal(cost_limit))
+                first = ledger.reserve(7, Decimal(7))
+                waiting = Event()
+                original_wait = ledger._condition.wait
+
+                def notify_waiting(timeout=None):
+                    waiting.set()
+                    return original_wait(timeout)
+
+                with (patch.object(ledger._condition, "wait", side_effect=notify_waiting),
+                      ThreadPoolExecutor(1) as pool):
+                    second = pool.submit(ledger.reserve, 7, Decimal(7))
+                    try:
+                        self.assertTrue(waiting.wait(5))
+                        self.assertEqual(ledger.snapshot()["paid_requests_attempted"], 1)
+                    finally:
+                        ledger.settle(first, actual_output=1, fee=Decimal(1))
+                    ledger.settle(second.result(timeout=5), actual_output=2, fee=Decimal(2))
+                summary = ledger.snapshot()
+                self.assertEqual(summary["outputs_charged_or_reserved"], 3)
+                self.assertEqual(summary["known_estimated_cost_cny"], "3")
+                self.assertEqual(summary["peak_requests_in_flight"], 1)
+                self.assertIsNone(summary["stop_reason"])
+
+    def test_concurrent_request_cap_and_retry_pool_cannot_be_overbooked(self):
+        for is_retry in (True, False):
+            with self.subTest(is_retry=is_retry):
+                ledger = RunBudget(max_requests=2, max_output_tokens=10, limit_cny=Decimal(10), max_retry_requests=1)
+                barrier = Barrier(6)
+
+                def reserve():
+                    barrier.wait(5)
+                    try:
+                        return ledger.reserve(1, Decimal(1), retry=is_retry)
+                    except ModelCallError as error:
+                        return str(error)
+
+                with ThreadPoolExecutor(6) as pool:
+                    results = list(pool.map(lambda _: reserve(), range(6)))
+                limit = 1 if is_retry else 2
+                self.assertCountEqual([row for row in results if isinstance(row, int)], range(1, limit + 1))
+                reason = "retry_budget_exhausted" if is_retry else "request_budget_exhausted"
+                self.assertEqual(results.count(reason), 6 - limit)
+                self.assertEqual(ledger.retry_requests, int(is_retry))
+                for ticket in range(1, limit + 1):
+                    ledger.settle(ticket, actual_output=1, fee=Decimal(1))
+
+    def test_retries_from_different_models_take_turns_and_inflight_overrun_is_recorded(self):
+        ledger = RunBudget(max_requests=4, max_output_tokens=20, limit_cny=Decimal(10), max_retry_requests=2)
+        primary = ledger.reserve(5, Decimal(4))
+        retry = ledger.reserve(5, Decimal(4), retry=True)
+        waiting = Event()
+        original_wait = ledger._condition.wait
+
+        def notify_waiting(timeout=None):
+            waiting.set()
+            return original_wait(timeout)
+
+        with (patch.object(ledger._condition, "wait", side_effect=notify_waiting), ThreadPoolExecutor(1) as pool):
+            other_retry = pool.submit(ledger.reserve, 5, Decimal(1), retry=True)
+            try:
+                self.assertTrue(waiting.wait(5))
+                self.assertEqual(ledger.retry_requests, 1)
+            finally:
+                ledger.settle(primary, actual_output=4, fee=Decimal(11))
+            with self.assertRaisesRegex(ModelCallError, "cost_budget_exhausted"):
+                other_retry.result(timeout=5)
+        ledger.settle(retry, actual_output=3, fee=Decimal(3))
+        summary = ledger.snapshot()
+        self.assertEqual(summary["known_estimated_cost_cny"], "14")
+        self.assertEqual(summary["peak_requests_in_flight"], 2)
+        self.assertEqual(summary["requests_in_flight"], 0)
+        self.assertEqual(summary["paid_requests_attempted"], 2)
+
+
 def create_prepared(root, mode):
     rows = [target(identifier[:-2], position=index) for index, (identifier, _) in enumerate(PARSE_SAMPLE)]
     fixed = plan(rows, [row for row in rows if row["id"] + "v1" in PARSE_L3])
@@ -295,10 +446,131 @@ def create_prepared(root, mode):
     (cache / "prepared.json").write_text(json.dumps({"mode": mode, "run_id": "comparison", "plan": fixed,
                                                    "parsed": {"papers": output_rows}, "arxiv_budget": {}}))
     return SimpleNamespace(mode=mode, run_id="comparison", output_dir=root / "reports", cache_dir=cache,
-                           max_output_tokens=3000, max_cost_cny=Decimal(30)), by_id
+                           max_output_tokens=3000, max_cost_cny=Decimal(30), concurrency_per_model=2), by_id
 
 
 class ComparisonTests(TestCase):
+    def test_concurrent_results_checkpoint_before_other_tasks_finish_and_isolate_exception(self):
+        profiles = load_profiles(profile_settings())
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), "smoke")
+            first_id, second_id = prepared
+            first_finished = Event()
+            release = Event()
+            all_started = Barrier(6)
+            lock = Lock()
+            active = {name: 0 for name in MODELS}
+            peaks = dict(active)
+
+            def complete(**params):
+                name = params["model"]
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                with lock:
+                    active[name] += 1
+                    peaks[name] = max(peaks[name], active[name])
+                try:
+                    all_started.wait(5)
+                    if (paper_id, name) != (second_id, MODELS[2]) and not release.wait(5):
+                        raise RuntimeError("test release timed out")
+                    if (paper_id, name) == (first_id, MODELS[0]):
+                        raise RuntimeError(PRIVATE_PHRASE)
+                    usage = {"prompt_tokens": 30, "completion_tokens": 20}
+                    return successful(name, json.dumps(sample_output(prepared[paper_id])), usage=usage)
+                finally:
+                    with lock:
+                        active[name] -= 1
+
+            def checkpoint(*params):
+                save_checkpoint(*params)
+                if params[1]["task_counts"]["completed"] == 1:
+                    first_finished.set()
+
+            client, logs = Client(complete), StringIO()
+            with (patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}),
+                  patch("paper_l2_model_experiment.save_checkpoint", side_effect=checkpoint),
+                  redirect_stdout(logs), ThreadPoolExecutor(1) as pool):
+                experiment = pool.submit(compare, args, profiles, client_factory=lambda *_: client)
+                try:
+                    self.assertTrue(first_finished.wait(5))
+                    self.assertEqual(peaks, dict.fromkeys(MODELS, 2))
+                    partial = json.loads((args.output_dir / CHECKPOINT_NAME).read_bytes())
+                    self.assertFalse(partial["experiment_summary"]["comparison_complete"])
+                    self.assertEqual(partial["experiment_summary"]["task_counts"],
+                                     {"completed": 1, "running": 5, "failed": 0, "not_executed": 0})
+                    self.assertEqual(partial["l2_results"][-1]["task_state"], "completed")
+                    alias = partial["l2_results"][-1]["alias"]
+                    self.assertEqual(partial["model_metrics"][alias]["published"], 1)
+                    self.assertFalse((args.output_dir / "l3_selection_comparison.json").exists())
+                finally:
+                    release.set()
+                report = experiment.result(timeout=5)
+            self.assertTrue(report["comparison_complete"])
+            self.assertEqual(report["task_counts"], {"completed": 5, "failed": 1, "running": 0, "not_executed": 0})
+            self.assertEqual(report["peak_requests_in_flight"], 6)
+            self.assertEqual(report["requests_in_flight"], 0)
+            final = json.loads((args.output_dir / CHECKPOINT_NAME).read_bytes())
+            results = final["l2_results"]
+            self.assertEqual([(row["paper"]["id"], row["model"]) for row in results],
+                             [(paper_id, model) for paper_id in prepared for model in MODELS])
+            self.assertEqual(results[0]["reason"], "task_exception")
+            self.assertEqual(len(results[0]["attempts"]), 1)
+            self.assertNotIn(PRIVATE_PHRASE, str(final) + logs.getvalue())
+            lines = logs.getvalue().splitlines()
+            self.assertEqual(len(lines), 6)
+            self.assertIn(f"L2 1/6 | {MODELS[2]} {second_id}v1 | validated", lines[0])
+            self.assertIn('"known_total":30', lines[0])
+            self.assertIn("cumulative_estimated_cny=", lines[0])
+
+    def test_stop_drains_inflight_and_does_not_publish_partial_comparisons(self):
+        profiles = load_profiles(profile_settings())
+        with TemporaryDirectory() as directory:
+            args, prepared = create_prepared(Path(directory), "smoke")
+            args.concurrency_per_model = 1
+            all_started = Barrier(3)
+            stopped = Event()
+
+            def complete(**params):
+                paper_id = json.loads(params["messages"][1]["content"])["paper"]["id"]
+                all_started.wait(5)
+                if params["model"] == MODELS[0]:
+                    raise provider_error(401)
+                if not stopped.wait(5):
+                    raise RuntimeError("test stop timed out")
+                return successful(params["model"], json.dumps(sample_output(prepared[paper_id])))
+
+            def checkpoint(*params):
+                save_checkpoint(*params)
+                if params[1]["task_counts"]["failed"] == 1:
+                    stopped.set()
+
+            client = Client(complete)
+            with (patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}),
+                  patch("paper_l2_model_experiment.save_checkpoint", side_effect=checkpoint)):
+                report = compare(args, profiles, client_factory=lambda *_: client)
+            self.assertFalse(report["comparison_complete"])
+            self.assertEqual(report["stop_reason"], "provider_authentication_or_permission_error")
+            self.assertEqual(report["task_counts"], {"completed": 2, "failed": 1, "running": 0, "not_executed": 3})
+            self.assertEqual(report["requests_in_flight"], 0)
+            self.assertEqual(len(client.requests), 3)
+            self.assertEqual({path.name for path in args.output_dir.iterdir()},
+                             {*REPORT_NAMES[:3], CHECKPOINT_NAME, "model_mapping.json"})
+            results = json.loads((args.output_dir / "l2_results.json").read_bytes())
+            self.assertTrue(all(row["reason"] == report["stop_reason"] and not row["attempts"] for row in results[3:]))
+
+    def test_atomic_checkpoint_keeps_previous_snapshot_after_interrupted_write(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / CHECKPOINT_NAME
+            atomic_json(path, {"completed": 1})
+
+            def interrupted(_payload, stream, **_options):
+                stream.write('{"completed": ')
+                raise OSError("test write failure")
+
+            with patch("paper_l2_model_experiment.json.dump", side_effect=interrupted), self.assertRaises(OSError):
+                atomic_json(path, {"completed": 2})
+            self.assertEqual(json.loads(path.read_bytes()), {"completed": 1})
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
     def test_prepare_smoke_uses_existing_fetch_and_parser_for_only_two_papers(self):
         rows = [target(identifier[:-2], position=index) for index, (identifier, _) in enumerate(PARSE_SAMPLE)]
         fixed = plan(rows, [row for row in rows if row["id"] + "v1" in PARSE_L3])
@@ -354,12 +626,17 @@ class ComparisonTests(TestCase):
                 for request in client.requests:
                     self.assertEqual(request["max_completion_tokens"], 32_768)
                     self.assertNotIn("enable_thinking", request["extra_body"])
-                for start in range(0, len(client.requests), 3):
-                    trio = client.requests[start:start + 3]
-                    self.assertEqual([item["model"] for item in trio], list(MODELS))
+                for paper_id in prepared:
+                    trio = [row for row in client.requests
+                            if json.loads(row["messages"][1]["content"])["paper"]["id"] == paper_id]
+                    self.assertCountEqual([item["model"] for item in trio], MODELS)
                     self.assertTrue(all(item["messages"] == trio[0]["messages"] for item in trio))
                 output = args.output_dir
-                self.assertEqual({path.name for path in output.iterdir()}, {*REPORT_NAMES, "review.md", "model_mapping.json"})
+                self.assertEqual({path.name for path in output.iterdir()},
+                                 {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json"})
+                results = json.loads((output / "l2_results.json").read_bytes())
+                self.assertEqual([(row["paper"]["id"], row["model"]) for row in results],
+                                 [(paper_id, name) for paper_id in prepared for name in MODELS])
                 for artifact in output.iterdir():
                     contents = artifact.read_text()
                     self.assertNotIn(PRIVATE_PHRASE.strip(), contents)
@@ -445,8 +722,12 @@ class ComparisonTests(TestCase):
         workflow = (REPO / ".github/workflows/l2-model-comparison-experiment.yml").read_text()
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("default: 32768", workflow)
+        self.assertIn("default: '2'", workflow)
+        self.assertIn("timeout-minutes: 150", workflow)
+        self.assertIn("timeout-minutes: 120", workflow)
+        self.assertIn("timeout-minutes: 30", workflow)
         self.assertNotIn("schedule:", workflow)
         self.assertIn("group: paper-fulltext-acquisition-experiment", workflow)
         self.assertIn("DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}", workflow)
         paths = [line.strip().split("/")[-1] for line in workflow.splitlines() if "/reports/" in line]
-        self.assertEqual(set(paths), {*REPORT_NAMES, "review.md", "model_mapping.json"})
+        self.assertEqual(set(paths), {*REPORT_NAMES, CHECKPOINT_NAME, "review.md", "model_mapping.json"})

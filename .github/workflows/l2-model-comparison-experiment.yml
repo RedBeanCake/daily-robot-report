@@ -18,6 +18,11 @@ on:
         description: Per-request output ceiling, including reasoning (1 to 32768)
         type: number
         default: 32768
+      concurrency_per_model:
+        description: Concurrent analyses per model
+        type: choice
+        default: '2'
+        options: ['1', '2', '3']
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ concurrency:
 
 jobs:
   experiment:
-    timeout-minutes: 115
+    timeout-minutes: 150
     runs-on: ubuntu-24.04
     steps:
       - name: Check out dispatched revision
@@ -64,30 +69,34 @@ jobs:
           MODE: ${{ inputs.mode }}
           MAX_COST_CNY: ${{ inputs.max_cost_cny }}
           MAX_OUTPUT_TOKENS: ${{ inputs.max_output_tokens }}
+          CONCURRENCY_PER_MODEL: ${{ inputs.concurrency_per_model }}
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           L2_DASHSCOPE_PROFILE: ${{ vars.L2_DASHSCOPE_PROFILE }}
         run: |
           umask 077
           python -m paper_l2_model_experiment prepare --mode "$MODE" --run-id "$RUN_ID" \
             --max-cost-cny "$MAX_COST_CNY" --max-output-tokens "$MAX_OUTPUT_TOKENS" \
+            --concurrency-per-model "$CONCURRENCY_PER_MODEL" \
             --cache-dir "$EXPERIMENT_DIR/private-cache" --archive-dir "$EXPERIMENT_DIR/inputs/archives" \
             --filter "$EXPERIMENT_DIR/inputs/h2.zip" --signals "$EXPERIMENT_DIR/inputs/s4-b.zip"
 
       - name: Run budgeted DashScope comparison
-        timeout-minutes: 75
+        timeout-minutes: 120
         env:
           EXPERIMENT_DIR: ${{ runner.temp }}/paper-l2-model-comparison
           MODE: ${{ inputs.mode }}
           MAX_COST_CNY: ${{ inputs.max_cost_cny }}
           MAX_OUTPUT_TOKENS: ${{ inputs.max_output_tokens }}
+          CONCURRENCY_PER_MODEL: ${{ inputs.concurrency_per_model }}
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
           L2_DASHSCOPE_PROFILE: ${{ vars.L2_DASHSCOPE_PROFILE }}
         run: |
           umask 077
           unset OPENAI_LOG
-          python -m paper_l2_model_experiment compare --mode "$MODE" --run-id "$RUN_ID" \
+          exec python -m paper_l2_model_experiment compare --mode "$MODE" --run-id "$RUN_ID" \
             --max-cost-cny "$MAX_COST_CNY" --max-output-tokens "$MAX_OUTPUT_TOKENS" \
+            --concurrency-per-model "$CONCURRENCY_PER_MODEL" \
             --cache-dir "$EXPERIMENT_DIR/private-cache" --output-dir "$EXPERIMENT_DIR/reports"
 
       - name: Upload anonymous review
@@ -104,6 +113,7 @@ jobs:
         with:
           name: l2-technical-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/paper-l2-model-comparison/reports/experiment_checkpoint.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/experiment_summary.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/model_metrics.json
             ${{ runner.temp }}/paper-l2-model-comparison/reports/l2_results.json

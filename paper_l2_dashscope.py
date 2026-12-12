@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from email.utils import parsedate_to_datetime
 import re
+from threading import Condition
 import time
 from urllib.parse import urlsplit
 
@@ -190,7 +192,7 @@ def load_profiles(raw):
 
 
 class RunBudget:
-    def __init__(self, *, max_requests, max_output_tokens, limit_cny, max_retry_requests=0):
+    def __init__(self, *, max_requests, max_output_tokens, limit_cny, max_retry_requests=0, clock=time.monotonic):
         self.max_requests = max_requests
         self.max_output_tokens = max_output_tokens
         self.limit_cny = limit_cny
@@ -198,37 +200,96 @@ class RunBudget:
         self.retry_requests = 0
         self.requests = self.output_charged = 0
         self.charged = Decimal(0)
-        self.stop_reason = None
+        self.known_cost = None
+        self._stop_reason = None
+        self._condition = Condition()
+        self._clock = clock
+        self._not_before = 0
+        self._in_flight = {}
+        self._peak_in_flight = 0
+
+    @property
+    def stop_reason(self):
+        with self._condition:
+            return self._stop_reason
+
+    def stop(self, reason):
+        with self._condition:
+            if self._stop_reason is None:
+                self._stop_reason = reason
+                self._condition.notify_all()
+
+    def defer(self, delay):
+        with self._condition:
+            if delay is None:
+                self.stop("provider_retry_after_exceeds_limit")
+            else:
+                self._not_before = max(self._not_before, self._clock() + delay)
+                self._condition.notify_all()
+
+    def retry_available(self):
+        with self._condition:
+            return self._stop_reason is None and self.retry_requests < self.max_retry_requests
+
+    def snapshot(self):
+        with self._condition:
+            return {"paid_requests_attempted": self.requests, "retry_requests": self.retry_requests,
+                    "outputs_charged_or_reserved": self.output_charged,
+                    "cost_charged_or_reserved_cny": str(self.charged),
+                    "known_estimated_cost_cny": str(self.known_cost) if self.known_cost is not None else None,
+                    "requests_in_flight": len(self._in_flight), "peak_requests_in_flight": self._peak_in_flight,
+                    "stop_reason": self._stop_reason}
 
     def reserve(self, output, fee, *, retry=False):
-        if self.stop_reason:
-            raise ModelCallError(self.stop_reason)
-        if self.requests >= self.max_requests:
-            raise ModelCallError("request_budget_exhausted")
-        if retry and self.retry_requests >= self.max_retry_requests:
-            raise ModelCallError("retry_budget_exhausted")
-        if self.output_charged + output > self.max_output_tokens:
-            raise ModelCallError("output_budget_exhausted")
-        if self.charged + fee > self.limit_cny:
-            self.stop_reason = "cost_budget_exhausted"
-            raise ModelCallError(self.stop_reason)
-        self.requests += 1
-        self.retry_requests += retry
-        self.output_charged += output
-        self.charged += fee
+        with self._condition:
+            while True:
+                if self._stop_reason:
+                    raise ModelCallError(self._stop_reason)
+                if retry and self.retry_requests >= self.max_retry_requests:
+                    raise ModelCallError("retry_budget_exhausted")
+                if self.requests >= self.max_requests:
+                    self.stop("request_budget_exhausted")
+                    raise ModelCallError(self._stop_reason)
+                blocked = ("output_budget_exhausted" if self.output_charged + output > self.max_output_tokens else
+                           "cost_budget_exhausted" if self.charged + fee > self.limit_cny else None)
+                if blocked:
+                    if not self._in_flight:
+                        self.stop(blocked)
+                        raise ModelCallError(self._stop_reason)
+                    # In-flight estimates may be released when actual usage arrives.
+                    self._condition.wait()
+                    continue
+                delay = self._not_before - self._clock()
+                if delay > 0:
+                    self._condition.wait(delay)
+                    continue
+                if retry and any(attempt[2] for attempt in self._in_flight.values()):
+                    self._condition.wait()
+                    continue
+                self.requests += 1
+                self.retry_requests += retry
+                self.output_charged += output
+                self.charged += fee
+                self._in_flight[self.requests] = (output, fee, retry)
+                self._peak_in_flight = max(self._peak_in_flight, len(self._in_flight))
+                return self.requests
 
-    def settle(self, *, output_cap, reserved_fee, usage, fee, partial_projection=None):
-        actual_output = usage["output_tokens"]
-        if actual_output is not None and actual_output > output_cap:
-            self.stop_reason = "provider_exceeded_output_cap"
-        if actual_output is not None:
-            self.output_charged += actual_output - output_cap
-        if fee is not None:
-            self.charged += fee - reserved_fee
-        elif partial_projection is not None:
-            self.charged += max(Decimal(0), partial_projection - reserved_fee)
-        if self.charged >= self.limit_cny:
-            self.stop_reason = self.stop_reason or "cost_budget_exhausted"
+    def settle(self, ticket, *, actual_output=None, fee=None, partial_projection=None):
+        with self._condition:
+            output_cap, reserved_fee, _ = self._in_flight.pop(ticket)
+            if actual_output is not None:
+                self.output_charged += actual_output - output_cap
+                if actual_output > output_cap:
+                    self.stop("provider_exceeded_output_cap")
+            if fee is not None:
+                self.known_cost = (self.known_cost or Decimal(0)) + fee
+                self.charged += fee - reserved_fee
+            elif partial_projection is not None:
+                self.charged += max(Decimal(0), partial_projection - reserved_fee)
+            settled = self.charged - sum(attempt[1] for attempt in self._in_flight.values())
+            if settled >= self.limit_cny:
+                self.stop("cost_budget_exhausted")
+            self._condition.notify_all()
 
 
 def token_usage(response):
@@ -248,7 +309,11 @@ def retry_delay(error):
         if re.fullmatch(r"[0-9]+(\.[0-9]+)?", header):
             delay = float(header)
             return max(2, delay) if delay <= 30 else None
-        return None
+        try:
+            delay = parsedate_to_datetime(header).timestamp() - time.time()
+        except (TypeError, ValueError, OverflowError, OSError):
+            return None
+        return max(2, delay) if delay <= 30 else None
     return 2
 
 
@@ -282,10 +347,10 @@ def collect_stream(stream):
 
 
 class DashScopeL2Backend(LiveModelBackend):
-    def __init__(self, client, profile, budget, max_tokens, *, retries=1, clock=time.monotonic, sleep=time.sleep):
+    def __init__(self, client, profile, budget, max_tokens, *, retries=1, clock=time.monotonic):
         self.client, self.profile, self.budget = client, profile, budget
         self.max_tokens, self.retries = max_tokens, retries
-        self.clock, self.sleep = clock, sleep
+        self.clock = clock
         self.attempts = []
         self.failure = None
         self.answer = None
@@ -299,7 +364,7 @@ class DashScopeL2Backend(LiveModelBackend):
         payload = self.profile.request_payload(messages, self.max_tokens)
         for index in range(self.retries + 1):
             try:
-                self.budget.reserve(self.max_tokens, estimate.cost_cny, retry=index > 0)
+                ticket = self.budget.reserve(self.max_tokens, estimate.cost_cny, retry=index > 0)
             except ModelCallError as error:
                 self.failure = str(error)
                 raise
@@ -328,11 +393,18 @@ class DashScopeL2Backend(LiveModelBackend):
                 throttled = code and code.lower() in {"rate_limit_exceeded", "throttling", "throttling.ratequota",
                                                        "throttling.ratelimit", "throttling.request"}
                 if error.status_code in {401, 403}:
-                    self.budget.stop_reason = "provider_authentication_or_permission_error"
-                if (not stream_started and index < self.retries
-                        and self.budget.retry_requests < self.budget.max_retry_requests
-                        and error.status_code in TEMPORARY and (error.status_code != 429 or throttled)):
-                    delay = retry_delay(error)
+                    self.budget.stop("provider_authentication_or_permission_error")
+                can_retry = (not stream_started and index < self.retries and self.budget.retry_available()
+                             and error.status_code in TEMPORARY and (error.status_code != 429 or throttled))
+                if (error.status_code == 429
+                        or (error.status_code in TEMPORARY and error.response.headers.get("retry-after"))
+                        or can_retry):
+                    pause = retry_delay(error)
+                    self.budget.defer(pause)
+                    if pause is not None:
+                        row["retry_after_seconds"] = pause
+                    if can_retry:
+                        delay = pause
             except APITimeoutError:
                 row["failure_reason"] = "request_timeout"
             except APIConnectionError:
@@ -340,17 +412,16 @@ class DashScopeL2Backend(LiveModelBackend):
             except APIError:
                 row["failure_reason"] = "provider_response_error"
             else:
-                return self.handle_response(response, row, estimate)
+                return self.handle_response(response, row)
             finally:
                 row["elapsed_seconds"] = round(self.clock() - started, 6)
+                self.settle_attempt(ticket, row)
             if delay is None:
                 self.failure = row["failure_reason"]
                 raise ModelCallError(self.failure) from None
-            row["retry_after_seconds"] = delay
-            self.sleep(delay)
         raise AssertionError("Unreachable request state")
 
-    def handle_response(self, response, row, estimate):
+    def handle_response(self, response, row):
         row.update(api_success=True, http_status=200, actual_model=label(value(response, "model")))
         row["usage"] = usage = token_usage(response)
         provider_thinking = value(response, "enable_thinking")
@@ -370,18 +441,9 @@ class DashScopeL2Backend(LiveModelBackend):
             if self.profile.thinking == "off" and row["reasoning_observed"] is True:
                 row["thinking_config_mismatch"] = True
         if row["actual_model"] not in self.profile.allowed_versions:
-            self.budget.stop_reason = "unexpected_returned_model"
-            row["failure_reason"] = self.failure = self.budget.stop_reason
+            self.budget.stop("unexpected_returned_model")
+            row["failure_reason"] = self.failure = "unexpected_returned_model"
             raise ModelCallError(self.failure)
-        cost = self.profile.estimate(usage)
-        row["cost_cny"] = str(cost) if cost is not None else None
-        partial_projection = None
-        if cost is None and usage["input_tokens"] is not None:
-            partial_projection = self.profile.cost(usage["input_tokens"], self.max_tokens)
-            if partial_projection is None:
-                self.budget.stop_reason = "provider_usage_outside_configured_tariff"
-        self.budget.settle(output_cap=self.max_tokens, reserved_fee=estimate.cost_cny, usage=usage, fee=cost,
-                           partial_projection=partial_projection)
         answer = value(message, "content")
         if isinstance(answer, str) and answer.strip():
             self.answer = answer
@@ -389,3 +451,21 @@ class DashScopeL2Backend(LiveModelBackend):
             row["failure_reason"] = self.failure = "incomplete_or_non_text_final_answer"
             raise ModelCallError(self.failure)
         return ModelReply(row["actual_model"], self.answer)
+
+    def settle_attempt(self, ticket, row):
+        usage = row["usage"]
+        if row["actual_model"] not in self.profile.allowed_versions:
+            self.budget.settle(ticket, actual_output=usage["output_tokens"])
+            return
+        partial_projection = None
+        cost = None
+        try:
+            cost = self.profile.estimate(usage)
+            row["cost_cny"] = str(cost) if cost is not None else None
+            if cost is None and usage["input_tokens"] is not None:
+                partial_projection = self.profile.cost(usage["input_tokens"], self.max_tokens)
+                if partial_projection is None:
+                    self.budget.stop("provider_usage_outside_configured_tariff")
+        finally:
+            self.budget.settle(ticket, actual_output=usage["output_tokens"], fee=cost,
+                               partial_projection=partial_projection)
