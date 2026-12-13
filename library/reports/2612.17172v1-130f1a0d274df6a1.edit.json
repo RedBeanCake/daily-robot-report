@@ -1,0 +1,476 @@
+{
+  "task": [
+    {
+      "text": "开放世界机器人操作：输入指令、图像及状态，输出含动作与注释的Python代码，控制仿真或真实双臂机器人并报告终止。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000008",
+        "b000012",
+        "b000021",
+        "b000023",
+        "b000070"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "传统代理依赖长链CoT导致延迟高，难以满足实时执行需求；可执行代码本身能表达时空逻辑，减少显式推理负担。",
+      "refs": [
+        2,
+        3
+      ],
+      "source_ids": [
+        "motivation:02",
+        "motivation:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000011"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需在紧凑开源模型上实现低延迟本地服务，并在零真实数据下泛化至未见机器人，同时自主判定任务成功与否。",
+      "refs": [
+        3,
+        4
+      ],
+      "source_ids": [
+        "challenge:03",
+        "challenge:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000014",
+        "b000060",
+        "b000065",
+        "b000070",
+        "b000044",
+        "b000047"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将动作、推理和记忆统一为带行级语义注释的可执行Python代码，用Residual Contextual Reasoning替代独立CoT。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000011",
+        "b000013",
+        "b000036"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000011",
+        "b000023",
+        "b000034",
+        "b000036",
+        "b000051"
+      ],
+      "origin": "fallback",
+      "text": "作者主张 EEF-as-action 代理在发布末端执行器目标前，用自然语言推理每个 waypoint 的位置、顺序和验证方式。最接近的工作是PEAR。将每轮只输出一个 EEF 目标并配数千 token CoT，改为生成一个 Python cell：可选择执行 0、1 或多个 robo.* 动作，在代码内用感知结果计算 3D 坐标，并用顺序、分支和循环表达时空依赖与验证。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "block_ids": [
+        "b000011",
+        "b000013",
+        "b000037",
+        "b000040",
+        "b000089",
+        "b000091"
+      ],
+      "origin": "fallback",
+      "text": "基于证据的分析 代码动作代理可能在每个 cell 前写 standalone CoT，或依赖脚本化技能、结构化 primitive、云端模型和单 benchmark 训练。最接近的工作是PyRUA-Lean、CaP-X、ASPIRE、VLCP、PhysicalRSI 1.0。在 code-as-action 中引入 Residual Contextual Reasoning，并用 Residual Context Distillation 让 27B 学生自主生成行级语义注释；持久 Python session 同时保存动作、推理上下文和测量变量。"
+    }
+  ],
+  "methods": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "methods:01"
+      ],
+      "block_ids": [
+        "b000012",
+        "b000021",
+        "b000023"
+      ],
+      "origin": "fallback",
+      "text": "构建统一 robot-use harness：共享 system prompt 和 12-function Robot API，分为 observation（task/state/image/show/camera_meta）、perception（locate/segment/back_project）和 actuation/termination（move_to/set_gripper/home/finish）。平台几何、arm names、base poses、gripper bounds、camera parameters 和 step budgets 放在可替换 Embodiment Card；底层没有 frozen VLA 或 scripted skill。所有代码在一个 persistent Python session 中运行，先前变量、helper functions 和输出留在上下文。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "methods:02"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000019",
+        "b000023",
+        "b000024"
+      ],
+      "origin": "fallback",
+      "text": "将动作表示从单一 EEF target 扩展为 Python cell：EEF action 等价于一个 robo.move_to；模型也可输出 no motion、one motion 或 action chunk。Cell 内用 segmentation、metric depth 和 camera calibration 计算 Cartesian target，用 NumPy/OpenCV 做几何，用 if/for/while 检查 m.reached、g.holding 等返回值。论文统计平均每个 cell 执行 1.43 个 motion commands，RoboDojo 为 2.56。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "methods:03"
+      ],
+      "block_ids": [
+        "b000011",
+        "b000036",
+        "b000037"
+      ],
+      "origin": "fallback",
+      "text": "RCR 取代 standalone CoT：模型在代码行内写短语义注释，记录目标进展、失败上下文、验证条件等代码未显式表达的信息；一次调用生成一个 cell，cell 即 action chunk，注释成为模型推理的一部分。其名称类比 residual learning，强调只需生成代码残差而非完整推理。"
+    },
+    {
+      "text": "训练分两阶段：Stage 1 Residual Context Distillation，冻结视觉编码器，从GPT-6 Astra轨迹SFT Qwen3.8-27B以学习自主生成RCR；Stage 2 Multi-Sim RL，在线RL优化GRPO，隐藏模拟器成功检查，仅当策略调用finish且真实成功得奖励。部署时训练MTP draft head配合Block Verification实现无损投机解码，使27B模型在单张RTX 4090上约0.91s/turn运行。",
+      "refs": [
+        4,
+        5,
+        6
+      ],
+      "source_ids": [
+        "methods:04",
+        "methods:05",
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000013",
+        "b000032",
+        "b000039",
+        "b000040",
+        "b000043",
+        "b000044",
+        "b000045",
+        "b000014",
+        "b000065",
+        "b000066",
+        "b000067"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000013",
+        "b000028",
+        "b000039",
+        "b000067"
+      ],
+      "origin": "selected",
+      "text": "策略基座为 Qwen3.8-27B；训练时保留并冻结预训练视觉编码器。教师轨迹来自 GPT-6 Astra，感知栈依赖 SAM3 segmentation、metric depth、camera calibration 和 ZED-M stereo depth。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "SFT使用2,048条由GPT-6 Astra生成的LIBERO和RoboDojo平衡成功轨迹；RL使用全部40个LIBERO任务和21个RoboDojo任务的在线rollout，无真实机器人数据。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000039",
+        "b000043",
+        "b000070"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "测试LIBERO、LIBERO-PRO、RoboDojo、RoboTwin 2.0及RoboLab-120仿真，统计成功率、token数及延迟；真实世界在未见dual-arm Franka上运行七个task families。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000047",
+        "b000048",
+        "b000051",
+        "b000065",
+        "b000071",
+        "b000075",
+        "b000078"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "主基线PEAR；消融包括Qwen3.8-27B base、SFT checkpoint、RL checkpoint及去掉RCR注释的code-only模型；其他比较涉及GPT-6 Astra及多种VLAs/WAMs。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000051",
+        "b000032",
+        "b000054",
+        "b000057",
+        "b000045",
+        "b000062"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000045",
+        "b000052"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 LIBERO 上，PyRUA-Coder 1.0 的 Success Rate 为 88.5%，论文称相对 PEAR 使用约 30× fewer generated tokens。",
+        "benchmark": "LIBERO",
+        "method": "PyRUA-Coder 1.0",
+        "metric": "Success Rate",
+        "value": 88.5,
+        "unit": "%",
+        "condition": "in-domain simulation; authors' unified harness",
+        "block_ids": [
+          "b000045",
+          "b000052"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000045",
+        "b000052"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 54-task RoboDojo 的 270-episode set 上，PyRUA-Coder 1.0 达到 34.1% Success Rate；Figure 5 comparison 中比 PEAR 高约 31.5 pt。",
+        "benchmark": "RoboDojo",
+        "method": "PyRUA-Coder 1.0",
+        "metric": "Success Rate",
+        "value": 34.1,
+        "unit": "%",
+        "condition": "270-episode set; authors' protocol",
+        "block_ids": [
+          "b000045",
+          "b000052"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000060",
+        "b000062"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 RoboTwin 2.0 zero-shot randomized setting 上，PyRUA-Coder 1.0 达到 57.1% Success Rate，约为 Dream-1 报告的最高 WAM 15.0% 的 3.8×。",
+        "benchmark": "RoboTwin 2.0",
+        "method": "PyRUA-Coder 1.0",
+        "baseline": "Dream-1",
+        "baseline_value": 15.0,
+        "metric": "Success Rate",
+        "value": 57.1,
+        "unit": "%",
+        "condition": "all 50 tasks; no RoboTwin data or adaptation; VLA/WAM results from Open-HumanWAM, PyRUA/PEAR under authors' Table 3 protocol",
+        "block_ids": [
+          "b000060",
+          "b000062"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000054",
+        "b000056"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "相对 code-only SFT，RCR 在 RoboLab-120 zero-shot 上增加 12.1 pp Success Rate。",
+        "benchmark": "RoboLab-120",
+        "method": "RCR",
+        "baseline": "code-only",
+        "metric": "Delta Success Rate",
+        "value": 12.1,
+        "unit": "pp",
+        "condition": "same 2,048 trajectories; annotations removed vs kept",
+        "block_ids": [
+          "b000054",
+          "b000056"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        10
+      ],
+      "source_ids": [
+        "results:10"
+      ],
+      "block_ids": [
+        "b000067",
+        "b000068"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 LIBERO 上，PyRUA-Coder 1.0 在单张 RTX 4090 上约 0.91 s/turn，而论文引用 PEAR 为 12.9 s/turn。",
+        "benchmark": "LIBERO",
+        "method": "PyRUA-Coder 1.0",
+        "baseline": "PEAR",
+        "baseline_value": 12.9,
+        "metric": "Seconds per Turn",
+        "value": 0.91,
+        "unit": "s",
+        "condition": "RTX 4090 shared with SAM3 and ZED-M depth; FP8 serving with optimized MTP/Block Verification",
+        "block_ids": [
+          "b000067",
+          "b000068"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        11
+      ],
+      "source_ids": [
+        "results:11"
+      ],
+      "block_ids": [
+        "b000078",
+        "b000080"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在未见 dual-arm Franka 的 Goal-Image Stacking repeated trials 中，PyRUA-Coder 1.0 达到 70.0% Success Rate（7/10）。",
+        "benchmark": "Real-world Goal-Image Stacking",
+        "method": "PyRUA-Coder 1.0",
+        "metric": "Success Rate",
+        "value": 70,
+        "unit": "%",
+        "condition": "10 consecutive trials; zero real-robot training data; final video judged",
+        "block_ids": [
+          "b000078",
+          "b000080"
+        ],
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "RCR可作为轻量推理接口，在action chunk内嵌入目标状态与guard，适合低延迟闭环VLA/WAM agent；Code-as-action结合persistent session利于表达跨步验证与失败恢复。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000011",
+        "b000036",
+        "b000037",
+        "b000055",
+        "b000010",
+        "b000023"
+      ]
+    }
+  ]
+}

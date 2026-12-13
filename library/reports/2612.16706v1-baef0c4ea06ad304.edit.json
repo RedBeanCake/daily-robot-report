@@ -1,0 +1,507 @@
+{
+  "task": [
+    {
+      "text": "任务增量 VLA 持续学习：在 LoRA 微调新任务后，仅编辑 LoRA A 因子以保留新任务性能并恢复旧任务成功率。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000021"
+      ]
+    },
+    {
+      "text": "LLM 智能体编写无梯度权重编辑程序：在受限 MCP 工具预算内生成、测试并提交可复现的闭式编辑代码。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000025",
+        "b000026"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "部署后的 VLA 策略需持续学习，但 LoRA 微调导致灾难性遗忘，尤其在新旧任务指令相似而物体位置冲突时。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "motivation:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000006"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "训练后难以区分 LoRA 更新中哪些方向服务新任务、哪些引发旧任务冲突；且 flow-time MLP 的低秩病态易被小正则放大导致推理发散。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000010",
+        "b000062",
+        "b000041",
+        "b000070"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "采用“先 LoRA 学习、后 LLM 写闭式程序”两阶段机制，利用新旧输入二阶矩将低秩更新投影至保留新任务、抑制旧任务的方向。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000027"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "区别于 EWC 等训练时约束方法，本文将可塑性交给训练时 LoRA，稳定性交给训练后基于输入协方差的 ridge map 无梯度编辑。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000010",
+        "b000028",
+        "b000032"
+      ]
+    },
+    {
+      "text": "不同于单任务修复或小型模型编辑，本文构建了 VLA 任务增量协议，由 LLM 智能体通过 MCP 工具在沙箱中执行可审计的权重编辑。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000008",
+        "b000013",
+        "b000017",
+        "b000024",
+        "b000025"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "methods:01"
+      ],
+      "block_ids": [
+        "b000021",
+        "b000022"
+      ],
+      "origin": "fallback",
+      "text": "编辑设定：预训练 VLA π_W0 通过 LoRA 学习 ΔW_S = BA；目标是只编辑 A 得到 A'，使 B A' 保留新任务并恢复旧任务。单次 teacher-forced 前向从新任务 held-out 演示和受保护旧任务演示中统计输入二阶矩 C_n 和 C_g。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "methods:02"
+      ],
+      "block_ids": [
+        "b000049"
+      ],
+      "origin": "fallback",
+      "text": "LoRA 学习：在 π0.5 的 action expert 的 130 个线性模块上加入 rank/alpha 32 LoRA（14.1M 参数），冻结 vision-language backbone，用新任务 42 个 scripted demonstrations 训练 938 steps；新任务统计来自训练集外 264 个样本，旧任务统计来自 tier a 200 帧与 18 个 anchor tasks 2,968 帧。"
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "methods:04"
+      ],
+      "block_ids": [
+        "b000028",
+        "b000032"
+      ],
+      "origin": "fallback",
+      "text": "核心程序：对每个模块最小化 J_s(ΔW') = E_new ||(ΔW' - ΔW_S)x||^2 + s E_guard ||ΔW' x||^2 + μ ||ΔW'||_F^2。唯一解为 ΔW* = ΔW_S C_n M_s^{-1} = B A'，其中 A' = A C_n M_s^{-1} 且 M_s = C_n + s C_g + μ I。"
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "block_ids": [
+        "b000035",
+        "b000037"
+      ],
+      "origin": "fallback",
+      "text": "解释：该编辑只改变 A 而不损失最优性，保持 rank r 和 B；在 (C_g, C_n + μI) 的广义特征基中，更新按 1/(1+sλ_i) 缩放，λ_i 越高表示该方向越被旧任务输入支配，因此旧任务方向被抑制、新任务方向被保留。s 越大，旧任务能量越低、新任务拟合损失越高。"
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "methods:06"
+      ],
+      "block_ids": [
+        "b000040",
+        "b000025"
+      ],
+      "origin": "fallback",
+      "text": "计算与选择：每个模块一次 d_in x d_in 线性求解；做一次广义特征分解后可为任意 s 闭式编辑。论文用 CPU 三分钟内得到 130 模块的 121 个 s 强度路径，再由 agent 用固定 practice rollouts 选择 s，而不是梯度更新。"
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "methods:07"
+      ],
+      "block_ids": [
+        "b000041",
+        "b000070"
+      ],
+      "origin": "fallback",
+      "text": "π0.5 特例：action expert 的 flow-time MLP 输入为标量 flow time 的正弦嵌入，新任务二阶统计 rank ≤264；若小 μ 仍做 ridge，会放大弱方向并在未见过的 flow time 发散。四次会话都将该模块从主编辑中排除：三次投影到 guard null space，一次置零。"
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "methods:08"
+      ],
+      "block_ids": [
+        "b000043"
+      ],
+      "origin": "fallback",
+      "text": "任务序列：第 k 个新任务在基座和已有编辑 adapter 上训练新 LoRA；统计量在当前策略上记录；guard set 加入此前任务演示；同样程序编辑新 LoRA；部署时沿 rank 维度拼接编辑后的 adapter，因此每个任务增加 r 个 rank。"
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000048",
+        "b000049"
+      ],
+      "origin": "selected",
+      "text": "基座策略为公开 π0.5 checkpoint（已用 LIBERO 微调），3.6B 参数，18 层 action expert 宽 1024，输出 50-step action chunks，10 个 flow-matching steps，20 Hz。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000024"
+      ],
+      "origin": "selected",
+      "text": "权重编辑智能体为 Codex CLI 调用 GPT-6 Astra，高推理努力，内置工具禁用，仅通过 MCP 服务与策略交互。"
+    }
+  ],
+  "training_set": [
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "training_set:02"
+      ],
+      "block_ids": [
+        "b000049"
+      ],
+      "origin": "fallback",
+      "text": "LoRA 训练阶段使用新任务 42 个 scripted demonstrations、3,087 帧，训练 938 steps，batch size 16，学习率 1e-4 余弦衰减，单个 A100 约 35 分钟。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "training_set:03"
+      ],
+      "block_ids": [
+        "b000022",
+        "b000049"
+      ],
+      "origin": "fallback",
+      "text": "编辑阶段不重新梯度训练；使用新任务统计 264 个样本/13,200 action tokens（LoRA 训练集外），guard 统计 200 帧 tier a + 2,968 帧 18 个 LIBERO-Object/LIBERO-10 anchor tasks，以及预算内 practice rollouts。"
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "LIBERO-PRO 任务增量设置，包含空间交换 ss0 和目标交换 gs1。评测 600 held-out episodes，计算新旧任务成功率及 frontier gain。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000048",
+        "b000050"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "EWC、O-LoRA-style、InfLoRA-style、KL regularization、20% replay 及 RegMean、ALTER-N/R 等固定程序。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000052"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000055",
+        "b000003"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "主表 ss0：基座无更新旧任务平均 97.5%，LoRA 后降至 24.5%；摘要 headline 旧任务成功为 26.0%。",
+        "block_ids": [
+          "b000055",
+          "b000003"
+        ],
+        "benchmark": "LIBERO-PRO ss0 first batch",
+        "method": "LoRA",
+        "baseline": "π0.5 no update",
+        "metric": "Old-task held-out success",
+        "value": 24.5,
+        "baseline_value": 97.5,
+        "unit": "%",
+        "condition": "average over tiers a,b1,b2,c",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000055",
+        "b000003"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "四次 ALTER sessions 平均旧任务成功 91.4%（范围 89.2–93.5%），约为 LoRA 24.5% 的 3.7 倍；摘要称遗忘减少 88–94%。",
+        "block_ids": [
+          "b000055",
+          "b000003"
+        ],
+        "method": "ALTER four sessions mean",
+        "baseline": "LoRA",
+        "metric": "Old-task held-out success",
+        "value": 91.4,
+        "baseline_value": 24.5,
+        "unit": "%",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000057"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "四会话 pooled frontier gain 为 +28.3 pp [13.8,34.5]；校正 batch drift 后为 +23.5 pp [8.2,32.8]。",
+        "block_ids": [
+          "b000057"
+        ],
+        "method": "ALTER four sessions pooled",
+        "metric": "frontier gain",
+        "value": 28.3,
+        "unit": "pp",
+        "condition": "95% cluster-bootstrap",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000060",
+        "b000061"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "隐藏 tier c（共享新任务运动、agent 未观察）中，LoRA 成功 4%；ALTER s=0.5 为 78%，ALTER-R(0.3) 为 68%。",
+        "block_ids": [
+          "b000060",
+          "b000061"
+        ],
+        "method": "ALTER s=0.5",
+        "baseline": "LoRA",
+        "metric": "tier c held-out success",
+        "value": 78,
+        "baseline_value": 4,
+        "unit": "%",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        10
+      ],
+      "source_ids": [
+        "results:10"
+      ],
+      "block_ids": [
+        "b000065",
+        "b000067"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "ss0→gs1 两任务序列中，每步编辑使第一任务 ss0 保持 70.2%、原始任务总损失降至 -9.0 pp；未编辑 LoRA 使 ss0 仅 1.5%、原始任务损失 -76.5 pp。",
+        "block_ids": [
+          "b000065",
+          "b000067"
+        ],
+        "method": "ALTER-R both steps",
+        "baseline": "LoRA no editing",
+        "metric": "Original-task success change",
+        "value": -9,
+        "baseline_value": -76.5,
+        "unit": "pp",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        12
+      ],
+      "source_ids": [
+        "results:12"
+      ],
+      "block_ids": [
+        "b000069",
+        "b000070"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "flow-time MLP 消融：不处理且小 μ 时 ss0 新/旧成功跌到 56.3%/56.0%；排除 MLP 且小 μ 时为 71.7%/80.2%。",
+        "block_ids": [
+          "b000069",
+          "b000070"
+        ],
+        "method": "ridge edit excluding time MLP",
+        "baseline": "ridge edit with time MLP and small mu",
+        "metric": "New-task success",
+        "value": 71.7,
+        "baseline_value": 56.3,
+        "unit": "%",
+        "condition": "old-task 80.2 vs 56.0",
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "基于输入二阶矩的共享-B ridge 编辑可迁移至其他 VLA 或世界模型的无重放更新；对 diffusion/flow 条件模块单独处理低秩统计有助于避免分布外发散。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000010",
+        "b000035",
+        "b000062",
+        "b000041",
+        "b000070"
+      ]
+    }
+  ]
+}

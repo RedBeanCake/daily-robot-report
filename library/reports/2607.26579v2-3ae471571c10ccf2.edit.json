@@ -1,0 +1,411 @@
+{
+  "task": [
+    {
+      "text": "输入初始视频 latent、ContactFlow 序列及深度信息，输出预测的未来视频帧。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000023",
+        "b000026"
+      ]
+    },
+    {
+      "text": "将机器人命令或 VLA 候选动作转换为 ContactFlow，生成结果视频供 VLM 评分以选择高成功率动作。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000040",
+        "b000042",
+        "b000044"
+      ]
+    },
+    {
+      "text": "从多源 human/robot/sim 视频中统一抽取 ContactFlow，构建包含 334,436 个样本的数据集及跨具身评测基准。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000025",
+        "b000030"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有视频模型常绑定特定执行者形态或控制空间，阻碍利用人类和仿真数据学习通用的环境被动动力学。",
+      "refs": [
+        2,
+        3
+      ],
+      "source_ids": [
+        "motivation:02",
+        "motivation:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000011",
+        "b000003",
+        "b000015"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需从异构视频中统一抽取稀疏 3D 接触轨迹，并在注入 DiT 时维持空间可控性与视觉保真，避免编码执行者形态。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000023",
+        "b000025"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将动作抽象为物体表面的 3D 接触点轨迹（ContactFlow），作为稀疏条件注入 latent video diffusion model。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000011",
+        "b000021",
+        "b000023"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于使用 actor skeleton、pose 或直接 flow 的方法，本文仅编码执行者与物体接触的 3D 点轨迹及其位移，不输入身体形态或控制命令，让模型自行学习物体响应。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000015",
+        "b000017",
+        "b000021",
+        "b000023",
+        "b000031",
+        "b000034",
+        "b000037",
+        "b000043"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "ContactFlow 定义为时间步 t 的接触点集合，每点含 3D 位置、下一时刻位移及置信度。基于 Wan latent video Diffusion Transformer，使用 frozen VAE 编码视频。训练采用 flow-matching objective，骨干 attention 和 feed-forward 层加入 low-rank adapters。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000023"
+      ]
+    },
+    {
+      "text": "ContactFlow 投影至图像坐标后注入模型。主变体将每个 latent spatiotemporal cell 内最多 32 个接触单元编码为 contact tokens，保留均值位置、位移、置信度等特征，并分配 rotary position encoding；这些 tokens 仅在前 ten transformer blocks 参与 self-attention。另有 pointmap video 和 latent transport 两种替代注入方式。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023"
+      ]
+    },
+    {
+      "text": "训练时上调 object region 权重、下调 actor region 权重，并从 loss 中排除首次接触前的 latent frames，迫使模型聚焦于环境对交互的被动响应而非执行者外观捷径。",
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023"
+      ]
+    },
+    {
+      "text": "数据构建通过统一 pipeline：利用 sensor depth 或 UniDepthV2 估计深度，结合 SAM 3.1 分割与 pose 重建物体点云，通过距离阈值和 ICP refinement 建立连续 contact correspondences，最终输出带置信度的 ContactFlow。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000025"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000023"
+      ],
+      "origin": "selected",
+      "text": "主模型基于 Wan latent video Diffusion Transformer，使用 frozen VAE encoder，并在冻结骨干的 attention 和 feed-forward 层中训练 low-rank adapters。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "作者构造的 ContactFlow-335K，共 334,436 个样本，涵盖 human、real-robot 和 simulated interactions。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000025"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "八个 held-out datasets（HO-Cap, DexYCB, AgiBot 等），指标包括 PSNR、DreamSim、Object-mask IoU 及 2D object-position error。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "benchmark:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000030"
+      ]
+    },
+    {
+      "text": "机器人实验包括 sim-to-real failure prediction、LIBERO suites 和 SimplerEnv tasks。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "benchmark:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000042"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "TesserAct、Ctrl-World、OSCAR、Kinema4D、ATI、Wan-Move；以及相同 backbone 下的 actor skeleton 和 actor pointmap 基线。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000032",
+        "b000023"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000026",
+        "b000033"
+      ],
+      "origin": "selected",
+      "result": {
+        "benchmark": "eight held-out human/robot datasets",
+        "block_ids": [
+          "b000026",
+          "b000033"
+        ],
+        "condition": "使用从真实交互抽取的 ContactFlow 作为输入",
+        "metric": "qualitative object-motion control",
+        "text": "在 pushing、pulling、sliding、pick-and-place 等 rollout 中，生成物体运动方向与轨迹明显跟随给定 ContactFlow，表明该表示可提供跨交互类型的空间控制。",
+        "value": null,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000031",
+        "b000033"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "TesserAct, Ctrl-World, OSCAR, Kinema4D, ATI, Wan-Move",
+        "benchmark": "novel human and robot datasets plus out-of-distribution robot embodiments",
+        "block_ids": [
+          "b000031",
+          "b000033"
+        ],
+        "condition": "published baselines run zero-shot from released weights; exact Table 1 values not parsed",
+        "metric": "all reported video and object-motion metrics",
+        "text": "作者报告 ContactFlow 模型在 human 和 robot evaluation sets 上相对已发表视频世界模型基线在所有指标上表现更好，但表格具体数值未在解析文本中给出。",
+        "value": null,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000035"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "actor-centric conditioning under same backbone/training",
+        "benchmark": "cross-embodiment benchmark",
+        "block_ids": [
+          "b000035"
+        ],
+        "condition": "same training budget; vary action encoding and data composition",
+        "metric": "within-domain and cross-embodiment generalization",
+        "text": "在 human domain 中 ContactFlow 匹配或超过 actor-centric conditioning；在人类数据上训练的 ContactFlow 通常优于见过 robot data 的 actor-centric conditioning，混入 simulated data 后接近使用 real-robot data 训练的效果。",
+        "value": null,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000042"
+      ],
+      "origin": "selected",
+      "result": {
+        "benchmark": "sim-to-real transfer",
+        "block_ids": [
+          "b000042"
+        ],
+        "condition": "pi0.5 generated ten simulated trajectories replayed open-loop on real robot; each trajectory generated ten videos judged by Gemini",
+        "metric": "successful real trajectories",
+        "text": "十段真实重放轨迹中七段成功；世界模型预测视频加 VLM 判断识别出全部 70 个成功 outcome 和 30 个失败 outcome 中的 20 个。",
+        "unit": "trajectories",
+        "value": 7,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "可将 human videos 中的 actor-object contact trajectories 作为弱监督接口，用于具身基础模型的跨具身预训练。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000011",
+        "b000021",
+        "b000035"
+      ]
+    },
+    {
+      "text": "contact token/state 注入 latent video DiT 的思路可用于将稀疏 3D 轨迹注入世界模型而不显著增加早期 attention 成本。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023",
+        "b000042"
+      ]
+    }
+  ]
+}

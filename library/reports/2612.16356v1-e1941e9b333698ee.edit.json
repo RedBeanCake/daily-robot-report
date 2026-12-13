@@ -1,0 +1,481 @@
+{
+  "task": [
+    {
+      "text": "单臂/双臂闭环操作：输入多视图RGB、prompt、proprioception及子目标状态，输出连续轨迹chunk、文本或工具调用。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000043",
+        "b000049"
+      ]
+    },
+    {
+      "text": "通用理解与零样本工具使用：输入图像、问题、工具schema，输出VQA答案或工具调用文本，且无action-token leakage。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000051",
+        "b000174"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有RUA依赖外部控制器导致高频反馈困难；端到端VLA外挂动作头或全词微调会扭曲语言特征，损害开放域VQA与工具调用能力。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000011",
+        "b000012",
+        "b000018"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需在冻结LM head中统一离散语言、工具调用与连续轨迹，避免引入外部模块；同时解决temp=0下空think概率稀释及低延迟路由问题。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000012",
+        "b000017",
+        "b000018",
+        "b000039",
+        "b000042",
+        "b000043"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "通过绝缘action sub-vocabulary将连续轨迹嵌入frozen LM head，并利用第一个token直接路由至控制或推理分支。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000013",
+        "b000021",
+        "b000038"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比依赖外部IK/感知或逐token输出pose的方法，本文保留frozen LM head，采用互补logit masking隔离语言与动作分布，利用parallel action queries单次前向解码Legendre系数，并将决策前置到first-token greedy routing。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000010",
+        "b000011",
+        "b000012",
+        "b000017",
+        "b000018",
+        "b000024",
+        "b000025",
+        "b000029",
+        "b000031",
+        "b000043"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "基于RoboBrain2.5-4B，冻结embedding与LM head。词表划分为语言集与稀有action sub-vocabulary（C=256 bins）。生成时执行互补masking：文本生成屏蔽动作logits，动作查询屏蔽语言logits，形成绝缘分布。动作解码采用K=25个parallel queries，通过two-hot cross-entropy训练，推理用期望值恢复连续标量。轨迹表示为chunk-initial local TCP frame下的非周期Legendre多项式系数，避免边界速度跳变。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02",
+        "methods:03",
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000024",
+        "b000025",
+        "b000026",
+        "b000027",
+        "b000028",
+        "b000035",
+        "b000029",
+        "b000032",
+        "b000030",
+        "b000031",
+        "b000064"
+      ]
+    },
+    {
+      "text": "统一generation stream在第一个token处路由：box_start触发零文本20Hz轨迹控制；think触发deliberation，更新可写子目标状态后再接box_start实现自校正。训练采用单阶段SFT，混合机器人轨迹、VQA及工具数据。通过离线合成监督序列，注入stale-subgoal以训练状态修正，并使用training-only anti-shortcut attention mask防止捷径学习，推理时移除该mask。",
+      "refs": [
+        5,
+        6,
+        7
+      ],
+      "source_ids": [
+        "methods:05",
+        "methods:06",
+        "methods:07"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000038",
+        "b000039",
+        "b000042",
+        "b000043",
+        "b000050",
+        "b000173",
+        "b000170",
+        "b000171",
+        "b000172"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000049",
+        "b000173"
+      ],
+      "origin": "selected",
+      "text": "基座为 RoboBrain2.5-4B。Unified-RUA 对 language/merger 和 vision 部分使用 LoRA，训练后合并进 backbone；推理不再切换 adapter，也不使用外部 action head、3D perception 服务或 IK planner。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "混合83.5%机器人轨迹（LIBERO, RoboTwin等）、11.5% VQA和5.0%工具数据。通过离线合成获得统一流监督，包括阶段边界路由、counterfactual stale-subgoal注入及dialogue-to-trajectory重组。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000050",
+        "b000173",
+        "b000171",
+        "b000172"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "LIBERO闭环单臂（2k episodes）测成功率与延迟；RoboTwin 2.0双臂（2k windows）测TCP MAE等；通用能力基准（4,933 items）测准确率与leakage；未见桌面zero-shot测反事实传感器排序与对话拾取。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03",
+        "benchmark:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000049",
+        "b000051",
+        "b000054",
+        "b000056",
+        "b000174",
+        "b000059",
+        "b000060"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Tool-augmented RUAs (CaPtain, Fast-RUA)、Autoregressive text-action RUAs (GPT-6 Astra, PEAR)及接口消融基线。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000010",
+        "b000046",
+        "b000051",
+        "b000011",
+        "b000063",
+        "b000064"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000046",
+        "b000054"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Fast-RUA-27B",
+        "baseline_value": 88.8,
+        "benchmark": "LIBERO",
+        "block_ids": [
+          "b000046",
+          "b000054"
+        ],
+        "condition": "2,000 closed-loop episodes",
+        "method": "Unified-RUA-4B",
+        "metric": "Success Rate",
+        "task": "closed-loop manipulation",
+        "unit": "%",
+        "value": 95.4,
+        "text": "Unified-RUA-4B 在 LIBERO 上达到 95.4%，高于表 1 所列 tool-augmented 和 text-action RUAs；同一表中还列出其满足 raw RGB、无外部 IK、连续 chunking 和通用能力四项。",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000046",
+        "b000055"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Fast-RUA-4B",
+        "baseline_value": 1248.3,
+        "benchmark": "Closed-loop latency",
+        "block_ids": [
+          "b000046",
+          "b000055"
+        ],
+        "condition": "single NVIDIA RTX PRO 6000, batch=1",
+        "method": "Unified-RUA-4B",
+        "metric": "mean chunk/call latency",
+        "task": "real-time manipulation",
+        "unit": "ms",
+        "value": 204.2,
+        "text": "全 episode 平均为 204.2ms/chunk，巡航 chunk 的 p50 为 95.0ms/chunk，低于 400ms 实时预算；相较列出的 RUA 调用延迟低一到三个数量级。",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000056",
+        "b000174"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Base VLM RoboBrain2.5-4B",
+        "baseline_value": 0.356,
+        "benchmark": "General VLM/tool benchmarks",
+        "block_ids": [
+          "b000056",
+          "b000174"
+        ],
+        "condition": "4,933 items; Tool-Eval-30 uses 16 unseen schemas",
+        "metric": "action-token leakage",
+        "task": "VQA and tool use retention",
+        "unit": "%",
+        "value": 0.0,
+        "text": "在 4,933 个评测项中 action-token leakage 为 0.000%；宏观平均为 72.2，高于 base 的 69.6，其中 unseen Tool-Eval-30 达 96.7%，Spatial-VQA 达 92.0%。",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000059",
+        "b000060"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Fast-RUA-27B",
+        "baseline_value": 0.0,
+        "benchmark": "Counterfactual Sensor-Tool Sorting",
+        "block_ids": [
+          "b000059",
+          "b000060"
+        ],
+        "condition": "20 episodes, ≤15s at 20Hz",
+        "metric": "≤15s Success Rate",
+        "task": "zero-shot sensor-branching manipulation",
+        "unit": "%",
+        "value": 85.0,
+        "text": "从相同初始 RGB 观察出发，Unified-RUA-4B 能自主 query_sensor、给出温度一致回复，并在 15s 内完成 85.0%；同一基准下 Fast-RUA-27B 为 0.0%。",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000063",
+        "b000064"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Periodic DCT-II",
+        "baseline_value": 0.9,
+        "benchmark": "Trajectory basis ablation",
+        "block_ids": [
+          "b000063",
+          "b000064"
+        ],
+        "condition": "K=25, chunk-boundary h=0 error",
+        "metric": "Boundary error",
+        "task": "continuous trajectory decoding",
+        "unit": "mm",
+        "value": 0.43,
+        "text": "Legendre-25 相比周期 DCT-II 将 chunk-boundary error 从 0.90mm 降到 0.43mm，全步 MAE 从 0.96mm 降到 0.71mm，支持非周期轨迹基对边界误差的改善。",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000065",
+        "b000066"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "w/o think routing",
+        "baseline_value": 0.0,
+        "benchmark": "Stale-state anomaly episodes",
+        "block_ids": [
+          "b000065",
+          "b000066"
+        ],
+        "condition": "40 trials, temp=0, mid-episode stale subgoals",
+        "metric": "self-correction success",
+        "task": "online anomaly recovery",
+        "unit": "%",
+        "value": 95.0,
+        "text": "首 token routing 在 40 个 stale-state 注入 episode 中触发 40/40 检测、0/40 假触发，并完成 38/40 自校正；去掉 think routing 后自校正为 0.0%。",
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "绝缘action sub-vocabulary配合互补logit masking，可在不破坏文本logits的前提下实现统一VLA接口。First-token greedy routing机制可迁移至Agent系统的System 1/2切换。Parallel action queries与非周期Legendre表示适合需平滑chunk输出的世界模型。共享prefix KV cache与可写子目标状态为具身智能体提供紧凑闭环记忆方案。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02",
+        "inspiration:03",
+        "inspiration:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000025",
+        "b000063",
+        "b000039",
+        "b000042",
+        "b000019",
+        "b000029",
+        "b000031",
+        "b000064",
+        "b000043",
+        "b000065"
+      ]
+    }
+  ]
+}

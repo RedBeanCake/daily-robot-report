@@ -1,0 +1,513 @@
+{
+  "task": [
+    {
+      "text": "文本到图像生成：输入 prompt，输出高奖励图像。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000026",
+        "b000060",
+        "b000069"
+      ]
+    },
+    {
+      "text": "视频/世界模型生成：输入 prompt 或初始视频，输出符合物理规律的视频。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000026",
+        "b000079",
+        "b000085",
+        "b000086"
+      ]
+    },
+    {
+      "text": "闭环驾驶规划：输入 pre-failure 状态，输出 6.4s 轨迹计划。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000026",
+        "b000092",
+        "b000093"
+      ]
+    },
+    {
+      "text": "机器人操作：输入观测，输出包含 16 步的 action chunk。",
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "task:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000024",
+        "b000026",
+        "b000103"
+      ]
+    },
+    {
+      "text": "人形运动跟踪：输入参考关节状态，输出 Unitree G1 动作目标。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "task:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000107",
+        "b000327"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "不可微奖励只提供分数不提供方向，且传统方法忽略组内样本关系及闭环单动作限制。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02",
+        "motivation:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000005",
+        "b000006",
+        "b000009",
+        "b000010"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "高维潜空间中核函数区分度低，需提取暴露奖励差异的特征；闭环中难以比较未执行动作。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000042",
+        "b000110",
+        "b000010",
+        "b000092"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将当前样本组匹配至奖励加权目标分布，在固定特征空间计算 MMD witness gradient 以获取更新方向。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000034",
+        "b000037",
+        "b000049"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比 Flow-GRPO 等仅利用均值或单样本权重的方法，本文通过邻近核场引导样本移动，并将该机制扩展至闭环动作组。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000006",
+        "b000009",
+        "b000034",
+        "b000037",
+        "b000053",
+        "b000016",
+        "b000056",
+        "b000113"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "采样 K 个样本组成组，基于 softmax(r/beta) 构造一阶 centered weights 作为目标分布。在固定表示 phi 的特征空间中，利用 squared MMD 定义 witness function u_c(f)=sum alpha_k kappa(f,f_k)。其梯度 d_i 指示样本移动方向：高奖励邻近样本吸引，低奖励排斥。若 phi 可微，通过雅可比转置将方向映射回样本空间；否则利用组协方差估算整体偏移。",
+      "refs": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "source_ids": [
+        "methods:02",
+        "methods:03",
+        "methods:04",
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000030",
+        "b000103",
+        "b000092",
+        "b000034",
+        "b000036",
+        "b000032",
+        "b000256",
+        "b000037",
+        "b000038",
+        "b000039",
+        "b000040",
+        "b000232",
+        "b000234",
+        "b000235",
+        "b000044",
+        "b000046",
+        "b000047"
+      ]
+    },
+    {
+      "text": "训练时避免昂贵的 adjoint pass，采用回归更新：让 v_theta 拟合 v_old - eta g_i 的目标速度。不同任务定制表示与核：图像用 generator features+latent，驾驶用 Frenet 坐标，操作用归一化 action chunk。针对闭环控制，对同一状态采样多个动作，仅被执行动作使用 critic advantage，其余设为零基线以规避 likelihood 依赖。",
+      "refs": [
+        6,
+        7,
+        8,
+        2
+      ],
+      "source_ids": [
+        "methods:06",
+        "methods:07",
+        "methods:08",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000049",
+        "b000051",
+        "b000079",
+        "b000113",
+        "b000042",
+        "b000265",
+        "b000270",
+        "b000093",
+        "b000103",
+        "b000329",
+        "b000086",
+        "b000332",
+        "b000030",
+        "b000092"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000060",
+        "b000069",
+        "b000079",
+        "b000086",
+        "b000092",
+        "b000103",
+        "b000107"
+      ],
+      "origin": "selected",
+      "text": "Visual generators include SD3.5-Medium, FLUX.1-dev, Wan2.2-TI2V-5B, Cosmos3-Nano and Cosmos3-Super. Embodied models include an Alpamayo-like 2B VLA with a flow-matching trajectory head, FPO++ image-based flow policies for manipulation, and a Unitree G1 policy in BeyondMimic/Isaac Lab for humanoid tracking."
+    }
+  ],
+  "training_set": [
+    {
+      "text": "T2I 使用 GenEval prompts；Wan 沿用 DiffusionART prompts；Cosmos3 使用 336 个模拟 clips；驾驶使用 1,788 个 pre-failure states；操作使用 RoboMimic/DexMimicGen；人形使用 LAFAN1 motions。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000060",
+        "b000069",
+        "b000079",
+        "b000086",
+        "b000092",
+        "b000103",
+        "b000107",
+        "b000295"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "T2I 用 GenEval/PickScore 等；Video 用 VideoReward/GPT judge；World model 用 Physics-IQ Verified；Driving 用 441 个闭环场景；Robot/Humanoid 分别用 manipulation suite 和 BeyondMimic。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "benchmark:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000061",
+        "b000071",
+        "b000076",
+        "b000080",
+        "b000082",
+        "b000086",
+        "b000094",
+        "b000099",
+        "b000104",
+        "b000107",
+        "b000339"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "DiffusionART、Flow-GRPO、FPO++、DiffusionNFT 及 Gaussian PPO。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "baselines:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000061",
+        "b000080",
+        "b000092",
+        "b000099",
+        "b000104",
+        "b000107",
+        "b000336"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000071",
+        "b000344"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "SD3.5-Medium 多奖励 post-training 后 total reward 达到 3.215，相对 base 2.014 提升约 59.7%，高于 DiffusionART 3.100 与 DiffusionNFT 3.121；在未训练的 ImageReward 和 UnifiedReward 上最高。",
+        "block_ids": [
+          "b000071",
+          "b000344"
+        ],
+        "benchmark": "GenEval multi-reward evaluation",
+        "task": "text-to-image generation",
+        "metric": "Total reward",
+        "value": 3.215,
+        "unit": "score",
+        "baseline": "DiffusionART",
+        "baseline_value": 3.1,
+        "condition": "500 updates, 128 GPU hours",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000080",
+        "b000287"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Wan2.2 text-to-video 在约 200 training GPU hours 时 VideoReward 从 base -1.59 提升到 0.52，高于 DiffusionART 0.22 和 Flow-GRPO-Fast -0.65；DiffusionNFT 低于 base。",
+        "block_ids": [
+          "b000080",
+          "b000287"
+        ],
+        "benchmark": "VideoReward on 100 held-out prompts",
+        "task": "text-to-video generation",
+        "metric": "VideoReward",
+        "value": 0.52,
+        "unit": "score",
+        "baseline": "DiffusionART",
+        "baseline_value": 0.22,
+        "condition": "equal compute, about 200 GPU hours",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000096",
+        "b000099"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Closed-loop driving：Score 从 0.840 到 0.879，distance per at-fault event 从 1.89 km 到 2.75 km，提升 45.5%；Flow-GRPO、FPO++ 和 DiffusionNFT 接近 base，km/AF 最高至多 1.98。",
+        "block_ids": [
+          "b000096",
+          "b000099"
+        ],
+        "benchmark": "441 held-out closed-loop scenarios",
+        "task": "closed-loop driving",
+        "metric": "distance per at-fault event",
+        "value": 2.75,
+        "unit": "km/event",
+        "baseline": "Base policy",
+        "baseline_value": 1.89,
+        "condition": "pre-failure state grouping, Frenet linear kernel",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000104",
+        "b000105"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Robot manipulation：Square success rate 0.637±0.008，高于 re-run FPO++ 0.550±0.002 和 reported FPO++ 0.54；Can 0.986 对 re-run FPO++ 0.939；Threading 0.923 对 re-run FPO++ 0.852 和 reported FPO++ 0.89；Tray Lift 和 Box Cleanup 与 baseline 基本持平。",
+        "block_ids": [
+          "b000104",
+          "b000105"
+        ],
+        "benchmark": "FPO++ manipulation suite in-training evaluation",
+        "task": "robot manipulation",
+        "metric": "success rate",
+        "value": 0.637,
+        "unit": "ratio",
+        "baseline": "re-run FPO++",
+        "baseline_value": 0.55,
+        "condition": "Square, last 40% of reported steps, three seeds",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000107",
+        "b000340",
+        "b000339",
+        "b000108"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Humanoid motion tracking：FlowRDM 在 197M env steps 后，六类 FPO++ paper motions 的平均 zero-noise evaluation return 为 35.5，高于 295M steps 下 PPO 的 33.3 和 FPO++ 的 33.9；七类 motion 均高于两个 baseline，Fall and get up 为 26.5，对 PPO 19.1 和 FPO++ 10.6。",
+        "block_ids": [
+          "b000107",
+          "b000340",
+          "b000339",
+          "b000108"
+        ],
+        "benchmark": "BeyondMimic Unitree G1 seven LAFAN1 motions",
+        "task": "humanoid motion tracking",
+        "metric": "zero-noise evaluation return",
+        "value": 35.5,
+        "unit": "return",
+        "baseline": "FPO++",
+        "baseline_value": 33.9,
+        "condition": "FlowRDM after 197M env steps; baselines after 295M env steps",
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "State-conditioned action group 结合 MMD witness direction 可用于 VLA/WAM post-training，无需 action likelihood 即可校正近状态动作；显式空间坐标有助于将奖励差异转化为动作修正。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000030",
+        "b000103",
+        "b000092",
+        "b000009",
+        "b000042",
+        "b000093",
+        "b000329"
+      ]
+    }
+  ]
+}

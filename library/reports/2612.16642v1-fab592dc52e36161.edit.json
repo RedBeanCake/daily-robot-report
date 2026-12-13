@@ -1,0 +1,484 @@
+{
+  "task": [
+    {
+      "text": "具身操作 RSI 闭环自我改进：输入任务指令、参考演示、多模态观测及已归档经验，输出调优后的运动片段、可执行轨迹命令、完成判定及更新后的逻辑约束与工具资源。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000025",
+        "b000031",
+        "b000034",
+        "b000038",
+        "b000043"
+      ]
+    },
+    {
+      "text": "真实机器人目标切换与跨回合适应：输入更换后的目标物体场景、任务指令、历史修正及当前观测，输出适应后的动作序列及成功率变化数据。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000064"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有具身递归自我改进系统难以统一回合内反应恢复与跨回合知识固化，且缺乏在未标定真实机器人上可靠执行的机制。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "motivation:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000008",
+        "b000009",
+        "b000012"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需将逻辑约束动态化为界定旧经验复用边界的依据，并通过视觉反馈引导的局部分段更新抑制真实操作中的级联执行误差。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02",
+        "challenge:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000011",
+        "b000022"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "LoopROS 将“约束”本身作为可演化策略，通过 ICL-LC 构建任务语义与复用规则，利用 STT-PC 在分段层面进行受物理检查约束的轨迹调优，形成内外两回路。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000013",
+        "b000014"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比 RoboRSI 等依赖交互反馈或技能蒸馏的方法，LoopROS 将上下文和证据写入外部版本化资源，使下一回合直接受更新后的约束影响，基础模型权重保持不变。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000018",
+        "b000013",
+        "b000036",
+        "b000038",
+        "b000043"
+      ]
+    },
+    {
+      "text": "不同于经典轨迹自适应的全局重定向，STT-PC 解耦高层决策与低层数值构造，按运动段选择并调优参考轨迹，并用 IK、关节限位等检查门控执行。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "difference:03"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000022",
+        "b000031",
+        "b000034",
+        "b000035"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "Agent 通过 ICL 将演示、指令和观测组装成逻辑约束，定义对象角色、前置条件及接触完成准则。系统为每个运动段绑定语义意图与可调参数；若检测到偏差，则保留环境状态，构造失败上下文并施加重定位等局部修正。",
+      "refs": [
+        1,
+        2,
+        5
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02",
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000025",
+        "b000026",
+        "b000027",
+        "b000100",
+        "b000028",
+        "b000102",
+        "b000106",
+        "b000036",
+        "b000116",
+        "b000117"
+      ]
+    },
+    {
+      "text": "STT 模块分离高层调优决策与数值轨迹构造：Agent 选择调整策略，数值工具执行几何估计、逆运动学和插值。执行前校验逻辑前置条件与 IK 合法性，执行中实时检查关节限位与位移预算，拒绝非法命令并触发细分修复。",
+      "refs": [
+        3,
+        4
+      ],
+      "source_ids": [
+        "methods:03",
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000032",
+        "b000033",
+        "b000034",
+        "b000107",
+        "b000110",
+        "b000035",
+        "b000112",
+        "b000113"
+      ]
+    },
+    {
+      "text": "跨回合闭环整合成功与失败证据，更新外部版本化资源（含约束、参数、工具库）。下一回合先由逻辑条件判断旧修正适用性，再由适配器重新验证可执行性，全程不更新基座模型权重。",
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000038",
+        "b000040",
+        "b000041",
+        "b000042",
+        "b000043",
+        "b000055"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000047",
+        "b000095",
+        "b000121"
+      ],
+      "origin": "selected",
+      "text": "论文将 LoopROS 描述为由 agent 组织上下文并选择调整策略、由数值工具和机器人适配器执行检查与构造的框架；42 任务结果归因于 GPT-6 Astra 的空间与逻辑推理能力，基础模型权重不更新。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "未报告训练策略网络或基座模型；使用仿真环境、参考演示、每回合观测/回执及成败证据维护可复用外部资源。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000025",
+        "b000095",
+        "b000100",
+        "b000120"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "主基准为 RoboDojo 42 任务（420 回合），按五类等权平均 Success Rate 和 Score；真机评测使用自研 HEI-Rebot-Lift 双臂操作任务。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000039",
+        "b000123",
+        "b000124",
+        "b000064"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Agent 组对比 EmbodiedEvo、PhysEvo、GPT-6 Astra 及其组合；VLA 组对比 Simate-beta、pi0.5 等；真机对比 ACT 和 pi0.5。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000039",
+        "b000046",
+        "b000064"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000039",
+        "b000047"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "LoopROS 在 RoboDojo 42 任务全套件的五类等权平均 SR 为 80.33%，高于最强全套件 agent baseline PhysEvo 的 62.00%。",
+        "block_ids": [
+          "b000039",
+          "b000047"
+        ],
+        "method": "LoopROS",
+        "baseline": "PhysEvo",
+        "benchmark": "RoboDojo 42 tasks",
+        "condition": "全套件方法、相同 RoboDojo 评测配置、五类等权平均",
+        "metric": "SR",
+        "unit": "%",
+        "value": 80.33,
+        "baseline_value": 62.0,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000039",
+        "b000047"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "LoopROS 的 RoboDojo 总分为 83.88，高于 PhysEvo 的 68.14，作者报告其排名第一。",
+        "block_ids": [
+          "b000039",
+          "b000047"
+        ],
+        "method": "LoopROS",
+        "baseline": "PhysEvo",
+        "benchmark": "RoboDojo 42 tasks",
+        "condition": "五类等权平均",
+        "metric": "Score",
+        "unit": null,
+        "value": 83.88,
+        "baseline_value": 68.14,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000039",
+        "b000128"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "类别结果显示 Precision Score 为 95.75、Long-Horizon Score 为 89.25，说明其优势尤其体现在精确操作和长时序任务。",
+        "block_ids": [
+          "b000039",
+          "b000128"
+        ],
+        "method": "LoopROS",
+        "baseline": null,
+        "benchmark": "RoboDojo 42 tasks",
+        "condition": "类别内任务级等权平均",
+        "metric": "Score",
+        "unit": null,
+        "value": 95.75,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000054"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 42 任务跨回合统计中，SR 从第 1 回合 61.90% 升至第 10 回合 78.57%，Score 从 65.48 升至 80.71，支持跨回合改进。",
+        "block_ids": [
+          "b000054"
+        ],
+        "method": "LoopROS",
+        "baseline": null,
+        "benchmark": "RoboDojo 42 tasks",
+        "condition": "第 1 到第 10 回合",
+        "metric": "SR",
+        "unit": "%",
+        "value": 78.57,
+        "baseline_value": 61.9,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000050",
+        "b000061"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "十任务消融中，Full LoopROS 的 SR 为 83%，而同时去掉 ICL-LC 与 STT-PC 的基线为 11%，作者称其达到 6.55 倍。",
+        "block_ids": [
+          "b000050",
+          "b000061"
+        ],
+        "method": "Full LoopROS",
+        "baseline": "w/o ICL-LC and STT-PC",
+        "benchmark": "Ten-task subset",
+        "condition": "消融子集",
+        "metric": "SR",
+        "unit": "%",
+        "value": 83.0,
+        "baseline_value": 11.0,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000064"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "目标切换实验中，LoopROS 在物体更换后经五轮适应将 SR 从 50.00% 恢复到 90.00%；ACT 和 pi0.5 未在观测回合内恢复变化前 SR。",
+        "block_ids": [
+          "b000064"
+        ],
+        "method": "LoopROS",
+        "baseline": "ACT / pi0.5",
+        "benchmark": "Real-robot target switching",
+        "condition": "六个目标物体，每轮 20 回合，五轮适应后",
+        "metric": "SR",
+        "unit": "%",
+        "value": 90.0,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "“约束即策略”将逻辑规则与运动参数版本化为外部资源，可为 VLA/WAM agent 提供不改基座权重的测试时记忆与安全应用判定层。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000013",
+        "b000043",
+        "b000055"
+      ]
+    },
+    {
+      "text": "用对象角色和前置条件决定旧修正能否复用，可为 agent 反思和持续学习提供安全门控信号，但其在更广泛真实部署中的泛化仍需验证。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000028",
+        "b000043",
+        "b000121"
+      ]
+    }
+  ]
+}

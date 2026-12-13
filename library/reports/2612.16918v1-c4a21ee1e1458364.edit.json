@@ -1,0 +1,495 @@
+{
+  "task": [
+    {
+      "text": "从无标注视频学习多尺度动作潜变量，输入帧对及三元帧，输出量化 latent tokens、首层动作瓶颈 token 与未来帧预测。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000027",
+        "b000047",
+        "b000054",
+        "b000061"
+      ]
+    },
+    {
+      "text": "VLA 预训练，输入视觉与语言指令 token，输出首层离散动作 token indices。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000083",
+        "b000085",
+        "b000087"
+      ]
+    },
+    {
+      "text": "真实机器人策略微调，输入视觉观测、语言指令与少量遥操作轨迹，输出可执行低层机器人动作。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000089",
+        "b000100"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "在多尺度残差量化的第一个最粗尺度施加退化约束形成动作瓶颈，并通过时间组合分支确保其编码可跨步复用的动态。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000011",
+        "b000013",
+        "b000053",
+        "b000060",
+        "b000083"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有 VLA 依赖昂贵且具身绑定的遥操作数据，而互联网视频中的像素重建难以区分动作诱发的状态变化与外观背景干扰。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "motivation:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007",
+        "b000020"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "标准重建目标下动作信息散布于多个量化尺度并与外观纠缠，且仅集中到粗尺度仍可能因单帧伪影导致动态不可复用。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000035",
+        "b000036",
+        "b000060",
+        "b000064"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于依赖外部运动信号或单尺度隐式解耦的方法，本文不依赖光流等标注，而是通过第一尺度噪声破坏与回归初始帧显式塑造动作位置。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000007",
+        "b000020",
+        "b000021",
+        "b000053"
+      ]
+    },
+    {
+      "text": "相比仅优化单步重建的方法，引入相邻动作 embedding 相加预测两步未来的机制，以约束瓶颈的可组合性。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "difference:03"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060",
+        "b000061",
+        "b000062",
+        "b000063",
+        "b000078"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "动力学模型从视频采样帧对，经 inverse-dynamics encoder 提取特征后做 Multi-Scale Residual Quantization，输出 50 个 latent tokens（9+16+25）。空间-时间 Transformer decoder 根据首帧和全部 tokens 预测下一帧。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "methods:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000027",
+        "b000047",
+        "b000048",
+        "b000049",
+        "b000106"
+      ]
+    },
+    {
+      "text": "训练包含两个辅助分支：退化分支将第一层 pre-quantized feature 加噪并重新量化，用 corrupted first-scale embedding 与 higher-scale context tokens 解码回 S_x，迫使第一层成为动作瓶颈；时间组合分支取三个均匀间隔帧，将两个相邻 first-scale action embeddings 相加，使用第一转移的 context tokens 直接从 S_x 预测 S_{x+2t}，以约束动态的可复用性。",
+      "refs": [
+        2,
+        3
+      ],
+      "source_ids": [
+        "methods:02",
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000056",
+        "b000057",
+        "b000072",
+        "b000075",
+        "b000076",
+        "b000106",
+        "b000060",
+        "b000061",
+        "b000062",
+        "b000063",
+        "b000065"
+      ]
+    },
+    {
+      "text": "推理时仅保留 first-scale latent action indices 作为伪标签。VLA 将视觉、语言与动作 token 拼成因果序列，仅对动作位置做自回归监督，随后在少量真实机器人轨迹上附加可执行 action head 微调。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000083",
+        "b000085",
+        "b000087",
+        "b000089",
+        "b000110"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000083",
+        "b000110"
+      ],
+      "origin": "selected",
+      "text": "VLA 语言主干为 LWM-Chat-1M，视觉 token 来自冻结的 VQGAN；动作词表大小等于共享 codebook 大小。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000048",
+        "b000068",
+        "b000106",
+        "b000113"
+      ],
+      "origin": "selected",
+      "text": "动力学 encoder/decoder 为空间-时间 Transformer，按 VQ-VAE 使用 straight-through estimator，从视频数据训练而非直接复用冻结视觉主干。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "预训练使用 SSv2 (220K 短视频)、EgoDex (829 小时灵巧操作) 和 BridgeData V2 (>60K 机器人轨迹)。真实微调每任务使用 100 条成功遥操作轨迹。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000093",
+        "b000094",
+        "b000095",
+        "b000106",
+        "b000089",
+        "b000100"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "LARY 评估语义分类 (151 类) 与物理回归 MSE；SimplerEnv 测试 Google Robot 与 WidowX/BridgeData V2 四类操作任务的 Grasp 与 Success 指标；真实评估在 Franka Research 3 上执行四项操作任务。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000098",
+        "b000114",
+        "b000116",
+        "b000119",
+        "b000099",
+        "b000115",
+        "b000100",
+        "b000129",
+        "b000130"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "主要对比 LAPA、UniVLA、villa-X 以及基于冻结视觉主干的 LAPA-DINOv2/DINOv3/SigLIP2/MAGVIT2。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000101",
+        "b000102",
+        "b000113",
+        "b000115",
+        "b000129"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000101",
+        "b000116"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "LARY 动作分类平均准确率为 51.08%，高于最强 Embodied LAM villa-X 的 23.85%，但 Composite Human 仍弱于使用冻结大视觉主干的 General LAMs。",
+        "benchmark": "LARY semantic classification",
+        "metric": "Classification Accuracy",
+        "value": 51.08,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "villa-X",
+        "baseline_value": 23.85,
+        "condition": "151-category action classification",
+        "block_ids": [
+          "b000101",
+          "b000116"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000115",
+        "b000125"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "EgoDex 预训练下，MiDiVLA 在 SimplerEnv 四任务平均成功率达到 64.6%，高于 LAPA 的 52.1% 和 UniVLA 的 57.3%。",
+        "benchmark": "SimplerEnv",
+        "metric": "Average Success Rate",
+        "value": 64.6,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "LAPA",
+        "baseline_value": 52.1,
+        "condition": "same VLA backbone, tokenizer and EgoDex pretraining source",
+        "block_ids": [
+          "b000115",
+          "b000125"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000129"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "真实 Franka 四任务中，MiDiVLA 平均成功率为 61.7%，相对 LAPA 38.7% 和 UniVLA 49.3% 分别提升 23.0 和 12.4 个百分点。",
+        "benchmark": "Real-world Franka manipulation",
+        "metric": "Average Success Rate",
+        "value": 61.7,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "UniVLA",
+        "baseline_value": 49.3,
+        "condition": "same EgoDex pretraining, 3 random seeds, 25 rollouts per seed",
+        "block_ids": [
+          "b000129"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        10
+      ],
+      "source_ids": [
+        "results:10"
+      ],
+      "block_ids": [
+        "b000134",
+        "b000138",
+        "b000139"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "SSv2 SimplerEnv 消融中，无辅助分支平均成功率 51.0%，仅退化分支 57.3%，退化与时间组合同时使用达到 60.4%。",
+        "benchmark": "SimplerEnv auxiliary ablation",
+        "metric": "Average Success Rate",
+        "value": 60.4,
+        "unit": "%",
+        "method": "MiDiVLA full",
+        "baseline": "no auxiliary branches",
+        "baseline_value": 51.0,
+        "block_ids": [
+          "b000134",
+          "b000138",
+          "b000139"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        11
+      ],
+      "source_ids": [
+        "results:11"
+      ],
+      "block_ids": [
+        "b000136",
+        "b000140"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "VLA token selection 消融显示，仅用 coarsest 9 tokens 的平均成功率为 60.4%，高于使用全部尺度的 54.2%。",
+        "benchmark": "VLA token selection ablation",
+        "metric": "Average Success Rate",
+        "value": 60.4,
+        "unit": "%",
+        "method": "Coarsest Scale",
+        "baseline": "All Scales",
+        "baseline_value": 54.2,
+        "block_ids": [
+          "b000136",
+          "b000140"
+        ],
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "“把可控动态放在 residual quantization 第一层、关闭上游泄漏路径”的原则，可迁移到视频世界模型中构造 action-relevant latent variables。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000043",
+        "b000011"
+      ]
+    },
+    {
+      "text": "退化约束提供了一种无需光流或关键点标注的动作局部化训练目标，适用于跨具身 latent action 预训练。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000021",
+        "b000083"
+      ]
+    }
+  ]
+}

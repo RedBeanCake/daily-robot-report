@@ -1,0 +1,545 @@
+{
+  "task": [
+    {
+      "text": "动作条件执行时刻观测预测：输入源观测、已提交动作前缀与目标时间步，输出下一控制周期开始时的预测视觉或状态观测。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000044",
+        "b000051",
+        "b000052",
+        "b000038",
+        "b000243"
+      ]
+    },
+    {
+      "text": "延迟条件下的机器人动作分块规划：基于预测的执行时刻观测和当前本体状态，生成下一段动作序列。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000045",
+        "b000028",
+        "b000033"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "引入视界条件化世界模型，在异步回路中提前预测执行时刻的 RGB 观测，使 VLA 基于“即将看到”的未来进行规划。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000016",
+        "b000038"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "异步推理中，VLA 决策仍依赖陈旧观测，导致感知与执行时间错位；现有方法多补偿动作而非刷新视觉输入。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000012",
+        "b000013"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "世界模型需精准预测调度器指定的未来时刻，且其推理延迟与 VLA 延迟串行叠加，加剧了精度与速度的耦合矛盾。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000015",
+        "b000039",
+        "b000040"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "区别于仅通过动作修补或本体状态传播缓解延迟的方法，本文直接重构视觉输入流。不同于递归生成视频的传统 WAM，采用跳过动态机制，利用掩码动作前缀和视界嵌入直接映射至目标时刻单帧，避免中间帧误差累积。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000013",
+        "b000022",
+        "b000038",
+        "b000024",
+        "b000048",
+        "b000053",
+        "b000062"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "建立执行对齐调度：计算总延迟确定最小预测视界 h，确保世界模型输出时刻与 VLA 推理启动时刻严格匹配。若覆盖不足则触发停顿以维持同步。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "methods:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000029",
+        "b000030",
+        "b000039",
+        "b000040",
+        "b000042",
+        "b000044",
+        "b000045"
+      ]
+    },
+    {
+      "text": "构建跳过动态世界模型：将源与目标观测视为伪视频对，通过 DiT 架构处理。动作前缀经掩码编码注入交叉注意力，归一化视界嵌入调节去噪过程，实现单次前向传播即可预测任意指定时刻的观测，无需递归生成中间帧。",
+      "refs": [
+        2,
+        3
+      ],
+      "source_ids": [
+        "methods:02",
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000048",
+        "b000055",
+        "b000056",
+        "b000058",
+        "b000061",
+        "b000062",
+        "b000064",
+        "b000065",
+        "b000067",
+        "b000068",
+        "b000069"
+      ]
+    },
+    {
+      "text": "实施实时加速策略：移除无分类器引导，蒸馏为少步学生模型，使用轻量级 VAE 并优化编解码流程（如仅解码首帧），显著降低图像到图像的推理延迟。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000071",
+        "b000073",
+        "b000075",
+        "b000077",
+        "b000079",
+        "b000081",
+        "b000082",
+        "b000083"
+      ]
+    },
+    {
+      "text": "执行分布适配训练：冻结世界模型生成预测观测，替换真实图像作为 VLA 输入，保留原动作标签进行微调，缩小训练与部署间的视觉分布差距。",
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000085",
+        "b000086",
+        "b000087",
+        "b000356"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000064",
+        "b000346"
+      ],
+      "origin": "selected",
+      "text": "World-model teacher 从 Cosmos-Predict2.5-2B 的 action-conditioned rectified-flow DiT 初始化，并进行 horizon/action conditioning 全参数后训练。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000100",
+        "b000280",
+        "b000186"
+      ],
+      "origin": "selected",
+      "text": "主 VLA backbone 为 π_0.5，通过 OpenPI 初始化并在 Meta-World 和真实 conveyor picking 上适配；附录还用 GR00T-N1.6 检验跨 VLA backbone 迁移。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "base_model:03"
+      ],
+      "block_ids": [
+        "b000077",
+        "b000317"
+      ],
+      "origin": "selected",
+      "text": "视觉 tokenizer 使用 Wan2.1 VAE 蒸馏得到的 LightVAE，保留 16-channel latent space 以适配 DiT。"
+    }
+  ],
+  "training_set": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "block_ids": [
+        "b000321",
+        "b000337",
+        "b000349",
+        "b000356"
+      ],
+      "origin": "fallback",
+      "text": "Meta-World MT50 使用 LeRobot v2.1 格式的 episode-level 90%/10% 划分，支持 LightVAE 蒸馏、teacher post-training、few-step student distillation 和 VLA adaptation；论文未报告具体 episode 数量。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "training_set:02"
+      ],
+      "block_ids": [
+        "b000247",
+        "b000259"
+      ],
+      "origin": "fallback",
+      "text": "Kinetix world model 使用最多 1,000,000 条 valid expert transitions 计算归一化统计并训练；WM4VLA+ 每个任务生成 200,000 条 forecast-conditioned examples，12 个任务共 2,400,000 条。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "training_set:03"
+      ],
+      "block_ids": [
+        "b000292",
+        "b000293"
+      ],
+      "origin": "fallback",
+      "text": "Real-world conveyor picking 使用 200 条 teleoperated demonstrations，共 69,225 control steps，包含双视角 RGB、proprioception、10D Cartesian actions 和固定语言指令。"
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "Kinetix（12 个动态环境）、Meta-World MT50（50 个任务）及真实传送带抓取，评估不同延迟下的成功率与完成时间。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000096",
+        "b000272",
+        "b000098",
+        "b000278",
+        "b000100",
+        "b000308"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "对比 Naive Async、RTC、VLASH 等异步基线，以及 F2F-AP、AHEAD 等视觉预见方法。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000102",
+        "b000222"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000105",
+        "b000096"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Kinetix 中，在 d_π = 8、d_WM = 1 下，WM4VLA 的 solve rate 为 68.3%，Naive Async 约为 36%；差异主要出现在场景变化更快的任务上，支持视觉时间对齐假设。",
+        "benchmark": "Kinetix",
+        "task": "dynamic manipulation state prediction and control",
+        "metric": "Solve Rate",
+        "value": 68.3,
+        "unit": "%",
+        "baseline": "Naive Async",
+        "baseline_value": 36,
+        "condition": "frozen policy; d_π = 8; d_WM = 1",
+        "block_ids": [
+          "b000105",
+          "b000096"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000117",
+        "b000219"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Meta-World MT50 中，固定 frozen policy、schedule 和 execution horizon，仅把 VLA 输入从 stale image 换为 WM4VLA forecast，d=1–4 的 macro success 从 47.56% 提高到 55.91%，oracle future images 为 60.53%，说明 temporal alignment 是重要来源。",
+        "benchmark": "Meta-World MT50",
+        "task": "language-conditioned manipulation",
+        "metric": "Macro Success Rate",
+        "value": 55.91,
+        "unit": "%",
+        "baseline": "Stale observation",
+        "baseline_value": 47.56,
+        "condition": "frozen π_0.5; averaged over d=1–4",
+        "block_ids": [
+          "b000117",
+          "b000219"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000108",
+        "b000119"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Meta-World MT50 中，WM4VLA+ 相对 frozen WM4VLA 的跨延迟 macro success 从 55.91% 提高到 63.17%，并在 d=1–4 下均排名最高，说明 policy adaptation 与 execution-time forecasting 互补。",
+        "benchmark": "Meta-World MT50",
+        "task": "language-conditioned manipulation",
+        "metric": "Macro Success Rate",
+        "value": 63.17,
+        "unit": "%",
+        "baseline": "WM4VLA frozen",
+        "baseline_value": 55.91,
+        "condition": "π_0.5; averaged over d=1–4",
+        "block_ids": [
+          "b000108",
+          "b000119"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000108",
+        "b000223"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在同 π_0.5 backbone、同跨延迟且计入 forecasting cost 的 Meta-World 设置中，WM4VLA+ 的 macro success 为 63.17%，高于 F2F-AP 的 58.92%、AHEAD 的 34.39% 和 EagleVLA 的 31.06%。",
+        "benchmark": "Meta-World MT50",
+        "task": "delayed visual-foresight control",
+        "metric": "Macro Success Rate",
+        "value": 63.17,
+        "unit": "%",
+        "baseline": "F2F-AP",
+        "baseline_value": 58.92,
+        "condition": "averaged over d=1–4; forecasting overhead included",
+        "block_ids": [
+          "b000108",
+          "b000223"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000112",
+        "b000114"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "真实 conveyor picking 50 次试验中，WM4VLA 成功率为 62%，RTC 为 52%，Naive Async 为 40%，Sync 为 46%；WM4VLA 的 completion time 为 18.04 s，RTC 为 19.72 s。",
+        "benchmark": "Real-world dynamic conveyor picking",
+        "task": "moving ball grasping and placement",
+        "metric": "Success Rate",
+        "value": 62,
+        "unit": "%",
+        "baseline": "RTC",
+        "baseline_value": 52,
+        "condition": "Franka Research 3; 50 trials; 20 Hz controller; RTX 4090",
+        "block_ids": [
+          "b000112",
+          "b000114"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000123",
+        "b000124"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "端到端加速后，single RTX 4090 上的 image-to-image latency 从 4178.7 ms 降至 31.3 ms，达到 133.5× speedup；PSNR 从 34.4253 dB 提高到 37.3296 dB，SSIM 从 0.9589 提高到 0.9807。",
+        "benchmark": "Meta-World world-model inference efficiency",
+        "task": "action-conditioned RGB forecasting",
+        "metric": "Image-to-image latency",
+        "value": 31.3,
+        "unit": "ms",
+        "baseline": "Base world model",
+        "baseline_value": 4178.7,
+        "condition": "full acceleration pipeline; one denoising step rows onward",
+        "block_ids": [
+          "b000123",
+          "b000124"
+        ],
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "跳过动态预测可迁移至其他具身智能体，通过只预测关键边界状态减少计算；显式建模推理预算可为在线系统提供调度参考；组合式加速方案为实时生成式控制提供了工程模板。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02",
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000048",
+        "b000053",
+        "b000062",
+        "b000039",
+        "b000040",
+        "b000042",
+        "b000071",
+        "b000083",
+        "b000124"
+      ]
+    }
+  ]
+}
