@@ -4,60 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Robot Papers · 具身智能论文库</title>
+<title>Ohana Research · 个人科研论文库</title>
 <link rel="stylesheet" href="library.css">
 <script defer src="library.js"></script>
 </head>
 <body>
 <header>
-  <a class="brand" href="./" aria-label="Robot Papers 首页">
-    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <path d="M3 8 18 2l15 6-15 6z" fill="#12a68b"/><path d="m3 12 13 5v16L3 27z" fill="#087866"/>
-      <path d="m20 17 13-5v6l-13 5z" fill="#13483e"/><path d="m20 27 10-4v6l-10 4z" fill="#12a68b"/>
-    </svg>Robot Papers
-  </a>
-  <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索标题、摘要、研究标签…" aria-label="搜索标题、摘要、研究标签"><kbd>/</kbd></label>
-  <div class="headright"><span id="update"></span><a href="history.html"><i data-icon="history"></i>历史日报</a></div>
+  <div class="brand">
+    <button id="brandMark" aria-label="更换本机品牌头像" title="选择本机头像">✦</button>
+    <input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <a href="./"><strong>Ohana Research</strong><small>PERSONAL RESEARCH LIBRARY</small></a>
+  </div>
+  <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索论文标题、研究标签、摘要…" aria-label="搜索论文标题、研究标签、摘要"><kbd>/</kbd></label>
+  <div class="head-right"><span id="update"></span><a href="history.html"><i data-icon="history"></i>历史日报</a><button id="reset">重置筛选</button></div>
 </header>
 <main>
-  <aside id="filters">
-    <div class="mobile controls"><strong>筛选论文</strong><button id="close">完成</button></div>
-    <nav id="views">
-      <button data-view="all" class="on"><i data-icon="layers"></i>全部论文<span></span></button>
-      <button data-view="unread"><i data-icon="mail"></i>未读<span></span></button>
-      <button data-view="read"><i data-icon="check"></i>已读<span></span></button>
-      <button data-view="saved"><i data-icon="save"></i>我的收藏<span></span></button>
-    </nav>
-    <section><h3>公告日期</h3>
-      <div id="ranges"><button data-days="1" class="on">最新</button><button data-days="7">近 7 天</button><button data-days="30">近 30 天</button></div>
-      <label class="date"><i data-icon="calendar"></i><select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select></label>
+  <aside id="filters" aria-label="论文筛选">
+    <div class="mobile filter-head"><a href="history.html">历史日报</a><button id="close">完成筛选 ×</button></div>
+    <section><h3>论文库 / LIBRARY</h3>
+      <nav id="sources">
+        <button data-source="all"><i data-icon="layers"></i>全部论文<span></span></button>
+        <button data-source="arxiv"><i data-icon="arxiv"></i>arXiv 具身科研<span></span></button>
+        <button data-source="hf"><i data-icon="smile"></i>Hugging Face<span></span></button>
+      </nav>
     </section>
-    <section><h3>分析层级</h3><div id="levels">
-      <button data-level="all" class="on">全部</button><button data-level="l1">L1 初筛</button><button data-level="l2">L2 全文</button>
-    </div></section>
-    <section><h3>研究方向<button id="reset">重置筛选</button></h3>
-      <div id="topics"></div>
-      <label class="date"><i data-icon="tag"></i><select id="tag" aria-label="研究标签"></select></label>
+    <section><h3>阅读状态</h3>
+      <nav id="views">
+        <button data-view="all"><i data-icon="list"></i>全部状态<span></span></button>
+        <button data-view="unread"><i data-icon="circle"></i>未读<span></span></button>
+        <button data-view="read"><i data-icon="check"></i>已读<span></span></button>
+        <button data-view="saved"><i data-icon="star"></i>我的收藏<span></span></button>
+      </nav>
     </section>
-    <footer><i data-icon="device"></i><span id="local">阅读与收藏仅保存在此浏览器</span></footer>
+    <section><h3>时间范围</h3>
+      <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
+      <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
+    </section>
+    <section><h3>研究方向</h3>
+      <nav id="topics"></nav>
+      <select id="tag" aria-label="研究标签"></select>
+    </section>
+    <section><h3>分析层级</h3>
+      <nav id="levels">
+        <button data-level="all"><i data-icon="layers"></i>全部层级<span></span></button>
+        <button data-level="l1"><i data-icon="list"></i>L1 初筛<span></span></button>
+        <button data-level="l2"><i data-icon="book"></i>L2 全文分析<span></span></button>
+      </nav>
+    </section>
+    <footer><strong>✦ 个人论文库</strong><div id="local">点击左上角更换头像。头像、已读与收藏只保存在此浏览器。</div><button id="removeLogo" hidden>恢复默认头像</button></footer>
   </aside>
   <section id="inbox">
-    <div class="controls"><h1 id="listTitle">最新论文</h1><span id="count"></span>
-      <button id="filter" class="mobile"><i data-icon="filter"></i>筛选</button>
-      <label><i data-icon="sort"></i><select aria-label="论文排序" id="sort"><option value="rt">R/T 优先</option><option value="time">最新公告</option><option value="heat">外部热度</option></select></label>
+    <div class="list-top">
+      <div class="eyebrow" id="scope">ALL PAPERS</div>
+      <div class="list-title"><h1 id="listTitle">论文动态</h1><span id="count"></span></div>
+      <div class="list-controls"><button id="filter" class="mobile"><i data-icon="filter"></i>筛选</button>
+        <select aria-label="论文排序" id="sort"><option value="time">最新公告</option><option value="rt">R/T 优先</option><option value="heat">外部热度</option><option value="title">标题 A–Z</option></select>
+        <button id="clear">清除筛选</button>
+      </div>
     </div>
     <div id="list"><p class="hint">正在加载论文索引…</p></div>
   </section>
-  <section id="reader">
-    <div class="controls">
+  <section id="reader" aria-label="论文阅读">
+    <div class="reader-top">
       <button id="back" class="mobile"><i data-icon="left"></i>列表</button>
-      <span class="crumb">论文阅读</span>
+      <button id="prev" title="上一篇" aria-label="上一篇" disabled><i data-icon="left"></i></button>
       <span id="position"></span>
-      <button id="prev" title="上一篇" aria-label="上一篇"><i data-icon="left"></i></button>
-      <button id="next" title="下一篇" aria-label="下一篇"><i data-icon="right"></i></button>
-      <div class="actions"><button id="read"><i data-icon="check"></i><span>标记已读</span></button>
-      <button id="bookmark" aria-label="收藏论文" title="收藏论文"><i data-icon="save"></i></button>
-      <button id="share" aria-label="复制论文链接" title="复制论文链接"><i data-icon="link"></i></button></div>
+      <button id="next" title="下一篇" aria-label="下一篇" disabled><i data-icon="right"></i></button>
+      <div class="actions">
+        <button id="read" disabled><i data-icon="check"></i><span>标记已读</span></button>
+        <button id="bookmark" disabled><i data-icon="star"></i><span>收藏</span></button>
+        <button id="share" aria-label="复制论文链接" title="复制论文链接" disabled><i data-icon="link"></i><span>复制链接</span></button>
+      </div>
     </div>
     <article></article>
   </section>

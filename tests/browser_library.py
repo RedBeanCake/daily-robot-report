@@ -27,14 +27,45 @@ def check(browser, base, output):
     expect(find("article")).to_contain_text("Stage 1 完整分析")
     assert sum("/reports/" in u for u in requests) == 1
     desktop.screenshot(path=output/"desktop.png")
+    find('[data-source="hf"]').click()
+    expect(find("#list")).to_contain_text("尚未接入")
+    expect(find(".item")).to_have_count(0)
+    expect(find("article")).not_to_contain_text("JAM")
+    find('[data-source="arxiv"]').click()
+    expect(find("#count")).to_have_text("263")
+    expect(find("#topics button")).to_have_count(6)
+    find('[data-topic="多模态模型"]').click()
+    assert 0 < int(find("#count").inner_text()) < 263
+    expect(find('[data-source="arxiv"]')).to_have_attribute("aria-pressed", "true")
+    find('[data-source="all"]').click()
+    expect(find('[data-topic="多模态模型"]')).to_have_attribute("aria-pressed", "true")
+    find('[data-topic=""]').click()
+    expect(find("#count")).to_have_text("263")
     find(".item").nth(1).click()
     expect(find("article h2")).to_contain_text("UniWAVE")
     expect(find("article")).to_contain_text("中文摘要翻译")
+    desktop.screenshot(path=output/"uniwave.png")
+    assert "paper=2612.11656v1" in desktop.url
+    desktop.get_by_role("button", name="完整分析", exact=True).click()
+    expect(find("article")).to_contain_text("中文摘要翻译")
+    desktop.get_by_role("button", name="论文信息", exact=True).click()
+    expect(find("article")).to_contain_text("原文摘要")
+    desktop.get_by_role("button", name="L2 阅读报告", exact=True).click()
     find("summary").filter(has_text="Stage 1 完整分析").click()
     expect(find("summary").filter(has_text="中文摘要翻译")).to_be_visible()
     find("#bookmark").click()
     find("#read").click()
+    find("#logoUpload").set_input_files({
+        "name": "custom.png", "mimeType": "image/png", "buffer": find("#brandMark").screenshot()
+    })
+    expect(find("#brandMark img")).to_be_visible()
+    # A reload starts a fresh in-memory cache. Before it, switching tabs must also reuse a report.
+    before = [u for u in requests if "/reports/" in u]
+    assert len(before) == len(set(before))
     desktop.reload()
+    expect(find("#brandMark img")).to_be_visible()
+    find("#removeLogo").click()
+    expect(find("#brandMark img")).to_have_count(0)
     expect(find("article h2")).to_contain_text("UniWAVE")
     expect(find("#read")).to_have_text("已读")
     expect(find("#bookmark")).to_have_attribute("aria-pressed", "true")
@@ -59,7 +90,11 @@ def check(browser, base, output):
     find('[data-days="7"]').click()
     expect(find("#count")).to_have_text("600")
     find("#sort").select_option("time")
-    expect(find(".item").first).to_contain_text("2026-12-11")
+    expect(find(".item time").first).to_have_attribute("datetime", "2026-12-11")
+    find('[data-days="all"]').click()
+    expect(find("#count")).to_have_text("600")
+    find('[data-days="1"]').click()
+    expect(find(".item time").first).to_have_attribute("datetime", "2026-12-11")
     find('[data-days="30"]').click()
     expect(find("#count")).to_have_text("600")
     find('[data-level="l2"]').click()
@@ -67,7 +102,8 @@ def check(browser, base, output):
         find(".item").nth(i).click()
         expect(find("article")).to_contain_text("Stage 1 完整分析")
         assert find("article .report > h5").count() == 12
-    assert sum("/reports/" in u for u in requests) <= 32
+    after = [u for u in requests if "/reports/" in u][len(before):]
+    assert len(after) == len(set(after)) == 30
     mobile = page_at(394, 852)
     mobile.locator("#filter").click()
     mobile.locator("#date").select_option("2026-12-08")
@@ -80,9 +116,11 @@ def check(browser, base, output):
     assert mobile.evaluate("document.body.scrollWidth === innerWidth")
     mobile.locator("#back").click()
     expect(mobile.locator("#inbox")).to_be_visible()
-    expect(mobile.locator('a[href="history.html"]')).to_be_visible()
+    mobile.locator("#filter").click()
+    expect(mobile.locator('#filters a[href="history.html"]')).to_be_visible()
+    assert all(u.startswith(base) for u in requests), "Unexpected external request"
     assert not errors, errors
-    print("OK: legacy, 30 reports, 12 sections, lazy detail, search, ranges, sort, tags, saved/read, link, mobile")
+    print("OK: legacy, 30 reports, 12 sections, lazy detail, search, ranges, sort, tags, sources, topics, saved/read, link, tabs, local avatar, mobile")
 
 
 if __name__ == "__main__":

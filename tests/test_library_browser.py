@@ -1,5 +1,6 @@
 from contextlib import chdir
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -10,6 +11,13 @@ with patch("openai.OpenAI"):
 
 
 class LibraryBrowserTests(TestCase):
+    def test_history_keeps_all_published_daily_links(self):
+        root = Path(__file__).resolve().parents[1]
+        history = (root / "history.html").read_text(encoding="utf-8")
+        links = re.findall(r"\((archive/[^)]+\.html)\)", history)
+        self.assertIn("archive/Sat_12_Dec_2026.html", links)
+        self.assertCountEqual(links, [f"archive/{p.name}" for p in (root / "archive").glob("*.html")])
+
     def test_legacy_archive_writer_preserves_homepage(self):
         with TemporaryDirectory() as temp, chdir(temp), patch("main.requests.post"):
             homepage = Path("index.html")
