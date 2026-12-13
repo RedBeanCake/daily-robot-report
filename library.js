@@ -60,7 +60,7 @@ for(const name of ['全部方向',...directions.map(([name])=>name)]){
 const labels={task:'研究任务',motivation:'研究动机',challenge:'技术挑战','core idea':'核心思想',
   difference:'技术差异',methods:'核心方法','base model':'基座模型','training set':'训练数据',
   benchmark:'评测基准',baselines:'对比方法',results:'实验结果',inspiration:'科研启发',limitations:'局限性'};
-const defaults={source:'all',view:'all',days:7,level:'all',topic:'',tag:''};
+const defaults={source:'all',view:'all',days:null,level:null,linkLevel:null,topic:'',tag:''};
 const state={...defaults};
 // Preserve marks created before the Ohana rebrand.
 const storageKey='robot-papers:'+location.pathname.replace(/index\.html$/,'');
@@ -142,10 +142,17 @@ function updateButtons() {
   $('#bookmark').classList.toggle('on',on&&saved(selected));
   $('#bookmark').setAttribute('aria-pressed', String(on&&saved(selected)));
 }
+// Only broaden implicit defaults. Keep dates and levels the reader explicitly selected.
+const rangeDays=()=>state.days??7;
+// A direct visit to bookmarks includes older papers. Preserve explicit browsing constraints.
+function allBookmarks(){
+  return state.days===null&&!state.level&&!state.topic&&!state.tag&&!search.value.trim()&&state.source!=='hf';
+}
 function dateRange(){
-  if(state.days==='all')return [...dates];
-  if(!state.days)return [$('#date').value];
-  return dates.filter(d=>Date.parse(dates[0])-Date.parse(d)<state.days*86400000);
+  const days=rangeDays();
+  if(days==='all')return [...dates];
+  if(!days)return [$('#date').value];
+  return dates.filter(d=>Date.parse(dates[0])-Date.parse(d)<days*86400000);
 }
 async function shard(day){
   if(!legacy[day])return load('library/days/'+day+'.json');
@@ -174,6 +181,11 @@ async function refresh(preferred){
       }
     }
     papers=[...byId.values()];
+    // Legacy shares used base IDs. Never substitute a different explicitly requested version.
+    const linked=preferred && papers.find(p=>pid(p)===preferred||p.id===preferred);
+    if(linked)preferred=pid(linked);
+    // A shared paper always takes precedence over the landing-page preference.
+    state.linkLevel=preferred?(linked?levelOf(linked):'all'):null;
     const options=[...new Set(papers.flatMap(tags))].sort((a,b)=>a.localeCompare(b,'zh'));
     $('#tag').replaceChildren(new Option('全部研究标签',''),...options.map(v=>new Option(v,v)));
     if(!options.includes(state.tag))state.tag='';
@@ -206,28 +218,44 @@ function rank(a,b){
   return (mode==='time'?time:mode==='heat'?heat:rt)||rt||heat||Number(!!b.code)-Number(!!a.code)||time;
 }
 const views={all:()=>true,read,unread:p=>!read(p),saved};
+const levelNames={l2:'精选论文',l1:'相关论文',all:'全部论文'};
+function levelOf(p){
+  if(p.report)return 'l2';
+  return ['A','B'].includes(p.category)&&p.status!=='screen_pending'?'l1':'all';
+}
+function currentLevel(view){
+  if(state.level)return state.level;
+  if(search.value.trim()||view==='saved'||view==='read')return 'all';
+  if(state.linkLevel)return state.linkLevel;
+  if(papers.some(p=>p.report))return 'l2';
+  if(papers.some(p=>levelOf(p)==='l1'))return 'l1';
+  // Older V2 records have no R/T category. Do not invent one.
+  return papers.length&&papers.every(p=>p.score!=null)?'all':'l2';
+}
 const facets={
   source:(p,value)=>value==='all'||p.sources.includes(value),
   topic:(p,value)=>!value||p.directions.includes(value),
-  level:(p,value)=>value==='all'||(value==='l2'?p.report:!p.report&&p.status!=='screen_pending'),
+  level:(p,value)=>value==='all'||levelOf(p)===value,
   view:(p,value)=>views[value](p)
 };
-function matches(p,except){
-  return Object.entries(facets).every(([name,match])=>name===except||match(p,state[name]));
+function matches(p,filters,except){
+  return Object.entries(facets).every(([name,match])=>name===except||match(p,filters[name]));
 }
 let queryId=0;
 async function filter(preferred,reset=false) {
   const q=++queryId;
+  const filters={...state,days:rangeDays(),level:currentLevel(state.view)};
   for(const name of [...Object.keys(facets),'days']){
     $$('[data-'+name+']').forEach(b=>{
-      const on=b.dataset[name]===String(state[name]);
+      const on=b.dataset[name]===String(filters[name]);
       b.classList.toggle('on',on);
       b.setAttribute('aria-pressed',String(on));
     });
   }
   const [scope,title]=sources[state.source];
   $('#scope').textContent=scope;
-  $('#listTitle').textContent=state.view==='saved'?'我的收藏':title;
+  $('#listTitle').textContent=state.view==='saved'?'我的收藏':
+    state.source==='hf'?title:levelNames[filters.level];
   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let subset=papers.filter(p=>!state.tag||tags(p).includes(state.tag));
   if(terms.length && state.source!=='hf'){
@@ -254,27 +282,39 @@ async function filter(preferred,reset=false) {
     subset=subset.filter(p=>hits.has(p));
   }
   for(const [name,match] of Object.entries(facets)){
-    const group=subset.filter(p=>matches(p,name));
+    const group=subset.filter(p=>matches(p,filters,name));
     for(const b of $$('[data-'+name+']')){
       const value=b.dataset[name];
-      b.querySelector('span').textContent=name==='source'&&value==='hf'?'待接入':group.filter(p=>match(p,value)).length;
+      // Read/saved views can relax the implicit L2 filter. Count what selecting them shows.
+      const level=name==='view'?currentLevel(value):filters.level;
+      const pool=level===filters.level?group:subset.filter(p=>matches(p,{...filters,level},name));
+      let count=pool.filter(p=>match(p,value)).length;
+      if(name==='view'&&value==='saved'&&allBookmarks()){
+        count=Object.values(marks).filter(m=>m?.saved).length;
+      }
+      b.querySelector('span').textContent=name==='source'&&value==='hf'?'待接入':count;
     }
   }
-  filtered=subset.filter(p=>matches(p)).sort(rank);
+  filtered=subset.filter(p=>matches(p,filters)).sort(rank);
   $('#count').textContent=filtered.length;
   const prior=selected;
   selected=preferred ? filtered.find(p=>pid(p)===preferred) : !reset && filtered.find(p=>p===prior);
-  selected ||= filtered[0];
-  if(preferred&&preferred!==(selected&&pid(selected)))toast('该版本不在当前索引中');
+  if(!preferred)selected ||= filtered[0];
   list.replaceChildren();
   if(!selected){
-    const message=state.source==='hf'?'Hugging Face 论文库尚未接入。':'没有符合条件的论文，请调整日期或筛选项。';
+    const message=preferred?'该版本不在当前索引中，请从列表选择其他论文。':
+      state.source==='hf'?'Hugging Face 论文库尚未接入。':'没有符合条件的论文，请调整日期或筛选项。';
     list.append(el('p','hint',message));
+    if(!preferred&&filters.level!=='all'&&state.source!=='hf'){
+      const widen=el('button','widen','查看全部层级');
+      widen.onclick=()=>$('#levels [data-level="all"]').click();
+      list.append(widen);
+    }
     document.body.classList.remove('reading');
-    article.replaceChildren(el('p','hint',state.source==='hf'?'请从全部论文或 arXiv 具身科研继续浏览。':'请选择论文'));
+    article.replaceChildren(el('p','hint',state.source==='hf'?'请从全部来源或 arXiv 具身科研继续浏览。':'请选择论文'));
     document.title='Ohana Research · 个人科研论文库';
     ++currentRead;
-    history.replaceState(null,'',location.pathname);
+    if(!preferred)history.replaceState(null,'',location.pathname);
   }
   appendPage(0);
   if(reset||prior!==selected)list.scrollTop=0;
@@ -293,18 +333,19 @@ function appendPage(start){
   }
 }
 function status(p){
-  if(p.report){
-    if(p.status==='edit_pending')return 'L2 原稿';
-    if(p.stage1==='partial')return 'L2 部分可用';
-    if(p.stage2==='partial')return 'L2 局部恢复';
-    return 'L2 全文';
-  }
+  if(p.report)return p.core_incomplete?'L2 核心信息不全':'L2 全文';
   if(p.status==='screen_pending')return '待初筛';
-  if(p.status==='l1')return p.category==='D'?'L1 · D':'L1 初筛';
-  return '待处理';
+  return p.category?'L1 · '+p.category:'L1 初筛';
 }
 function badge(p){
-  return el('span','badge '+(p.report?'l2':p.status==='l1'?'':'wait'),status(p));
+  return el('span','badge '+(p.core_incomplete||p.status==='screen_pending'?'wait':p.report?'l2':''),status(p));
+}
+function paperTitle(container,p){
+  const title=el('h2','',p.title);
+  title.lang='en';
+  container.append(title);
+  const zh=typeof p.title_zh==='string'?p.title_zh.trim():'';
+  if(zh && zh!==p.title)container.append(el('p','title-zh',zh));
 }
 function scores(container,p){
   if(p.r!=null&&p.t!=null)container.append(el('span','score','R '+p.r),el('span','score t','T '+p.t));
@@ -341,7 +382,9 @@ function card(p){
   const direction=p.directions[0]||p.topic;
   if(direction)info.append(el('span','topic',direction));
   info.append(heat(p));
-  box.append(row,el('h2','',p.title),info);
+  box.append(row);
+  paperTitle(box,p);
+  box.append(info);
   box.onclick=()=>choose(p,true,true);
   box.onkeydown=e=>{if(e.key==='Enter'&&e.target===box)box.click();};
   return box;
@@ -443,8 +486,7 @@ async function addAbstract(node,p){
   node.append(el('p','notice','请前往 arXiv 查看摘要。'));
 }
 async function screening(node,p){
-  if(p.status!=='l1')node.append(el('p','notice','该版本仍在处理中，暂无全文报告。'));
-  if(p.title_zh)node.append(el('h4','',p.title_zh));
+  if(p.status!=='l1')node.append(el('p','notice',p.status==='screen_pending'?'该版本尚待初筛。':'已完成初筛，暂无全文报告。'));
   if(p.reasonV2)node.append(el('p','',p.reasonV2));
   if(p.score==null){
     try{
@@ -467,7 +509,8 @@ async function show(p){
   const origin=link('arXiv','https://arxiv.org/abs/'+pid(p));
   origin.append(icon('arrow',14));
   const historical=p.report?.endsWith('-c14.md');
-  meta.append(historical?el('span','badge blue','历史 L2 实验'):badge(p),p.date,origin);
+  meta.append(badge(p),p.date,origin);
+  if(historical)meta.append(el('span','badge blue','历史 L2 实验'));
   const tagList=el('div','tags');
   for(const name of tags(p)){
     const button=el('button','',name);
@@ -478,7 +521,9 @@ async function show(p){
     };
     tagList.append(button);
   }
-  box.append(meta,el('h2','',p.title),tagList);
+  box.append(meta);
+  paperTitle(box,p);
+  box.append(tagList);
   const info=el('div','report');
   let original;
   if(p.report){
@@ -489,8 +534,6 @@ async function show(p){
       const rt=md.split('\n')[0].match(/R (\d) \/ T (\d)/);
       if(rt)meta.append(el('span','score','复评 R '+rt[1]),el('span','score t','T '+rt[2]));
       else meta.append('暂无有效复评');
-      if(p.stage1==='partial')meta.append(el('span','badge wait','部分可用'));
-      if(p.stage2==='partial')meta.append(el('span','badge wait','局部恢复'));
       renderReport(info,md);
       // Display the existing Core Idea verbatim. Never generate a replacement.
       const idea=[...info.children].find(h=>h.tagName==='H5'&&h.querySelector('small')?.textContent==='Core Idea');
@@ -553,7 +596,7 @@ async function navigate(){
   const day=params.get('date');
   reset();
   state.days=dates.includes(day)?0:defaults.days;
-  $('#date').value=state.days?'':day;
+  $('#date').value=state.days===0?day:'';
   if(!params.has('paper'))back();
   await refresh(params.get('paper'));
 }
@@ -583,7 +626,11 @@ for(const name of ['days',...Object.keys(facets)]){
     if(name==='days'){
       state.days=b.dataset.days==='all'?'all':Number(b.dataset.days);$('#date').value='';refresh();
     }else{
-      state[name]=b.dataset[name];filter(undefined,true);
+      state[name]=b.dataset[name];
+      if(name==='view'&&state.view==='saved'&&allBookmarks()){
+        state.days='all';
+        refresh();
+      }else filter(undefined,true);
     }
   });
 }
