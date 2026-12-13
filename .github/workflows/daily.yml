@@ -9,6 +9,11 @@ on:
         description: '输入需要深度解析的 Arxiv ID（多个用逗号分隔，如 2403.xxxx,2403.yyyy）'
         required: false
         default: ''
+      backfill_date:
+        description: '仅新版论文库，按公告日回填并发布（YYYY-MM-DD，留空正常运行，不能与 paper_ids 同填）'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: daily-robot-report-main
@@ -19,8 +24,16 @@ permissions:
   pages: write
 
 jobs:
+  invalid-backfill:
+    if: inputs.backfill_date != '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '' || github.ref != 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::error::Backfill requires main, PAPER_LIBRARY_ENABLED=true and empty paper_ids."
+          exit 1
+
   build:
-    if: vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != ''
+    if: inputs.backfill_date == '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '')
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout latest main
@@ -76,6 +89,7 @@ jobs:
     timeout-minutes: 330
     env:
       LIBRARY_PERSIST: 'true'
+      LIBRARY_BACKFILL_DATE: ${{ inputs.backfill_date }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,9 +159,10 @@ jobs:
           publish_branch: gh-pages
           keep_files: false
       - name: Brief after deployment
+        if: inputs.backfill_date == ''
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
         run: python -m scripts.library_daily notify
       - name: Persist delivery outcome
-        if: always() && steps.process.outcome == 'success'
+        if: always() && inputs.backfill_date == '' && steps.process.outcome == 'success'
         run: bash scripts/library_checkpoint.sh
