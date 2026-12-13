@@ -129,6 +129,31 @@ class BackfillTests(TestCase):
                 self.assertNotIn(SECRET, text)
         self.assertFalse((site / "data/arxiv/delivery.json").exists())
 
+    def test_clean_daily_replay_uses_real_versions_and_does_not_publish_to_production(self):
+        from scripts.ohana_three_days import replay
+        from paper_signal_refresh import RefreshConfig
+        self.signals.side_effect = lambda folder, as_of, **kw: self.refresh(folder, as_of, RefreshConfig())
+        root = self.root / "trial"
+        with patch.dict("os.environ", L2_LIMIT="11"), patch.object(daily, "notify") as notify:
+            replay(root)
+        self.collect.assert_not_called()
+        notify.assert_not_called()
+        data = json.loads((root / "public/metrics.json").read_bytes())
+        days = list(data["days"].values())
+        self.assertEqual([d["new_ids"] for d in days], [126, 112, 99])
+        self.assertEqual([len(d["revisions"]) for d in days], [0, 4, 12])
+        self.assertEqual([d["screen_success"] for d in days], [126, 116, 111])
+        self.assertEqual([d["ledger"]["l1"]["paid_requests_attempted"] for d in days], [13, 12, 12])
+        self.assertEqual(days[-1]["bilingual"]["all"][1], 337)
+        self.assertEqual(len(days[-1]["ledger"]["selected"]), 11)
+        self.assertNotIn("backfills", days[-1]["ledger"])
+        self.assertNotIn(SECRET, json.dumps(data))
+        self.assertFalse((root / "public/data/arxiv/delivery.json").exists())
+        self.assertFalse((root / "public/private").exists())
+        self.assertTrue((root / "private/signals.json").exists())
+        with self.assertRaises(FileExistsError):
+            replay(root)
+
     def test_invalid_dates_and_archives_fail_before_network(self):
         for day in ("../delivery", "20261211", "2026-12-12", "2026-12-14", "2026-11-31"):
             with self.subTest(day=day), self.assertRaises(ValueError):

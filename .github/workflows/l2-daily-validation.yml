@@ -3,6 +3,10 @@ name: Paper L2 End-to-End Validation
 on:
   workflow_dispatch:
     inputs:
+      three_days:
+        description: 'Isolated Ohana replay (Dec 9–11, 2026). Use daily library variables and production workers instead of the inputs below.'
+        type: boolean
+        default: false
       max_cost_cny:
         description: Shared estimated CNY reservation limit (0.01–30)
         type: number
@@ -25,7 +29,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 160
+    timeout-minutes: ${{ inputs.three_days && 350 || 160 }}
     env:
       RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       MAX_COST: ${{ inputs.max_cost_cny }}
@@ -45,26 +49,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           umask 077
-          python -m scripts.fulltext_experiment_inputs prepare --repository "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/l2-daily/inputs"
+          if [[ "${{ inputs.three_days }}" != true ]]; then
+            python -m scripts.fulltext_experiment_inputs prepare --repository "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/l2-daily/inputs"
+          fi
           python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
 
       - name: Acquire and parse the fixed 30 papers
+        if: '!inputs.three_days'
         timeout-minutes: 30
         run: |
           umask 077
           python -m scripts.l2_daily_validation prepare --root "$RUNNER_TEMP/l2-daily" --run-id "$RUN_ID" --max-cost-cny "$MAX_COST"
 
       - name: Analyze and edit with Flash
-        timeout-minutes: 120
+        timeout-minutes: ${{ inputs.three_days && 335 || 120 }}
         env:
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          GH_TOKEN: ${{ inputs.three_days && github.token || '' }}
+          DAILY_CNY: ${{ vars.LIBRARY_DAILY_CNY }}
+          L2_LIMIT: ${{ vars.LIBRARY_L2_LIMIT }}
+          L1_INPUT_CNY: ${{ vars.LIBRARY_L1_INPUT_CNY }}
+          L1_OUTPUT_CNY: ${{ vars.LIBRARY_L1_OUTPUT_CNY }}
         run: |
           umask 077
           unset OPENAI_LOG
+          if [[ "${{ inputs.three_days }}" == true ]]; then
+            test "$GITHUB_RUN_ATTEMPT" = 1
+            exec python -m scripts.ohana_three_days
+          fi
           exec python -m scripts.l2_daily_validation validate --root "$RUNNER_TEMP/l2-daily" --run-id "$RUN_ID" --workers "$WORKERS" --max-cost-cny "$MAX_COST"
 
       - name: Summarize last checkpoint
-        if: always()
+        if: always() && !inputs.three_days
         run: |
           python - <<'PY'
           import json, os, pathlib
@@ -79,11 +95,20 @@ jobs:
           PY
 
       - name: Upload reading report and metrics only
-        if: always()
+        if: always() && !inputs.three_days
         uses: actions/upload-artifact@v4
         with:
           name: l2-daily-validation-${{ env.RUN_ID }}
           path: |
             ${{ runner.temp }}/l2-daily/public/reading.md
             ${{ runner.temp }}/l2-daily/public/validation.json
+          if-no-files-found: warn
+
+      - name: Upload isolated reading site and metrics only
+        if: always() && inputs.three_days
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohana-three-days-${{ env.RUN_ID }}
+          path: ${{ runner.temp }}/ohana-replay/public/
+          retention-days: 7
           if-no-files-found: warn
