@@ -167,8 +167,17 @@ class Library:
         self.run_path = self.root / "runs" / (self.today + ".json")
         self.run = read_json(self.run_path, {"date": today, "selected": [], "sent": False, "new": []})
 
+        # Shared daily ledger, separate delivery and selection summaries.
+        self.batch = self.run
+        self.backfill_ids = None
+
+    def working_rows(self):
+        if self.backfill_ids is not None:
+            return [self.rows[pid] for pid in self.backfill_ids]
+        return [row for row in self.rows.values() if not row.get("backfill_only")]
+
     def note(self, stage, outcome, count=1):
-        stats = self.run.setdefault("events", {}).setdefault(stage, {})
+        stats = self.batch.setdefault("events", {}).setdefault(stage, {})
         stats[outcome] = stats.get(outcome, 0) + count
 
     def save(self, row=None):
@@ -188,13 +197,33 @@ class Library:
         candidates = ordered_candidates(collection["papers"], first_date=delivery["first_date"],
                                         processed=set(delivery["ids"]) - self.rows.keys(), include_metadata=True)
         revisions = [p for p in collection["papers"] if p["id"] in self.rows and p.get("version")]
-        for p in candidates + revisions:
+        self._upsert(candidates + revisions)
+
+    def backfill(self, day, papers, archive_hash):
+        """Only bypass legacy delivery for eligible announcements in this archive."""
+        candidates = ordered_candidates(papers, include_metadata=True)
+        if not candidates:
+            raise ValueError("No eligible announcements in backfill archive")
+        self.batch = self.run.setdefault("backfills", {}).setdefault(day, {"new": [], "selected": []})
+        self.batch.update(archive_sha256=archive_hash, candidates=len(candidates))
+        self._upsert(candidates, historical=True)
+        # Do not accidentally analyze a newer revision when an older archive is requested.
+        self.backfill_ids = [p["id"] for p in candidates if (row := self.rows.get(p["id"]))
+                             and row["version"] == p["version"] and row["content_hashes"] == hashes(p)]
+        self.batch["matched"] = len(self.backfill_ids)
+        matched = set(self.backfill_ids)
+        return [p for p in candidates if p["id"] in matched]
+
+    def _upsert(self, papers, *, historical=False):
+        for p in papers:
             pid = p["id"]
             if not re.fullmatch(r"\d{4}\.\d{4,5}", pid):
                 continue
             old = self.rows.get(pid)
             v = p.get("version")
             if old and (v or 0) < (old["version"] or 0):
+                continue
+            if historical and old and old["archive"] > p["announcement_date"]:
                 continue
             content = hashes(p)
             if old and v == old["version"] and (content == old["content_hashes"] or
@@ -203,6 +232,8 @@ class Library:
             self.rows[pid] = {"id": pid, "version": v, "title": p["title"], "content_hashes": content,
                               "date": old["date"] if old else p["announcement_date"],
                               "archive": p["announcement_date"], "tags": [], "status": "screen_pending"}
+            if historical:
+                self.rows[pid]["backfill_only"] = True
 
     def accept(self, ratings):
         inputs = {i["id"]: i for i in ratings["inputs"]}
@@ -213,12 +244,12 @@ class Library:
             if not all(inputs[s["id"]].get(k) == v for k, v in row["content_hashes"].items()):
                 raise ValueError("Screening input changed")
             row.update(l1=s, status="l1", tags=[s["topic"]] if s.get("topic") else [])
-            self.run["new"].append(s["id"])
+            self.batch["new"].append(s["id"])
 
     def rank(self, state, summary, now):
         today = date.fromisoformat(self.today)
-        active = [r for r in self.rows.values() if "l1" in r and (
-            "rank" not in r or (r.get("reason") and not r.get("second_key"))
+        active = [r for r in self.working_rows() if "l1" in r and (
+            self.backfill_ids is not None or "rank" not in r or (r.get("reason") and not r.get("second_key"))
             or (today - date.fromisoformat(r["archive"])).days <= 30)]
         ratings = {"inputs": [{"id": r["id"], **r["content_hashes"]} for r in active],
                    "papers": [r["l1"] for r in active]}
@@ -243,7 +274,7 @@ class Library:
 
     def select(self, limit):
         pending = []
-        for row in self.rows.values():
+        for row in self.working_rows():
             if not row.get("reason"):
                 continue
             if not row["version"]:
@@ -272,14 +303,18 @@ class Library:
                            tags=[row["l1"]["topic"]] if row["l1"].get("topic") else [])
             pending.append(row)
         jobs = []
-        selected = self.run["selected"]
+        selected = self.batch["selected"]
+        used = set(self.run["selected"])
+        for batch in self.run.get("backfills", {}).values():
+            used.update(batch["selected"])
         for row in sorted(pending, key=lambda r: queue_key(r, self.today)):
             if len(jobs) >= limit:
                 break
             if key(row) not in selected:
-                if len(selected) >= limit:
+                if key(row) not in used and len(used) >= limit:
                     continue
                 selected.append(key(row))
+                used.add(key(row))
             jobs.append(row)
         self.save()
         return jobs
@@ -290,8 +325,8 @@ class Library:
             row["attempt_days"] = row.get("attempt_days", 0) + 1
 
     def publish(self):
-        self.run["pending"] = sum(r["status"] not in ("l1", "complete", "partial") for r in self.rows.values())
-        self.run["readable"] = sum(bool(r.get("report")) and key(r) in self.run["selected"]
-                                   for r in self.rows.values())
+        rows = self.working_rows()
+        self.batch["pending"] = sum(r["status"] not in ("l1", "complete", "partial") for r in rows)
+        self.batch["readable"] = sum(bool(r.get("report")) and key(r) in self.batch["selected"] for r in rows)
         self.save()
         write_index(self.root, self.rows.values())

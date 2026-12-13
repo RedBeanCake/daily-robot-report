@@ -1,7 +1,7 @@
 """Opt-in daily library pipeline. No notification until the public checkpoint is deployed."""
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
 import json
@@ -27,7 +27,7 @@ from paper_l2_stage1 import MODEL, analyze, editor_request
 from paper_library import (FIRST, SECOND, Library, digest, edit_path, editor_key, hashes, save_report,
                            restore_report, source_binding, source_path, valid_source)
 from paper_signal_history import empty_state, load_state, sha
-from paper_signal_refresh import refresh
+from paper_signal_refresh import RefreshConfig, refresh
 from scripts.l2_daily_validation import CAPS, reading
 from scripts.l2_editor_experiment import edit
 
@@ -95,17 +95,26 @@ def metadata(row, directory):
 
 
 def screen(lib, client, archive, cost, rates):
-    pending = [p for r in lib.rows.values() if "l1" not in r and (p := metadata(r, archive))]
+    pending = [p for r in lib.working_rows() if "l1" not in r and (p := metadata(r, archive))]
     if not pending:
         return
-    calls = lib.run.setdefault("l1_request_limit", calculate_budget(len(pending), FILTER).max_api_requests)
-    budget = ledger(lib.run.get("l1", {}), cost, calls, calls * SCREEN_CAP)
-    remaining = calls - budget.requests
+    # Size retries per input cohort. Charge every request to the same execution-day ledger.
+    calls = lib.batch.setdefault("l1_request_limit", calculate_budget(len(pending), FILTER).max_api_requests)
+    saved = lib.run.get("l1", {})
+    total = saved.get("paid_requests_attempted", 0)
+    if lib.backfill_ids is None:
+        used = total - sum(b.get("l1_requests", 0) for b in lib.run.get("backfills", {}).values())
+    else:
+        used = lib.batch.get("l1_requests", 0)
+    remaining = calls - used
+    budget = ledger(saved, cost, total + remaining, (total + remaining) * SCREEN_CAP)
     if remaining <= 0 or budget.charged >= cost:
         lib.note("l1", "budget_deferred", len(pending))
         return
     result = filter_papers(pending, MeteredScreen(client, budget, rates), replace(FILTER, max_api_requests=remaining))
     lib.run["l1"] = budget.snapshot()
+    if lib.backfill_ids is not None:
+        lib.batch["l1_requests"] = used + budget.requests - total
     if client.api_key in canonical_json(result["papers"]):
         raise ValueError("Withheld screening output")
     lib.accept(result)
@@ -329,7 +338,7 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
 
 
 def notify(lib, archive, webhook, url):
-    if lib.run["sent"] or not (lib.run["new"] or lib.run["selected"]):
+    if lib.backfill_ids is not None or lib.run["sent"] or not (lib.run["new"] or lib.run["selected"]):
         return
     if lib.run.get("notification") == "dispatching":
         raise RuntimeError("Delivery uncertain, check before retry")
@@ -354,13 +363,62 @@ def notify(lib, archive, webhook, url):
         raise RuntimeError("Unconfirmed delivery")
     path = archive / "delivery.json"
     delivery = read_json(path, {"first_date": lib.today, "ids": []})
-    delivery["ids"] = sorted(set(delivery["ids"]) | {pid for pid, r in lib.rows.items() if "l1" in r})
+    delivery["ids"] = sorted(set(delivery["ids"]) | {r["id"] for r in lib.working_rows() if "l1" in r})
     write_json(path, delivery)
     lib.run.update(sent=True, notification="confirmed")
     lib.save()
 
 
-def daily(lib, private):
+def load_backfill(lib, day):
+    if date.fromisoformat(day).isoformat() != day or day > lib.today:
+        raise ValueError("Expected a past or current YYYY-MM-DD announcement date")
+    path = ARCHIVE / f"{day}.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing backfill archive")
+    raw = path.read_bytes()
+    archive = json.loads(raw)
+    if (archive["announcement_date"] != day or not isinstance(archive["papers"], list)
+            or any(p["announcement_date"] != day for p in archive["papers"])):
+        raise ValueError("Archive announcement date mismatch")
+    for row in archive["papers"]:
+        version = row["version"]
+        if (not re.fullmatch(r"[0-9]{4}\.[0-9]{4,5}", row["id"])
+                or (version is not None and (type(version) is not int or version < 1))
+                or not all(isinstance(row[k], str) and row[k].strip() for k in ("title", "abstract"))):
+            raise ValueError("Invalid backfill metadata")
+    archive_day.cache_clear()
+    return lib.backfill(day, archive["papers"], sha(raw))
+
+
+def update_signals(lib, private, day, candidates):
+    previous_state = empty_state()
+    signal_path = private / "signals.json"
+    if not day and signal_path.exists():
+        try:
+            previous_state = load_state(signal_path)
+        except ValueError:
+            lib.batch["signal_cache_invalid"] = True
+    try:
+        token = os.getenv("GH_TOKEN")
+        if day:
+            # Restrict provider work to these papers. Keep real observation times and never
+            # rewind or evict the daily rolling window when replaying an older archive.
+            with TemporaryDirectory(dir=private) as directory:
+                write_json(Path(directory) / f"{day}.json", {"announcement_date": day, "papers": candidates})
+                state, summary = refresh(Path(directory), date.fromisoformat(day),
+                                         RefreshConfig(active_window_days=1), github_token=token)
+        else:
+            state, summary = refresh(ARCHIVE, date.fromisoformat(lib.today), state=previous_state, github_token=token)
+            atomic_json(signal_path, state)
+    except Exception:
+        state = previous_state
+        summary = {"run_id": "offline", "started_at": datetime.now(timezone.utc).isoformat(), "status": "failed"}
+    lib.batch["signals"] = summary["status"]
+    lib.rank(state, summary, datetime.now(timezone.utc).isoformat())
+    lib.save()
+
+
+def daily(lib, private, backfill_date=""):
     if not Path("library.js").exists() or lib.run.get("preview_only"):
         raise RuntimeError("Production requires the library reader and a non-preview directory")
     cost = Decimal(os.getenv("DAILY_CNY") or "30")
@@ -372,64 +430,66 @@ def daily(lib, private):
     secret = os.environ["DASHSCOPE_API_KEY"]
     if not secret:
         raise ValueError("Missing credentials")
-    try:
-        result = collect(ArxivClient(), ARCHIVE)
-        save_collection(ARCHIVE, result)
-        archive_day.cache_clear()
-        lib.note("collection", "warnings", len(result.get("warnings", [])))
-        lib.ingest(result, read_json(ARCHIVE / "delivery.json", {"first_date": result["dates"][-1], "ids": []}))
+    candidates = None
+    if backfill_date:
+        cost, limit = min(cost, Decimal("15")), min(limit, 10)
+        candidates = load_backfill(lib, backfill_date)
+        lib.batch.update(l2_limit=limit, daily_cny=str(cost))
         lib.save()
-    except (requests.RequestException, RuntimeError, ValueError):
-        lib.note("collection", "failed")
+        if not candidates:
+            return
+    else:
+        try:
+            result = collect(ArxivClient(), ARCHIVE)
+            save_collection(ARCHIVE, result)
+            archive_day.cache_clear()
+            lib.note("collection", "warnings", len(result.get("warnings", [])))
+            lib.ingest(result, read_json(ARCHIVE / "delivery.json", {"first_date": result["dates"][-1], "ids": []}))
+            lib.save()
+        except (requests.RequestException, RuntimeError, ValueError):
+            lib.note("collection", "failed")
     with model_client(region, secret) as client:
         previous = Decimal(lib.run.get("l2", {}).get("cost_charged_or_reserved_cny", "0"))
         screen(lib, client, ARCHIVE, cost - previous, rates)
-        signal_path = private / "signals.json"
-        previous_state = empty_state()
-        if signal_path.exists():
-            try:
-                previous_state = load_state(signal_path)
-            except ValueError:
-                lib.run["signal_cache_invalid"] = True
-        try:
-            state, summary = refresh(ARCHIVE, datetime.fromisoformat(lib.today).date(),
-                                     state=previous_state,
-                                     github_token=os.getenv("GH_TOKEN"))
-            atomic_json(signal_path, state)
-        except Exception:
-            state = previous_state
-            summary = {"run_id": "offline", "started_at": datetime.now(timezone.utc).isoformat(), "status": "failed"}
-        lib.run["signals"] = summary["status"]
-        lib.rank(state, summary, datetime.now(timezone.utc).isoformat())
-        lib.save()
+        update_signals(lib, private, backfill_date, candidates)
         spent = Decimal(lib.run.get("l1", {}).get("cost_charged_or_reserved_cny", "0"))
         if spent < cost and not verify_model_catalog(client, [MODEL])["missing_models"]:
             run_l2(lib, client, profiles[MODEL], secret, ARCHIVE, private, limit, cost - spent)
         else:
             lib.note("l2", "budget_deferred" if spent >= cost else "model_unavailable")
             lib.select(0)
-    lib.run["states"] = dict(Counter(r["status"] for r in lib.rows.values()))
+    lib.batch["states"] = dict(Counter(r["status"] for r in lib.working_rows()))
 
 
 def main(command):
     today = os.environ["LIBRARY_DAY"]
     lib = Library(Path("library"), today)
     if command == "notify":
+        if os.getenv("LIBRARY_BACKFILL_DATE"):
+            return
         owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
         notify(lib, ARCHIVE, os.environ["FEISHU_WEBHOOK"], f"https://{owner}.github.io/{repo}/")
     elif command == "update":
-        lib.run.pop("failure", None)
+        day = os.getenv("LIBRARY_BACKFILL_DATE", "")
         try:
-            daily(lib, private_cache(Path(os.environ["RUNNER_TEMP"]) / "library-private"))
+            daily(lib, private_cache(Path(os.environ["RUNNER_TEMP"]) / "library-private"), day)
+            lib.batch.pop("failure", None)
         except Exception as error:
-            lib.run["failure"] = ("checkpoint" if isinstance(error, subprocess.SubprocessError)
-                                  else "configuration" if isinstance(error, (KeyError, ValueError))
-                                  else "pipeline")
+            if day and lib.backfill_ids is None:
+                raise SystemExit("Backfill not started. Check date, eligible archive and configuration.") from None
+            lib.batch["failure"] = ("checkpoint" if isinstance(error, subprocess.SubprocessError)
+                                    else "configuration" if isinstance(error, (KeyError, ValueError))
+                                    else "pipeline")
             raise
         finally:
-            lib.publish()
-            print(json.dumps({k: lib.run[k] for k in ("events", "failure", "signals", "pending", "readable",
-                                                     "l1", "l2", "states") if k in lib.run}), flush=True)
+            if not day or lib.backfill_ids is not None:
+                lib.publish()
+                stats = {k: lib.batch[k] for k in ("events", "failure", "signals", "pending", "readable", "states",
+                                                   "candidates", "matched", "l2_limit", "daily_cny") if k in lib.batch}
+                stats.update({k: lib.run[k] for k in ("l1", "l2") if k in lib.run})
+                if day:
+                    stats["backfill_date"] = day
+                print(json.dumps(stats), flush=True)
     else:
         raise ValueError("Invalid command")
 
