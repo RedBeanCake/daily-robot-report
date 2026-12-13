@@ -23,9 +23,16 @@
     <div class="mobile filter-head"><a href="history.html">历史日报</a><button id="close">完成筛选 ×</button></div>
     <section><h3>论文库 / LIBRARY</h3>
       <nav id="sources">
-        <button data-source="all"><i data-icon="layers"></i>全部论文<span></span></button>
+        <button data-source="all"><i data-icon="layers"></i>全部来源<span></span></button>
         <button data-source="arxiv"><i data-icon="arxiv"></i>arXiv 具身科研<span></span></button>
         <button data-source="hf"><i data-icon="smile"></i>Hugging Face<span></span></button>
+      </nav>
+    </section>
+    <section><h3>分析层级</h3>
+      <nav id="levels">
+        <button data-level="l2"><i data-icon="book"></i>精选论文（L2）<span></span></button>
+        <button data-level="l1"><i data-icon="list"></i>相关论文（L1）<span></span></button>
+        <button data-level="all"><i data-icon="layers"></i>全部论文<span></span></button>
       </nav>
     </section>
     <section><h3>阅读状态</h3>
@@ -43,13 +50,6 @@
     <section><h3>研究方向</h3>
       <nav id="topics"></nav>
       <select id="tag" aria-label="研究标签"></select>
-    </section>
-    <section><h3>分析层级</h3>
-      <nav id="levels">
-        <button data-level="all"><i data-icon="layers"></i>全部层级<span></span></button>
-        <button data-level="l1"><i data-icon="list"></i>L1 初筛<span></span></button>
-        <button data-level="l2"><i data-icon="book"></i>L2 全文分析<span></span></button>
-      </nav>
     </section>
     <footer><strong>✦ 个人论文库</strong><div id="local">点击左上角更换头像。头像、已读与收藏只保存在此浏览器。</div><button id="removeLogo" hidden>恢复默认头像</button></footer>
   </aside>

@@ -10,6 +10,7 @@ from paper_document import PARSER_VERSION
 from paper_l2_analysis import V3, canonical_json, protocol_metadata
 from paper_l2_model_experiment import atomic_json, key
 from paper_l2_resilient import POLISH_PROMPT, POLISH_VERSION
+from paper_l2_content import V3_SCHEMA, v3_issues
 from paper_l2_stage1 import MODEL, VERSION
 from paper_priority import prioritize, screening_status
 from paper_signal_history import sha
@@ -50,12 +51,28 @@ def queue_key(row, today):
             *(-n for n in row["rank"][:4]), row["date"], row["rank"][4], row["id"])
 
 
+def core_incomplete(source):
+    # Check retained research sections independently of edit, translation and scoring status.
+    required = V3_SCHEMA["properties"]["analysis"]["required"]
+    # The adapter inserts "unknown" for omitted sections. Only explicit gaps count as addressed.
+    gaps = {k: gap for k, gap in source.get("missing_information", {}).items() if gap.get("status") != "unknown"}
+    covered, _ = v3_issues(dict(source, missing_information=gaps), [])
+    return not (all(source["analysis"].get(k) for k in required) and covered)
+
+
+def reader_title(row):
+    # Display metadata belongs to the current version. _upsert drops it on input changes.
+    return row.get("display_title_zh") or row.get("l1", {}).get("title_zh")
+
+
 def summary_row(row):
     s = row.get("l1", {})
     result = {k: row[k] for k in ("id", "version", "date", "archive", "title", "tags", "heat", "code",
                                  "signals", "status", "report", "stage1", "stage2", "reason") if k in row}
     result.update(r=s.get("relevance"), t=s.get("inspiration"), category=s.get("category"),
-                  topic=s.get("topic"), title_zh=s.get("title_zh"))
+                  topic=s.get("topic"), title_zh=reader_title(row))
+    if row.get("report") and row.get("core_incomplete"):
+        result["core_incomplete"] = True
     return result
 
 
@@ -285,6 +302,8 @@ class Library:
             if not changed and row.get("source_hash"):
                 source = valid_source(self, row)
                 if source is not None:
+                    if row.get("stage1") == "partial":
+                        row["core_incomplete"] = core_incomplete(source)
                     if restore_report(self, row, source):
                         continue
                 else:
@@ -295,7 +314,7 @@ class Library:
                     self.note("cache", "source_invalid")
                     changed = True
             if changed or (not row.get("source_hash") and (row.get("second_key") or row.get("report"))):
-                for field in ("stage1", "stage2", "report", "second_key", "source_hash", "parse_hashes",
+                for field in ("stage1", "stage2", "core_incomplete", "report", "second_key", "source_hash", "parse_hashes",
                               "input_sha256", "anchors", "references_valid", "reassessment_valid", "binding",
                               "report_sha256", "report_binding", "edit_sha256"):
                     row.pop(field, None)

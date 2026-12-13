@@ -7,9 +7,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from paper_fulltext_fetch import BASE, acquire
-from paper_library import Library, admission, hashes, key
+from paper_library import Library, admission, hashes, key, summary_row
 from paper_signal_history import empty_state
-from scripts.library_daily import run_l2, notify, screen, archive_day
+from scripts.library_daily import run_l2, notify, screen, archive_day, supplement_titles
 from test_l2_daily_validation import EXAMPLE, POLISH_EXAMPLE, SECRET, stream
 from test_paper_fulltext_fetch import Clock, POLICY, Response, Session
 from test_paper_html_parser import BODY, PRIVATE_MARKER
@@ -60,6 +60,94 @@ class LibraryTests(TestCase):
             run_l2(self.lib, self.client, profile, SECRET, self.base, self.base/"private", limit, Decimal(cost))
         self.lib.publish()
         return session.calls
+
+    def title_client(self, response):
+        self.client.api_key = SECRET
+        self.client.with_options = lambda **kw: self.client
+        self.client.callback = lambda **kw: SimpleNamespace(
+            usage=SimpleNamespace(prompt_tokens=120, completion_tokens=24),
+            choices=[SimpleNamespace(message=SimpleNamespace(content=response))])
+
+    def titles(self):
+        supplement_titles(self.lib, self.client, Decimal("15"), [Decimal("1"), Decimal("2")], self.base)
+
+    def test_title_only_fallback_metered_and_version_bound(self):
+        self.populate(2)
+        self.lib.run["l1_request_limit"] = 2
+        first, second = self.lib.rows.values()
+        first["report"] = "available.md"
+        self.title_client('{"0":"合成论文"}')
+        self.titles()
+        self.titles()
+        self.assertEqual(len(self.client.requests), 1)
+        self.assertEqual(json.loads(self.client.requests[0]["messages"][1]["content"]), {"0": first["title"]})
+        self.assertEqual(self.lib.run["l1"]["paid_requests_attempted"], 1)
+        self.assertEqual(summary_row(first)["title_zh"], "合成论文")
+        self.assertFalse(first["l1"].get("title_zh"))
+        self.assertFalse(summary_row(second)["title_zh"])
+        self.lib.ingest({"papers": [dict(self.paper, id=first["id"], version=2)]}, {"ids": [], "first_date": DAY})
+        self.assertFalse(summary_row(self.lib.rows[first["id"]])["title_zh"])
+
+    def test_title_reuse_requires_same_id_and_english_title(self):
+        self.populate(3)
+        first, second, third = self.lib.rows.values()
+        for row in (first, second, third):
+            row["report"] = "available.md"
+        third["l1"]["title_zh"] = "已有译名"
+        (self.base / "legacy-filters.json").write_text(json.dumps({DAY: ["old.json"]}))
+        (self.base / "paper-filter").mkdir()
+        paper = dict(self.paper, id=first["id"], status="success", title_zh="历史译名")
+        (self.base / "paper-filter/old.json").write_text(json.dumps({"papers": [
+            paper, dict(paper, id=second["id"], title="Different"), dict(paper, id=third["id"])]}))
+        self.titles()
+        self.assertEqual(summary_row(first)["title_zh"], "历史译名")
+        self.assertFalse(summary_row(second)["title_zh"])
+        self.assertEqual(summary_row(third)["title_zh"], "已有译名")
+        self.assertEqual(self.lib.run["events"]["titles"]["deferred"], 1)
+        self.assertFalse(self.client.requests)
+
+    def test_titles_respect_remaining_cost_and_do_not_retry_invalid_response(self):
+        self.populate()
+        row = next(iter(self.lib.rows.values()))
+        row["report"] = "available.md"
+        self.title_client('{"0":"Not a translation"}')
+        self.lib.run.update(l1_request_limit=2, l2={"cost_charged_or_reserved_cny": "14.9999"})
+        self.titles()
+        self.assertFalse(self.client.requests)
+        self.lib.run.pop("l2")
+        self.titles()
+        self.titles()
+        self.assertEqual(len(self.client.requests), 1)
+        self.assertFalse(summary_row(row)["title_zh"])
+
+    def test_title_response_cannot_reassign_keys_or_publish_secrets(self):
+        self.populate()
+        row = next(iter(self.lib.rows.values()))
+        row["report"] = "available.md"
+        self.lib.run["l1_request_limit"] = 3
+        for response in ('{"1":"错位"}', '{"0":"重复","0":"键"}', json.dumps({"0": "泄漏" + SECRET})):
+            row.pop("title_attempted", None)
+            self.title_client(response)
+            self.titles()
+            self.assertFalse(summary_row(row)["title_zh"])
+            self.assertTrue(row["title_attempted"])
+        self.assertNotIn(SECRET, self.lib.run_path.read_text())
+        self.assertEqual(self.lib.run["events"]["titles"]["failed"], 3)
+
+    def test_core_warning_distinguishes_missing_methods_from_missing_review_scores(self):
+        for missing in ("methods", "difference", "reassessment"):
+            with self.subTest(missing=missing):
+                self.lib = Library(self.base / missing, DAY)
+                self.populate()
+                source = json.loads(EXAMPLE.read_text())
+                (source if missing == "reassessment" else source["analysis"]).pop(missing)
+                self.client.callback = lambda **kw: stream(
+                    json.dumps(source)) if kw["max_completion_tokens"] == 32768 else stream("")
+                self.execute()
+                row = summary_row(next(iter(self.lib.rows.values())))
+                self.assertEqual(row["stage1"], "partial")
+                self.assertTrue(row["report"])
+                self.assertEqual(row.get("core_incomplete", False), missing != "reassessment")
 
     def test_rules_require_valid_matched_signals(self):
         for r, t, heat, eligible in [(5, 0, 0, True), (0, 5, 0, True), (4, 4, 0, True),
