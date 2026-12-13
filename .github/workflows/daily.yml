@@ -70,6 +70,8 @@ jobs:
     if: vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
+    env:
+      LIBRARY_PERSIST: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,13 +112,7 @@ jobs:
           python -m scripts.library_daily update
       - name: Persist only publishable checkpoints
         if: always() && steps.process.outcome != 'skipped'
-        run: |
-          if test -d library; then
-            git add -- library data/arxiv
-            git diff --cached --quiet || git commit -m "Library checkpoint $LIBRARY_DAY"
-            git pull --rebase origin main
-            git push origin main
-          fi
+        run: bash scripts/library_checkpoint.sh
       - name: Seal cache
         id: seal
         if: always() && steps.process.outcome != 'skipped'
@@ -142,9 +138,7 @@ jobs:
       - name: Brief after deployment
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-        run: |
-          python -m scripts.library_daily notify
-          git add -- library/runs data/arxiv/delivery.json
-          git diff --cached --quiet || git commit -m "Confirm library delivery $LIBRARY_DAY"
-          git pull --rebase origin main
-          git push origin main
+        run: python -m scripts.library_daily notify
+      - name: Persist delivery outcome
+        if: always() && steps.process.outcome == 'success'
+        run: bash scripts/library_checkpoint.sh

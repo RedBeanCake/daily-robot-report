@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -23,7 +24,8 @@ from paper_l2_dashscope import DashScopeL2Backend, RunBudget, load_profiles, tok
 from paper_l2_model_experiment import (FINAL_PROFILE, atomic_json, dispatch, folded, key, model_client,
                                        safe_to_publish, verify_model_catalog)
 from paper_l2_stage1 import MODEL, analyze, editor_request
-from paper_library import FIRST, SECOND, Library, digest, hashes
+from paper_library import (FIRST, SECOND, Library, digest, edit_path, editor_key, hashes, save_report,
+                           restore_report, source_binding, source_path, valid_source)
 from paper_signal_history import empty_state, load_state, sha
 from paper_signal_refresh import refresh
 from scripts.l2_daily_validation import CAPS, reading
@@ -31,6 +33,13 @@ from scripts.l2_editor_experiment import edit
 
 FILTER = FilterConfig(strategy="v3.0", batch_size=10, enable_thinking="false", max_workers=5)
 SCREEN_CAP = 8192
+
+
+def checkpoint(lib):
+    """Only the gated production job opts in. Workers have drained before a push."""
+    if os.getenv("LIBRARY_PERSIST") == "true":
+        lib.publish()
+        subprocess.run(["bash", "scripts/library_checkpoint.sh"], check=True)
 
 
 def ledger(saved, cost, calls, tokens, retries=0):
@@ -93,13 +102,17 @@ def screen(lib, client, archive, cost, rates):
     budget = ledger(lib.run.get("l1", {}), cost, calls, calls * SCREEN_CAP)
     remaining = calls - budget.requests
     if remaining <= 0 or budget.charged >= cost:
+        lib.note("l1", "budget_deferred", len(pending))
         return
     result = filter_papers(pending, MeteredScreen(client, budget, rates), replace(FILTER, max_api_requests=remaining))
     lib.run["l1"] = budget.snapshot()
     if client.api_key in canonical_json(result["papers"]):
         raise ValueError("Withheld screening output")
     lib.accept(result)
+    for field in ("successful", "failed", "api_requests", "retries"):
+        lib.note("l1", field, result["stats"][field])
     lib.save()
+    checkpoint(lib)
 
 
 def prepare(target, result, private):
@@ -110,19 +123,28 @@ def prepare(target, result, private):
         cached = read_json(path, {})
     except ValueError:
         cached = {}
-    if (html.get("local_file_available") and html.get("sha256") and isinstance(cached, dict) and "document" in cached
-            and digest(cached["document"]) == cached.get("digest")):
-        document = cached["document"]
-    else:
+    def bind(document):
+        request = prepare_l2(document, target, protocol=V3, archive_abstract=target["expected_abstract"])
+        if request.source_sha256 != html["sha256"]:
+            raise ValueError("Parse/body mismatch")
+        return request
+
+    request = None
+    if html.get("local_file_available") and html.get("sha256") and isinstance(cached, dict):
+        try:
+            document = cached["document"]
+            if digest(document) == cached.get("digest"):
+                request = bind(document)
+        except (KeyError, TypeError, ValueError, RecursionError):
+            pass
+    if request is None:
         with TemporaryDirectory(dir=private) as directory:
             diag = parse_outcome(target, result, private, Path(directory))
             if diag["status"] != "parsed":
                 return None
             document = json.loads((Path(directory) / key(target) / "paper_document.json").read_bytes())
+            request = bind(document)
             atomic_json(path, {"document": document, "digest": digest(document)})
-    request = prepare_l2(document, target, protocol=V3, archive_abstract=target["expected_abstract"])
-    if request.source_sha256 != html["sha256"]:
-        raise ValueError("Parse/body mismatch")
     target["anchors"] = {b["block_id"]: b["source_anchor"] for b in document["blocks"]
                          if re.fullmatch(r"[A-Za-z0-9.:-]{1,80}", b.get("source_anchor", ""))}
     return request
@@ -134,6 +156,7 @@ def stage1_jobs(lib, rows, archive, private):
         if row.get("source_hash"):
             continue
         if not (p := metadata(row, archive)):
+            lib.note("acquisition", "archive_mismatch")
             row["status"] = "archive_mismatch"
             continue
         targets.append({**row, "expected_abstract": p["abstract"], "parse_selection_reason": row["reason"],
@@ -141,6 +164,7 @@ def stage1_jobs(lib, rows, archive, private):
     for offset in range(0, len(targets), 30):
         previous = lib.run.get("acquisition", [])
         if len(previous) >= 4 or any(s["stop_reason"] or s["exhausted"] or s.get("restricted") for s in previous):
+            lib.note("acquisition", "limit_deferred", len(targets) - offset)
             break
         batch = targets[offset:offset + 30]
         result = acquire(batch, cache_dir=private, require_local_body=True)
@@ -150,38 +174,48 @@ def stage1_jobs(lib, rows, archive, private):
         entries = []
         for target, item in zip(batch, result["results"], strict=True):
             row = lib.rows[target["id"]]
+            if item["status"] != "budget_skipped":
+                lib.attempted(row)
+            lib.note("acquisition", item["status"])
+            if (item.get("html") or {}).get("reused"):
+                lib.note("cache", "html_hit")
             try:
                 request = prepare(target, item, private)
                 if request:
+                    lib.note("parse", "parsed")
+                    row.pop("acquisition", None)
                     row.update(status="parsed", input_sha256=request.input_sha256, parse_hashes=request.parse_hashes)
                     entries.append((target, request))
                 else:
                     row.update(status="fetch_pending", acquisition=item["status"])
             except (ValueError, KeyError, TypeError, OSError, RecursionError):
+                lib.note("parse", "parse_failed")
                 row["status"] = "parse_failed"
         lib.save()
         yield entries
-
-
-
-def source_path(lib, row):
-    return lib.root / "reports" / f"{key(row)}-{row['first_key'][:16]}.json"
 
 
 def editor_jobs(lib, rows):
     for row in rows:
         if not row.get("source_hash") or row.get("second_key"):
             continue
-        try:
-            source = json.loads(source_path(lib, row).read_bytes())
-            if digest(source) != row["source_hash"] or source["paper"] != {
-                    "id": row["id"], "version": row["version"], "input_sha256": row["input_sha256"]}:
-                raise ValueError("Invalid source")
-            request = editor_request(source, row["title"])
-            if request:
-                yield row, request
-        except (ValueError, OSError, KeyError, TypeError):
+        source = valid_source(lib, row)
+        if source and (request := editor_request(source, row["title"])):
+            yield row, request
+        else:
+            lib.note("cache", "source_invalid")
             row["status"] = "source_invalid"
+
+
+def failure(backend, default):
+    reason = backend.failure
+    if reason in {"request_timeout", "connection_error", "provider_response_error", "unexpected_returned_model",
+                  "incomplete_or_non_text_final_answer", "request_budget_exhausted", "cost_budget_exhausted",
+                  "output_budget_exhausted", "retry_budget_exhausted", "provider_authentication_or_permission_error"}:
+        return reason
+    if re.fullmatch(r"http_[45][0-9]{2}", reason or ""):
+        return reason
+    return default
 
 
 def generate(stage, target, request, backend, secret):
@@ -189,10 +223,10 @@ def generate(stage, target, request, backend, secret):
         result = analyze(request, backend)
         source = result.get("response")
         if not source or not editor_request(source, target["title"]):
-            return None
+            return {"reason": failure(backend, "invalid_analysis")}
         inputs = json.loads(request.user_message)
         if not safe_to_publish(source, folded(inputs["paper_markdown"] + "\n\n" + inputs["archive_abstract"])):
-            return None
+            return {"reason": "publication_withheld"}
         changes = {"stage1": result["content_status"], "source_hash": digest(source),
                    "references_valid": result["references_valid"], "reassessment_valid": result["reassessment_valid"],
                    "tags": source.get("research_types") or target["tags"], "status": "edit_pending",
@@ -203,23 +237,26 @@ def generate(stage, target, request, backend, secret):
         result = edit(request, backend, secret)
         edited = result["edited"]
         if not edited:
-            return None
-        changes = {"stage2": result["status"], "second_key": digest([target["source_hash"], SECOND]),
+            return {"reason": failure(backend, "invalid_edit")}
+        changes = {"stage2": result["status"], "second_key": editor_key(target), "edit_sha256": digest(edited),
                    "status": "partial" if "partial" in (result["status"], target["stage1"]) else "complete"}
     text, _ = reading(source, edited, target)
-    if secret in text or secret in canonical_json([source, changes]):
-        return None
-    return changes, text, source
+    if secret in text or secret in canonical_json([source, changes, edited]):
+        return {"reason": "publication_withheld"}
+    return {"result": (changes, text, source, edited)}
 
 
 def run_l2(lib, client, profile, secret, archive, private, limit, cost):
-    rows = lib.select(limit)
-    if not rows:
-        return
     retries = max(1, (limit + 9) // 10)
     budget = ledger(lib.run.get("l2", {}), cost, limit * 2 + retries,
                     limit * sum(CAPS.values()) + retries * max(CAPS.values()), retries)
-    if budget.charged >= cost or budget.requests >= budget.max_requests:
+    if (budget.charged >= cost or budget.requests >= budget.max_requests
+            or budget.output_charged >= budget.max_output_tokens):
+        lib.note("l2", "budget_deferred")
+        lib.select(0)
+        return
+    rows = lib.select(limit)
+    if not rows:
         return
     private = private_cache(private)
     lib.run.update(stage1_config=FIRST, stage2_config=SECOND)
@@ -228,60 +265,98 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
         def worker(name, entry):
             selected = profile if stage == "stage1" else replace(profile, thinking="off")
             backend = DashScopeL2Backend(client, selected, budget, CAPS[stage])
-            return {"result": generate(stage, *entry, backend, secret)}, None
+            try:
+                outcome = generate(stage, *entry, backend, secret)
+            except Exception:
+                outcome = {"reason": "task_exception"}
+            outcome["requests"] = len(backend.attempts)
+            outcome["elapsed_ms"] = sum(round(a.get("elapsed_seconds", 0) * 1000) for a in backend.attempts)
+            return outcome, None
 
         def save(task, outcome):
             row = lib.rows[task[0].split("v")[0]]
+            requests_made = outcome.get("requests", 0)
+            lib.note(stage, "requests", requests_made)
+            lib.note(stage, "api_ms", outcome.get("elapsed_ms", 0))
+            if requests_made:
+                lib.attempted(row)
             if outcome.get("result"):
-                changes, text, source = outcome["result"]
+                changes, text, source, edited = outcome["result"]
                 if stage == "stage1":
                     atomic_json(source_path(lib, row), source)
-                filename = f"{key(row)}-{sha(text.encode())[:16]}.md"
-                path = lib.root / "reports" / filename
-                tmp = path.with_suffix(".tmp")
-                tmp.write_text(text, encoding="utf-8")
-                tmp.replace(path)
-                previous = row.get("report")
-                row.update(changes, report=filename)
-                if previous and previous != filename and previous.startswith(key(row) + "-"):
-                    (path.parent / previous).unlink(missing_ok=True)
-            elif stage == "stage1":
-                if not budget.stop_reason:
-                    row["stage1"] = "unusable"
-                row["status"] = "analysis_pending"
+                else:
+                    atomic_json(edit_path(lib, row), edited)
+                row.update(changes)
+                row["binding"] = source_binding(row)
+                prior = row.pop("previous_edit", {})
+                if stage == "stage1" and prior.get("second_key") == editor_key(row):
+                    row.update(prior)
+                    restore_report(lib, row, source)
+                else:
+                    save_report(lib, row, text)
+                row.pop("last_failure", None)
+                lib.note(stage, row[stage])
             else:
-                row.update(stage2="fallback", status="edit_pending")
+                reason = outcome.get("reason", "task_exception")
+                row["last_failure"] = {"stage": stage, "reason": reason}
+                lib.note(stage, reason)
+                if stage == "stage1":
+                    if requests_made:
+                        row["stage1"] = "unusable"
+                    row["status"] = "analysis_pending"
+                else:
+                    row.update(stage2="fallback" if requests_made else "pending", status="edit_pending")
             lib.run["l2"] = budget.snapshot()
             lib.save(row)
 
-        tasks = {(key(t), MODEL): {} for t, _ in entries}
-        dispatch(entries, [MODEL], 6, budget, tasks, lambda _: None, save, worker)
+        for offset in range(0, len(entries), 12):
+            if budget.stop_reason:
+                break
+            group = entries[offset:offset+12]
+            tasks = {(key(t), MODEL): {} for t, _ in group}
+            dispatch(group, [MODEL], 6, budget, tasks, lambda _: None, save, worker)
+            lib.run["l2"] = budget.snapshot()
+            checkpoint(lib)
 
     # All Stage 1 work precedes edits. Never keep more than one download batch in memory.
     for entries in stage1_jobs(lib, rows, archive, private):
         phase("stage1", entries)
         if budget.stop_reason:
             break
-    phase("stage2", list(editor_jobs(lib, rows)))
+    if not budget.stop_reason:
+        phase("stage2", list(editor_jobs(lib, rows)))
     lib.run["l2"] = budget.snapshot()
 
 
 def notify(lib, archive, webhook, url):
     if lib.run["sent"] or not (lib.run["new"] or lib.run["selected"]):
         return
+    if lib.run.get("notification") == "dispatching":
+        raise RuntimeError("Delivery uncertain, check before retry")
+    lib.run["notification"] = "dispatching"
+    lib.save()
+    checkpoint(lib)
     text = (f"科研论文更新 · {lib.today}\n新增筛选 {len(lib.run['new'])} 篇 · "
             f"本批可读 {lib.run['readable']} 篇 · 待处理 {lib.run['pending']} 篇\n{url}")
     response = requests.post(webhook, json={"msg_type": "text", "content": {"text": text}}, timeout=20,
                              allow_redirects=False)
+    if 400 <= response.status_code < 500:
+        lib.run["notification"] = "rejected"
+        lib.save()
     response.raise_for_status()
     body = response.json()
-    if response.status_code != 200 or body.get("code", body.get("StatusCode")) != 0:
+    code = body.get("code", body.get("StatusCode"))
+    if response.status_code != 200 or type(code) is not int:
+        raise RuntimeError("Delivery uncertain, check before retry")
+    if code != 0:
+        lib.run["notification"] = "rejected"
+        lib.save()
         raise RuntimeError("Unconfirmed delivery")
     path = archive / "delivery.json"
     delivery = read_json(path, {"first_date": lib.today, "ids": []})
     delivery["ids"] = sorted(set(delivery["ids"]) | {pid for pid, r in lib.rows.items() if "l1" in r})
     write_json(path, delivery)
-    lib.run["sent"] = True
+    lib.run.update(sent=True, notification="confirmed")
     lib.save()
 
 
@@ -300,10 +375,12 @@ def daily(lib, private):
     try:
         result = collect(ArxivClient(), ARCHIVE)
         save_collection(ARCHIVE, result)
+        archive_day.cache_clear()
+        lib.note("collection", "warnings", len(result.get("warnings", [])))
         lib.ingest(result, read_json(ARCHIVE / "delivery.json", {"first_date": result["dates"][-1], "ids": []}))
         lib.save()
     except (requests.RequestException, RuntimeError, ValueError):
-        lib.run["collection_failed"] = True
+        lib.note("collection", "failed")
     with model_client(region, secret) as client:
         previous = Decimal(lib.run.get("l2", {}).get("cost_charged_or_reserved_cny", "0"))
         screen(lib, client, ARCHIVE, cost - previous, rates)
@@ -329,7 +406,8 @@ def daily(lib, private):
         if spent < cost and not verify_model_catalog(client, [MODEL])["missing_models"]:
             run_l2(lib, client, profiles[MODEL], secret, ARCHIVE, private, limit, cost - spent)
         else:
-            lib.select(limit)
+            lib.note("l2", "budget_deferred" if spent >= cost else "model_unavailable")
+            lib.select(0)
     lib.run["states"] = dict(Counter(r["status"] for r in lib.rows.values()))
 
 
@@ -340,10 +418,18 @@ def main(command):
         owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
         notify(lib, ARCHIVE, os.environ["FEISHU_WEBHOOK"], f"https://{owner}.github.io/{repo}/")
     elif command == "update":
+        lib.run.pop("failure", None)
         try:
             daily(lib, private_cache(Path(os.environ["RUNNER_TEMP"]) / "library-private"))
+        except Exception as error:
+            lib.run["failure"] = ("checkpoint" if isinstance(error, subprocess.SubprocessError)
+                                  else "configuration" if isinstance(error, (KeyError, ValueError))
+                                  else "pipeline")
+            raise
         finally:
             lib.publish()
+            print(json.dumps({k: lib.run[k] for k in ("events", "failure", "signals", "pending", "readable",
+                                                     "l1", "l2", "states") if k in lib.run}), flush=True)
     else:
         raise ValueError("Invalid command")
 
@@ -352,4 +438,4 @@ if __name__ == "__main__":
     try:
         main(sys.argv[1])
     except Exception:
-        sys.exit("Library operation failed. Private diagnostics suppressed.")
+        sys.exit("Library operation failed. See safe run counters and notification status.")
