@@ -59,12 +59,16 @@ jobs:
           
           git push origin main
 
-      - name: Deploy to Pages
+      - name: Prepare public site
+        run: python3 scripts/prepare_ohana.py _site
+
+      - name: Publish Ohana Research
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./
+          publish_dir: ./_site
           publish_branch: gh-pages
+          keep_files: false
 
   library:
     if: vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
@@ -130,11 +134,16 @@ jobs:
         with:
           path: ${{ runner.temp }}/library.gpg
           key: library-sealed-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: peaceiris/actions-gh-pages@v4
+      - name: Prepare public site
+        run: python3 scripts/prepare_ohana.py _site
+
+      - name: Publish Ohana Research
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./
+          publish_dir: ./_site
           publish_branch: gh-pages
+          keep_files: false
       - name: Brief after deployment
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
