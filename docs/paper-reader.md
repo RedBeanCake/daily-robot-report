@@ -60,3 +60,27 @@ python -m http.server 8611 --directory /tmp/replay --bind 127.0.0.1
 ```sh
 python tests/browser_library.py http://127.0.0.1:8611/ /tmp/screenshots
 ```
+
+## 手动发布 Ohana Research
+
+工作流合入默认分支后，在 Actions → Deploy Ohana Research → Run workflow 选择
+`main`。其他分支和标签会跳过发布。建议在日报没有运行或排队时操作。
+两个工作流使用同一并发组，不中断运行中的任务，但 GitHub 默认可能用新任务替换同组等待中的任务。
+
+任务检出最新 main，运行 `scripts/prepare_ohana.py`，再沿用
+`peaceiris/actions-gh-pages@v4` 将新目录的内容发布到 `gh-pages` 根目录。
+仅使用内置 `GITHUB_TOKEN`，无须设置模型或飞书密钥，也不读取生产开关。
+发布快照会替换旧分支文件，保留 Git 历史。发布后可检查首页、搜索、历史日报及已入库的阅读稿。
+
+脚本仅打包静态页面、历史目录引用的日报、公开日期索引、关联阅读稿及阅读器需要的
+摘要、初筛字段。未引用的分析文件、交付记录、运行账本及源码目录不会随本次发布上传。
+`daily.yml` 中的旧版日报和新版论文库也在各自的发布步骤前调用同一脚本，
+三个入口均只发布新建的 `_site` 目录。打包失败时不会发布不完整的快照。
+旧版日报在提交数据后打包，新版论文库在保存检查点和处理缓存后打包，通知顺序保持不变。
+
+本地检查可在仓库根目录运行以下命令，目标目录必须尚不存在。
+
+```sh
+python3 scripts/prepare_ohana.py /tmp/ohana-public
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/ohana-public
+```
