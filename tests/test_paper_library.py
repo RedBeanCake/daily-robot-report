@@ -212,3 +212,141 @@ class LibraryTests(TestCase):
             self.assertEqual(len(self.client.requests), 3)
         with patch.dict("paper_library.FIRST", {"parser": "future"}):
             self.assertEqual(self.lib.select(1)[0]["status"], "pending")
+
+    def test_missing_or_modified_report_is_rebuilt_without_network_or_model(self):
+        self.populate()
+        self.execute()
+        row = self.lib.rows[self.paper["id"]]
+        report = self.root / "reports" / row["report"]
+        original = report.read_bytes()
+        for damaged in (None, b"changed"):
+            if damaged is None:
+                report.unlink()
+            else:
+                report.write_bytes(damaged)
+            self.lib = Library(self.root, DAY)
+            self.assertFalse(self.execute())
+            self.assertEqual(report.read_bytes(), original)
+        self.assertEqual(len(self.client.requests), 2)
+        self.assertEqual(self.lib.run["events"]["cache"]["report_rebuilt"], 2)
+
+    def test_missing_source_rebuilds_only_stage1_if_identical(self):
+        from paper_library import source_path
+        self.populate()
+        self.execute()
+        row = self.lib.rows[self.paper["id"]]
+        original = source_path(self.lib, row).read_bytes()
+        source_path(self.lib, row).unlink()
+        self.lib = Library(self.root, DAY)
+        self.assertFalse(self.execute())
+        self.assertEqual(source_path(self.lib, row).read_bytes(), original)
+        self.assertEqual([p["max_completion_tokens"] for p in self.client.requests], [32768, 8192, 32768])
+        self.assertEqual(self.lib.rows[row["id"]]["status"], "complete")
+
+    def test_cross_version_source_rejected_even_when_digest_updated(self):
+        from paper_library import digest, source_binding, source_path
+        self.populate()
+        self.execute()
+        row = self.lib.rows[self.paper["id"]]
+        path = source_path(self.lib, row)
+        wrong = json.loads(path.read_bytes())
+        wrong["paper"]["version"] = 2
+        path.write_text(json.dumps(wrong))
+        row["source_hash"] = digest(wrong)
+        row["binding"] = source_binding(row)
+        self.lib.select(0)
+        self.assertNotIn("report", row)
+        self.assertNotIn("source_hash", row)
+        self.assertEqual(row["status"], "pending")
+
+    def test_editor_cache_and_report_both_damaged_only_editor_retries(self):
+        from paper_library import edit_path
+        self.populate()
+        self.execute()
+        row = self.lib.rows[self.paper["id"]]
+        edit_path(self.lib, row).write_text("{}")
+        (self.root / "reports" / row["report"]).write_text("corrupt")
+        self.assertFalse(self.execute())
+        self.assertEqual([p["max_completion_tokens"] for p in self.client.requests], [32768, 8192, 8192])
+        self.assertEqual(row["status"], "complete")
+
+    def test_safe_diagnostics_and_queue_when_api_code_throws(self):
+        self.populate()
+        with patch("scripts.library_daily.analyze", side_effect=RuntimeError(SECRET+PRIVATE_MARKER)):
+            self.execute()
+        run = self.lib.run
+        self.assertEqual(run["events"]["stage1"]["task_exception"], 1)
+        self.assertEqual(run["pending"], 1)
+        for path in self.root.rglob("*.json"):
+            self.assertNotIn(SECRET, path.read_text())
+            self.assertNotIn(PRIVATE_MARKER, path.read_text())
+
+    def test_same_day_ledger_exhausted_does_not_spend_or_mark_attempts(self):
+        self.populate()
+        row = self.lib.rows[self.paper["id"]]
+        self.lib.run["l2"] = {"cost_charged_or_reserved_cny": "30"}
+        self.lib.save()
+        self.lib = Library(self.root, DAY)
+        self.assertFalse(self.execute())
+        self.assertFalse(self.lib.run["selected"])
+        self.assertNotIn("last_attempt", self.lib.rows[row["id"]])
+        self.assertEqual(self.lib.run["pending"], 1)
+        self.assertEqual(len(self.client.requests), 0)
+
+    def test_new_version_with_old_announcement_enters_ranking(self):
+        self.populate()
+        self.execute()
+        self.lib = Library(self.root, "2027-02-01")
+        new = dict(self.paper, announcement_type="replace", version=2, announcement_date=self.lib.today)
+        self.lib.ingest({"papers": [new]}, {"ids": [new["id"]], "first_date": DAY})
+        self.lib.accept({"inputs": [{"id": new["id"], **hashes(new)}],
+                         "papers": [target(new["id"], 5, 3)["screening"]]})
+        rank(self.lib)
+        self.assertEqual([key(r) for r in self.lib.select(1)], ["2612.10001v2"])
+
+    def test_unknown_webhook_outcome_blocks_same_day_duplicate(self):
+        self.populate()
+        self.lib.publish()
+        with patch("scripts.library_daily.requests.post", side_effect=TimeoutError) as post:
+            with self.assertRaises(TimeoutError):
+                notify(self.lib, self.base, "mock", "url")
+            with self.assertRaisesRegex(RuntimeError, "uncertain"):
+                notify(Library(self.root, DAY), self.base, "mock", "url")
+            post.assert_called_once()
+        self.assertFalse((self.base/"delivery.json").exists())
+
+    def test_batch_pushed_to_local_remote_before_runner_loss(self):
+        import os
+        import shutil
+        import subprocess
+        from contextlib import chdir
+        from scripts.library_daily import checkpoint
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.base, capture_output=True, check=True)
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "Mock")
+        git("config", "user.email", "mock@example.invalid")
+        git("init", "-q", "--bare", "-b", "main", "remote.git")
+        git("remote", "add", "origin", str(self.base/"remote.git"))
+        (self.base/"scripts").mkdir()
+        shutil.copy("scripts/library_checkpoint.sh", self.base/"scripts")
+        self.populate(13)
+        (self.root/"reports"/"2612.10001v1-stage1.json").write_text(SECRET)
+        def interrupt(lib):
+            checkpoint(lib)
+            raise KeyboardInterrupt
+        with (chdir(self.base), patch.dict(os.environ, LIBRARY_PERSIST="true", LIBRARY_DAY=DAY),
+              patch("scripts.library_daily.checkpoint", side_effect=interrupt), self.assertRaises(KeyboardInterrupt)):
+            self.execute()
+        self.assertEqual(len(self.client.requests), 12)
+        git("clone", "-q", "remote.git", "restart")
+        self.root = self.base/"restart"/"library"
+        self.lib = Library(self.root, DAY)
+        self.assertEqual(self.lib.run["l2"]["paid_requests_attempted"], 12)
+        self.assertEqual(self.lib.run["l2"]["requests_in_flight"], 0)
+        self.assertFalse((self.root/"reports"/"2612.10001v1-stage1.json").exists())
+        self.assertEqual(sum("source_hash" in r for r in self.lib.rows.values()), 12)
+        self.assertTrue(all(SECRET not in p.read_text() for p in self.root.rglob("*") if p.is_file()))
+        self.execute()
+        self.assertEqual(len(self.client.requests), 26)
+        self.assertEqual(self.lib.run["readable"], 13)
