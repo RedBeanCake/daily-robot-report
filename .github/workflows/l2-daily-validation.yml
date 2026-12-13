@@ -7,6 +7,10 @@ on:
         description: 'Isolated Ohana replay (Dec 9–11, 2026). Use daily library variables and production workers instead of the inputs below.'
         type: boolean
         default: false
+      finish_pending:
+        description: 'Requires three_days. One-off continuation of 49092732977 only, remaining CNY, no paper quota.'
+        type: boolean
+        default: false
       max_cost_cny:
         description: Shared estimated CNY reservation limit (0.01–30)
         type: number
@@ -50,9 +54,19 @@ jobs:
         run: |
           umask 077
           if [[ "${{ inputs.three_days }}" != true ]]; then
+            test "${{ inputs.finish_pending }}" != true
             python -m scripts.fulltext_experiment_inputs prepare --repository "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/l2-daily/inputs"
           fi
           python -m scripts.fulltext_experiment_inputs guard --repository "$GITHUB_REPOSITORY"
+
+      - name: Restore the fixed completed replay for one-off L2 continuation
+        if: inputs.three_days && inputs.finish_pending
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49092732977
+          name: ohana-three-days-49092732977-1
+          path: ${{ runner.temp }}/previous-ohana
 
       - name: Acquire and parse the fixed 30 papers
         if: '!inputs.three_days'
@@ -75,6 +89,9 @@ jobs:
           unset OPENAI_LOG
           if [[ "${{ inputs.three_days }}" == true ]]; then
             test "$GITHUB_RUN_ATTEMPT" = 1
+            if [[ "${{ inputs.finish_pending }}" == true ]]; then
+              exec python -m scripts.ohana_finish
+            fi
             exec python -m scripts.ohana_three_days
           fi
           exec python -m scripts.l2_daily_validation validate --root "$RUNNER_TEMP/l2-daily" --run-id "$RUN_ID" --workers "$WORKERS" --max-cost-cny "$MAX_COST"
