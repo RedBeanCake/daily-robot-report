@@ -68,3 +68,45 @@ class PublicSiteTests(TestCase):
         self.put("history.html", "[missing](archive/missing.html)")
         with self.assertRaisesRegex(ValueError, "missing.html"):
             prepare(self.root, self.site)
+
+    def test_edition_is_read_only_and_respects_later_production_updates(self):
+        from scripts.prepare_ohana import summary_hash
+        old = {"id": "2612.12345", "version": 1, "date": "2026-12-08", "archive": "2026-12-10",
+               "title": "Original", "report": self.report, "status": "complete"}
+        self.put("library/days/2026-12-08.json", [old])
+        new = dict(old, id="2612.12346", report=None, status="l1", secret="PRIVATE")
+        self.put("library/editions/2026-12-08.json", [
+            {"summary": dict(old, report=None), "base_sha256": summary_hash(old), "l1": {}},
+            {"summary": new, "l1": {"contribution": "New", "secret": "PRIVATE"}}])
+        prepare(self.root, self.site)
+        original = self.root / "library/days/2026-12-08.json"
+        self.assertEqual(json.loads(original.read_bytes()), [old])
+        rows = json.loads((self.site / "library/days/2026-12-08.json").read_bytes())
+        self.assertEqual(rows[0], old)
+        self.assertEqual(len(rows), 2)
+        self.assertNotIn("secret", rows[1])
+        self.assertNotIn("PRIVATE", (self.site / "library/records/2026-12-08.json").read_text())
+        self.assertFalse((self.site / "library/editions").exists())
+
+    def test_edition_rejects_unbound_reports(self):
+        self.put("library/editions/2026-12-09.json", [{"summary": {
+            "id": "2612.12345", "version": 1, "date": "2026-12-09", "report": self.report}}])
+        with self.assertRaisesRegex(ValueError, "edition report"):
+            prepare(self.root, self.site)
+
+    def test_edition_never_masks_updated_title_or_cross_date_version(self):
+        from scripts.prepare_ohana import summary_hash
+        baseline = {"id": "2612.12345", "date": "2026-12-08", "version": 1, "title": "Old",
+                    "archive": "2026-12-10"}
+        current = [dict(baseline, title="Changed"), dict(baseline, id="2612.12346", version=2)]
+        self.put("library/days/2026-12-08.json", current)
+        self.put("library/editions/2026-12-08.json", [
+            {"summary": baseline, "base_sha256": summary_hash(baseline), "l1": {}}])
+        self.put("library/editions/2026-12-09.json", [
+            {"summary": dict(baseline, id="2612.12346", date="2026-12-09"), "l1": {}},
+            {"summary": dict(baseline, id="2612.12347", date="2026-12-09"), "l1": {}}])
+        prepare(self.root, self.site)
+        days = self.site / "library/days"
+        self.assertEqual(json.loads((days / "2026-12-08.json").read_bytes()), current)
+        self.assertEqual([x["id"] for x in json.loads((days / "2026-12-09.json").read_bytes())],
+                         ["2612.12347"])

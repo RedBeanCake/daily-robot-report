@@ -112,3 +112,15 @@ python tests/browser_library.py http://127.0.0.1:8080/ /tmp/backfill-screens --b
 python3 scripts/prepare_ohana.py /tmp/ohana-public
 python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/ohana-public
 ```
+
+### 三日补跑的公开阅读稿
+
+2026-12-09 至 11 日的补跑使用了独立账本。为保留网站上的结果，又避免把
+试运行记录写入正式处理队列，打包时读取 `library/editions/YYYY-MM-DD.json`
+中的公开索引和初筛字段，校验其关联的 Markdown 文件名、论文版本和内容摘要。
+网页加载方式不变。正式库已有的报告文件保留原链接，后续更新过的正式条目优先。
+已有条目只有在打包时仍符合采样时的摘要哈希且没有降级时才会被此次阅读稿替代。
+
+这些文件只在发布时生效，不作为已付费缓存或飞书交付记录。将来再次主动回填同一
+批论文仍可能产生费用。热度采集于 2026-12-13 UTC。未由本次自动流程生成的部分
+译名复用了同 ID、同标题的历史记录或由英文标题离线补译。
