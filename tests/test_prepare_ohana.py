@@ -1,9 +1,10 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from scripts.prepare_ohana import prepare
+from scripts.prepare_ohana import REVIEW, SIGNALS, fields, merge_edition, prepare, summary_hash
 
 
 class PublicSiteTests(TestCase):
@@ -70,13 +71,12 @@ class PublicSiteTests(TestCase):
             prepare(self.root, self.site)
 
     def test_edition_is_read_only_and_respects_later_production_updates(self):
-        from scripts.prepare_ohana import summary_hash
         old = {"id": "2612.12345", "version": 1, "date": "2026-12-08", "archive": "2026-12-10",
                "title": "Original", "report": self.report, "status": "complete"}
         self.put("library/days/2026-12-08.json", [old])
         new = dict(old, id="2612.12346", report=None, status="l1", secret="PRIVATE")
         self.put("library/editions/2026-12-08.json", [
-            {"summary": dict(old, report=None), "base_sha256": summary_hash(old), "l1": {}},
+            {"summary": dict(old, report=None), "l1": {}},
             {"summary": new, "l1": {"contribution": "New", "secret": "PRIVATE"}}])
         prepare(self.root, self.site)
         original = self.root / "library/days/2026-12-08.json"
@@ -95,13 +95,12 @@ class PublicSiteTests(TestCase):
             prepare(self.root, self.site)
 
     def test_edition_never_masks_updated_title_or_cross_date_version(self):
-        from scripts.prepare_ohana import summary_hash
         baseline = {"id": "2612.12345", "date": "2026-12-08", "version": 1, "title": "Old",
                     "archive": "2026-12-10"}
         current = [dict(baseline, title="Changed"), dict(baseline, id="2612.12346", version=2)]
         self.put("library/days/2026-12-08.json", current)
         self.put("library/editions/2026-12-08.json", [
-            {"summary": baseline, "base_sha256": summary_hash(baseline), "l1": {}}])
+            {"summary": baseline, "l1": {}}])
         self.put("library/editions/2026-12-09.json", [
             {"summary": dict(baseline, id="2612.12346", date="2026-12-09"), "l1": {}},
             {"summary": dict(baseline, id="2612.12347", date="2026-12-09"), "l1": {}}])
@@ -110,3 +109,62 @@ class PublicSiteTests(TestCase):
         self.assertEqual(json.loads((days / "2026-12-08.json").read_bytes()), current)
         self.assertEqual([x["id"] for x in json.loads((days / "2026-12-09.json").read_bytes())],
                          ["2612.12347"])
+
+    def fixture(self):
+        current = {"id": "2612.12345", "version": 1, "date": "2026-12-08", "archive": "2026-12-10",
+                   "title": "Paper", "heat": 0, "signals": {}, "code": False, "status": "pending", "r": 4}
+        hashes = {"abstract_sha256": sha256(b"abstract").hexdigest(), "title_sha256": sha256(b"Paper").hexdigest()}
+        detail = {"id": current["id"], "version": 1, "content_hashes": hashes, "l1": {"contribution": "live"}}
+        report = "2612.12345v1-" + sha256(b"edited").hexdigest()[:16] + ".md"
+        self.put("library/reports/" + report, "edited")
+        item = {"summary": dict(current, report=report, title_zh="论文", stage1="partial", stage2="edited",
+                                core_incomplete=True, status="partial", r=5, heat=1),
+                "l1": {"contribution": "saved"}, "abstract_sha256": hashes["abstract_sha256"],
+                "base_review_sha256": summary_hash(fields(current, REVIEW)),
+                "base_signals_sha256": summary_hash(fields(current, SIGNALS))}
+        return current, detail, item
+
+    def test_signal_refresh_preserves_edition_report_and_uses_live_signals(self):
+        current, detail, item = self.fixture()
+        self.assertEqual(merge_edition(item, current, detail)[0], item["summary"])
+        current.update(heat=2, signals={"hf_upvotes": {"value": 5}}, code=True, l3="future.md")
+        row, record = merge_edition(item, current, detail)
+        self.assertEqual(row, dict(item["summary"], l3="future.md", **fields(current, SIGNALS)))
+        self.assertEqual(record["l1"], item["l1"])
+        self.assertNotIn("report", current)
+
+    def test_new_l1_keeps_its_scores_and_reuses_only_matching_edition(self):
+        current, detail, item = self.fixture()
+        item.pop("base_review_sha256")
+        row, record = merge_edition(item, current, detail)
+        self.assertEqual(row["report"], item["summary"]["report"])
+        self.assertEqual(row["r"], 4)
+        self.assertEqual(record, detail)
+        self.assertEqual(row["title_zh"], "论文")
+        self.assertTrue(row["core_incomplete"])
+        for overrides, record in [
+            ({"title": "Other"}, detail),
+            ({"version": 2}, dict(detail, version=2)),
+            ({}, dict(detail, content_hashes=dict(detail["content_hashes"], abstract_sha256="0"*64))),
+            ({}, dict(detail, content_hashes={})),
+        ]:
+            live = dict(current, **overrides)
+            self.assertEqual(merge_edition(item, live, record), (live, record))
+
+    def test_new_production_report_wins_but_both_historical_links_survive(self):
+        current, detail, item = self.fixture()
+        original = "2612.12345v1-" + sha256(b"original").hexdigest()[:16] + ".md"
+        self.put("library/reports/" + original, "original")
+        item["base_report"] = original
+        self.assertEqual(merge_edition(item, dict(current, report=original), detail)[0]["report"],
+                         item["summary"]["report"])
+        current.update(report=self.report, status="complete")
+        self.put("library/days/2026-12-08.json", [current])
+        self.put("library/records/2026-12-08.json", [detail])
+        self.put("library/editions/2026-12-08.json", [item])
+        prepare(self.root, self.site)
+        row = json.loads((self.site / "library/days/2026-12-08.json").read_bytes())[0]
+        self.assertEqual(row["report"], self.report)
+        self.assertNotIn("core_incomplete", row)
+        self.assertEqual({p.name for p in (self.site / "library/reports").iterdir()},
+                         {original, item["summary"]["report"], self.report})

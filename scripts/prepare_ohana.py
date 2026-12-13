@@ -15,8 +15,53 @@ SUMMARY_FIELDS = ("id", "version", "date", "archive", "title", "title_zh", "topi
                   "signals", "status", "report", "stage1", "stage2", "reason", "r", "t", "category", "core_incomplete")
 
 
+SIGNALS = ("signals", "heat", "code")
+REPORT = ("report", "stage1", "stage2", "status", "core_incomplete", "tags")
+REVIEW = ("r", "t", "category", "topic", "reason", *REPORT)
+
+
 def summary_hash(row):
     return sha256(json.dumps(row, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def merge_edition(item, current, detail):
+    """Resolve a single public row. A reading report is independent of mutable signals."""
+    saved = fields(item["summary"], SUMMARY_FIELDS)
+    saved_detail = {**fields(saved, ("id", "version")), "l1": item["l1"]}
+    if current is None:
+        return saved, saved_detail
+
+    # Never attach a historical analysis to another version or changed input.
+    hashes = detail.get("content_hashes", {})
+    if (not saved.get("title") or not saved.get("version")
+            or fields(current, ("id", "version", "title")) != fields(saved, ("id", "version", "title"))
+            or detail.get("version") != saved["version"]
+            or hashes.get("title_sha256") != sha256(saved["title"].encode()).hexdigest()
+            or hashes.get("abstract_sha256") != item.get("abstract_sha256")
+            or not hashes.get("abstract_sha256")):
+        return current, detail
+
+    # A newer official report wins. Its absence alone must not erase the historical one.
+    row = dict(current)
+    if not row.get("title_zh"):
+        row["title_zh"] = saved.get("title_zh")
+    if row.get("report") and row["report"] != item.get("base_report"):
+        return row, detail
+
+    if item.get("base_review_sha256") == summary_hash(fields(current, REVIEW)):
+        # The replay supersedes the initial review, but not later production changes.
+        row = {**saved, **fields(row, ("title_zh", "l3"))}
+        detail = saved_detail
+        if item.get("base_signals_sha256") != summary_hash(fields(current, SIGNALS)):
+            for name in SIGNALS:
+                row.pop(name, None)
+            row.update(fields(current, SIGNALS))
+    elif saved.get("report"):
+        # A newly ingested L1 row can still display a matching historical report.
+        for name in REPORT:
+            row.pop(name, None)
+        row.update(fields(saved, REPORT))
+    return row, detail
 
 
 def public_records(rows):
@@ -108,24 +153,19 @@ def prepare(root, output):
             pid = row["id"]
             if row["date"] != date or not re.fullmatch(r"[0-9]{4}\.[0-9]{4,5}", pid):
                 raise ValueError("Invalid reading edition")
-            if published.get(pid, date) != date:
-                continue
-            if pid in rows:
-                old = rows[pid]
-                if (item.get("base_sha256") != summary_hash(old) or old.get("l3")
-                        or old.get("report") and not row.get("report")):
-                    continue
-            if row.get("report"):
-                path = f'library/reports/{row["report"]}'
+            # Preserve old direct Markdown links even after a new revision takes priority.
+            for report in {row.get("report"), item.get("base_report")} - {None}:
+                path = f"library/reports/{report}"
                 prefix = f'{pid}v{row["version"]}-'
-                if (not re.fullmatch(re.escape(prefix) + r"[0-9a-f]{16}\.md", row["report"])
-                        or row["report"] != prefix + sha256(source(path).read_bytes()).hexdigest()[:16] + ".md"):
+                if (not re.fullmatch(re.escape(prefix) + r"[0-9a-f]{16}\.md", report)
+                        or report != prefix + sha256(source(path).read_bytes()).hexdigest()[:16] + ".md"):
                     raise ValueError("Invalid edition report")
                 copy(path)
+            if published.get(pid, date) != date:
+                continue
             published[pid] = date
             dates.add(day(row["archive"]))
-            rows[pid] = fields(row, SUMMARY_FIELDS)
-            details[pid] = {**fields(row, ("id", "version")), "l1": item["l1"]}
+            rows[pid], details[pid] = merge_edition(item, rows.get(pid), details.get(pid, {}))
         write(index, list(rows.values()))
         write(records, public_records(details.values()))
         catalog[date] = {"date": date, "count": len(rows)}

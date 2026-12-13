@@ -45,7 +45,8 @@
       "inspiration_reason": "提出基于SAE的权重空间（Weight-based）干预机制，而非传统的激活层干预。该机制直接修改VLA模型内部表示以引导行为，为在缺乏训练数据的情况下实现具身模型的零样本安全控制、概念解耦及推理时微调提供了全新的技术路径。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "48496ec9a2bd4a6e8fb9bfe6954ee9c8163caf319a6fa04b9b34dc14db2d302f"
   },
   {
     "summary": {
@@ -72,7 +73,8 @@
       "inspiration_reason": "利用多模态LLM代理自动构建包含关节、材质等物理属性的结构化场景程序，实现了从观测到可交互仿真环境的自动化重建。这种由大模型驱动的场景建模与物理对齐机制，可为具身智能提供高保真、细粒度的世界模型训练环境。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d723af9513bde96a93bd429f3efc353182d1036557f215077d920621d5f13815"
   },
   {
     "summary": {
@@ -97,7 +99,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶车辆远程支持功能的分类学分析。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "9c7e014959183e538ae40ef611759bdcddfbdd22b81dd87d4fe215edaabb3691"
   },
   {
     "summary": {
@@ -131,7 +134,8 @@
       "inspiration_reason": "构建了集成嵌入式硬件与物理仿真的闭环评估框架（HIL），揭示了计算延迟、能耗对任务成功率和动作平滑度的具体影响。该机制为具身基础模型部署中的资源约束优化及测试时自适应提供了关键的工程基准与评估维度。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f315f39df6b16eb8d556a4cd04e8060ffa32b1b7b5f2453f72158ce474b8348f"
   },
   {
     "summary": {
@@ -171,7 +175,8 @@
       "inspiration_reason": "利用机器人身体部位运动模式的视觉突变来检测动作事件边界，进而指导VLM生成子任务标注。这种基于视觉-动作对齐的数据增强机制，解决了长视距任务中高层规划监督信号缺失的问题，可直接迁移至提升VLA或世界模型的时序理解能力。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "4b05b1b922b39195270a7c32aed20d98c00c2f3bb445a27464af5a7d28e738a5"
   },
   {
     "summary": {
@@ -196,7 +201,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为社会机器人情感交互与面部表情识别研究。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a04e0ab9a39dd5ea978198f4d8cefd6a13b8dbbae3fcab0b38222ccc9d024701"
   },
   {
     "summary": {
@@ -232,7 +238,8 @@
       "inspiration_reason": "将动作执行拆解为盲视微动作并引入Quick Spotter进行快速抢占，结合队列级RL优化唤醒频率，该机制可迁移至WAM或VLA系统以解决长程任务中视觉反馈延迟导致的策略僵化问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "98a786cbf50d9d1a270b31b7015bd0c9642f2a965244e581531030cab9babe53"
   },
   {
     "summary": {
@@ -257,7 +264,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "4acfa1cda52286df3b1305b9093c82b51121a5a152595f137523dd43e1e0a344"
   },
   {
     "summary": {
@@ -282,7 +290,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "571c7b02b30053b6d391f21fb3c690c9b02b23d53d68f9289910109a53c6011b"
   },
   {
     "summary": {
@@ -339,7 +348,8 @@
       "inspiration_reason": "构建了分层视觉-触觉世界动作模型，在三个时间尺度上融合触觉反馈：慢速预测未来多模态状态、快速修正当前动作、中间层聚合触觉形成交互状态以调制去噪过程。这种细粒度触觉闭环建模机制为接触丰富操作中的世界模型精度与策略鲁棒性提供了重要参考。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a34edbd6a15a10e6b80308786bf78a9707d3bea32df49e6fb08ab09f5065a273"
   },
   {
     "summary": {
@@ -364,7 +374,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为自动驾驶场景下的视觉语言模型推理加速系统。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "1e13d5237048c6cc68bd0d8d29be8df6484dc17bd4f9d7d13c16b5351aeda7ae"
   },
   {
     "summary": {
@@ -399,7 +410,8 @@
       "inspiration_reason": "利用因果记忆和继承者信念分布实现零样本策略适应，可迁移至具身基础模型的测试时动态适应，通过预测不确定性指导在线经验收集以提升泛化能力。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "73419034a32f7fe5fcd5bf2263ee40091be96cf368a31fd50dc0ffd5f5a6f2d8"
   },
   {
     "summary": {
@@ -434,7 +446,8 @@
       "inspiration_reason": "在图像空间融合力觉信息生成残差图像，使视觉骨干网络能隐式感知接触状态。该机制可迁移至纯视觉VLA模型，增强其在接触丰富操作中对物理交互状态的表征能力。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "ef24aa9b23a18a8f319f5b53589879faee4a4aa604eab94ef2726fc8288ff528"
   },
   {
     "summary": {
@@ -470,7 +483,8 @@
       "inspiration_reason": "构建可逆探索树将失败轨迹转化为可复用技能，并通过交替接管与归还机制缓解分布偏移；该自我改进闭环及错误驱动的技能提取范式可直接迁移至Agent系统的递归自我改进（RSI）研究。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "6944242f43ef4a1eef64c2b92f418ef817bf38dcde099ffe7fa46ae58bc96bcd"
   },
   {
     "summary": {
@@ -505,7 +519,8 @@
       "inspiration_reason": "提出规划令牌编解码器压缩云端状态并配合年龄监督处理时序错位，该云边解耦接口与时空鲁棒性训练机制可迁移至远程部署的大规模具身基础模型服务，解决高延迟下的策略失效问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "cec616455466ca3cc64c35f034f5b50a520ab6e0ab5e62cc236545bbf0d98845"
   },
   {
     "summary": {
@@ -530,7 +545,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为软体肌肉机械结构与执行器硬件设计。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e3173684b3afd1264267956da73649770bfb02d02462cd058da827bf133e0e11"
   },
   {
     "summary": {
@@ -570,7 +586,8 @@
       "inspiration_reason": "建立包含自动化场景切换与程序化规则评估的真实世界基准，其过程理解评估机制可迁移至具身智能的Sim-to-Real验证体系，解决仿真与现实性能倒挂及评估标准缺失问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "1dc90b2b52e76fd7143ea59dc2bb2ecfee6421d39f0a7c944a2c8ba980b11dd0"
   },
   {
     "summary": {
@@ -595,7 +612,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为多机器人系统的静态路径规划与路网几何优化。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "b7ad8e82d16139941e269e528f97fffbbd1bcb52fc26fa2e5208dbde1c7f8b65"
   },
   {
     "summary": {
@@ -630,7 +648,8 @@
       "inspiration_reason": "利用完整动作块的后缀进行风险预判并指导当前安全干预，该基于未来轨迹预测的安全过滤机制可迁移至具身Agent的安全约束执行，在不修改主策略前提下提升复杂环境下的安全性。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "3bac1d7f9440272245f6ca3f5d86289619e526c258c8c38d6136c0c024cc76ef"
   },
   {
     "summary": {
@@ -655,7 +674,8 @@
       "inspiration_reason": "在笛卡尔坐标系而非原始图像上构建预测世界模型，这种低维状态空间的建模方式可为具身智能中降低世界模型计算复杂度、提高局部推理速度提供简化建模范式参考。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "21b1b69281d478e88146111a0f8f5aab9dc437dae9fec730a624316e0911d1b3"
   },
   {
     "summary": {
@@ -680,7 +700,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为多旋翼无人机近天花板飞行的推力补偿与稳定控制。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "cf6cee0c506c7df383e7fcc0d1fc5afe8cc7c2668135b44c3ab86303c591d00e"
   },
   {
     "summary": {
@@ -707,7 +728,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "9b6590ebce52872076efdfafa5aca77d163ad84c14ba60ff10c5f584df9ad708"
   },
   {
     "summary": {
@@ -742,7 +764,8 @@
       "inspiration_reason": "提出的统一数据策展管道（Scale2Act-Forge）及人形经验与机器人演示的融合策略，可为VLA/WAM的大规模具身预训练提供高质量、细粒度标注的数据构建范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "25e758d800ec74833918501940b8dfe44ffa1f03ae028e7a22ca09124b44293b"
   },
   {
     "summary": {
@@ -779,7 +802,8 @@
       "inspiration_reason": "揭示持续学习中世界模型的表征漂移导致动作读取接口失效而非知识遗忘，提出的SPARK机制通过冻结骨干网络学习注意力前缀及固定解码器恢复动作，为WAM的持续学习与技能保留提供了关键范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f40965e82752e489c8453af1328bb774d5d22688b752b42889e10e9602c62af2"
   },
   {
     "summary": {
@@ -812,7 +836,8 @@
       "inspiration_reason": "提出的ADAPT框架利用成功演示为树根，在策略偏离处采样替代动作并插值校正分支，通过 rollout 成功率进行细粒度动作级偏好监督，为解决VLA部署时的局部状态泛化与错误修正提供了具体机制。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "374ba9db6ea4fe391851abb6aae8d09e9aa9ed747c58425dd8490c43ef664c68"
   },
   {
     "summary": {
@@ -861,7 +886,8 @@
       "inspiration_reason": "提供的WorldAA统一评估框架覆盖多种模型范式的能力维度，其解耦任务支持与整体性能的指数体系，可直接用于评估VLA/WAM等具身智能模型的真实物理执行能力与泛化性。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "304dfca36d43713001bbc359103e2fb48a0aaedcf803e37287d42a3805d0f5f6"
   },
   {
     "summary": {
@@ -886,7 +912,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为端到端自动驾驶的行为感知轨迹先验生成与规划。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "219b0cc5d83b176c7ebe53479a7edea50842a73a718497adf6599b45f7c9ce9c"
   },
   {
     "summary": {
@@ -920,7 +947,8 @@
       "inspiration_reason": "提出的视觉体验流（Visual Experience Stream）与VET架构，通过共享编码和因果时间聚合处理异构视觉上下文，为具身Agent解决长程记忆检索和多源信息融合提供了新的时空建模思路。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "6108e406fb2993cf8c4624ccf742ec11bfe7e905bc34cd57dd39349e3e3da0aa"
   },
   {
     "summary": {
@@ -945,7 +973,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为基于大语言模型和仿真反馈的机械手结构设计。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "7524a15617cdc0ae471a46bd6589e33d6434f23aeabaf9e3e855c2c387d206fd"
   },
   {
     "summary": {
@@ -982,7 +1011,8 @@
       "inspiration_reason": "提出的PhysGuide框架将LLM Agent与主动物理感知工具耦合，利用全局Transformer估计器获取定量物理属性，为具身Agent在处理依赖物理属性的复杂操作任务时提供了具体的感知增强与决策闭环机制。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "772ae74d53f9e4f1992d6f6b3d66f68567d1ed3477dad2e77643c549af2deb09"
   },
   {
     "summary": {
@@ -1039,7 +1069,8 @@
       "inspiration_reason": "提出的工具组合打包与技能固化机制，可为VLA的长期记忆管理和复杂任务规划提供结构化技能表示，降低在线推理成本。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "0246c1390e8f26c1c784b0fb5f66e643954ba9bc7f82e2742f2787806c0ece3a"
   },
   {
     "summary": {
@@ -1073,7 +1104,8 @@
       "inspiration_reason": "基于版本化场景图的变更记录与可验证世界模型，为具身智能解决长程记忆和动作执行闭环验证提供了明确的结构化方案。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "58ffc9f838058bc3998f9fa24758e815bccc99e68870f68fa9c0f51c4b1009d9"
   },
   {
     "summary": {
@@ -1098,7 +1130,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为四足机器人的局部地形自适应步态控制算法。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "8259ee89d6edf683d5779107de116deaf8a305f20e3c421cb82bd1016aa31e2c"
   },
   {
     "summary": {
@@ -1134,7 +1167,8 @@
       "inspiration_reason": "针对AMD APU定制的HIP推理引擎及GEMM/Attention内核优化，为具身基础模型在低成本边缘设备上的高效部署提供关键技术路线。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "06893a521a9dea8b2bb703a70204030705d0dd4ecc2e7db1c916dbfb96e98ed6"
   },
   {
     "summary": {
@@ -1169,7 +1203,8 @@
       "inspiration_reason": "将语言指令映射到功能部件与方向的条件扩散空间，可为生成式动作表示提供细粒度的语义对齐范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "83ce10e4ffbf2d49a7d0c9e53cdbac7d2b5bf00f35704c8a3b4d119e2e55ae15"
   },
   {
     "summary": {
@@ -1194,7 +1229,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶环境中的道路属性检测与地图校正。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "b54f0ecc79d5c921b5095a26357a943c59c2f115f68254a08ddac884f7fcc382"
   },
   {
     "summary": {
@@ -1219,7 +1255,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为移动操作器的三维主动探索路径规划与避障。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "76d6124e48fda9069fd122cfb922be2151f88b9d384a59d06cb2f8ab80bfb473"
   },
   {
     "summary": {
@@ -1244,7 +1281,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为无人机或高速移动物体的事件相机感知与自运动补偿。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "1c68adbd141d9f11ba690ae183ea3743dd655b9177160a71af05cae15969481a"
   },
   {
     "summary": {
@@ -1269,7 +1307,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "b5cb38ba2d9723c0e5ce876ffaa33412c5e24de648f2bf6c00a1e68cb39eb4d5"
   },
   {
     "summary": {
@@ -1294,7 +1333,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶场景下的视觉语言导航与行为解释。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e6abe51a2a4c32f65ae903ea2ff7e27fdd31d7df9dd24bdbc0c0430c68e9d8af"
   },
   {
     "summary": {
@@ -1319,7 +1359,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a6d1a4aeee8df182bcdfb9bc09fa4104bc381cc0728b503c80b4676cf37dc835"
   },
   {
     "summary": {
@@ -1369,7 +1410,8 @@
       "inspiration_reason": "TRFO利用符号优势值统一分布学习，解决异构部署数据（演示、修正、自主）的冲突更新问题。该机制可迁移至具身Agent的在线学习与策略优化，有效融合多源反馈信号。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "7ef8ce1efae8f7f767588de47c6758630d71ebf2f0ce8fd41c34220a977aac79"
   },
   {
     "summary": {
@@ -1394,7 +1436,8 @@
       "inspiration_reason": "动作条件视频生成中的进度感知与终止信号预测机制可用于长程任务规划。但核心对象为无人机，属于专用方法。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c1e97254b2a97682ac1f73d4e0c6f5a291568865d7a46459a289ea25278a4a3d"
   },
   {
     "summary": {
@@ -1419,7 +1462,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "ccedbfd86143ccb12233fafcf67eec648902ccea303f49f7b3df4afd90c2ff92"
   },
   {
     "summary": {
@@ -1446,7 +1490,8 @@
       "inspiration_reason": "基于执行感知的图搜索在测试时规划动作指令，而非直接预测结果。这种将预测与规划解耦、通过搜索可靠路径的方法可迁移至世界模型驱动的策略评估，提高复杂动态下的决策鲁棒性。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "7b71d4429e9513811a422d37cb556e72c763c86e3d055c31ec7729e4ac2f7d82"
   },
   {
     "summary": {
@@ -1471,7 +1516,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f8973d2842f8697a3673036037c9dc5451005154badd0630e3d3e6f56295eceb"
   },
   {
     "summary": {
@@ -1507,7 +1553,8 @@
       "inspiration_reason": "StED利用蒙特卡洛树搜索提取结构化经验并通过Q评估器指导搜索，实现了VLA模型的递归自我改进。其结构化蒸馏与搜索引导机制直接对应具身智能中核心的自进化与持续学习范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "226b2190ebdf5148a6f67e9db5bd24cb6ac33a07503ed72c7dca490190973a77"
   },
   {
     "summary": {
@@ -1543,7 +1590,8 @@
       "inspiration_reason": "PreFlight利用外部代理进行空间推理生成参考约束，无需微调即可引导冻结的VLA策略。这种测试时干预与推理时计算扩展机制为解决具身模型局部决策缺陷提供了明确思路。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "11dbdbd77a1dc4e9588a4f5e003c99d3018bd168936618498529d74e03a2dab1"
   },
   {
     "summary": {
@@ -1577,7 +1625,8 @@
       "inspiration_reason": "Embodied Veto通过预览冻结VLA策略生成的末端轨迹来实时否决不可行子任务。这种低成本、无需训练的运行时可行性检查机制，可有效增强具身Agent在多障碍环境中的鲁棒性。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "0058d32ce2804cf6e9425de5c9b9a5cfa0b9f6af645db0c05768c0282f032c20"
   },
   {
     "summary": {
@@ -1602,7 +1651,8 @@
       "inspiration_reason": "涉及XR与AI辅助的建筑翻新流程，包含部分空间规划和任务分配概念，但缺乏具身智能的核心技术细节，借鉴价值有限。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5f0c32dbae4916e1107c1c4376f52257a86f781a7d03408bb9f808bf368fb433"
   },
   {
     "summary": {
@@ -1637,7 +1687,8 @@
       "inspiration_reason": "利用解耦潜空间预测动作未来表征，并通过语言对齐的价值评估器抑制不一致动作，该机制可迁移至VLA策略优化，提供无需环境交互的动作质量评估信号。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "4b6a1a73e1615201bdc87276c0fbfb5cdba5a4a8e4e71f0a251421963ed0a7cd"
   },
   {
     "summary": {
@@ -1671,7 +1722,8 @@
       "inspiration_reason": "通过学习的抽象与具体化映射连接符号规划与世界模型，为长视域任务提供了显式的操作前置条件与效果建模，可迁移至复杂多阶段任务的层次化Agent规划系统。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c5beeafd693fed0f5cbd6a443e1d7415a1f6a6fc0c377050001e5b9e26cf253a"
   },
   {
     "summary": {
@@ -1696,7 +1748,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "39b144782fe95d1b7d76a40d02ef2dfdb7f868784fd0e41409f11bb53dd06204"
   },
   {
     "summary": {
@@ -1721,7 +1774,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "958d864a5da674dc4cbab5d48dd722dbb7c4ed230175a57c6e8e1f18c3c7656b"
   },
   {
     "summary": {
@@ -1746,7 +1800,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "b2e81b94d1c7ab99577d3a52122bc1b4a83b3511b0b3e3ea21a8bb070e2c1691"
   },
   {
     "summary": {
@@ -1784,7 +1839,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "345347b08b59a0341a73c215139c1083adc1b04b12436ce13b07a59dcdd8028b"
   },
   {
     "summary": {
@@ -1809,7 +1865,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c845562d28e80481c6aac38d3a8ce74042047b3e3415c14e98cbb6d940bdea21"
   },
   {
     "summary": {
@@ -1844,7 +1901,8 @@
       "inspiration_reason": "利用难度锚定与状态感知奖励自适应合成训练任务，解决固定数据集无法适应规划器弱点的问题，该自我进化机制可直接迁移至具身智能体的持续学习与策略优化。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "2259786c9ee3ee7cb294b204ff4f74f733d7d1f01543deef82b9549b5b58982b"
   },
   {
     "summary": {
@@ -1869,7 +1927,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "996a3829d9e1209897470443d13904b4c2090cabce7505438bb01f8e6960f9ea"
   },
   {
     "summary": {
@@ -1894,7 +1953,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5fb72bb1103505bd054fb6ea78c5c83b71ac3646a301bb33a5c09dd2d5c8a272"
   },
   {
     "summary": {
@@ -1919,7 +1979,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为可穿戴机器人执行器硬件设计与标定。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "91739400c07b5e2cacd66ba52767d9bbdb71dc78c828668d536bf043cf59eb20"
   },
   {
     "summary": {
@@ -1954,7 +2015,8 @@
       "inspiration_reason": "利用RL hindsight奖励自动评估关键帧价值，可为Agent记忆模块提供无需人工规则的动态存储与检索机制。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "337abfb8c5e7406e03be913c14fa3b0c5622e21cbfed2593b292de2165c7c60f"
   },
   {
     "summary": {
@@ -1979,7 +2041,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "550721a50e1b21edd76a64e37a6a467e822127bd834e19db3a35261e33f1e66c"
   },
   {
     "summary": {
@@ -2006,7 +2069,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "315bb4be343077df052935c7b47522fcedcdf5afed2d13ddcb407dc3350dfb5b"
   },
   {
     "summary": {
@@ -2041,7 +2105,8 @@
       "inspiration_reason": "观察驱动的几何工具与VLA策略协调机制，结合视觉监控实现细粒度状态转移，为复杂任务中的多模态Agent编排提供了具体范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d2507fc5a5fbc5ef3337994cd6cda54736d0728544175b5563f70ad9510b6f36"
   },
   {
     "summary": {
@@ -2077,7 +2142,8 @@
       "inspiration_reason": "利用可微世界模型将视频生成器的输出映射到物理执行结果，通过反向传播姿态与平衡损失优化生成过程，为动作条件视频生成提供了闭环反馈训练思路。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e2a183c8784ff75aaf42a25f1823a406ea7858cc198746fae93460d40e42a71e"
   },
   {
     "summary": {
@@ -2102,7 +2168,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为人形机器人底层全身步态控制与导航算法。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "20034d22f298e70df14deba2291ad791c1b02d8b76cb720839d031ac5a7dc53b"
   },
   {
     "summary": {
@@ -2138,7 +2205,8 @@
       "inspiration_reason": "基于相位感知的几何效用门控机制，动态融合深度信息并指导训练时监督，为VLA模型处理近场遮挡与尺度模糊提供了有效的多模态融合策略。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c0c4709955e65119023caa0999c35e7dc26bf51c2b5fd5d35cd1599653e3abea"
   },
   {
     "summary": {
@@ -2174,7 +2242,8 @@
       "inspiration_reason": "提出Sim-Admissible Equivalent Projection (SAEP)将校准后的后验分布映射到仿真可调参数，建立校准误差与真实转移成功的理论界限。该方法为Sim-to-Real提供了自动化的域随机化生成机制，可迁移至其他具身模型的泛化训练。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e84c70661751a8d415aebb0f5217e88d0b6bf9f45ac112b20dda5acd3c0f05ce"
   },
   {
     "summary": {
@@ -2199,7 +2268,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶领域的多传感器同步与标定技术。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a0bdbc037446853aeb017d9ab701cdefd49f293feda3d1083f80d7e96ba017e6"
   },
   {
     "summary": {
@@ -2224,7 +2294,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "db0c45dded40610ea101297a62e43f3eeadd8d5b456d0a8a2b39e809ff45bfa6"
   },
   {
     "summary": {
@@ -2259,7 +2330,8 @@
       "inspiration_reason": "提出利用手指身份和运动学深度对齐不同构型关节的紧凑动作解码器，可为跨形态灵巧手具身基础模型提供细粒度动作共享表征机制。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a73fd7e14a9fe7cacbcc1c0f34d18e48421d0784cc1fd5f0cea5e53de6f189b5"
   },
   {
     "summary": {
@@ -2284,7 +2356,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e1a7759344559f74b40b5463329df78a9dbf62fb8d6e82958b9840e8191ab36e"
   },
   {
     "summary": {
@@ -2309,7 +2382,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "cb2ddf117abc262a64d354dd4d06f7ebb06dba399e92d8cd487b41753bab0cb3"
   },
   {
     "summary": {
@@ -2366,7 +2440,8 @@
       "inspiration_reason": "通过特征强制对齐预训练表示潜空间与重建潜空间，为WAM等世界模型提供兼顾域内精度与域外泛化能力的状态表示构建范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f7bebcf84c76f2b87db62bd9ebcf4eb5a834e43aaa724ff1685b43f4b55670e9"
   },
   {
     "summary": {
@@ -2391,7 +2466,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d3a52a40b49fce66d7ed57a66b47dbafb4b9565578a51e33a4179e97eae2b514"
   },
   {
     "summary": {
@@ -2416,7 +2492,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为社交机器人的对话节奏自适应与人机交互体验优化。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "14dfdee1fb9f18f8c88b3f2d0023fd89837a536a37cfbbad42a7ad5f6ee53ae3"
   },
   {
     "summary": {
@@ -2453,7 +2530,8 @@
       "inspiration_reason": "提出Code-as-Skill机制将代码蒸馏为可复用技能库并跨模型迁移，为Agent Harness解决硬件适配与持续进化提供了具体技术路线。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f68d422b31c0cbbd808376e7f073553a1f18fe70fde20ffc2e8be84cdf0fa07c"
   },
   {
     "summary": {
@@ -2478,7 +2556,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f870e1bcd95f627c6fe37a74052dd0bc70acdf4825a4524cd1fae5e3842dfeb5"
   },
   {
     "summary": {
@@ -2513,7 +2592,8 @@
       "inspiration_reason": "提出基于成对接触标记的统一环境表征机制，使世界模型能统一处理地形、静态场景与可动物体，极大简化了全身交互建模。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5ecdaf16955a7361c6cc1ba8fb4dbd577f9ff85bcc9c051c153fbe5f685c8d0c"
   },
   {
     "summary": {
@@ -2538,7 +2618,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "710d1aec147bfbb4f53b07f0080ffce4d925425667928232062133447b6520bd"
   },
   {
     "summary": {
@@ -2565,7 +2646,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "bdffee3368aa103f7ae9b4a8919677ab9edc9b182f6022fd4d8184b889825c5a"
   },
   {
     "summary": {
@@ -2590,7 +2672,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为面向老年人的辅助淋浴控制系统及人机交互方法。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "50648b0d9753061da2e245a577f1429c9607eda19a96991c196902fb31c000d1"
   },
   {
     "summary": {
@@ -2615,7 +2698,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为机械结构设计与静态平衡分析，属于机器人硬件与机构学范畴。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "9f058c202cba28f7a7aafc0d9aa91efabea414bde23aff4be65a3a3b5ffc1239"
   },
   {
     "summary": {
@@ -2664,7 +2748,8 @@
       "inspiration_reason": "利用流匹配生成器构建3D潜在空间先验，按需生成可见表面评估覆盖率，该机制可迁移至具身智能中的高效探索与地图构建。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "a2128dca01d61a30f0f71ef77b4d583e2809da71402090d158f0484dfd81443c"
   },
   {
     "summary": {
@@ -2713,7 +2798,8 @@
       "inspiration_reason": "提出基于模拟器测试时强化学习框架EXPLORE，利用物理接地过程奖励引导动作块生成，解决VLA在线优化探索不足问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d3ff9907731f9e55fc56e8f0d26bafb29a19e1d5234c8f28863158f64e5c8f3e"
   },
   {
     "summary": {
@@ -2738,7 +2824,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶系统的多车辆运动生成与拓扑一致性建模。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c06c73952b5ec9c19fddf87305a85a45611e964396e31f785ba46e203e9e16a5"
   },
   {
     "summary": {
@@ -2790,7 +2877,8 @@
       "inspiration_reason": "提出AgentMimic，利用LLM智能体闭环编辑预训练策略权重实现跨形态人形机器人全身控制迁移，无需梯度训练。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "27eee6a53b922859c794bb45639b2c167669fba715a10f6b3dc8008affb0641b"
   },
   {
     "summary": {
@@ -2815,7 +2903,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5cdb5fd8ad5a9506aa9ba8b29a5eba5484b07ce52ac0f37f2aa440f7c9165f96"
   },
   {
     "summary": {
@@ -2840,7 +2929,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为未知轴距拖挂车的自适应控制算法，属于传统运动学与动力学控制范畴。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "cae2102dfc37ffec36786745705fcc9a5535b5b5d5159e539a1e5d88ce1665c3"
   },
   {
     "summary": {
@@ -2865,7 +2955,8 @@
       "inspiration_reason": "",
       "exclude_reason": "纯机器人运动控制，研究无轨列车全局指数稳定与防折返底层控制。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "1064e4bb354994e0c328b96204485a2842016019448b4fae4ba5309c986636cb"
   },
   {
     "summary": {
@@ -2890,7 +2981,8 @@
       "inspiration_reason": "",
       "exclude_reason": "自动驾驶领域，研究GNSS欺骗参数估计与完整性监测。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5651ead1b69b150956d67c9d6025bba0a514056753008fe0497d823ed320dcd3"
   },
   {
     "summary": {
@@ -2926,7 +3018,8 @@
       "inspiration_reason": "提出通过超网络生成时间ODE解的隐式策略，利用轨迹误差反向传播训练VLM，无需控制器权重标签。该机制可为WAM提供细粒度动作表示学习范式，解决长序列连续动作生成的梯度消失问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "2c913fda2046c34933211c6413b0aeaa24c170c2747ad104bd4da416f6405128"
   },
   {
     "summary": {
@@ -2961,7 +3054,8 @@
       "inspiration_reason": "提出在扩散策略去噪过程中直接嵌入CBF约束，通过离散时间投影重塑动作块。该机制可直接迁移至具身扩散模型的安全规划，解决传统安全过滤器无法重定向受阻轨迹的问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "6bdc0cd54bbe2653d59a76dc990d1b702831a2ffbe652796e18557585aeae291"
   },
   {
     "summary": {
@@ -2986,7 +3080,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c77633d3778e067e8972078e9db4d528e8968ed89335f0e0aaa64c809c586183"
   },
   {
     "summary": {
@@ -3011,7 +3106,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "5ee4f2edaaec05834c37c172dfad9aa2454924d69769efc48aa0f8e9f18705f8"
   },
   {
     "summary": {
@@ -3047,7 +3143,8 @@
       "inspiration_reason": "提出基于记忆检索的在线异常恢复机制，通过监控假设破裂并编码查询来检索预设行为库。该Agent反思与自我修正逻辑可迁移至具身系统的鲁棒性提升，减少全模型重新拟合成本。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d5b63f1210c858252e253b9201b5d76b6f327f5444d2ffb12f26fcccd2c87dfd"
   },
   {
     "summary": {
@@ -3074,7 +3171,8 @@
       "inspiration_reason": "提出NeSC神经沙地接触代理，用地形高程图与力预测替代粒子模拟，大幅加速仿真。该物理动态预测机制可迁移至复杂非结构化环境的世界模型构建，解决Sim-to-Real中的接触建模瓶颈。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "430ff27f007ab050a861ee037cfd15ddd0fd05894ef70d35a40d9b35b505bfc1"
   },
   {
     "summary": {
@@ -3109,7 +3207,8 @@
       "inspiration_reason": "提出SPECTRE学习计划排序器，利用TAMP细化过程中的结构化失败记录（如遮挡信息）进行动态重排。该利用过程反馈优化搜索的策略可迁移至具身Agent的任务规划与推理效率提升。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "00beb843db0ac66703ff59efea3dce38e5a6c8b73ac0fe5a92312c30a9b2065d"
   },
   {
     "summary": {
@@ -3144,7 +3243,8 @@
       "inspiration_reason": "提出WrenchVLA，仅使用位姿演示数据训练直接末端力矩控制，通过可微机器人模型计算动力学损失。该跨模态监督信号提取机制可迁移至缺乏力觉标注的具身基础模型训练，丰富动作空间表征。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "909b8a655a5e40e43f0e60e755e74d2800b4c8935b2a93d274b4459247714927"
   },
   {
     "summary": {
@@ -3169,7 +3269,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为四足机器人在动态火灾环境中的多智能体导航与避障。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "cb2f2de5e4f17ff73b207dcd4572f174edeec42a91f219a16e462305f46b89c7"
   },
   {
     "summary": {
@@ -3204,7 +3305,8 @@
       "inspiration_reason": "利用数字孪生进行动作序列的前向模拟与约束检查，可有效迁移至具身Agent的长程任务规划与反思机制，解决VLM生成的计划缺乏后果预判的问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "34889affaa2a91db8c49aa20e465f1e1d66b903699332b4b537ff7934be8a317"
   },
   {
     "summary": {
@@ -3231,7 +3333,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "52ea1810f9fd4733516ad91406ad3e945ced7ce16b0456a93edeb0966a2b3401"
   },
   {
     "summary": {
@@ -3265,7 +3368,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为视觉-惯性里程计的在线标定与定位算法。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "c2605ee05be4b72f61c7c66111f7b53e88006bd49dfa46e7afbe87ec24553127"
   },
   {
     "summary": {
@@ -3292,7 +3396,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "673c00066863f77c12bb221fe2164d6cd9edd9a0a385800817e7503ef944a999"
   },
   {
     "summary": {
@@ -3343,7 +3448,8 @@
       "inspiration_reason": "语言驱动的任务生成与自动化验证器可迁移至Agent评估体系，通过持续累积的可执行任务库动态扩展评测覆盖度，解决传统基准测试任务静态且有限的问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "42cbcca492dc2ffc15383a358f07646084902b1731b685e83cd42dbef6956524"
   },
   {
     "summary": {
@@ -3368,7 +3474,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为磁性微机器人的机械结构设计、制造与组装工艺。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "e2e90c7de013b6da62382b5f84afc62179eacc790a4ab1df77c32bf8722bae97"
   },
   {
     "summary": {
@@ -3393,7 +3500,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为无人机/机器人集群系统的通信中断恢复与协调控制。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "4694ab0744aa160a86aa7258400133a2b09cb3b8dcf029c1303eedebe43b86f6"
   },
   {
     "summary": {
@@ -3429,7 +3537,8 @@
       "inspiration_reason": "将世界模型视为条件决策问题的转移函数，利用时序差分学习传播奖励并指导扩散过程，该范式可直接迁移至具身动作条件视频生成，解决长程目标导向的动作一致性难题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "455dd7e33752bd817224324b986af8eb403ca99ad04c23ce51bf9c12f3b28dd1"
   },
   {
     "summary": {
@@ -3454,7 +3563,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为自动驾驶领域的视觉语言动作模型加速与决策。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "b93180f6c87f991d9a623d95abcacb4ca1387f337f488471f961a19ee7289100"
   },
   {
     "summary": {
@@ -3486,7 +3596,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "fbb356a6880a4db18b4495889c89f92c3623967dae39d7184043a04c9cf93b76"
   },
   {
     "summary": {
@@ -3522,7 +3633,8 @@
       "inspiration_reason": "提出通过共享基础物理机制并隔离局部接触证据来解耦世界模型更新，利用几何门控和观测似然拟合校准接触预测。该机制可迁移至解决具身智能中接触动态建模的过拟合问题，提升模型在未见接触场景下的泛化能力。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "45e7ca4e92123ce8b7df3aae3894b670f13e3dcae231c4158f70eaf9a337c206"
   },
   {
     "summary": {
@@ -3547,7 +3659,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为康复用外骨骼步态控制算法优化。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "d813f34e17223c0113d8e2c84b7acf0507ec30adc3d99037c8782b09051a30f6"
   },
   {
     "summary": {
@@ -3572,7 +3685,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要研究对象为航天机器人月球洞穴探索任务。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "9a7b1bfa7945f12f8b0b52c354ec68633f5f83c505ae78d5dd621235f5c6943e"
   },
   {
     "summary": {
@@ -3608,7 +3722,8 @@
       "inspiration_reason": "提出针对VLA模型定量物理理解能力的评测基准，揭示显式3D空间与物理信息对提升任务成功率的关键作用。这为改进VLA模型的空间推理模块提供了明确的优化方向和数据支撑。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "750ea7ed8a0704704c262c6d7ede36396d667271311f80a746cb958ed05ce511"
   },
   {
     "summary": {
@@ -3649,7 +3764,8 @@
       "inspiration_reason": "提出Demo Cross-Attention机制，使动作分支通过冻结特征直接读取演示帧，并利用Foresight Indexing在无对齐标签下索引关键演示帧。该机制有效解决了WAM在上下文模仿中忽视演示轨迹的问题，为提升生成式策略的忠实度提供了新范式。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "2e23469aaf96eb91bc49437e3e7fabe67e9dcbe44f85105b3b40536b5a1fd1bb"
   },
   {
     "summary": {
@@ -3674,7 +3790,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为轮足机器人全身轨迹优化与运动控制。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "8e10e2b52270f635fdc0e0053939b97ccc79aacfcf2213e94f9ab84aaf4026f8"
   },
   {
     "summary": {
@@ -3729,7 +3846,8 @@
       "inspiration_reason": "建立专门评估世界模型失败保真度的基准，识别成功幻觉风险。提出的失败模式分类和一致性评估框架，可直接用于诊断和改进当前世界模型在规划中的保守性与安全性问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "8bd2ab468c3b228c3830fe00c7b65fcea1d8c78198eaee876c938a8132238f06"
   },
   {
     "summary": {
@@ -3764,7 +3882,8 @@
       "inspiration_reason": "提出StateWAM框架，将世界状态分为几何驱动的持续演化（3D体素融合）和历史保留（快照记忆），并通过State-to-World Prediction模块进行隐式监督。这种显式的持久化状态建模机制，可有效解决部分可观测性下的长程任务记忆遗忘问题。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "030045776b4b3a402aeb0c190a8e6aef4b4c1e63d2288de7e4f7b515d665ef96"
   },
   {
     "summary": {
@@ -3800,7 +3919,8 @@
       "inspiration_reason": "提出RoT机制，将场景变化的过渡状态嵌入动作专家内部，通过逐层读写实现动作与预测的深度耦合，并用线性头监督潜变量变化而非像素外观。这种去耦合视觉专家的紧凑状态建模方式，为提升WAM的动作一致性和推理效率提供了高效架构。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "ce8f200d6320ef7b7d0d26c9b05c895d7457cc3f8cd7560e3ff73f0c0b09d82c"
   },
   {
     "summary": {
@@ -3825,7 +3945,8 @@
       "inspiration_reason": "",
       "exclude_reason": "核心贡献为四足机器人运动预测的世界模型。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "48207853ba7f665c5ddd596425db7bf19351e7684b744e1f52215ea580356d2f"
   },
   {
     "summary": {
@@ -3850,7 +3971,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f6731347603e2e4bc6f5a6bdfd07665ce3041d36ec1c7e07b00e3126db5af2f8"
   },
   {
     "summary": {
@@ -3877,7 +3999,8 @@
       "inspiration_reason": "",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "0c902cf680fe70ef62c25908312cea6151fa57ccd326f07539fbffd8b69515ad"
   },
   {
     "summary": {
@@ -3902,7 +4025,8 @@
       "inspiration_reason": "",
       "exclude_reason": "主要贡献为自动驾驶交叉口协同管理算法。",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "46d6db13b21732374185b3eac5eb906e78796c5f6a023fe0935dee182294e0ef"
   },
   {
     "summary": {
@@ -3938,7 +4062,8 @@
       "inspiration_reason": "将动作视为图像块进行联合生成的机制，可迁移至VLA架构，复用视觉生成器的投影层以统一具身动作表示。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "fd498e7b280cd2aad8f68bd5e89807983c505a24c92a9f993265049b722b833e"
   },
   {
     "summary": {
@@ -3979,6 +4104,7 @@
       "inspiration_reason": "执行器自引导训练（Self-bootstrapping）通过自身成功轨迹微调VLA，实现了无需新专家演示的自主进化与持续学习。",
       "exclude_reason": "",
       "uncertainty_reason": ""
-    }
+    },
+    "abstract_sha256": "f2105a6e3d0185b9a7485d08450d42e18bf1c35857355a7802ec64db49010281"
   }
 ]
