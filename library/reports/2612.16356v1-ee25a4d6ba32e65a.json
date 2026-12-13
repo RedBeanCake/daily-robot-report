@@ -1,0 +1,489 @@
+{
+  "research_types": [
+    "VLA",
+    "Agent 系统",
+    "具身基础模型",
+    "生成式动作表示",
+    "多模态推理"
+  ],
+  "abstract_zh": "Robot-use agents（RUAs）让通用 vision-language models（VLMs）操作 physical robots。许多 RUAs 通过 tool calls 表达动作，或逐个 token 生成 target poses。这些接口使其难以根据视觉反馈快速更新运动。本文提出 Unified-RUA，一种预训练 VLM，在不使用 separate action head 或 external 3D perception / inverse kinematics pipeline 的情况下，结合 multimodal reasoning、tool use 和 continuous trajectory generation。其统一 output interface 通过 frozen language head 的 dedicated sub-vocabulary，在一次 forward pass 中解码 trajectory chunk。模型在生成 text 或 tool calls 时 mask 这些 action tokens。在统一 generation stream 中，对第一个 token 进行 greedy decoding，以决定模型是立即行动还是进行 deliberation。当需要 deliberation 时，模型复用 cached prefix 进行推理和 tool calls，随后生成下一条 trajectory。经过单阶段 offline supervised fine-tuning，Unified-RUA-4B 在操作成功率和延迟上优于所评估的 tool-augmented 和 text-action RUAs。它还在未见场景中 zero-shot 执行 interactive pick-and-place，并在 4,933 个评测项中保留 visual question answering 和 tool use，且无 action-token leakage。",
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000021",
+          "b000043",
+          "b000049"
+        ],
+        "input": "多视图 RGB observations、任务 prompt、proprioception、子目标状态",
+        "output": "连续 trajectory chunk、文本回复或 tool calls",
+        "scenario": "单臂、双臂和未见桌面闭环操作",
+        "task": "在统一 VLM 内完成机器人操作代理的推理、工具调用与连续轨迹控制",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000051",
+          "b000174"
+        ],
+        "input": "图像、问题、工具 schema 和任务上下文",
+        "output": "VQA 答案、工具调用文本，且不输出 action-token leakage",
+        "scenario": "CV-Bench、RealWorldQA、MMMU、ERQA、Where2Place、Spatial-VQA、Tool-Eval-30",
+        "task": "保留通用多模态理解与零样本工具使用能力",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000003",
+          "b000011",
+          "b000012"
+        ],
+        "text": "现有 RUA 若依赖 tool primitives 或逐 token target pose，动作执行被外部控制器和多次解码切割，难以根据视觉反馈高频更新。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000012",
+          "b000018"
+        ],
+        "text": "端到端 VLA 虽能连续控制，但外挂 action head 或全词 action-token fine-tuning 会扭曲语言特征和 logit，导致 open-ended VQA 与 tool calling 退化。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000012",
+          "b000017",
+          "b000018"
+        ],
+        "text": "需要在同一个 frozen LM head 中同时承载离散语言、工具调用和连续轨迹，而不引入外部 action head、3D perception 或 IK pipeline。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000039",
+          "b000042",
+          "b000043"
+        ],
+        "text": "闭环控制要求 temp=0 的确定式解码，但空 think 模板会使 deliberation 概率被稀释；同时需要低延迟路由、子目标状态跟踪和在线自校正。",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000013",
+        "b000021",
+        "b000038"
+      ],
+      "text": "用绝缘的 action sub-vocabulary 把连续轨迹解码嵌入 frozen LM head，并在同一个 generation stream 中用第一个 token 直接路由到立即控制或推理工具分支。",
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000012",
+          "b000017",
+          "b000018",
+          "b000024",
+          "b000025",
+          "b000029",
+          "b000031",
+          "b000043"
+        ],
+        "closest_methods": [
+          "Fast-RUA",
+          "GPT-6 Astra",
+          "RT-2 / OpenVLA / pi0-FAST style action-token VLAs",
+          "external MLP/diffusion action-head VLAs"
+        ],
+        "evidence_gap": null,
+        "prior_approach": "Tool-augmented RUAs 调用外部 3D、code 或 IK 原语；text-action RUAs 逐 token 输出目标 pose 给外部控制器；action-head VLAs 外挂动作头或用未 mask 的全词表 action tokens 微调。",
+        "technical_change": "保留 frozen LM head，在语言与动作之间做互补 logit masking；用 K 个 parallel action queries 一次前向解码 Legendre 轨迹系数；把控制/推理决策前置到第一个 token 的 greedy routing，并复用 prefix KV cache 更新子目标状态。",
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "block_ids": [
+          "b000021",
+          "b000024",
+          "b000025"
+        ],
+        "text": "Unified-RUA 从预训练 VLM 出发，保持输入 embedding 与 LM head 权重 100% frozen。词表被划分为语言 token 集合和稀有 action sub-vocabulary A，其中 C=256 个动作 bin 由离线选择，使其向量对语言子空间的投影较小。生成文本或工具调用时，A 上的 logits 被 mask 到负无穷；在动作 query 位置，语言 tokens 上的 logits 被 mask 到负无穷，从而形成绝缘的动作分布。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000035"
+        ],
+        "text": "每个动作 query hidden state 在 C 个 bins 上得到离散分布，训练使用 two-hot cross-entropy：连续系数落在两个相邻 bin 之间时，按距离分配到两个 bin。推理用期望 c_k=sum_j q(j|h_k)b_j 直接恢复连续标量，避免量化取整误差。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000029",
+          "b000032"
+        ],
+        "text": "动作解码采用 parallel action queries。模型输出一个 box_start 标记后，附加 K=25 个固定 native placeholder tokens，依靠 sequential RoPE 区分位置；一次因果前向同时得到所有 hidden states 和系数，不需要自回归动作 token。单臂对应 6M=24 个连续坐标与阶次槽位，再加一个离散 gripper 初始到终态转移槽；双臂扩展到 2K=50 个并行查询。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000035",
+          "b000064"
+        ],
+        "text": "每条相对 6-DoF trajectory 在 chunk-initial local TCP frame 中表示，时间窗 T_w=0.40s，参数化为前 M=4 个非周期或thonormal Legendre 多项式。解码系数通过 xi_d(tau)=sum_m c_{d,m} P_m(tau) 还原连续轨迹。相比周期 DCT-II 基，Legendre 表示不施加周期边界约束，减少 chunk-boundary velocity jump。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000042",
+          "b000043"
+        ],
+        "text": "统一 generation stream 在第一个 token 处完成路由。若第一个 token 是 box_start，模型直接输出 K 个动作查询，执行零文本 20Hz 轨迹控制；若需要 deliberation，第一个 token 是 think，随后输出 4 到 32 token 的观察文本、调用 todo_write 或 todo_patch(reopen) 更新可写子目标状态，再接 box_start 和动作查询完成在线自校正。VQA 或一般工具任务则走文本/工具回复并以 im_end 结束。整个闭环共享 prefix KV cache，避免累积长历史带来的延迟。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000043",
+          "b000050",
+          "b000173"
+        ],
+        "text": "训练目标为 L(theta)=L_text+L_act：文本与工具部分使用 masked causal language cross-entropy，动作部分使用 K 个 parallel action slots 在 A 上的平均 cross-entropy。统一采用单阶段 offline SFT；训练中启用 training-only anti-shortcut attention mask，随机阻断全局视图和 prompt token 到动作查询的直接注意力，并对 proprioception 做 dropout；推理时移除该 mask，运行开销为零。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000170",
+          "b000171",
+          "b000172"
+        ],
+        "text": "为统一异质机器人数据，所有训练窗口被标准化到物理 0.40s、chunk-initial local TCP 坐标系，并投影到共享 Legendre 系数，不需要 embodiment-specific output heads。统一训练序列由离线轨迹合成：从运动学检测物理阶段边界以划分子目标；从未完成轨迹中注入过期 subgoal state 以监督 stale-state correction；将工具响应、确认对话和轨迹目标拼接，形成工具/对话到连续动作的转换样本。",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000049",
+          "b000173"
+        ],
+        "text": "基座为 RoboBrain2.5-4B。Unified-RUA 对 language/merger 和 vision 部分使用 LoRA，训练后合并进 backbone；推理不再切换 adapter，也不使用外部 action head、3D perception 服务或 IK planner。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000050",
+          "b000173"
+        ],
+        "text": "训练混合包括 83.5% 机器人轨迹、11.5% multimodal VQA 和 5.0% general tool schemas，数据源涵盖 LIBERO、RoboDojo、RoboTwin 2.0、六个 OXE real-robot datasets、空间 VQA、general VQA 和 28 个多候选 function-calling schemas。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000050",
+          "b000171",
+          "b000172",
+          "b000173"
+        ],
+        "text": "Unified-stream supervision 通过离线合成获得：阶段边界路由、counterfactual stale-subgoal injection、paired tool-branching 和 dialogue-to-trajectory recombination。训练包含 20,000 base steps 和 1,200 subgoal-alignment steps，不使用 online simulator rollouts。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000049",
+          "b000051"
+        ],
+        "text": "LIBERO 闭环单臂：2,000 episodes，覆盖 Spatial、Object、Goal 和 LIBERO-10；指标为 success rate，并在单 GPU batch=1 下测量 chunk/call latency，实时阈值是 0.40s@20Hz 对应小于 400ms/chunk。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000051",
+          "b000054"
+        ],
+        "text": "RoboTwin 2.0 双臂：2,000 windows、50 tasks、5 个 dual-arm bodies，外加 100 anomaly trials；指标包括 TCP MAE、rotation MAE、gripper accuracy 和 stage-anomaly rollback。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000051",
+          "b000056",
+          "b000174"
+        ],
+        "text": "通用能力：4,933 items 跨 CV-Bench、RealWorldQA、MMMU、ERQA、Where2Place、Spatial-VQA 和 Tool-Eval-30；指标为准确率、action-token leakage 和 unseen tool schema 表现。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000051",
+          "b000059",
+          "b000060"
+        ],
+        "text": "未见桌面 zero-shot：62 episodes，在 MuJoCo 场景上以 300 steps（15s@20Hz）为上限，测试 counterfactual sensor-tool sorting 和 dialogue plus pick-and-place；指标为 no-limit/≤15s joint success 与 median time。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000010",
+          "b000046",
+          "b000051"
+        ],
+        "text": "Tool-augmented RUAs：CaPtain-4B、Fast-RUA-4B、Fast-RUA-27B，通常依赖外部感知、代码执行或运动原语。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000011",
+          "b000046",
+          "b000051"
+        ],
+        "text": "Autoregressive text-action RUAs：GPT-6 Astra、PEAR-27B、EASG-0.8B，将目标 pose 作为文本或 JSON token 输出，再由外部 IK/controller 执行。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000063",
+          "b000064"
+        ],
+        "text": "接口消融基线：autoregressive action tokens、external MLP action head、periodic DCT-II trajectory basis，以及去掉 think routing 的变体。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "Fast-RUA-27B",
+        "baseline_value": 88.8,
+        "benchmark": "LIBERO",
+        "block_ids": [
+          "b000046",
+          "b000054"
+        ],
+        "condition": "2,000 closed-loop episodes",
+        "method": "Unified-RUA-4B",
+        "metric": "Success Rate",
+        "task": "closed-loop manipulation",
+        "unit": "%",
+        "value": 95.4,
+        "text": "Unified-RUA-4B 在 LIBERO 上达到 95.4%，高于表 1 所列 tool-augmented 和 text-action RUAs；同一表中还列出其满足 raw RGB、无外部 IK、连续 chunking 和通用能力四项。",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Fast-RUA-4B",
+        "baseline_value": 1248.3,
+        "benchmark": "Closed-loop latency",
+        "block_ids": [
+          "b000046",
+          "b000055"
+        ],
+        "condition": "single NVIDIA RTX PRO 6000, batch=1",
+        "method": "Unified-RUA-4B",
+        "metric": "mean chunk/call latency",
+        "task": "real-time manipulation",
+        "unit": "ms",
+        "value": 204.2,
+        "text": "全 episode 平均为 204.2ms/chunk，巡航 chunk 的 p50 为 95.0ms/chunk，低于 400ms 实时预算；相较列出的 RUA 调用延迟低一到三个数量级。",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Base VLM RoboBrain2.5-4B",
+        "baseline_value": 0.356,
+        "benchmark": "General VLM/tool benchmarks",
+        "block_ids": [
+          "b000056",
+          "b000174"
+        ],
+        "condition": "4,933 items; Tool-Eval-30 uses 16 unseen schemas",
+        "metric": "action-token leakage",
+        "task": "VQA and tool use retention",
+        "unit": "%",
+        "value": 0.0,
+        "text": "在 4,933 个评测项中 action-token leakage 为 0.000%；宏观平均为 72.2，高于 base 的 69.6，其中 unseen Tool-Eval-30 达 96.7%，Spatial-VQA 达 92.0%。",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Fast-RUA-27B",
+        "baseline_value": 0.0,
+        "benchmark": "Counterfactual Sensor-Tool Sorting",
+        "block_ids": [
+          "b000059",
+          "b000060"
+        ],
+        "condition": "20 episodes, ≤15s at 20Hz",
+        "metric": "≤15s Success Rate",
+        "task": "zero-shot sensor-branching manipulation",
+        "unit": "%",
+        "value": 85.0,
+        "text": "从相同初始 RGB 观察出发，Unified-RUA-4B 能自主 query_sensor、给出温度一致回复，并在 15s 内完成 85.0%；同一基准下 Fast-RUA-27B 为 0.0%。",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Periodic DCT-II",
+        "baseline_value": 0.9,
+        "benchmark": "Trajectory basis ablation",
+        "block_ids": [
+          "b000063",
+          "b000064"
+        ],
+        "condition": "K=25, chunk-boundary h=0 error",
+        "metric": "Boundary error",
+        "task": "continuous trajectory decoding",
+        "unit": "mm",
+        "value": 0.43,
+        "text": "Legendre-25 相比周期 DCT-II 将 chunk-boundary error 从 0.90mm 降到 0.43mm，全步 MAE 从 0.96mm 降到 0.71mm，支持非周期轨迹基对边界误差的改善。",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "w/o think routing",
+        "baseline_value": 0.0,
+        "benchmark": "Stale-state anomaly episodes",
+        "block_ids": [
+          "b000065",
+          "b000066"
+        ],
+        "condition": "40 trials, temp=0, mid-episode stale subgoals",
+        "metric": "self-correction success",
+        "task": "online anomaly recovery",
+        "unit": "%",
+        "value": 95.0,
+        "text": "首 token routing 在 40 个 stale-state 注入 episode 中触发 40/40 检测、0/40 假触发，并完成 38/40 自校正；去掉 think routing 后自校正为 0.0%。",
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000051",
+          "b000060"
+        ],
+        "text": "主要闭环结果来自 LIBERO、RoboTwin 2.0 和 MuJoCo 仿真环境，论文未给出真实机器人上的完整物理部署实验，因此 20Hz 实时性和自校正结论可能受仿真时钟、执行器延迟和物理扰动限制。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000174"
+        ],
+        "text": "通用能力并非完全无损：相对 base VLM，Unified-RUA-4B 在 MMMU、RealWorldQA 和 Where2Place 上出现下降；宏观平均改善掩盖了部分细粒度 benchmark 回退。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000043",
+          "b000065",
+          "b000172"
+        ],
+        "text": "路由和子目标状态更新依赖离线合成的阶段边界、stale-state injection 和工具分支样本，实验异常主要覆盖温度查询和子目标过期；对开放式长程状态漂移或未见失败模式的覆盖仍有限。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000060",
+          "b000177"
+        ],
+        "text": "作者指出纯 2D RGB 在旋转物体抓取上存在几何限制：+90 度旋转盒场景成功率仅为 66.7%，而依赖 RGB-D depth 的基线在某些未见放置任务上更有优势。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000024",
+          "b000049"
+        ],
+        "text": "action sub-vocabulary 依赖特定 tokenizer 和 frozen LM head 中可找到的稀有 singleton tokens，跨不同 VLM base 或词表结构的稳定性未在论文中验证。",
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000063"
+        ],
+        "text": "将连续动作编码为 frozen LM head 内部的绝缘 action sub-vocabulary，并用互补 logit masking 隔离语言输出，可为统一 VLA 接口设计提供具体机制：在不挂 action head、不破坏文本 logits 的情况下输出连续轨迹。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000039",
+          "b000042",
+          "b000019"
+        ],
+        "text": "对 temp=0 下空 think 概率稀释的形式化以及 first-token greedy routing，可迁移到 Agent harness 或具身系统中的 System 1/System 2 切换，用来决定直接执行、工具调用还是显式推理。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000064"
+        ],
+        "text": "并行 action queries 加 two-hot expectation decoding、非周期 Legendre trajectory representation 可作为生成式动作表示的参考，尤其适合需要单次前向输出平滑动作 chunk 且避免边界速度跳变的世界模型或策略解码器。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000043",
+          "b000065"
+        ],
+        "text": "共享 prefix KV cache、可写子目标状态和工具更新形成紧凑闭环记忆，对需要持续学习、反思和在线自校正的 embodied agents 具有借鉴价值。",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "block_ids": [
+        "b000003",
+        "b000014",
+        "b000021"
+      ],
+      "score": 5,
+      "reason": "论文直接研究 VLM/robot-use agent 的连续轨迹生成、多模态推理、工具调用和闭环操作策略，核心落在 VLA、具身基础模型与 Agent 系统的交叉问题上。"
+    },
+    "inspiration": {
+      "block_ids": [
+        "b000024",
+        "b000042",
+        "b000031",
+        "b000043"
+      ],
+      "score": 5,
+      "reason": "实际提出的机制包括：frozen LM head 内的绝缘 action sub-vocabulary、互补 logit masking、并行 two-hot Legendre 轨迹解码、first-token greedy routing 和 prefix-KV 子目标更新。这些机制可迁移到统一 VLA 接口、无外部 action head 的策略模型、Agent harness 的确定式模式切换以及动作 chunk 的生成式表示；迁移逻辑具体且不依赖空泛的性能提升。"
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.16356",
+    "version": 1,
+    "input_sha256": "c45d18aec853830c75196f37c87414cd277a98a220fc2d4d88e1b419e5635d6c"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

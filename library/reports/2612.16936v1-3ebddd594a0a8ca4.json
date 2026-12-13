@@ -1,0 +1,684 @@
+{
+  "abstract_zh": "从观察中模仿允许机器人即使在不同身体上录制，也能从无专家动作或任务奖励的示范中学习。现有评估对这种本体偏移给出的洞察有限：在同一本体中学习不测试它，而严重迁移可能使被测方法接近性能下限。我们提出 MIRACLE，一个从观察模仿基准，它在具有不同控制接口的目标本体间共享无动作示范，并跨越具有不同交互要求的任务和分级初始状态偏移。在任务-本体组合上，被评估方法的表现取决于任务和身体，一个组合上的结果对另一个组合的指导有限。随着初始状态偏离示范，名义分数也变得信息更少。MIRACLE-Real 将在校准质点模拟中训练的策略零样本部署到 Franka 机械臂。在 600 次物理试验中，模拟性能迁移到无接触到达，但在物体交互中变得不太可靠，在模拟中得分为 1.00 的检查点在物理得分上从 0.00 到 0.70。重放测得的复位和动作指向不匹配的物体朝向和接触可能是原因。因此，MIRACLE 为开发其性能在任务、身体、初始状态和硬件上持续的从观察模仿方法提供了试验平台。",
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000028",
+          "b000030",
+          "b000035",
+          "b000061",
+          "b000062",
+          "b000064",
+          "b000066",
+          "b000069"
+        ],
+        "input": "MIRACLE 模拟：共享 object-centric 场景 x_t^r、目标本体感觉 p_t^r、任务 token t_e、目标本体 ID r_e；学习者可选接收本体感觉。",
+        "output": "目标本体动作 a_t^r（所有本体映射到公共 30 维 [-1,1] 动作空间）以及 episode 任务分 S∈[0,1]。",
+        "scenario": "MIRACLE 模拟基准：MoveToRegion、FixColour、MoveToCorner 三个核心任务，MakeLine 为长时序压力任务；目标本体为离散移动机器人、连续差速机器人、Franka Panda 机械臂；评估名义 Demo 分布和 TestJitter λ∈{0.25,0.5,1,1.5,2}。",
+        "task": "从 2D 无动作示范学习跨本体机器人模仿策略",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000097",
+          "b000100",
+          "b000101",
+          "b000102",
+          "b000103",
+          "b000104"
+        ],
+        "input": "MIRACLE-Real 物理部署：外部 ZED 和腕部 RealSense 结合 ArUco 标记重建物体中心状态、机器人位姿和目标区域；写入 MuJoCo 场景评分；策略动作经 Cartesian servo 执行。",
+        "output": "Franka 末端执行器的 Cartesian 速度/目标位置命令，以及物理任务分、终止停留和行为轨迹。",
+        "scenario": "550×550 mm 平面竞技场中的 Franka Panda：主要评估 MoveToRegion 和 FixColour；MoveToCorner 作为压力条件；模拟训练策略零样本部署，自主物体复位重复评估。",
+        "task": "将模拟训练策略零样本部署到 Franka 机械臂并测量物理迁移",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000069"
+        ],
+        "text": "未使用预训练基础模型；策略从头训练，并固定任务和本体嵌入通过 cross-attention 条件化 entity encoder。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000046",
+          "b000059",
+          "b000100"
+        ],
+        "text": "评估的方法沿用已发表 IfO 目标并适配，包括 BCO、LABCO、LAPO、GAIFO、DIFO、IQ-Learn、LS-IQ、SMODICE、OSMODICE、DILO；环境基于 MAGICAL 任务，真机基于 Franka、MuJoCo 和 ArUco 感知。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000057",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064",
+          "b000065",
+          "b000066",
+          "b000067",
+          "b000068"
+        ],
+        "text": "MIRACLE 模拟：核心为 3 个任务×3 个本体=9 个 task-embodiment pairs，另有 MakeLine；评估名义 Demo 与分级 TestJitter；指标包括 final score、budget-normalised learning AUC、peak-final loss 和 AUC_λ。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000097",
+          "b000098",
+          "b000100",
+          "b000104",
+          "b000105",
+          "b000117"
+        ],
+        "text": "MIRACLE-Real：单 Franka 平台，MoveToRegion 和 FixColour 为主，MoveToCorner 作压力条件；每方法/任务/训练条件 3 seeds×10 trials=30 次，总 600 次物理试验，另有 120 次 MoveToCorner 压力试验。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000011",
+          "b000078"
+        ],
+        "text": "性能强烈依赖任务与本体组合；方法不仅需要推断示范任务，还需要通过目标本体自己的控制接口实现该任务。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000045",
+          "b000087"
+        ],
+        "text": "动作标注类方法需要从学习者交互中构造动作标签，但无方向探索很少产生示范中的物体运动。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000083",
+          "b000120"
+        ],
+        "text": "初始状态偏离示范分布时，名义分数与扰动分数的相关性下降，导致单一 demo 成绩不足以反映鲁棒性。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000114",
+          "b000115",
+          "b000116"
+        ],
+        "text": "真机上的物体朝向未受控、接触响应差异和模拟反馈不一致会使满分模拟策略在物理交互任务上失败。",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000010",
+        "b000021",
+        "b000057",
+        "b000064"
+      ],
+      "text": "在每个任务内固定无动作示范和评分规则，跨不同控制接口的目标本体、分级初始状态偏移和真机 zero-shot 部署分别变化，从而将跨本体 IfO 的持续性拆解为可比较的实验轴。",
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000021",
+          "b000057",
+          "b000062"
+        ],
+        "closest_methods": [
+          "D4RL PointMaze observation-only",
+          "PointMaze→AntMaze severe transfer"
+        ],
+        "prior_approach": "要么去掉专家动作但保留学习者与示范者同本体，要么换成 Ant 造成单一极端迁移并让所有方法接近地板。",
+        "technical_change": "MIRACLE 用同一套 2D 无动作示范和任务评分跨越离散、差速和 Panda 等不同控制接口，并用分级 TestJitter、分离/共享策略训练比较方法性能如何随任务和身体变化。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000021",
+          "b000061",
+          "b000064",
+          "b000097"
+        ],
+        "closest_methods": [
+          "X-MAGICAL"
+        ],
+        "prior_approach": "X-MAGICAL 是最接近的基准，但主要使用不同 2D agents 的扫动任务，并用于从视频学习奖励。",
+        "technical_change": "MIRACLE 固定动作less示范和成功评分，在任务交互需求、控制接口类型、初始状态分布和物理 zero-shot 部署上受控变化，以直接比较 IfO 方法而非只训练奖励模型。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044"
+        ],
+        "closest_methods": [
+          "BCO",
+          "LAPO"
+        ],
+        "prior_approach": "BCO 用逆动力学给专家轨迹贴目标动作标签；LAPO 从示范中学习潜动作表示。",
+        "technical_change": "LABCO 从学习者自己的转换中学习潜动作 inverse model 和目标控制 decoder，并用目标动作监督 grounding；专家轨迹被标为潜动作后通过 BC 训练潜策略，不依赖专家动作或任务奖励。",
+        "kind": "Fact"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000010",
+          "b000021",
+          "b000064",
+          "b000076"
+        ],
+        "text": "将动作less示范、目标控制接口、任务交互需求和初始状态偏移作为独立轴，可为 VLA 或通用机器人策略建立更可靠的跨本体评测协议，避免单一任务或单一本体结果误导结论。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044"
+        ],
+        "text": "LABCO 的 learner-transition latent-action inverse/decoder 可作为无动作标签跨本体表示学习的模板：先从自身交互和自身控制中 grounding 动作变量，再迁移到不同控制接口。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000087",
+          "b000115",
+          "b000116"
+        ],
+        "text": "物体交互覆盖率测量和物理 reset/action replay 可用于世界模型或 sim-to-real 诊断，分离初始分布失配、物体朝向失配和接触动力学失配。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000079",
+          "b000095",
+          "b000120"
+        ],
+        "text": "reward-free 方法的 peak-final loss 与 checkpoint selection 难题提示，需要发展不依赖任务奖励的 competence metric，以便在模仿训练中筛选可用策略。",
+        "kind": "Recommendation"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000124"
+        ],
+        "text": "主分析限于 3 个核心任务和 3 个目标本体，MakeLine 仅作长时序压力条件；共享策略实验中多数 pair 的交互预算小于分离策略，且网络更深。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000125"
+        ],
+        "text": "基准使用 object-centric 状态和 ArUco 硬件感知，不测试原始视觉对应、外观变化或一般感知鲁棒性。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000126",
+          "b000046"
+        ],
+        "text": "完整 MIRACLE 网格只选代表 IfO 家族和奖励可用参考，排名取决于适配实现、超参数和给定交互预算，不等同于原始算法在原始设置下的排名。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000091",
+          "b000124"
+        ],
+        "text": "共享策略性能下降不能完全归因于联合训练干扰；matched-control 只覆盖 PPO* 四个 pair，未覆盖 reward-free 方法，也未隔离预算、网络深度和任务/本体干扰。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000079",
+          "b000095"
+        ],
+        "text": "reward-free 协议中早期 checkpoint 可能更好，但任务分不能用于选择 checkpoint；peak 是 50 次评估中的最大值，向上偏置。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000127"
+        ],
+        "text": "物理实验限于单个 Franka/arena、planar point-mass 模拟和固定策略 zero-shot；TestJitter continuation 同时改变训练时长和 reset 分布，且每格 30 个 episode 主要来自三个 checkpoint。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000115",
+          "b000116"
+        ],
+        "text": "reset 和 action replay 表明物体 yaw 与接触响应能改变结果，但仍有 87/300 从记录重置在模拟中成功而物理失败；接触模型、感知和反馈差异未被完全分离。",
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000035"
+        ],
+        "text": "问题接口：示范只包含 object-centric 场景轨迹 x^E_{0:T}，无专家动作、奖励、成功标签或目标本体感觉。目标本体 r 看到对应场景 x^r_t 和自身本体感觉 p^r_t，在自身动作空间 A_r 中输出 a^r_t，并按自身动力学演化。策略条件为 (x^r_t,p^r_t,t_e,r_e)。学习者还可收集自身转换 (x^r_t,p^r_t,a^r_t,x^r_{t+1},p^r_{t+1})，用于构造中间监督。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000059",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064",
+          "b000069",
+          "b000091"
+        ],
+        "text": "基准构造：每任务使用 24 条来自 MAGICAL 改编的 2D observation-only 示范，并在同一任务的所有目标本体间共享。三个核心任务分别覆盖无接触到达、移除错放物体和定向运输物体；MakeLine 为额外长时序多物体压力任务。目标本体包括离散 18 命令移动机器人、连续差速机器人和通过 joint-position 控制的 Panda。所有本体使用同一 object-centric 观察格式、同一评分器和公共 30 维动作向量；任务与本体嵌入通过 cross-attention 条件化编码。训练分为每个 pair 单独训练，以及多任务、多本体、全联合共享策略。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000046"
+        ],
+        "text": "IfO 方法族：行动标注类用学习者交互拟合 inverse model，再给专家转换贴动作标签；LATENT-action policies 学习潜动作；对抗状态匹配类从专家/学习者状态转换中构造模仿奖励；inverse soft-Q 类通过软 Bellman 目标恢复隐式奖励；occupancy/value matching 类匹配状态访问或观察转换。完整网格为计算原因选 LABCO、GAIFO、SMODICE 作为代表，并用 PPO*、LAPO* 作奖励可用参考。GAIFO 采用单状态任务条件 discriminator，因为不同本体动作频率不同。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044"
+        ],
+        "text": "LABCO：学习者从自身转换训练 inverse model φ(x_t^r,x_{t+1}^r)→z_t 和 decoder p_ψ(z_t,r_e,p_t^r)→a_t^r，目标是最小化给定潜动作和当前本体状态预测真实控制 a_t^r 的负对数似然。随后用 φ 将专家场景转换标为潜动作 z_t^E，再以 BC 拟合潜策略 π_z。执行时策略输出 z_t，再由 decoder 映射到目标本体控制。模型先使用随机转换训练，再用当前策略收集的交互继续精炼。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000069"
+        ],
+        "text": "评测指标：每个任务给 S∈[0,1]，适合 binary success 的任务用成功率，部分完成有意义的任务用进度；episode 不早停，并取最高达到分。学习性能用 final score 和按交互预算归一的 learning AUC 表示。初始状态鲁棒性用 AUC_λ 在 TestJitter 梯上积分 final score。每个 pair 训练 5 个 seed，评测 50 个 checkpoint，确定性动作，每 checkpoint 10 个 episode；分离策略预算为 MoveToRegion 1M、FixColour/MoveToCorner 2M、MakeLine 4M 步。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000100",
+          "b000101",
+          "b000102",
+          "b000103",
+          "b000104"
+        ],
+        "text": "MIRACLE-Real：外部 ZED、腕部 RealSense、固定 ArUco 和物体 ArUco 标记重建场景；四个固定标记定义竞技场，PnP 估计相机位姿，物体标记回投到自身高度平面；机器人位置由 forward kinematics 得到，hand-eye calibration 将竞技场坐标系与机器人基座关联。测量状态写入对应 MIRACLE 任务的 MuJoCo 场景并由同一评分器打分。模拟端用点质量策略动作控制持久目标 g_{t+1}=clip(g_t+0.1a_t,-0.9,0.9)；真机端 Cartesian servo 以 k_p=1.25 s^{-1}、v_max=0.10 m/s 跟踪该目标。模拟执行器阻尼经系统辨识校准，平均位移 33.9 mm/步，硬件 33.7 mm/步。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000103",
+          "b000104",
+          "b000113",
+          "b000114",
+          "b000115",
+          "b000116"
+        ],
+        "text": "物理诊断：自主复位只恢复物体位置，不恢复 yaw；记录每个 trial 的 achieved reset。作者进一步将测得 reset 和已执行动作重放回模拟：用记录重置替代名义重置会降低模拟成功，用记录 yaw 或仅位置替换可分离其影响；开环执行物理动作序列时推杆跟踪较准但物体在约 65% trial 中偏离超过 10 mm，显示接触响应和物体朝向是 sim-to-real 失败的重要机制。",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ],
+        "text": "常规模仿学习依赖目标机器人上的动作标签轨迹；IfO 希望只用场景演化学习，但现有评测若同本体则不检验 embodiment shift，若跨本体迁移过强则方法接近地板，难以比较。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000010",
+          "b000021"
+        ],
+        "text": "需要一种受控基准，使动作less示范和评分固定，同时改变目标控制接口、任务交互需求、初始状态偏移，并能连接模拟和真实部署。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "PPO*",
+        "baseline_value": 0.699,
+        "benchmark": "MIRACLE simulation (9 core task-embodiment pairs)",
+        "block_ids": [
+          "b000071"
+        ],
+        "condition": "five training seeds; nominal Demo distribution; aggregate over 9 pairs",
+        "metric": "Demo learning AUC",
+        "task": "core aggregate",
+        "text": "9 个核心任务-本体组合上 GAIFO 是奖励无关方法中最强，平均 Demo learning AUC 为 0.565，高于 LABCO 的 0.169 和 SMODICE 的 0.329，但低于 PPO* 的 0.699。",
+        "unit": null,
+        "value": 0.565,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "shuffled method labels",
+        "baseline_value": 0,
+        "benchmark": "MIRACLE simulation (36 cell pairs)",
+        "block_ids": [
+          "b000076"
+        ],
+        "condition": "mean Demo learning AUC ranks across five methods",
+        "metric": "Spearman correlation",
+        "text": "九个核心单元格之间五种方法平均 Demo learning AUC 排名的 Spearman 相关性均值为 0.41，说明单个任务-本体组合的排名不能可靠外推。",
+        "unit": null,
+        "value": 0.41,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "PPO*",
+        "baseline_value": 0.92,
+        "benchmark": "MIRACLE simulation",
+        "block_ids": [
+          "b000078"
+        ],
+        "condition": "MoveToRegion/Panda; reward-free methods",
+        "metric": "learning AUC upper bound",
+        "task": "MoveToRegion/Panda",
+        "text": "MoveToRegion/Panda 是最大任务-本体差异之一：PPO* 和 LAPO* 分别达到 0.92 和 0.81 learning AUC，而所有奖励无关方法不超过 0.08。",
+        "unit": null,
+        "value": 0.08,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "joint-position interface",
+        "baseline_value": 0.006,
+        "benchmark": "MIRACLE simulation single-factor control",
+        "block_ids": [
+          "b000078"
+        ],
+        "condition": "PPO* on MoveToCorner/Panda; planar end-effector control vs joint-position",
+        "metric": "learning AUC",
+        "task": "MoveToCorner/Panda",
+        "text": "单因子控制显示，将 Panda 动作接口从 joint-position targets 改为 planar end-effector control 可将 PPO* 在 MoveToCorner/Panda 的 learning AUC 从 0.006 提升到 0.223。",
+        "unit": null,
+        "value": 0.223,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "random actions upper bound",
+        "baseline_value": 1.3,
+        "benchmark": "MIRACLE simulation",
+        "block_ids": [
+          "b000081",
+          "b000087"
+        ],
+        "condition": "FixColour; transitions where non-robot object moves >2 mm",
+        "metric": "object-moving transition rate",
+        "task": "FixColour",
+        "text": "FixColour 示范中 22.1% 的转换使非机器人物体移动超过 2 mm，而各目标本体随机动作下最多仅 1.3%，说明无方向探索很少覆盖示范中的物体交互。",
+        "unit": "%",
+        "value": 22.1,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "λ=0.25",
+        "baseline_value": 0.921,
+        "benchmark": "MIRACLE simulation TestJitter",
+        "block_ids": [
+          "b000083"
+        ],
+        "condition": "Spearman correlation between Demo and perturbed scores at λ=2",
+        "metric": "Spearman correlation",
+        "task": "core cells and seeds",
+        "text": "Demo 分数与扰动分数的 Spearman 相关性随 TestJitter 增大，从 λ=0.25 的 0.921 降至 λ=0.5 的 0.797、λ=1 的 0.714 和 λ=2 的 0.530。",
+        "unit": null,
+        "value": 0.53,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "separate policy",
+        "baseline_value": 0.699,
+        "benchmark": "MIRACLE simulation shared-policy regimes",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "condition": "PPO* aggregate Demo learning AUC under configured shared regimes",
+        "metric": "learning AUC",
+        "task": "aggregate shared policies",
+        "text": "配置预算下共享策略通常低于分离策略，PPO* 的 Demo learning AUC 从 0.699 降至 0.105-0.443；matched-control 中 MoveToRegion/Panda 的分离减共享配对差为 -0.54。",
+        "unit": null,
+        "value": -0.54,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "single-regime aggregate",
+        "baseline_value": 0.299,
+        "benchmark": "MIRACLE simulation multi-embodiment training",
+        "block_ids": [
+          "b000093"
+        ],
+        "condition": "LAPO* under multi-embodiment sharing; FixColour across bodies",
+        "metric": "learning AUC on Panda",
+        "task": "FixColour/Panda",
+        "text": "多本体共享训练中 LAPO* 仍保留主要单本体表现（aggregate 0.262 对 0.299），并在 FixColour 上对离散本体和 Panda 分别达到 0.97 和 0.86，但对差速本体为 0.00。",
+        "unit": null,
+        "value": 0.86,
+        "kind": "Fact"
+      },
+      {
+        "benchmark": "MIRACLE-Real physical evaluation",
+        "block_ids": [
+          "b000012",
+          "b000108",
+          "b000109"
+        ],
+        "condition": "MoveToRegion; 300 physical trials across methods and training conditions; terminal/dwell analysis",
+        "metric": "terminal containment count out of 30",
+        "task": "MoveToRegion",
+        "text": "MoveToRegion 的 300 次物理试验均至少到达目标区域一次，但停留行为不同：LABCO 在 24/30 个 Demo trial 中终止于区域内且停留时间占 74%，LAPO* 从不终止于区域内且停留约 7%。",
+        "unit": null,
+        "value": 24,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "GAIFO/SMODICE",
+        "baseline_value": 0.07,
+        "benchmark": "MIRACLE-Real physical evaluation",
+        "block_ids": [
+          "b000012",
+          "b000110"
+        ],
+        "condition": "FixColour; 30 trials per method/task/training condition",
+        "metric": "success fraction",
+        "task": "FixColour",
+        "text": "FixColour 上模拟满分 1.00 的 13 个 Demo 检查点物理得分仅为 0.00-0.70；PPO* 成功率为 0.50，GAIFO 和 SMODICE 各约 0.07，且多数物理估计的置信区间不完全分离。",
+        "unit": null,
+        "value": 0.5,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "nominal reset",
+        "baseline_value": 130,
+        "benchmark": "MIRACLE-Real reset replay",
+        "block_ids": [
+          "b000115"
+        ],
+        "condition": "150 FixColour Demo trials replayed from measured physical resets",
+        "metric": "simulated successes",
+        "task": "FixColour reset replay",
+        "text": "将 150 个物理 Demo 试验的测得重置重放回模拟后，模拟成功从名义重置的 130 次降至 69 次，模拟-物理 checkpoint 相关性从 0.53 升至 0.79；仅替换 yaw 即可降至 76 次。",
+        "unit": null,
+        "value": 69,
+        "kind": "Fact"
+      },
+      {
+        "benchmark": "MIRACLE-Real action replay",
+        "block_ids": [
+          "b000116"
+        ],
+        "condition": "open-loop execution of physical action sequences in simulation; object deviation >10 mm",
+        "metric": "trials with object divergence",
+        "task": "FixColour action replay",
+        "text": "用物理执行动作开环驱动模拟时，推杆偏差中位数仅 1.1 mm/步，但 65% 试验中物体偏差超过 10 mm；LAPO* 的 recorded-action 模拟成功 46/60，而物理成功仅 24/60。",
+        "unit": "%",
+        "value": 65,
+        "kind": "Fact"
+      },
+      {
+        "benchmark": "MIRACLE-Real stress condition",
+        "block_ids": [
+          "b000117"
+        ],
+        "condition": "PPO* and GAIFO; 120 physical MoveToCorner trials",
+        "metric": "maximum non-zero score",
+        "task": "MoveToCorner",
+        "text": "物理 MoveToCorner 压力条件下，120 次试验中仅 3 次得到非零分数，最高分为 0.06。",
+        "unit": null,
+        "value": 0.06,
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000027",
+          "b000059"
+        ],
+        "text": "MIRACLE 每个任务使用 24 条来自 2D MAGICAL 改编的 observation-only 示范，仅包含场景演化，不含专家动作、奖励、成功标签或目标本体感觉；同一任务示范在所有目标本体间共享。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000032",
+          "b000069",
+          "b000104"
+        ],
+        "text": "训练数据还包括学习者在线收集的转换 (x^r_t,p^r_t,a^r_t,x^r_{t+1},p^r_{t+1})。核心分离策略预算为 MoveToRegion 1M、FixColour/MoveToCorner 2M、MakeLine 4M 步；共享策略按配置使用 4M、2M-8M、10M 预算。物理策略只在模拟点质量环境训练，不使用真机数据训练。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000046",
+          "b000072"
+        ],
+        "text": "奖励可用参考 PPO* 和 LAPO* 用于界定给定预算和控制接口下任务是否可学；奖励无关比较方法为 LABCO、GAIFO 和 SMODICE。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000046"
+        ],
+        "text": "在动机实验和同本体测试中对比更广方法族：BCO、DIFO、IQ-Learn、LS-IQ、OSMODICE 和 DILO；由于计算成本，完整 MIRACLE 网格使用三个代表家族。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000036",
+          "b000075",
+          "b000117"
+        ],
+        "text": "脚本控制器和单因子接口控制作为诊断基线；物理 MoveToCorner 作为零样本 stress baseline，显示 PPO* 和 GAIFO 在硬件上也接近地板。",
+        "kind": "Fact"
+      }
+    ]
+  },
+  "reassessment": {
+    "excluded": false,
+    "inspiration": {
+      "block_ids": [
+        "b000010",
+        "b000021",
+        "b000064",
+        "b000076",
+        "b000040",
+        "b000044",
+        "b000087",
+        "b000115",
+        "b000116"
+      ],
+      "reason": "论文提出的机制具有具体迁移价值：其固定示范/评分并分离任务、本体控制、初始状态和硬件的评测框架可用于 VLA/通用机器人策略的跨本体评测；LABCO 的 learner-transition latent-action inverse/decoder 可用于无动作标签的统一动作表示；物体交互覆盖率与物理 reset/action replay 可用于世界模型和 sim-to-real 的接触/分布失配诊断。",
+      "score": 4
+    },
+    "relevance": {
+      "block_ids": [
+        "b000008",
+        "b000010",
+        "b000021",
+        "b000038",
+        "b000097"
+      ],
+      "reason": "该工作直接属于重点方向中的数据与评估、策略学习、模仿学习和跨具身学习，提出面向机器人 IfO 的 benchmark 与真机评测协议；虽不是 VLA 基础模型本身，但与具身智能策略学习和 benchmarking 直接相关。",
+      "score": 4
+    },
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "research_types": [
+    "Benchmark",
+    "Imitation from Observation",
+    "Cross-Embodiment",
+    "Robot Learning",
+    "Sim-to-Real",
+    "Policy Evaluation"
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.16936",
+    "version": 1,
+    "input_sha256": "5ec923b6c0bd085fabdcda88c715aa7682412738d1f065f49de46abe5b53a5e0"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

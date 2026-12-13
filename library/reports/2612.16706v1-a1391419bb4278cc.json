@@ -1,0 +1,654 @@
+{
+  "abstract_zh": "视觉-语言-动作（VLA）策略必须在部署后继续获取技能，但在新任务上微调可能会抹去其已有技能。据我们所知，本文首次将权重空间编程（WSP）用于 VLA 操作策略的持续学习，其中语言模型智能体直接读取并编辑网络权重。在我们的‘先学习、后编辑’方法 ALTER（Agent-Led Tuning-free Editing for Robots）中，基于梯度的 LoRA 微调学习新任务；随后，LLM 智能体 GPT-6 Astra 使用七个工具和固定的闭环练习 rollout 预算，编写一个简短的无梯度程序，使低秩更新在新任务输入上保持激活、在旧任务输入上受到抑制。在采用 LIBERO-PRO 任务、对已知指令更换物体的 π0.5 上，LoRA 将新任务成功率从 20.0% 提升到 73.7%，但将旧任务成功率从 97.5% 降到 26.0%。在四次每次不足一小时的独立智能体会话中，编辑将该遗忘减少了 88–94%。与新任务成功率可比时，固定编辑程序比 EWC、O-LoRA 和 InfLoRA 式训练保留多出 30–58 个百分点的旧任务成功率，且该效应在不同任务、种子和两任务序列中成立。",
+  "research_types": [
+    "VLA",
+    "Continual Learning",
+    "Agent",
+    "Weight-Space Programming",
+    "LoRA",
+    "IL"
+  ],
+  "analysis": {
+    "task": [
+      {
+        "task": "任务增量 VLA 操作策略持续更新：在 LoRA 已学会新任务后，仅编辑 LoRA 的 A 因子，使策略保持新任务并恢复旧任务。",
+        "block_ids": [
+          "b000009",
+          "b000021"
+        ],
+        "scenario": "LIBERO-PRO 仿真桌面/机械臂操作，新任务替换旧指令中的物体位置。",
+        "input": "基座策略权重、LoRA 因子 A/B、新任务和受保护旧任务输入的二阶统计量、少量实践 rollout 与任务简报。",
+        "output": "编辑后的 LoRA A' 及可部署适配器。",
+        "kind": "Fact"
+      },
+      {
+        "task": "LLM 智能体编写无梯度权重编辑程序：在固定工具预算内生成、测试、提交可复现的闭式程序。",
+        "block_ids": [
+          "b000009",
+          "b000025",
+          "b000026"
+        ],
+        "scenario": "同一 VLA 持续学习会话中，held-out 评估对智能体不可见。",
+        "input": "七个 MCP 工具反馈：权重/统计、probe、rollout、notes/budget/submission。",
+        "output": "通过 bit 验证的编辑程序。",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000006"
+        ],
+        "text": "部署后的 VLA 策略需要持续学习新任务，但 LoRA 微调会灾难性遗忘，尤其在新旧任务共享指令而物体位置冲突时，旧任务成功率可从 97.5% 降到 26.0%。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000007",
+          "b000015"
+        ],
+        "text": "训练时持续学习方法通过参数重要性惩罚、重放或低秩正交子空间约束更新，但在任务冲突下会牺牲新任务学习；即使 20% replay 也只保留 31% 旧任务成功。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000008",
+          "b000017"
+        ],
+        "text": "已有 WSP/机器人权重编辑多为单任务修复或在小型语言模型上讨论保留，尚无工作让 LLM 智能体编辑 VLA 权重以在学习新任务后保留旧任务。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000010",
+          "b000062"
+        ],
+        "text": "难点不是继续训练，而是训练完成后判断 LoRA 更新中哪些输入方向服务新任务、哪些导致旧任务冲突；训练时约束在更新存在前选择保护方向，难以应对共享运动的任务。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000070"
+        ],
+        "text": "π0.5 的 flow-time MLP 条件统计低秩，小 ridge 正则会把弱方向放大数个数量级，导致推理时未见过的 flow time 发散。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000025",
+          "b000026"
+        ],
+        "text": "智能体必须在受限 closed-loop practice rollouts 下选择编辑，同时不能看到 held-out，提交程序还须被 bit-identically 重新执行。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000043",
+          "b000067"
+        ],
+        "text": "多任务序列中，若只在最后编辑会被后续微调破坏；必须在每个新任务学习后都编辑，并维护逐步增长的 guard set 与 adapter。",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000027"
+      ],
+      "text": "用先 LoRA 学习、后 LLM 写闭式权重程序的两阶段机制：通过新/旧输入二阶矩把低秩更新投影到保留新任务、抑制旧任务的方向。",
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000007",
+          "b000009",
+          "b000010",
+          "b000028",
+          "b000032"
+        ],
+        "closest_methods": [
+          "EWC",
+          "O-LoRA",
+          "InfLoRA",
+          "KL regularization",
+          "20% replay"
+        ],
+        "prior_approach": "在 LoRA 梯度训练中同时加入参数重要性、重放或正交子空间约束，以限制遗忘。",
+        "technical_change": "本文将可塑性交给训练时 LoRA，稳定性交给训练后无梯度编辑；用输入协方差构造 ridge map A' = A C_n M_s^{-1}，M_s = C_n + s C_g + μ I。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000008",
+          "b000013",
+          "b000017",
+          "b000024",
+          "b000025"
+        ],
+        "closest_methods": [
+          "π0.5 repair",
+          "RETAIN",
+          "ReWeave",
+          "WeightCode",
+          "WSP-ICL"
+        ],
+        "prior_approach": "WSP 用于单任务修复或小型模型/语言模型编辑，未形成 VLA 任务增量保留协议。",
+        "technical_change": "把 VLA 权重编辑实现为 MCP 工具约束的智能体会话：读取权重和统计、probe/rollout 测试、固定预算、提交后沙箱 bit 验证，且 held-out 不可见。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000016",
+          "b000035",
+          "b000040",
+          "b000041",
+          "b000070"
+        ],
+        "closest_methods": [
+          "RegMean",
+          "MEMIT",
+          "LoRM",
+          "AlphaEdit",
+          "TCR"
+        ],
+        "prior_approach": "闭式合并/知识编辑已有共享-B ridge 或 null-space 形式，通常不单独分析 flow-matching 条件模块。",
+        "technical_change": "将该算子用于 π0.5 的 130 个 LoRA 模块，并分析其 rank-preserving 性质与 flow-time MLP 的低秩病态；智能体需排除或投影该模块，否则外推 flow time 失败。",
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "block_ids": [
+          "b000021",
+          "b000022"
+        ],
+        "text": "编辑设定：预训练 VLA π_W0 通过 LoRA 学习 ΔW_S = BA；目标是只编辑 A 得到 A'，使 B A' 保留新任务并恢复旧任务。单次 teacher-forced 前向从新任务 held-out 演示和受保护旧任务演示中统计输入二阶矩 C_n 和 C_g。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000049"
+        ],
+        "text": "LoRA 学习：在 π0.5 的 action expert 的 130 个线性模块上加入 rank/alpha 32 LoRA（14.1M 参数），冻结 vision-language backbone，用新任务 42 个 scripted demonstrations 训练 938 steps；新任务统计来自训练集外 264 个样本，旧任务统计来自 tier a 200 帧与 18 个 anchor tasks 2,968 帧。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000024",
+          "b000025"
+        ],
+        "text": "Agent 接口：Codex CLI + GPT-6 Astra 作为 ALTER agent，内置 shell/file/web/subagent 被禁用，只通过七个 MCP 工具：kernel_exec、probe、rollout、notes、budget、submission 等。会话限制为 200 practice episodes、15 probes、150 kernel runs、120 tool calls、4h；候选编辑必须闭式且由 practice rollouts 评估。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000028",
+          "b000032"
+        ],
+        "text": "核心程序：对每个模块最小化 J_s(ΔW') = E_new ||(ΔW' - ΔW_S)x||^2 + s E_guard ||ΔW' x||^2 + μ ||ΔW'||_F^2。唯一解为 ΔW* = ΔW_S C_n M_s^{-1} = B A'，其中 A' = A C_n M_s^{-1} 且 M_s = C_n + s C_g + μ I。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000035",
+          "b000037"
+        ],
+        "text": "解释：该编辑只改变 A 而不损失最优性，保持 rank r 和 B；在 (C_g, C_n + μI) 的广义特征基中，更新按 1/(1+sλ_i) 缩放，λ_i 越高表示该方向越被旧任务输入支配，因此旧任务方向被抑制、新任务方向被保留。s 越大，旧任务能量越低、新任务拟合损失越高。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000040",
+          "b000025"
+        ],
+        "text": "计算与选择：每个模块一次 d_in x d_in 线性求解；做一次广义特征分解后可为任意 s 闭式编辑。论文用 CPU 三分钟内得到 130 模块的 121 个 s 强度路径，再由 agent 用固定 practice rollouts 选择 s，而不是梯度更新。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000070"
+        ],
+        "text": "π0.5 特例：action expert 的 flow-time MLP 输入为标量 flow time 的正弦嵌入，新任务二阶统计 rank ≤264；若小 μ 仍做 ridge，会放大弱方向并在未见过的 flow time 发散。四次会话都将该模块从主编辑中排除：三次投影到 guard null space，一次置零。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000043"
+        ],
+        "text": "任务序列：第 k 个新任务在基座和已有编辑 adapter 上训练新 LoRA；统计量在当前策略上记录；guard set 加入此前任务演示；同样程序编辑新 LoRA；部署时沿 rank 维度拼接编辑后的 adapter，因此每个任务增加 r 个 rank。",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000048",
+          "b000049"
+        ],
+        "text": "基座策略为公开 π0.5 checkpoint（已用 LIBERO 微调），3.6B 参数，18 层 action expert 宽 1024，输出 50-step action chunks，10 个 flow-matching steps，20 Hz。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000024"
+        ],
+        "text": "权重编辑智能体为 Codex CLI 调用 GPT-6 Astra，高推理努力，内置工具禁用，仅通过 MCP 服务与策略交互。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000016",
+          "b000040"
+        ],
+        "text": "主要技术来源包括 LoRA 适配、共享-B LoRA merge/regression merge、MEMIT/AlphaEdit/TCR/LoRM 类闭式权重编辑，以及 WSP 的权重即程序范式。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000048"
+        ],
+        "text": "基座 π0.5 使用公开 LIBERO 微调 checkpoint，本文不重新预训练基座。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000049"
+        ],
+        "text": "LoRA 训练阶段使用新任务 42 个 scripted demonstrations、3,087 帧，训练 938 steps，batch size 16，学习率 1e-4 余弦衰减，单个 A100 约 35 分钟。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000022",
+          "b000049"
+        ],
+        "text": "编辑阶段不重新梯度训练；使用新任务统计 264 个样本/13,200 action tokens（LoRA 训练集外），guard 统计 200 帧 tier a + 2,968 帧 18 个 LIBERO-Object/LIBERO-10 anchor tasks，以及预算内 practice rollouts。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000048"
+        ],
+        "text": "主要基准为 LIBERO-PRO 任务增量设置：新任务 ss0 是空间交换任务 0，保留 LIBERO-Spatial task 0 指令但交换物体；另有 gs1 目标交换任务。旧任务分 tier a（同指令、受保护）、b1/b2（其他空间）、c（同运动 Goal）、d（控制任务）。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000050"
+        ],
+        "text": "评测：每方法 600 held-out episodes（300 新任务、100 tier a、50 其他 tier），成功率由 simulator predicate 判定；95% joint cluster-bootstrap 区间，差异用 percentage points，并在 18 个非 agent 编辑的 monotone frontier 上计算 frontier gain。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000073",
+          "b000075"
+        ],
+        "text": "Agent 会话另以工具调用、wall time、token、编辑时间和训练时基线 GPU 时间作为资源指标。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000052"
+        ],
+        "text": "训练时持续学习：EWC、O-LoRA-style、InfLoRA-style、KL regularization、20% replay、KL+replay+0.8B，其中部分方法有单个超参在 practice pool 上选择。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000052"
+        ],
+        "text": "Data-free/fixed programs：整体更新缩放、SVD rank truncation、guard null-space projection、RegMean、ALTER-N（AlphaEdit）、ALTER-R(s) 固定 ridge 程序。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000055",
+          "b000053"
+        ],
+        "text": "其他参照：无更新 π0.5、未编辑 LoRA，以及四次独立 ALTER agent sessions（以选择强度 s 标识）。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "text": "主表 ss0：基座无更新旧任务平均 97.5%，LoRA 后降至 24.5%；摘要 headline 旧任务成功为 26.0%。",
+        "block_ids": [
+          "b000055",
+          "b000003"
+        ],
+        "benchmark": "LIBERO-PRO ss0 first batch",
+        "method": "LoRA",
+        "baseline": "π0.5 no update",
+        "metric": "Old-task held-out success",
+        "value": 24.5,
+        "baseline_value": 97.5,
+        "unit": "%",
+        "condition": "average over tiers a,b1,b2,c",
+        "kind": "Fact"
+      },
+      {
+        "text": "主表 ss0：LoRA 新任务成功从基座 20.0% 提升到 72.7%。",
+        "block_ids": [
+          "b000055",
+          "b000003"
+        ],
+        "method": "LoRA",
+        "baseline": "π0.5 no update",
+        "metric": "New-task held-out success",
+        "value": 72.7,
+        "baseline_value": 20.0,
+        "unit": "%",
+        "kind": "Fact"
+      },
+      {
+        "text": "四次 ALTER sessions 平均旧任务成功 91.4%（范围 89.2–93.5%），约为 LoRA 24.5% 的 3.7 倍；摘要称遗忘减少 88–94%。",
+        "block_ids": [
+          "b000055",
+          "b000003"
+        ],
+        "method": "ALTER four sessions mean",
+        "baseline": "LoRA",
+        "metric": "Old-task held-out success",
+        "value": 91.4,
+        "baseline_value": 24.5,
+        "unit": "%",
+        "kind": "Fact"
+      },
+      {
+        "text": "最佳会话 s=0.5 在新任务上为 70.7%，在旧任务上为 89.2%，接近 LoRA 的新任务收益并大幅恢复旧任务。",
+        "block_ids": [
+          "b000055",
+          "b000057"
+        ],
+        "method": "ALTER s=0.5",
+        "baseline": "LoRA",
+        "metric": "Old-task held-out success",
+        "value": 89.2,
+        "baseline_value": 24.5,
+        "unit": "%",
+        "condition": "new-task 70.7%",
+        "kind": "Fact"
+      },
+      {
+        "text": "四会话 pooled frontier gain 为 +28.3 pp [13.8,34.5]；校正 batch drift 后为 +23.5 pp [8.2,32.8]。",
+        "block_ids": [
+          "b000057"
+        ],
+        "method": "ALTER four sessions pooled",
+        "metric": "frontier gain",
+        "value": 28.3,
+        "unit": "pp",
+        "condition": "95% cluster-bootstrap",
+        "kind": "Fact"
+      },
+      {
+        "text": "ALTER-R(0.3) 和 ALTER-N 在两个 LoRA seed、三类 training-time baselines 的六个配对比较中，旧任务优势均为 +30.4 至 +58.2 pp，且新任务差异无显著负值。",
+        "block_ids": [
+          "b000059"
+        ],
+        "method": "ALTER-R(0.3)/ALTER-N",
+        "baseline": "EWC/O-LoRA/InfLoRA-style training",
+        "metric": "paired old-task difference",
+        "value": 58.2,
+        "unit": "pp",
+        "condition": "upper bound of reported paired gains",
+        "kind": "Fact"
+      },
+      {
+        "text": "隐藏 tier c（共享新任务运动、agent 未观察）中，LoRA 成功 4%；ALTER s=0.5 为 78%，ALTER-R(0.3) 为 68%。",
+        "block_ids": [
+          "b000060",
+          "b000061"
+        ],
+        "method": "ALTER s=0.5",
+        "baseline": "LoRA",
+        "metric": "tier c held-out success",
+        "value": 78,
+        "baseline_value": 4,
+        "unit": "%",
+        "kind": "Fact"
+      },
+      {
+        "text": "在第二 held-out set、第二 LoRA seed 和 gs1 两类 held-out set 中，编辑适配器旧任务成功 85.2–96.0%，LoRA 仅 19.5–34.8%。",
+        "block_ids": [
+          "b000065",
+          "b000066"
+        ],
+        "method": "ALTER-R/ALTER-N edited adapters",
+        "metric": "Old-task success range upper",
+        "value": 96,
+        "unit": "%",
+        "condition": "across Table IVa settings; LoRA lower 19.5",
+        "kind": "Fact"
+      },
+      {
+        "text": "gs1 上，ALTER-R(s=1) 按 practice rollouts 先选强度，frontier gain 为 +57.0 pp [48.3,63.3]，并在 63.3% 新任务成功下保留 96.0% 旧任务成功。",
+        "block_ids": [
+          "b000065",
+          "b000066"
+        ],
+        "method": "ALTER-R(s=1) on gs1",
+        "metric": "frontier gain",
+        "value": 57,
+        "unit": "pp",
+        "kind": "Fact"
+      },
+      {
+        "text": "ss0→gs1 两任务序列中，每步编辑使第一任务 ss0 保持 70.2%、原始任务总损失降至 -9.0 pp；未编辑 LoRA 使 ss0 仅 1.5%、原始任务损失 -76.5 pp。",
+        "block_ids": [
+          "b000065",
+          "b000067"
+        ],
+        "method": "ALTER-R both steps",
+        "baseline": "LoRA no editing",
+        "metric": "Original-task success change",
+        "value": -9,
+        "baseline_value": -76.5,
+        "unit": "pp",
+        "kind": "Fact"
+      },
+      {
+        "text": "同一序列中，两任务都编辑使第二任务 gs1 相对下降 -6.3 pp [-12.2,-0.5]，未通过预设 -10 pp 非劣性边际。",
+        "block_ids": [
+          "b000067"
+        ],
+        "method": "ALTER-R both steps",
+        "metric": "Second-task success difference",
+        "value": -6.3,
+        "unit": "pp",
+        "condition": "95% CI",
+        "kind": "Fact"
+      },
+      {
+        "text": "flow-time MLP 消融：不处理且小 μ 时 ss0 新/旧成功跌到 56.3%/56.0%；排除 MLP 且小 μ 时为 71.7%/80.2%。",
+        "block_ids": [
+          "b000069",
+          "b000070"
+        ],
+        "method": "ridge edit excluding time MLP",
+        "baseline": "ridge edit with time MLP and small mu",
+        "metric": "New-task success",
+        "value": 71.7,
+        "baseline_value": 56.3,
+        "unit": "%",
+        "condition": "old-task 80.2 vs 56.0",
+        "kind": "Fact"
+      },
+      {
+        "text": "四个会话平均 wall time 0.56h（0.41–0.97h）、平均 14 次 tool calls；130 模块编辑 CPU 36s，而每个训练时基线超参/种子需 938–1,185 步、35–80 min GPU。",
+        "block_ids": [
+          "b000073",
+          "b000075"
+        ],
+        "method": "ALTER agent sessions",
+        "metric": "Mean wall time",
+        "value": 0.56,
+        "unit": "h",
+        "kind": "Fact"
+      },
+      {
+        "text": "机制化强度规则表现与 agent 接近：ss0 上规则选 s=3，post-hoc frontier gain +19.4 pp；gs1 上规则在 held-out 前选 s=1，gain +57.0 pp。",
+        "block_ids": [
+          "b000077",
+          "b000066"
+        ],
+        "method": "mechanical strength rule",
+        "metric": "frontier gain",
+        "value": 57,
+        "unit": "pp",
+        "condition": "gs1 held-out before evaluation",
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000079",
+          "b000080"
+        ],
+        "text": "作者将结果限定为编辑训练后适配器可作为训练时持续学习的补充，并建议未来扩展到物理机器人、更多基座策略和更长任务流。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000048",
+          "b000050",
+          "b000080"
+        ],
+        "text": "证据仅来自 LIBERO/LIBERO-PRO 仿真和一个 π0.5 checkpoint；未验证真实机械臂、其他 VLA 基座或复杂长任务流。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000010",
+          "b000077"
+        ],
+        "text": "任务简报已指定 ridge 算子，且机械规则选择 s 与 agent 表现相当；本文主要贡献是可验证实例化与工程流程，而非发现更强编辑算子。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000061",
+          "b000071"
+        ],
+        "text": "残余遗忘仍存在，尤其在共享运动的 hidden tier c 上；编辑可在低能量方向把更新范数放大 100–360 倍，可能引入新失败。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000067"
+        ],
+        "text": "两任务序列中每步编辑虽限制旧任务损失到 9 pp，但第二任务下降 6.3 pp，未满足预设非劣性；ALTER-N 在序列中几乎不学第二任务。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000041",
+          "b000070"
+        ],
+        "text": "编辑成功高度依赖对 flow-time MLP 的特殊处理；若外推 flow times 或统计 rank 条件变化，需要额外诊断。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000052",
+          "b000076"
+        ],
+        "text": "ss0 上部分固定结果（如 ALTER-R(0.3)）的强度选择在 held-out sweep 后报告，存在一定乐观性；尽管 ALTER-N 和 gs1 实践选择结果支持主结论。",
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000010",
+          "b000035",
+          "b000062"
+        ],
+        "text": "用新/旧任务输入二阶矩构造共享-B ridge adapter edit，可迁移到 VLA 操作策略、世界模型或动作条件视频模型的部署后无重放更新，因为任务冲突在输入方向上可测量，训练后编辑能保留新任务方向并抑制旧任务方向。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000026"
+        ],
+        "text": "MCP 工具、固定 rollout 预算、只允许闭式算子、提交后沙箱 bit 验证的 agent harness，可作为具身智能体自我修改模型时的安全模板，避免直接访问 held-out 或不可审计权重变更。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000070"
+        ],
+        "text": "对 diffusion/flow 条件模块单独处理低秩 embedding stats，可帮助设计动作条件视频生成、潜空间世界模型和 flow-matching policy 的权重编辑，避免弱条件方向在训练分布外被放大。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000035",
+          "b000043"
+        ],
+        "text": "rank-preserving A-edit 和沿 rank 拼接多任务适配器的流程，可为模块化 VLA 学习、adapter routing 和多任务合并提供训练后控制冲突的替代方案。",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 操作策略的任务增量持续学习、LoRA 遗忘恢复，以及 LLM agent 对网络权重的直接编辑，覆盖具身基础模型与自主 agent 的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文实际提出基于 C_n/C_g 的 rank-preserving ridge adapter edit、flow-time MLP 外推失效机制，以及 budgeted/verified WSP agent harness；这些机制可迁移到 VLA/世界模型部署后无梯度更新、适配器合并与 agent 自我修改，因为输入二阶矩能定位任务冲突方向，而闭式程序可审计重放。",
+      "block_ids": [
+        "b000010",
+        "b000025",
+        "b000032",
+        "b000035",
+        "b000041"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.16706",
+    "version": 1,
+    "input_sha256": "60e76dfc13b9b13d690a9806c9f20357e26c0ed510d10a9739502432ea26a7aa"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

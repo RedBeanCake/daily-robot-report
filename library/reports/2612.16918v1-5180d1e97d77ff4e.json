@@ -1,0 +1,613 @@
+{
+  "research_types": [
+    "VLA",
+    "Latent Action Learning",
+    "World Model",
+    "IL",
+    "Embodied Manipulation"
+  ],
+  "abstract_zh": "视觉-语言-动作（VLA）模型有望实现通用机器人操作，但其对大规模遥操作轨迹的依赖限制了可扩展性。我们提出 MiDiVLA，一种通过多尺度解耦动力学建模从无标注互联网视频学习潜在动作的框架。该框架受到两项实证观察的启发：（1）动作信息分布在多个量化尺度上，而非局限于任何单个尺度；（2）尺度特定的约束可以重塑这种分布，且最粗尺度是唯一没有上游动作泄漏路径的位置，因此能提供最清晰的局部化。MiDiVLA 因此对最粗尺度施加退化约束，以将时间上关键的动态集中于此；压缩抑制了外观相关信息，同时保留与动作相关的状态转移。时间组合分支进一步促进可复用的转移动态，而非单帧伪影。所得潜在动作为互联网视频上的 VLA 预训练提供伪标签，随后用有限机器人数据进行适配。我们在 LARY、SimplerEnv 和四项真实 Franka 操作任务上评估 MiDiVLA。MiDiVLA 在 LARY 上取得有竞争力的平均表示质量，并在机器人中心划分上表现突出。使用 EgoDex 预训练时，它将 SimplerEnv 的平均成功率从 52.1% 提高到 64.6%，将 Franka 任务的成功率从 38.7% 提高到 61.7%。",
+  "analysis": {
+    "task": [
+      {
+        "task": "从无标注视频学习多尺度动作潜变量",
+        "scenario": "互联网/人类/机器人操作视频",
+        "input": "帧对 (S_x, S_{x+t}) 及训练中的三元帧",
+        "output": "多尺度量化 latent tokens；首层动作瓶颈 token 与未来帧预测",
+        "block_ids": [
+          "b000027",
+          "b000047",
+          "b000054",
+          "b000061"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "task": "VLA 预训练",
+        "scenario": "图像与语言条件下的动作 token 预测",
+        "input": "视觉 token 与语言指令 token",
+        "output": "首层离散动作 token indices",
+        "block_ids": [
+          "b000083",
+          "b000085",
+          "b000087"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "task": "真实机器人策略微调",
+        "scenario": "7-DoF Franka 指令条件操作",
+        "input": "视觉观测、语言指令与少量遥操作轨迹",
+        "output": "可执行低层机器人动作",
+        "block_ids": [
+          "b000089",
+          "b000100"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "core_idea": {
+      "text": "把动作瓶颈放在多尺度残差量化的第一个最粗尺度：用退化约束迫使时间关键动态集中于该尺度，再用时间组合分支约束其可复用性，并只把首层 token 作为 VLA 预训练的伪动作标签。",
+      "block_ids": [
+        "b000011",
+        "b000013",
+        "b000053",
+        "b000060",
+        "b000083"
+      ],
+      "kind": "Fact"
+    },
+    "motivation": [
+      {
+        "text": "现有 VLA 依赖昂贵、具身绑定且行为多样性有限的遥操作轨迹；互联网视频虽丰富，但像素重建难以区分动作诱发的状态变化与视角、背景、光照和外观变化。",
+        "block_ids": [
+          "b000007",
+          "b000020"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "已有 latent action 方法多依赖涌现式解耦或外部运动信号，缺少在潜变量层级内明确控制动作信息位置与避免外观泄漏的机制。",
+        "block_ids": [
+          "b000019",
+          "b000020",
+          "b000021"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "text": "在标准动态重建目标下，动作敏感性最强的尺度并非唯一，动作相关信息会散布在多个量化尺度中并与外观纠缠。",
+        "block_ids": [
+          "b000035",
+          "b000036"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "若将约束放在较细尺度，其上游粗尺度仍可能保留转移信息，导致动作绕过瓶颈泄漏；最粗尺度因无上游旁路成为更清晰的瓶颈位置。",
+        "block_ids": [
+          "b000041",
+          "b000043",
+          "b000044"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "仅将动作集中到粗尺度还不够；瓶颈还需编码可跨相邻转移复用的动态，而不是单帧重建伪影。",
+        "block_ids": [
+          "b000060",
+          "b000064"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "difference": [
+      {
+        "technical_change": "将常见单尺度 latent-action 预训练改为 coarse-to-fine 多尺度残差量化，并在第一个最粗尺度施加退化约束，使该尺度成为动作瓶颈，其余尺度吸收外观和上下文残差。",
+        "basis": "analysis",
+        "closest_methods": [
+          "LAPA",
+          "UniVLA",
+          "villa-X"
+        ],
+        "prior_approach": "通过 inverse dynamics 或 future-frame prediction 在单一尺度提取 latent action tokens，依赖重建目标下的隐式解耦。",
+        "block_ids": [
+          "b000007",
+          "b000019",
+          "b000048",
+          "b000053",
+          "b000054"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "technical_change": "不依赖手部关键点、光流或机器人本体状态等外部运动标注，而是用第一尺度噪声破坏并回归初始帧的训练分支来显式塑造动作信息位置。",
+        "basis": "analysis",
+        "closest_methods": [
+          "使用 hand keypoints/optical flow/proprioceptive states 的 motion-supervised 方法"
+        ],
+        "prior_approach": "外部运动估计器为 latent action 提供动作线索，但可能受遮挡、域移和运动抽象不匹配影响。",
+        "block_ids": [
+          "b000007",
+          "b000020",
+          "b000021",
+          "b000053"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "technical_change": "引入时间组合分支，将相邻两个首层动作 embedding 相加后从初始帧预测两步未来，以约束动作瓶颈的可组合性和跨步复用性。",
+        "basis": "analysis",
+        "closest_methods": [
+          "仅优化单步未来帧重建的 latent action 方法"
+        ],
+        "prior_approach": "单步重建可能让动作 token 编码帧级伪影而非可复用转移动态。",
+        "block_ids": [
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000078"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "text": "多尺度量化动力学模型先从视频采样帧对，通过 inverse-dynamics encoder 得到转移特征，再以共享 codebook 做 Multi-Scale Residual Quantization：粗尺度先编码，细尺度逐级量化残差，输出 9+16+25=50 个 latent tokens；空间-时间 attention decoder 根据首帧 S_x 和全部 tokens 预测下一帧 S_{x+t}。",
+        "block_ids": [
+          "b000027",
+          "b000047",
+          "b000048",
+          "b000049",
+          "b000106"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "退化分支将第一层 pre-quantized feature 按比例 lambda=0.90 加噪并重新量化，用 corrupted first-scale embedding 与 higher-scale context tokens 解码回 S_x；codebook embeddings 在该分支 detached，防止 codebook collapse。该约束使第一层成为动作瓶颈。",
+        "block_ids": [
+          "b000053",
+          "b000056",
+          "b000057",
+          "b000072",
+          "b000075",
+          "b000076",
+          "b000106"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "时间组合分支取三个近似均匀间隔的帧，由 encoder 分别得到两个相邻 first-scale action embeddings，再按 embedding 相加得到复合动作，并使用第一转移的 context tokens 直接从 S_x 预测 S_{x+2t}；组合限制在 first scale，避免利用目标帧外观捷径。",
+        "block_ids": [
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000065"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "训练总目标为 L_total=L_dynam+0.05*L_degen+lambda_c*L_comp；L_dynam 包含 codebook、commitment 与未来帧重建损失，lambda_c 在前 20K steps 为 0，20K 到 30K steps 线性升至 0.05；AdamW lr=4e-5，batch size=64。",
+        "block_ids": [
+          "b000068",
+          "b000072",
+          "b000078",
+          "b000080",
+          "b000106"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "推理时只保留 first-scale latent action indices 作为伪标签；VLA 将视觉 token、语言 token 与动作 token 拼成因果序列，仅对动作位置做自回归监督，再在少量真实机器人轨迹上附加可执行 action head 微调，保留 latent-action head 作为辅助监督。",
+        "block_ids": [
+          "b000083",
+          "b000085",
+          "b000087",
+          "b000089",
+          "b000110"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "text": "VLA 语言主干为 LWM-Chat-1M，视觉 token 来自冻结的 VQGAN；动作词表大小等于共享 codebook 大小。",
+        "block_ids": [
+          "b000083",
+          "b000110"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "动力学 encoder/decoder 为空间-时间 Transformer，按 VQ-VAE 使用 straight-through estimator，从视频数据训练而非直接复用冻结视觉主干。",
+        "block_ids": [
+          "b000048",
+          "b000068",
+          "b000106",
+          "b000113"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "text": "多尺度 dynamics 预训练使用 SSv2 220K 短视频、EgoDex 829 小时第一视角灵巧操作视频、BridgeData V2 超过 60K 机器人轨迹的视频观察，覆盖第三人称、自我中心和机器人具身视角。",
+        "block_ids": [
+          "b000093",
+          "b000094",
+          "b000095",
+          "b000106"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "真实 Franka 微调使用每个任务 100 条成功遥操作轨迹，动作维度被离散化为共享词表。",
+        "block_ids": [
+          "b000089",
+          "b000100"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "text": "LARY 评估 latent representation 质量：semantic 用 151 类动作分类，physical 用跨 CALVIN、VLABench、RoboCOIN、AgiBotWorld-Beta 等平台的动作回归 MSE；另在 VLABench 上测试 stride=5/15/30 的时间步长鲁棒性。",
+        "block_ids": [
+          "b000098",
+          "b000114",
+          "b000116",
+          "b000119"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "SimplerEnv 模拟 Google Robot 与 WidowX/BridgeData V2 四类操作任务，报告 Grasp 与 Success 指标。",
+        "block_ids": [
+          "b000099",
+          "b000115"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "真实评估在 7-DoF Franka Research 3 上执行 Put Carrot on Plate、Knock Down Boxes、Stack Cups、Pick Any Fruits，报告完全成功率和部分得分。",
+        "block_ids": [
+          "b000100",
+          "b000129",
+          "b000130"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "text": "LARY representation 主要对比 LAPA、UniVLA、villa-X，以及使用冻结视觉主干的 LAPA-DINOv2/DINOv3/SigLIP2/MAGVIT2。",
+        "block_ids": [
+          "b000101",
+          "b000102",
+          "b000113"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "SimplerEnv 与 real-world 操作主要对比 LAPA 和 UniVLA；SSv2/BridgeData 设置还包含 UniPi、VPT，BridgeData 设置包含 villa-X。",
+        "block_ids": [
+          "b000115",
+          "b000129"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "text": "LARY 动作分类平均准确率为 51.08%，高于最强 Embodied LAM villa-X 的 23.85%，但 Composite Human 仍弱于使用冻结大视觉主干的 General LAMs。",
+        "benchmark": "LARY semantic classification",
+        "metric": "Classification Accuracy",
+        "value": 51.08,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "villa-X",
+        "baseline_value": 23.85,
+        "condition": "151-category action classification",
+        "block_ids": [
+          "b000101",
+          "b000116"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "MiDiVLA 在 LARY Composite Robot 分类上达到 55.45%，高于该 split 最强 General LAM LAPA-DINOv2 的 34.19%，显示机器人中心划分上的优势。",
+        "benchmark": "LARY Composite Robot",
+        "metric": "Classification Accuracy",
+        "value": 55.45,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "LAPA-DINOv2",
+        "baseline_value": 34.19,
+        "block_ids": [
+          "b000101",
+          "b000116"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "LARY 物理回归平均 MSE 为 0.58，略优于 LAPA-DINOv3 的 0.60，并低于最强 Embodied LAM villa-X 的 0.87。",
+        "benchmark": "LARY physical regression",
+        "metric": "Regression MSE",
+        "value": 0.58,
+        "unit": "MSE",
+        "method": "MiDiVLA",
+        "baseline": "LAPA-DINOv3",
+        "baseline_value": 0.6,
+        "block_ids": [
+          "b000102",
+          "b000117"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在依赖完整转移结构的 RoboCOIN 双臂回归中，MiDiVLA MSE 为 0.59，低于 LAPA-MAGVIT2 的 0.80。",
+        "benchmark": "LARY RoboCOIN",
+        "metric": "Regression MSE",
+        "value": 0.59,
+        "unit": "MSE",
+        "method": "MiDiVLA",
+        "baseline": "LAPA-MAGVIT2",
+        "baseline_value": 0.8,
+        "block_ids": [
+          "b000102",
+          "b000118"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "VLABench 时间步长鲁棒性平均 MSE 为 0.34，显著低于 villa-X 的 0.69；stride=5 和 15 时均为 0.32，表明瓶颈对转移间隔较稳定。",
+        "benchmark": "LARY VLABench temporal stride",
+        "metric": "Average Regression MSE",
+        "value": 0.34,
+        "unit": "MSE",
+        "method": "MiDiVLA",
+        "baseline": "villa-X",
+        "baseline_value": 0.69,
+        "block_ids": [
+          "b000114",
+          "b000119"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "EgoDex 预训练下，MiDiVLA 在 SimplerEnv 四任务平均成功率达到 64.6%，高于 LAPA 的 52.1% 和 UniVLA 的 57.3%。",
+        "benchmark": "SimplerEnv",
+        "metric": "Average Success Rate",
+        "value": 64.6,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "LAPA",
+        "baseline_value": 52.1,
+        "condition": "same VLA backbone, tokenizer and EgoDex pretraining source",
+        "block_ids": [
+          "b000115",
+          "b000125"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "BridgeData V2 预训练下，MiDiVLA 平均成功率为 59.4%，高于使用机器人状态监督的 villa-X 58.3%，支持其无动作标注的 latent-action 学习。",
+        "benchmark": "SimplerEnv BridgeData V2",
+        "metric": "Average Success Rate",
+        "value": 59.4,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "villa-X",
+        "baseline_value": 58.3,
+        "block_ids": [
+          "b000115",
+          "b000125"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "真实 Franka 四任务中，MiDiVLA 平均成功率为 61.7%，相对 LAPA 38.7% 和 UniVLA 49.3% 分别提升 23.0 和 12.4 个百分点。",
+        "benchmark": "Real-world Franka manipulation",
+        "metric": "Average Success Rate",
+        "value": 61.7,
+        "unit": "%",
+        "method": "MiDiVLA",
+        "baseline": "UniVLA",
+        "baseline_value": 49.3,
+        "condition": "same EgoDex pretraining, 3 random seeds, 25 rollouts per seed",
+        "block_ids": [
+          "b000129"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "真实实验的平均部分得分中，MiDiVLA 为 16.1，高于 UniVLA 的 13.5 和 LAPA 的 10.7；Stack Cups 仍只有 36.0% 成功率。",
+        "benchmark": "Real-world Franka partial-credit",
+        "metric": "Average Partial-credit Score",
+        "value": 16.1,
+        "unit": "score",
+        "method": "MiDiVLA",
+        "baseline": "UniVLA",
+        "baseline_value": 13.5,
+        "block_ids": [
+          "b000129",
+          "b000130"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "SSv2 SimplerEnv 消融中，无辅助分支平均成功率 51.0%，仅退化分支 57.3%，退化与时间组合同时使用达到 60.4%。",
+        "benchmark": "SimplerEnv auxiliary ablation",
+        "metric": "Average Success Rate",
+        "value": 60.4,
+        "unit": "%",
+        "method": "MiDiVLA full",
+        "baseline": "no auxiliary branches",
+        "baseline_value": 51.0,
+        "block_ids": [
+          "b000134",
+          "b000138",
+          "b000139"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "VLA token selection 消融显示，仅用 coarsest 9 tokens 的平均成功率为 60.4%，高于使用全部尺度的 54.2%。",
+        "benchmark": "VLA token selection ablation",
+        "metric": "Average Success Rate",
+        "value": 60.4,
+        "unit": "%",
+        "method": "Coarsest Scale",
+        "baseline": "All Scales",
+        "baseline_value": 54.2,
+        "block_ids": [
+          "b000136",
+          "b000140"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "数据扩展显示，仅 10% SSv2 时任务成功率约 52.0%，已接近 LAPA 52.1%；全量 SSv2 达到 60.4%，当前规模未显示饱和。",
+        "benchmark": "SSv2 data scaling",
+        "metric": "Task Success Rate",
+        "value": 52.0,
+        "unit": "%",
+        "method": "MiDiVLA 10% data",
+        "baseline": "LAPA",
+        "baseline_value": 52.1,
+        "block_ids": [
+          "b000135",
+          "b000142"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "text": "作者指出证据仍限于固定量化层级和有限具身/任务集，更大视频分布与更多机器人平台上的普适性未建立。",
+        "basis": "author_claim",
+        "block_ids": [
+          "b000145"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "时间组合分支单独使用低于无约束基线（47.9% vs. 51.0%），只有退化约束先建立干净瓶颈后才带来增益，说明收益来自强交互而非独立模块贡献。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000134",
+          "b000138",
+          "b000139"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "Stack Cups 的最低成功率和接触对齐精度限制提示，复杂多步任务可能受 tokenizer 时间步长而非动作-外观纠缠主导。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000130"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "Pick Any Fruits 的失败主要由目标选择/语义接地决定，说明 latent action bottleneck 无法替代 VLM 语言理解或视觉语义 grounding 的作用。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000130"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "真实评估仅覆盖四项 Franka 任务、三种子、每种子 25 rollouts，且每任务仅 100 条示教轨迹，统计与场景覆盖有限。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000100",
+          "b000129"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "MiDiVLA 在 Composite Human 上低于冻结大视觉主干的 General LAMs，说明其优势集中在机器人操作相关转移，而非所有视频语义域全面占优。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000116"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "“把可控动态放在 residual quantization 第一层、关闭上游泄漏路径”的原则，可迁移到视频世界模型或动作条件生成模型中构造 action-relevant latent variables。",
+        "block_ids": [
+          "b000043",
+          "b000011"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "退化约束提供了一种无需光流、关键点或机器人 action labels 的动作局部化训练目标，可启发跨具身 latent action 预训练和大规模视频预训练。",
+        "block_ids": [
+          "b000053",
+          "b000021",
+          "b000083"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "相邻动作 token 相加预测多步转移的组合正则，可用于层次化策略、agent planning 或 video dynamics 中 reusable transition primitives 的设计。",
+        "block_ids": [
+          "b000060",
+          "b000064",
+          "b000078"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "仅用 coarsest 9 tokens 替代 50 tokens 仍能提升下游控制，且缩短动作序列 82%，对生成式动作 token 的压缩、离散动作表示和长序列策略学习有参考价值。",
+        "block_ids": [
+          "b000141",
+          "b000110"
+        ],
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向 VLA 预训练中的 latent action learning，从无标注视频提取动作伪标签，并在模拟和真实机器人操作中验证，属于具身基础模型与动作表示学习核心方向。",
+      "block_ids": [
+        "b000007",
+        "b000013",
+        "b000083",
+        "b000089"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "实际机制是 multi-scale residual quantization 的第一层动作瓶颈、退化约束与时间组合分支；这些机制可迁移到世界模型中 action-relevant latent 定位、跨具身离散动作 token 学习，以及 agent 系统中可复用 transition primitives 的建模。迁移依据是论文用扰动、消融和 latent swap 证明粗尺度无上游旁路能减少动作泄漏，且时间组合能增强跨步动态。",
+      "block_ids": [
+        "b000011",
+        "b000043",
+        "b000053",
+        "b000060",
+        "b000083"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.16918",
+    "version": 1,
+    "input_sha256": "487ba9e1594e682855581bce835557f71fdf2bba6b105cf8833680cf9b8f78c3"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

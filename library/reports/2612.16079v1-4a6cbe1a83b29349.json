@@ -1,0 +1,425 @@
+{
+  "abstract_zh": "在候选预算有限时，有效的视觉规划需要既能执行的控制计划，又需要能在预测中导向有利结果的 goal-conditioned proposal。本文提出 ExFlow，一个面向冻结 action-conditioned world model 的两阶段 rollout-grounded 框架。Stage 1 通过 trajectory recognizer 与 history-aware decoder 学习紧凑的可执行计划，并以 action reconstruction 和 recursive multi-step rollouts 进行监督。在该接口固定后，Stage 2 通过完整 candidate rollouts 训练 goal-conditioned Flow，将 soft best-of-N 优化、Flow Matching 与 paired-teacher regularization 结合。推理时，ExFlow 并行生成候选计划、评估其预测后果，并执行最低成本计划，同时加入 observation feedback。在 PushT 上，interface grounding 将 held-out recursive trajectory 与 endpoint error 分别降低 59.8% 与 74.7%。在已 grounding 的接口固定后，proposal grounding 将 Reacher success 从 90.0% 提升到 98.8%，该结果按 N ∈ {2, 4, 8, 16, 32} 等权平均。在五个 LeWM 任务上，ExFlow 取得 98.37% macro-average success，并在每个任务上优于所有比较方法。在四个任务上，其 batch-amortized cumulative online inference time 相对 LeWM+CEM 有 61.8–84.0× 加速。向 DINO-WM 与 JEPA-WM 的迁移进一步显示其在不同 world model 架构上均有较强控制性能并显著降低推理成本。",
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000020",
+          "b000022",
+          "b000023",
+          "b000054"
+        ],
+        "input": "current observation o_t and goal observation o_g, encoded by frozen action-conditioned world model latents z_t, z_g",
+        "output": "N parallel compact executable plans p ∈ R^Dp, each decoded into K blocks of F primitive actions; the selected plan is executed with observation feedback.",
+        "scenario": "LeWM-style visual control: TwoRoom, Wall, PushT, Cube, Reacher; additionally adapted to DINO-WM and JEPA-WM.",
+        "task": "Goal-conditioned visual planning with a finite candidate budget under a frozen action-conditioned world model.",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ],
+        "text": "Learned world models predict action consequences, but converting predictions into control often needs iterative optimization over high-dimensional action sequences. Compact proposals can reduce online search only if plans execute reliably over multiple steps and the proposal distribution supplies good candidates within a limited evaluation budget.",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000006",
+          "b000023",
+          "b000031"
+        ],
+        "text": "The execution interface must work under recursive histories induced by decoded actions and world-model predictions, not only under recorded teacher histories; the proposal distribution must also be optimized toward the actual finite-N selection outcome rather than merely matching demonstrations.",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000007",
+        "b000020",
+        "b000049"
+      ],
+      "text": "ExFlow uses frozen world-model rollouts twice: first to ground a compact plan-to-action execution interface, then to ground a goal-conditioned Flow proposal through differentiable candidate rollout costs and soft best-of-N selection.",
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000013",
+          "b000023",
+          "b000049"
+        ],
+        "closest_methods": [
+          "LeWM+CEM",
+          "MPPI"
+        ],
+        "prior_approach": "World-model planners repeatedly refine primitive-action sequences in action space, e.g., CEM or MPPI over the frozen predictor.",
+        "technical_change": "ExFlow replaces iterative action-space refinement with one learned plan-space proposal stage: generate N compact executable plans in parallel, decode each through the plan interface, and verify every candidate through a complete frozen world-model rollout.",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000006",
+          "b000031",
+          "b000034",
+          "b000047"
+        ],
+        "closest_methods": [
+          "action reconstruction or inverse-dynamics style plan-to-action learning",
+          "behavior cloning or goal-conditioned policy supervision"
+        ],
+        "prior_approach": "Plan-to-action mappings are commonly supervised from recorded action histories, while goal-conditioned proposals are trained to match demonstrations or local inverse dynamics without directly optimizing model-based finite-candidate outcomes.",
+        "technical_change": "Stage 1 trains the recognizer and history-aware decoder under free recursive rollouts through the frozen world model; Stage 2 freezes that interface and trains the Flow proposal with rollout-cost gradients, a soft best-of-N objective, and teacher-support regularization, aligning proposal generation with deployment-time verification.",
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "block_ids": [
+          "b000020",
+          "b000022",
+          "b000023",
+          "b000024"
+        ],
+        "text": "ExFlow wraps a frozen action-conditioned world model. Observations are encoded to latents, primitive actions are grouped into blocks u_j, and a history-aware decoder expands a compact plan p into K action blocks spanning H = KF primitive steps. For M-token plans, each token is decoded from the history reached after the preceding token. At each planning call, the framework generates N candidate plans under the current goal, verifies each through a frozen world-model rollout, and selects the plan with predicted cost c_n; a single-token plan requires NK transitions per candidate, while an M-token plan requires NMK.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000027",
+          "b000029",
+          "b000031",
+          "b000033",
+          "b000034"
+        ],
+        "text": "Stage 1 learns the executable interface. A Transformer recognizer aggregates K transition tokens built from the previous latent, aligned action block, and latent change into a teacher plan p*. A decoder expands p* into action blocks conditioned on recent latent/action history h_j and block index j. Training combines teacher-forced action reconstruction, raw-action bound penalties, and variance-normalized trajectory/endpoint losses computed by recursive free rollouts: decoded actions are passed to the frozen world model, predicted latents are appended to history, and gradients flow through the world model to update both recognizer and decoder.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000043",
+          "b000046",
+          "b000047"
+        ],
+        "text": "Stage 2 fixes the interface and trains a goal-conditioned Flow proposal. The Flow vector field v_theta is first optimized with conditional Flow Matching toward teacher plans, conditioned on current/goal latents, their difference, and horizon encoding. For rollout grounding, N_tr = 8 plans are integrated from noise, recursively decoded, and rolled out through the frozen world model; each candidate is scored by predicted endpoint distance to the goal plus bound and smoothness penalties with λ_bd = λ_sm = 0.01. The proposal loss combines Flow Matching, a temperature-controlled soft best-of-N objective with T = 0.1, and teacher-plan support regularization, with a linearly annealed grounding coefficient.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000049",
+          "b000051"
+        ],
+        "text": "At inference, ExFlow uses batched Heun sampling, 8 NFE on 25-step tasks and 16 NFE on Wall, to generate and verify N candidates. The lowest-cost plan is executed; during the horizon, decoder history is updated every five primitive actions from latest observations and executed actions, and the system replans at horizon boundaries if the goal remains unreached.",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000020"
+        ],
+        "text": "The main backbone is a frozen LeWM encoder and action-conditioned predictor.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000037"
+        ],
+        "text": "The proposal model is a Transformer vector field trained with conditional Flow Matching.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000089",
+          "b000090"
+        ],
+        "text": "The framework is also adapted to DINO-WM and JEPA-WM by using each frozen world model’s latent predictor for rollout-grounded training and verification.",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000027",
+          "b000054"
+        ],
+        "text": "Training follows the original LeWM data settings across TwoRoom, Wall, PushT, Cube, and Reacher; Stage-1 teacher plans are built from recorded future state-action segments, and Stage-2 uses the same fixed interface and candidate rollouts. Exact trajectory counts are not reported.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000055",
+          "b000090"
+        ],
+        "text": "ExFlow and baselines use the same training trajectories in main LeWM comparisons. For DINO-WM and JEPA-WM adaptations, ExFlow is trained on the same offline trajectories as the corresponding world model.",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000054"
+        ],
+        "text": "Main evaluation uses five LeWM tasks: TwoRoom, Wall, PushT, Cube, and Reacher, with task-specific action spaces, 25-step horizons for the first four tasks and 40 for Wall, and success measured by environment-native criteria.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000054",
+          "b000071"
+        ],
+        "text": "Stage-wise grounding compares candidate budgets N ∈ {2, 4, 8, 16, 32}; main comparison uses equal validation-selected budgets and identical test cases across methods.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000090",
+          "b000091",
+          "b000093"
+        ],
+        "text": "Cross-world-model benchmarks include DINO-WM on TwoRoom, PushT, and WALL, and JEPA-WM on MetaWorld Reach and Reach-Wall under 100-action budgets; timing uses batch-amortized cumulative online inference time.",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000057"
+        ],
+        "text": "Main LeWM baselines are GC-IDM, COT Policy, Diffusion Policy, LeWM+CEM, MPPI, RC-aux, and DINO-WM; LeWM+CEM and MPPI optimize primitive-action sequences through the frozen LeWM predictor.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000087"
+        ],
+        "text": "Efficiency comparison includes 23 CEM population–iteration configurations per task, covering 1, 10, and 30 iterations and populations from 2 to 1000.",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000064",
+          "b000068",
+          "b000071",
+          "b000080"
+        ],
+        "text": "Ablation controls include teacher-plan, shuffled-plan, zero-plan, state-only, direct-action Flow, plan Flow, stage-wise interface/proposal grounding variants, and verifier-selection controls.",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "GC-IDM",
+        "baseline_value": 91.1,
+        "block_ids": [
+          "b000059"
+        ],
+        "condition": "original LeWM evaluation protocol across five tasks",
+        "metric": "macro-average Success",
+        "unit": "%",
+        "value": 98.37,
+        "text": "Across five LeWM tasks, ExFlow reaches 98.37% macro-average success, outperforming GC-IDM at 91.10% and LeWM+CEM at 72.70%.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Plan Flow with FM only",
+        "block_ids": [
+          "b000069"
+        ],
+        "condition": "PushT and Reacher at N = B = 32",
+        "method": "ExFlow full",
+        "metric": "Success",
+        "unit": "%",
+        "value": 96.0,
+        "text": "At N = B = 32, ExFlow reaches 96.0% on PushT and 100.0% on Reacher, exceeding FM-only plan Flow by 8.0 and 19.0 percentage points under the same candidate budgets.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "interface grounding Off, proposal grounding Off",
+        "baseline_value": 23.2,
+        "block_ids": [
+          "b000072",
+          "b000073"
+        ],
+        "condition": "Reacher, mean success equally weighted over N ∈ {2, 4, 8, 16, 32}, 200 seed-42 cases",
+        "metric": "Success",
+        "unit": "%",
+        "value": 98.8,
+        "text": "Stage-wise grounding gives 23.2%, 90.0%, 65.9%, and 98.8% mean success for Off/Off, On/Off, Off/On, and On/On, showing complementary gains from interface and proposal grounding on Reacher.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "interface grounding Off",
+        "baseline_value": 0.0685,
+        "block_ids": [
+          "b000076",
+          "b000077"
+        ],
+        "condition": "PushT held-out validation, 2048 windows, variance-normalized rollout errors",
+        "metric": "Endpoint error",
+        "value": 0.0173,
+        "text": "Interface grounding reduces PushT held-out recursive trajectory and endpoint errors from 0.0375 to 0.0151 and from 0.0685 to 0.0173, respectively, corresponding to 59.8% and 74.7% reductions.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "LeWM+CEM",
+        "block_ids": [
+          "b000085",
+          "b000086"
+        ],
+        "condition": "RTX 4080 SUPER, batch-amortized cumulative online inference, N = B = 32",
+        "metric": "Online inference time on PushT",
+        "unit": "ms/case",
+        "value": 18.4,
+        "text": "ExFlow takes 18.4 ms/case on PushT and yields 61.8–84.0× speedups over LeWM+CEM across four tasks by replacing repeated action-space refinement with learned plan proposals plus frozen-world-model verification.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "DINO-WM+CEM",
+        "baseline_value": 87.0,
+        "block_ids": [
+          "b000090",
+          "b000092"
+        ],
+        "condition": "DINO-WM PushT, 200 success cases, RTX 5090 timing on 50 cases",
+        "metric": "Success",
+        "unit": "%",
+        "value": 98.0,
+        "text": "With DINO-WM, ExFlow raises PushT success from 87.0% to 98.0% and WALL success from 93.5% to 97.5%, while achieving 19.67–241.90× speedups over DINO-WM+CEM.",
+        "kind": "Fact"
+      },
+      {
+        "baseline": "JEPA-WM+CEM",
+        "baseline_value": 44.0,
+        "block_ids": [
+          "b000091",
+          "b000093"
+        ],
+        "condition": "MetaWorld Reach-Wall, 100-action budget, 100 success episodes, RTX 5090 timing on 50 cases",
+        "metric": "Success",
+        "unit": "%",
+        "value": 93.0,
+        "text": "With JEPA-WM, ExFlow raises Reach-Wall success from 44.0% to 93.0% and improves Reach from 76.0% to 89.0%, with about 123–127× online-time speedups over JEPA-WM+CEM.",
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000054",
+          "b000089"
+        ],
+        "text": "The evidence is from simulated visual-control settings such as LeWM, DINO-WM, and JEPA-WM tasks; real-robot deployment or physical sim-to-real transfer is not reported.",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000084"
+        ],
+        "text": "Reported speedups measure batch-amortized cumulative online inference time including planning and feedback inference but excluding environment stepping and rendering, so they are not full end-to-end wall-clock control latency.",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000023",
+          "b000080"
+        ],
+        "text": "The method depends on frozen world-model predictions for scoring candidates. Verifier ablations show cost-guided selection outperforms random or reversed selection in these simulations, but model error, off-distribution goals, or unreliable latent transitions could limit real-world selection quality.",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000003",
+          "b000008",
+          "b000077"
+        ],
+        "text": "The source has an abstract mismatch and a discrepancy between the introduction and Table 2/abstract on PushT/Reacher error reductions. This report follows Table 2 for interface-grounding error values and does not treat the inconsistent introduction phrasing as additional evidence.",
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000031",
+          "b000034"
+        ],
+        "text": "The free-rollout grounding idea is useful for VLA or WAM action decoders: instead of supervising only recorded teacher histories, train chunk or plan decoders against recursively rolled-out model histories, potentially reducing compounding errors caused by teacher forcing in long-horizon embodied policies.",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000043",
+          "b000047"
+        ],
+        "text": "Differentiable rollout-cost soft best-of-N training for Flow Matching proposals could be reused to post-train diffusion or flow action policies with learned evaluators, directly shaping the candidate distribution for finite-budget selection rather than only maximizing behavior-cloning likelihood.",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000022",
+          "b000049",
+          "b000089"
+        ],
+        "text": "The compact plan bottleneck with parallel propose-decode-verify offers a concrete template for replacing expensive MPC or CEM in world-model-conditioned policy systems: learn low-dimensional plan representations under multiple frozen predictors and keep model-based verification at inference.",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "reassessment": {
+    "excluded": false,
+    "inspiration": {
+      "block_ids": [
+        "b000031",
+        "b000034",
+        "b000047",
+        "b000049",
+        "b000089"
+      ],
+      "reason": "The concrete mechanisms are rollout-grounded plan interfaces and differentiable rollout-cost best-of-N Flow proposal training. They can plausibly transfer to VLA, WAM, or agent policy systems that need reliable multi-step action execution and efficient candidate selection under frozen or learned evaluators, because the method explicitly targets the mismatch between demonstration supervision and deployment-time recursive execution and finite-N planning. The migration remains unverified on real robots or language-conditioned tasks.",
+      "score": 4
+    },
+    "relevance": {
+      "block_ids": [
+        "b000005",
+        "b000020",
+        "b000049",
+        "b000089"
+      ],
+      "reason": "The paper directly studies action-conditioned world models, generative Flow proposals, plan-space policy optimization, model-based candidate evaluation, and efficient visual control, all core topics in embodied planning and world-model-driven policy learning.",
+      "score": 5
+    },
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "research_types": [
+    "World Model",
+    "Model-Based Planning",
+    "Flow Matching",
+    "Generative Policies",
+    "策略学习"
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.16079",
+    "version": 1,
+    "input_sha256": "518e0933a9273d43aee8760847f73573b785e55b5a8fc4ccea4e6e9c974121c3"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}
