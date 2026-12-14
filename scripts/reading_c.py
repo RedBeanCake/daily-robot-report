@@ -78,18 +78,18 @@ def checked(answer,book):
     return report,checks
 
 PUB=b'-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA7/wzJzWbJ2JuoOShtTlv\n7OVPxnuzjU2JCmBSBY8dJMyLRsWJ7remmYq4iRYMi+ozDD7M7SAK9zWUTmYmZ0j+\nU+cw8Kwzx9bvd1eHUY+tfdQ8JlNdG8SH7F4R+4/2QwIoknBRLuZl3XZ/Mv3Jia2X\nN3eGqPMJcXMFzMbzoWUK8OVnNvfK/y/zDgd+kXa65nGNX1jlNxQ4jdwZIgN+wKL1\nhulGflUvqeq0quwD8WtwGol0AS+U+jTzCu1m0ck9Prm4aeZKQqL3LvkqfxMhrsEp\nrcIK6D5rGmP1wcCD9cDQh17pHMP/oWSZr9cHRgWZ5fFUq6iVKhlv6Wy4TX656Gxg\nL7UkEZNm3aNMGgi/48dT34T39uzK/YhWtHscT0PtBs+5VnfbzmWyWRqKcH4watv+\nS8Tn/nz8qoryvaxeVUG9UfFUEJyc8B6uE9F18Z7hYICIK2FVEWn0lAG+z/KM/cxo\n86pv2wIeEeZnjL/wniA9YlEyh83yUBr7wWHhqQ6gRlwHAgMBAAE=\n-----END PUBLIC KEY-----\n'
-if __name__=='__main__':
+def run(ids, messages, prompt, limit, directory):
     region,_,profiles=load_profiles(json.loads(FINAL_PROFILE.read_bytes()),models=(MODEL,))
     profile=replace(profiles[MODEL],thinking='off')
-    jobs=[(p,*notes(p)) for p in papers[1:]]
-    assert [j[0] for j in jobs]==['2612.11841','2612.13532']
-    assert sum(profile.request_estimate(messages(t,b),8192).cost_cny for _,t,b,_ in jobs)<=Decimal('0.10')
+    jobs=[(p,*notes(p)) for p in ids]
+    assert len(set(ids)) == len(ids)
+    assert sum(profile.request_estimate(messages(t,b),8192).cost_cny for _,t,b,_ in jobs)<=limit
     for p,title,b,h in jobs:
         print(p,len(b),profile.request_estimate(messages(title,b),8192).cost_cny)
     if os.getenv('RUN_STUDY')!='yes':quit()
     secret=os.environ['DASHSCOPE_API_KEY']
-    budget=ledger({},Decimal('0.10'),2,2*8192)
-    out=Path('review-c')
+    budget=ledger({},limit,len(ids),len(ids)*8192)
+    out=Path(directory)
     out.mkdir()
     with model_client(region,secret) as client:
         for pid,title,book,h in jobs:
@@ -118,3 +118,6 @@ if __name__=='__main__':
             assert secret not in json.dumps(d,ensure_ascii=False)
             (out/f'{pid}.json').write_text(json.dumps(d,ensure_ascii=False))
             print(pid,d.get('failure','ok'),budget.charged,flush=True)
+
+if __name__=='__main__':
+    run(['2612.11841','2612.13532'], messages, prompt, Decimal('0.10'), 'review-c')
