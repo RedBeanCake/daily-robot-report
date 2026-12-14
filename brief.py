@@ -18,17 +18,17 @@ jobs=[]
 for pid in ['2612.14078','2612.14276','2612.14844']:
     d,=[x for x in papers if x['id']==pid and x['version']==1]
     data={k:d[k] for k in ['title','abstract']}
-    for variant in 'DE':
+    for variant in 'E':
         model='qwen3.8-flash'
         system=prompt+(extra if variant=="E" else "")
-        req=json.dumps(dict(model=model,enable_thinking=False,max_completion_tokens=768,messages=[dict(role='system',content=system),dict(role='user',content=json.dumps(data,ensure_ascii=False))]),ensure_ascii=False).encode()
+        req=json.dumps(dict(model=model,enable_thinking=True,max_completion_tokens=8192,messages=[dict(role='system',content=system),dict(role='user',content=json.dumps(data,ensure_ascii=False))]),ensure_ascii=False).encode()
         assert len(req)<9000
         jobs.append((pid,variant,req))
 if os.getenv('INPUT'): quit()
 Path('brief-out').mkdir()
 for pid,variant,req in jobs:
     t=time.monotonic()
-    c=http.client.HTTPSConnection('dashscope.aliyuncs.com',timeout=70)
+    c=http.client.HTTPSConnection('dashscope.aliyuncs.com',timeout=150)
     try:
         c.request('POST','/compatible-mode/v1/chat/completions',req,{'Content-Type':'application/json','Authorization':'Bearer '+os.environ['DASHSCOPE_API_KEY']})
         r=c.getresponse()
@@ -37,9 +37,9 @@ for pid,variant,req in jobs:
             continue
         out=json.load(r)
         a=out['choices'][0]
-        text=a['message']['content']
-        assert 0<len(text)<700 and os.environ['DASHSCOPE_API_KEY'] not in text and '<think' not in text
-        record=dict(id=pid,variant=variant,summary=text,usage=out.get('usage'),model=out['model'],reasoning_seen=bool(a['message'].get('reasoning_content')),finish=a['finish_reason'],seconds=round(time.monotonic()-t,2))
+        text=a['message']['content'] or ''
+        assert len(text)<1500 and os.environ['DASHSCOPE_API_KEY'] not in text and '<think' not in text
+        record=dict(id=pid,variant='T',enable_thinking=True,max_completion_tokens=8192,summary=text,usage=out.get('usage'),model=out['model'],reasoning_seen=bool(a['message'].get('reasoning_content')),finish=a['finish_reason'],seconds=round(time.monotonic()-t,2))
         Path('brief-out',variant+pid+'.json').write_text(json.dumps(record,ensure_ascii=False))
         print(pid,len(text))
     except Exception as e:
