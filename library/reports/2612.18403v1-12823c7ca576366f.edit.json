@@ -1,0 +1,474 @@
+{
+  "task": [
+    {
+      "text": "长时程机器人操作：输入多相机视觉、指令、状态及最近动作，输出更新后的固定大小记忆、未来场景预测及动作序列。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000014",
+        "b000057",
+        "b000074",
+        "b000075",
+        "b000118"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有模型常因遗忘早期事件导致远期决策错误，且外置检索或压缩机制存在成本高或信息丢失问题。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000011",
+        "b000025",
+        "b000026"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需让同一记忆同时支持当前状态表示与历史重建，并在推理时避免依赖外部召回查询以降低延迟。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000012",
+        "b000028",
+        "b000015",
+        "b000057"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将历史召回并入世界模型训练，用过去观测监督内部固定记忆写入，推理时仅读取记忆进行预测与动作生成。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000013",
+        "b000014",
+        "b000039",
+        "b000055",
+        "b000057"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比 MemoryVLA 等依赖外部检索或关键帧选择的方法，WorldMemory 将历史压缩为 World DiT 内部固定的 128 个 memory tokens，通过门控残差更新，使每次决策的历史处理成本固定。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000011",
+        "b000025",
+        "b000032",
+        "b000034",
+        "b000039",
+        "b000057",
+        "b000070"
+      ]
+    },
+    {
+      "text": "不同于 LingBot-VA 等仅聚焦未来演化的 WAM，本文把过去观测作为自监督目标，让历史召回与未来预测共享网络层，约束记忆保留早期事件。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000020",
+        "b000021",
+        "b000022",
+        "b000039",
+        "b000055"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "架构采用 Mixture-of-Transformers，包含负责视觉、记忆和预测的 World DiT 及负责动作生成的 Action DiT。视觉输入经冻结编码器提取特征后拼接。原生记忆由 128 个 token 组成，每步通过门控残差更新：MLP 比较旧记忆与新候选状态，输出 sigmoid 门控值决定替换程度，初始门控接近 0.1 以保留旧信息。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02",
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000028",
+        "b000031",
+        "b000171",
+        "b000174",
+        "b000178",
+        "b000032",
+        "b000033",
+        "b000034",
+        "b000176",
+        "b000035",
+        "b000036",
+        "b000037",
+        "b000038"
+      ]
+    },
+    {
+      "text": "训练时，从轨迹采样多个过去片段，附带时间线索，要求 World DiT 从当前记忆重建这些片段；同时执行未来视频去噪和动作生成。三者共享噪声等级但独立计算损失。推理时移除历史召回路径，仅利用缓存的记忆 keys/values 进行未来预测和动作解码，确保延迟不随轨迹长度增加。",
+      "refs": [
+        4,
+        5,
+        6,
+        8
+      ],
+      "source_ids": [
+        "methods:04",
+        "methods:05",
+        "methods:06",
+        "methods:08"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000042",
+        "b000043",
+        "b000044",
+        "b000045",
+        "b000048",
+        "b000049",
+        "b000050",
+        "b000051",
+        "b000053",
+        "b000039",
+        "b000055",
+        "b000057",
+        "b000059",
+        "b000060",
+        "b000061",
+        "b000062",
+        "b000063",
+        "b000064",
+        "b000070",
+        "b000015",
+        "b000017",
+        "b000188"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000028",
+        "b000031",
+        "b000171",
+        "b000172",
+        "b000174",
+        "b000178"
+      ],
+      "origin": "selected",
+      "text": "核心不是单一现成基础模型，而是自建 Mixture-of-Transformers：30 层 World DiT（hidden 3,072、feed-forward 14,336、24 heads、head dim 128）和 30 层 Action DiT（hidden 1,024、feed-forward 4,096）。视觉表示使用冻结 Wan VAE 与 Phoenix CS-VAE，语言输入使用 UMT5-XXL 嵌入，动作坐标由 learned robot tokens 和策略头处理。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "预训练使用约 3,500 小时 InternData-A1 操作轨迹；微调在 RMBench（9 任务）和 RoboMemArena（26 任务）上进行，分别联合训练各任务演示数据。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000068",
+        "b000074",
+        "b000075",
+        "b000166"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "RMBench 测试双臂机器人在隐藏信息下的行动能力；RoboMemArena 评估模拟厨房中的顺序跟踪；真实世界实验涉及烤面包、骰子点数等四个双臂操作任务。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000074",
+        "b000167",
+        "b000075",
+        "b000168",
+        "b000118",
+        "b000119"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "主要对比包括 MemoryWAM、Astra、π0.6-Mem、FastWAM 及多种 VLA/WAM 变体。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "baselines:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000079",
+        "b000081",
+        "b000119"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000078",
+        "b000079",
+        "b000074"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 RMBench 上，带记忆预训练的 WorldMemory 任务成功率为 86.67%，高于最强基线 MemoryWAM 3.67 pp；该结果为九个任务联合训练、每任务 100 episodes 的设置下报告。",
+        "benchmark": "RMBench",
+        "method": "WorldMemory w/ mem pretrain",
+        "baseline": "MemoryWAM",
+        "metric": "Success Rate",
+        "value": 86.67,
+        "baseline_value": 83.0,
+        "unit": "%",
+        "condition": "9 tasks jointly trained; 50 demos/task; 100 episodes/task; some baselines marked per-task",
+        "block_ids": [
+          "b000078",
+          "b000079",
+          "b000074"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000080",
+        "b000081",
+        "b000075"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 RoboMemArena 上，WorldMemory 的 TSR 为 82.46%，高于最强基线 Astra 15.15 pp；CSR 为 90.83%，高于 Astra 5.37 pp。",
+        "benchmark": "RoboMemArena",
+        "method": "WorldMemory w/ mem pretrain",
+        "baseline": "Astra",
+        "metric": "TSR",
+        "value": 82.46,
+        "baseline_value": 67.31,
+        "unit": "%",
+        "condition": "26 tasks jointly trained; 100 demos/task; 50 episodes/task",
+        "block_ids": [
+          "b000080",
+          "b000081",
+          "b000075"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000118",
+        "b000119",
+        "b000120"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在四个真实世界双臂操作任务上，WorldMemory 平均成功率 70.83%，高于最强基线 π0.6-Mem 30 pp；各任务成功率为 86.67%、60.00%、63.33%、73.33%。",
+        "benchmark": "Real-world manipulation",
+        "method": "WorldMemory",
+        "baseline": "π0.6-Mem",
+        "metric": "Mean Success Rate",
+        "value": 70.83,
+        "baseline_value": 40.83,
+        "unit": "%",
+        "condition": "four tasks; 30 trials per policy per task",
+        "block_ids": [
+          "b000118",
+          "b000119",
+          "b000120"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000084",
+        "b000090",
+        "b000091"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 RMBench 消融中，历史召回使成功率从 59.33% 提升到 81.22%，贡献 21.89 pp；两个变体在推理时使用相同循环结构和输入，差别是训练是否要求 World DiT 从 memory 重建过去片段。",
+        "benchmark": "RMBench",
+        "method": "+ Historical recall",
+        "baseline": "+ Gated residual memory",
+        "metric": "Success Rate",
+        "value": 81.22,
+        "baseline_value": 59.33,
+        "unit": "%",
+        "condition": "ablation policies trained on RMBench without memory pretraining",
+        "block_ids": [
+          "b000084",
+          "b000090",
+          "b000091"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000111",
+        "b000112",
+        "b000115"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 Cover Blocks 中，经过 16 个中间决策后，带历史召回的策略 30/30 次正确打开第一个盖子；不带历史召回的策略仅 1/30 次正确，准确率从 100% 降至 3.3%。",
+        "benchmark": "RMBench Cover Blocks",
+        "method": "with historical recall",
+        "baseline": "without historical recall",
+        "metric": "Accuracy of first lid choice",
+        "value": 100,
+        "baseline_value": 3.3,
+        "unit": "%",
+        "condition": "same 30 episodes; red block on left creates 16 intervening decisions",
+        "block_ids": [
+          "b000111",
+          "b000112",
+          "b000115"
+        ],
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "固定大小 native memory tokens 结合门控残差更新，可替代线性增长的 raw history attention，实现低延迟历史状态压缩。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000032",
+        "b000034",
+        "b000037",
+        "b000070"
+      ]
+    },
+    {
+      "text": "利用过去观测作为自监督重建目标，无需人工标注即可缓解长期遗忘，适用于潜空间世界模型和持续策略学习。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000013",
+        "b000026",
+        "b000068",
+        "b000115"
+      ]
+    }
+  ]
+}

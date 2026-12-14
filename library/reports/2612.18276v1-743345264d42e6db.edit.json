@@ -1,0 +1,658 @@
+{
+  "task": [
+    {
+      "text": "输入条件观察与先验噪声，单次网络前向输出 SE(3)^N 上的刚体位姿元组。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021"
+      ]
+    },
+    {
+      "text": "抓取生成：输入单个物体点云，输出多个 6-DoF 抓取位姿供规划筛选。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000082"
+      ]
+    },
+    {
+      "text": "多物体重排：输入至多 7 个物体的场景及语言指令，输出各物体及结构坐标系的位姿元组。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000086"
+      ]
+    },
+    {
+      "text": "视觉运动策略：输入相机图像观测，输出包含 16 个未来末端执行器位姿的动作块。",
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "task:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000090"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将 Drifting 机制扩展至 SE(3)^N，利用尺度匹配乘积 Laplace 核、Sinkhorn 权重及 Log/Exp 映射构造切空间漂移场，实现单步前向采样。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000023",
+        "b000028",
+        "b000046",
+        "b000048",
+        "b000063"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "建模为条件生成器 X=fθ(ε;c)。基础 Drifting 机制定义速度场 V(x)，由拉向数据的吸引项减去推离生成样本的排斥项构成。DASH 将 SE(3) 视为 SO(3)×R^3，使用 Logarithm Map 获取切空间位移，Exponential Map 更新位姿。训练目标最小化预测位姿与 Stop-gradient 后一步漂移结果的均方误差，旋转部分 Norm 被 Clamp 以保几何合法。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02",
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000080",
+        "b000023",
+        "b000026",
+        "b000028",
+        "b000030",
+        "b000033"
+      ]
+    },
+    {
+      "text": "为解决尺度问题，位移分为 Rotation 和 Translation 块，引入尺度因子 λ 缩放平移距离。采用乘积 Laplace 核 k(X,Y)=exp(-(D_R+D_t)/τ)，带宽 τ 自适应调整。针对少演示场景，使用 Sinkhorn Normalization 替代几何平均，交替重缩放核矩阵行列，确保每个样本从第一步起获得稳定的 Data Attraction。",
+      "refs": [
+        4,
+        5,
+        6
+      ],
+      "source_ids": [
+        "methods:04",
+        "methods:05",
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000036",
+        "b000038",
+        "b000039",
+        "b000044",
+        "b000045",
+        "b000046",
+        "b000048",
+        "b000049",
+        "b000050"
+      ]
+    },
+    {
+      "text": "方向上，吸引项按 Pose 独立归一化以保持完整拉力，排斥项沿整个 Tuple 联合归一化以最大化多样性。最终 Field 结合两者用于 Loss 计算。作为 Drop-in Replacement，DASH 保留原有 Encoder 和数据管线，仅替换生成算法，支持推理时生成多候选并通过判别器重排序。",
+      "refs": [
+        7,
+        8
+      ],
+      "source_ids": [
+        "methods:07",
+        "methods:08"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000055",
+        "b000059",
+        "b000063",
+        "b000064",
+        "b000072",
+        "b000080",
+        "b000086"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000072"
+      ],
+      "origin": "selected",
+      "text": "DASH 本身不依赖新的大型预训练基座；实验中作为生成算法替换 EquiGraspFlow、StructDiffusion 和 EquiDiff 的原有 diffusion/flow 后端，保留各系统 encoder、pose network、prior、数据管线与评估协议。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000008",
+        "b000017"
+      ],
+      "origin": "selected",
+      "text": "技术来源包括 Euclidean drifting、kernel-gradient drifting、Sinkhorn normalization 以及 sphere/hyperbolic/simplicial drifting 等几何 drifting 工作的机制迁移。"
+    }
+  ],
+  "training_set": [
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "training_set:02"
+      ],
+      "block_ids": [
+        "b000082"
+      ],
+      "origin": "fallback",
+      "text": "抓取生成使用 EquiGraspFlow 的数据流程与等变网络，训练 100k steps、每步 4 个 object，保留 validation EMD 最优 checkpoint。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "training_set:03"
+      ],
+      "block_ids": [
+        "b000086"
+      ],
+      "origin": "fallback",
+      "text": "多物体重排沿用 StructDiffusion 场景数据与任务协议，重训练 100k steps，Adam 10^-4、batch 64；测试集为约 700 个 held-out scenes。"
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "training_set:04"
+      ],
+      "block_ids": [
+        "b000090"
+      ],
+      "origin": "fallback",
+      "text": "视觉运动策略使用 MimicGen 任务、每任务 100 条 demonstrations、image observations，并沿用 EquiDiff 配方：AdamW 10^-4、cosine schedule、batch 128、weight EMA、200 epochs；DASH 每条件生成 G=4 个样本。"
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "EquiGraspFlow (Test EMD, MuJoCo lift-and-shake success); StructDiffusion (~700 held-out scenes, success rate with constraints/stability check); EquiDiff (MimicGen tasks, max success over rollouts).",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000082",
+        "b000083",
+        "b000086",
+        "b000087",
+        "b000090",
+        "b000091"
+      ]
+    },
+    {
+      "text": "推理成本在 RTX 4080 Laptop GPU、Intel i9 CPU 及 Jetson Orin NX 上测量 Latency 与加速比。",
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "benchmark:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000093",
+        "b000094"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "原系统后端 (EGF flow matching, StructDiffusion diffusion, EquiDiff policy) 及移植到 SE(3) 的 RFM, RMF, KGD。",
+      "refs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03",
+        "baselines:04",
+        "baselines:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000072",
+        "b000082",
+        "b000086",
+        "b000090",
+        "b000074",
+        "b000076",
+        "b000078"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000086",
+        "b000088"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "200-step diffusion",
+        "baseline_value": 0.251,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "condition": "约 700 held-out scenes；不做重排；1 network call vs 200 network calls",
+        "metric": "Success rate",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "在 StructDiffusion 重排任务上，DASH 1-call 成功率为 0.326，高于 200-step diffusion 的 0.251。",
+        "unit": "fraction",
+        "value": 0.326,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000086",
+        "b000088"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "200-step diffusion +disc",
+        "baseline_value": 0.288,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "condition": "对 10 个样本用 collision discriminator 选 top-1",
+        "metric": "Success rate (+disc)",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "使用 top-1 discriminator re-ranking 后，DASH 成功率从 diffusion 的 0.288 提升至 0.372。",
+        "unit": "fraction",
+        "value": 0.372,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000076",
+        "b000088"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "DASH 1-step",
+        "baseline_value": 0.326,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000076",
+          "b000088"
+        ],
+        "condition": "Riemannian MeanFlow 使用 4 network calls",
+        "metric": "Success rate",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "RMF 在一步生成中失效，但 4-step RMF 达到 0.306，仍低于 DASH 1-step 的 0.326。",
+        "unit": "fraction",
+        "value": 0.306,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000082",
+        "b000084"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "EquiGraspFlow 80-call flow matching",
+        "baseline_value": null,
+        "benchmark": "EquiGraspFlow",
+        "block_ids": [
+          "b000082",
+          "b000084"
+        ],
+        "condition": "1-call DASH vs 80-NFE EGF；3 test seeds",
+        "metric": "EMD gap / grasp success gap",
+        "task": "6-DoF grasp generation",
+        "text": "DASH 单次调用的 EMD 与 EGF 80-call flow matching 的差距小于 0.002，MuJoCo 抓取成功差距小于 1.4 points。",
+        "unit": "EMD / points",
+        "value": null,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000084"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "RMF one-call",
+        "baseline_value": null,
+        "benchmark": "EquiGraspFlow",
+        "block_ids": [
+          "b000084"
+        ],
+        "condition": "one network call methods on grasp generation",
+        "metric": "MuJoCo grasp success difference",
+        "task": "6-DoF grasp generation",
+        "text": "在一网络调用方法中，DASH 的 MuJoCo 抓取成功比 RMF 高 15.6 points，比 KGD 高 12.1 points。",
+        "unit": "points",
+        "value": 15.6,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "EquiDiff diffusion on Orin GPU",
+        "baseline_value": 10.9,
+        "benchmark": "Jetson Orin NX",
+        "block_ids": [
+          "b000010",
+          "b000093"
+        ],
+        "condition": "DASH 在 Orin CPU；不使用 compilation/CUDA graphs",
+        "metric": "Latency per action chunk",
+        "task": "visuomotor action chunk generation",
+        "text": "在 Jetson Orin CPU 上，DASH 生成一个 action chunk 用时 0.72 s，而 EquiDiff diffusion 在 Orin GPU 上用时 10.9 s。",
+        "unit": "s",
+        "value": 0.72,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "EquiDiff diffusion on consumer GPU",
+        "baseline_value": 1.42,
+        "benchmark": "Consumer-grade hardware",
+        "block_ids": [
+          "b000093"
+        ],
+        "condition": "DASH 在 consumer CPU；不使用 compilation/CUDA graphs",
+        "metric": "Latency per action chunk",
+        "task": "visuomotor action chunk generation",
+        "text": "在 consumer-grade CPU 上，DASH 生成一个 action chunk 用时 0.21 s，而 diffusion 在 GPU 上用时 1.42 s。",
+        "unit": "s",
+        "value": 0.21,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000084",
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "published diffusion backends",
+        "baseline_value": null,
+        "benchmark": "Tables IV / L40S",
+        "block_ids": [
+          "b000084",
+          "b000093"
+        ],
+        "condition": "跨 RTX 4080 Laptop GPU、Intel CPU 和 Jetson Orin NX 的 CPU/GPU 计时；不穷举各硬件配置",
+        "metric": "Inference speedup",
+        "task": "efficiency comparison across tasks",
+        "text": "跨处理器计时中，DASH 相对各系统发布 diffusion 后端：视觉运动策略快 56–77×，物体重排快 200–211×，抓取生成快 1.5–2.3×；在 L40S 上抓取生成约 10× 加速。",
+        "unit": "×",
+        "value": null,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "motivation": [
+    {
+      "text": "机器人位姿生成常依赖 Diffusion 或 Flow Matching，需数十至数百次网络评估，导致高延迟并限制实时控制部署。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "SE(3) 非欧氏空间，且旋转与平移单位不同；少演示条件下，随机初始化的样本易偏离数据分布，导致传统核归一化失效。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02",
+        "challenge:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000028",
+        "b000018",
+        "b000044",
+        "b000048"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比 SE(3) Diffusion/Flow Matching 的多步迭代，DASH 通过几何 Drifting 场实现单步生成，无需 Teacher Distillation 或多步数值求解。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000015",
+        "b000028",
+        "b000033",
+        "b000096"
+      ]
+    },
+    {
+      "text": "针对 SE(3) 特性，引入尺度匹配核与 Sinkhorn 归一化解决旋转-平移尺度差异及单演示漂移消失问题，区别于欧氏空间的原始 Drifting/KGD。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000017",
+        "b000026",
+        "b000037",
+        "b000044",
+        "b000046",
+        "b000048",
+        "b000053",
+        "b000055",
+        "b000059"
+      ]
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "DASH 的单步 SE(3) Drifting 可替代 VLA 或 Policy 中的 Diffusion Action Head，降低实时控制延迟。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000021",
+        "b000033",
+        "b000090"
+      ]
+    },
+    {
+      "text": "Scale-matched Kernel 与 Sinkhorn Weighting 适用于少演示、初始先验远离数据的 Robot Learning 场景。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000018",
+        "b000046",
+        "b000048"
+      ]
+    },
+    {
+      "text": "Per-pose attraction 与 joint repulsion 分解思路可用于多物体排列或关节状态等结构化 Pose Tuples 生成。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000055",
+        "b000059",
+        "b000086"
+      ]
+    }
+  ]
+}

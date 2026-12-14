@@ -1,0 +1,410 @@
+{
+  "task": [
+    {
+      "text": "在冻结的 World-Action Models (WAMs) 中，输入视觉观测、指令及动作历史，输出未来动作 chunk，实现一步推理加速。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000055"
+      ]
+    },
+    {
+      "text": "构造基于执行历史的 action-structured flow source，并在两个 interior noise levels 间评估选择最终动作。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000059",
+        "b000081"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "Flow-based WAMs 的多步迭代生成导致高延迟，阻碍实时闭环规划；现有方法忽略全噪声端点的监督缺失问题。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000016"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "challenge:01"
+      ],
+      "block_ids": [
+        "b000039",
+        "b000041"
+      ],
+      "origin": "fallback",
+      "text": "在受评估 WAMs 中，full-noise endpoint 的有效监督趋零，网络在该处的行为主要依赖 timestep conditioning 外推。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "challenge:03"
+      ],
+      "block_ids": [
+        "b000009",
+        "b000059"
+      ],
+      "origin": "fallback",
+      "text": "直接复用历史执行动作会带来臂部运动的时间滞后，以及夹爪状态保持导致的 no-transition bias。"
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将一步动作生成从 full-noise endpoint 移至 interior noise levels，结合结构化先验与可靠性感知选择机制。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000055"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于 Gaussian one-step 在 σ=1 查询，本文利用 interior levels 保留 source dependence；通过臂部外推与夹爪等似然中心处理历史，并用 batched evaluation 自适应选择噪声水平。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:02",
+        "difference:03"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000008",
+        "b000053",
+        "b000055",
+        "b000009",
+        "b000010",
+        "b000059",
+        "b000065",
+        "b000011",
+        "b000075",
+        "b000081"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "针对冻结的 flow-matching action expert，定义一步估计 mθ(x,s,c)=x−s vθ(x,s,c)。理论指出 σ→1 时监督密度 q(σ) 趋于零，故需避开端点。当无历史时，从 scaled Gaussian state 在 interior level s0 做一次 Euler update。当有历史时，构造 action-structured prior：臂部采用线性外推最近运动趋势，夹爪取保持或转换候选的 circumcenter 作为等似然中心。随后按 x_s=(1−s)[p^arm,g⋆]+s[ε^arm,0] 构造 interior flow source，对臂部保留噪声，对夹爪使用 mask。",
+      "refs": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "source_ids": [
+        "methods:02",
+        "methods:03",
+        "methods:04",
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000029",
+        "b000030",
+        "b000039",
+        "b000041",
+        "b000052",
+        "b000053",
+        "b000057",
+        "b000062",
+        "b000065",
+        "b000068",
+        "b000071"
+      ]
+    },
+    {
+      "text": "实施 Reliability-aware prediction：在同一次 batched forward pass 中，于两个 interior levels (s_lo < s_hi) 计算候选动作。以历史参考与高噪声候选的 RMS 差异估计 mismatch score，若低于阈值则选低噪声候选，否则选高噪声候选，从而在不增加 NFE 的情况下适应先验可靠性变化。",
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000075",
+        "b000078",
+        "b000081"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000055",
+        "b000089"
+      ],
+      "origin": "selected",
+      "text": "方法作用于冻结的预训练 WAMs：FastWAM、ImageWAM、LingBot-VA；不修改主干模型或 action expert 参数。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000006",
+        "b000025"
+      ],
+      "origin": "selected",
+      "text": "被加速组件是 WAM 中的 flow-matching conditional action expert，其速度场 vθ(x,σ,c) 将 Gaussian noise 逐步 transport 到动作分布。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "无需训练数据或梯度更新，直接加载官方 pretrained checkpoints 并冻结所有参数。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000089"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "RoboTwin 2.0（50任务，Clean/Randomized）、LIBERO-Plus subset（1,005实例，七类扰动）及 Real-world FR3（USB插入等三任务）。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000085",
+        "b000082",
+        "b000092"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Official Gaussian multi-step sampler、Gaussian-1、Δ-Flow-1 及 DMD2、SnapFlow 等 training-based 方法。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "baselines:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000073",
+        "b000089"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000073",
+        "b000090"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Official Gaussian 10-step",
+        "baseline_value": 91.0,
+        "benchmark": "RoboTwin 2.0",
+        "block_ids": [
+          "b000073",
+          "b000090"
+        ],
+        "condition": "FastWAM；Clean/Randomized 平均；100 trials/task；NFE=1；latency 为 policy-call ms",
+        "metric": "Avg SR",
+        "method": "σ-Shift",
+        "task": "bimanual manipulation",
+        "text": "FastWAM 上 σ-Shift 平均 SR 90.7%，比官方 10-step 的 91.0% 低 0.3 个百分点，但 latency 从 563 ms 降至 124 ms，作者报告 4.5× speedup。",
+        "unit": "%",
+        "value": 90.7,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000092",
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Official Gaussian 10-step",
+        "baseline_value": 66.7,
+        "benchmark": "Real-world FR3",
+        "block_ids": [
+          "b000092",
+          "b000093"
+        ],
+        "condition": "LingBot-VA；USB insertion、charger plugging、DDR3 installation；每任务 20 trials；NFE=1",
+        "metric": "Avg SR",
+        "method": "σ-Shift",
+        "task": "precision manipulation",
+        "text": "真实世界三任务平均 SR 为 61.7%，显著高于 Gaussian-1 的 3.3% 和 Δ-Flow-1 的 35.0%，并接近官方 10-step 的 66.7%。",
+        "unit": "%",
+        "value": 61.7,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000095",
+        "b000098"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Gaussian-1 terminal one-step",
+        "baseline_value": 69.5,
+        "benchmark": "RoboTwin 2.0",
+        "block_ids": [
+          "b000095",
+          "b000098"
+        ],
+        "condition": "FastWAM；仅 Interior Initialization，不使用 ASP 或 RAP；Clean/Randomized 平均",
+        "metric": "Avg SR",
+        "method": "Interior Initialization only",
+        "task": "ablation",
+        "text": "仅将 one-step query 从 endpoint 移到 interior level 就能把 FastWAM 的平均 SR 从 69.5% 提升到 89.8%，说明避免 full-noise endpoint 是主要增益来源。",
+        "unit": "%",
+        "value": 89.8,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        9
+      ],
+      "source_ids": [
+        "results:09"
+      ],
+      "block_ids": [
+        "b000096",
+        "b000100"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Interior σ=0.75–0.996",
+        "baseline_value": 2.0,
+        "benchmark": "RoboTwin endpoint probe",
+        "block_ids": [
+          "b000096",
+          "b000100"
+        ],
+        "condition": "FastWAM；759 offline one-step calls；no-prior source x=σε；错误以两个 10-step samples spread 归一化",
+        "metric": "Normalized action error",
+        "method": "σ=1 terminal query",
+        "task": "diagnostic",
+        "text": "从 σ=0.75 到 0.996，one-step action error 保持 1.7–2.0，但在 σ=1 跳升到 4.71 且 closed-loop success collapse，说明退化集中在 exact endpoint。",
+        "unit": "normalized error",
+        "value": 4.71,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "Terminal Singularity 分析可作为 VLA/WAM 一步生成诊断工具；建议将动作先验按连续/离散类型结构化分离，并利用 batched interior sampling 实现轻量级 test-time 自适应推理。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02",
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000039",
+        "b000059",
+        "b000065",
+        "b000075",
+        "b000081"
+      ]
+    }
+  ]
+}

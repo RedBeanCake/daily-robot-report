@@ -1,0 +1,537 @@
+{
+  "task": [
+    {
+      "text": "闭环机器人操作：输入指令、RGB观测、状态、语义地图及历史回执，输出调用ground/move等原语的Python cell。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000026",
+        "b000027",
+        "b000028",
+        "b000029"
+      ]
+    },
+    {
+      "text": "接口评估：在仿真基准上比较不同ARI配置（如是否保留闭环反馈）的成功率，量化表达力与可学习性权衡。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000018",
+        "b000019",
+        "b000021",
+        "b000023"
+      ]
+    },
+    {
+      "text": "实时服务：处理相机帧与KV缓存，执行低延迟推理、感知预热及异常中断返回。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000103",
+        "b000104",
+        "b000117",
+        "b000127"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "大型VLM泛化强但延迟高，紧凑模型成本低但在物理操作上表现差，需平衡实时性与能力。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000006",
+        "b000002",
+        "b000015"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "零样本VLM难以准确进行空间定位和基于回执的自我纠正，且SFT易破坏预训练多模态能力。",
+      "refs": [
+        2,
+        4
+      ],
+      "source_ids": [
+        "challenge:02",
+        "challenge:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000031",
+        "b000033",
+        "b000037",
+        "b000061",
+        "b000091"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "重构动作空间为最小完备接口（Min ARI），通过闭环SFT和低延迟云边部署实现实时通用控制。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000008",
+        "b000013"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比依赖丰富工具库和CoT的常见方法，本文仅保留五个核心原语，禁用显式CoT，并采用纯仿真多轮闭环轨迹训练以学习失败恢复。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000008",
+        "b000026",
+        "b000027",
+        "b000039",
+        "b000079",
+        "b000086",
+        "b000087",
+        "b000090"
+      ]
+    },
+    {
+      "text": "部署端将Policy、Observer等作为共享KV cache的多模型ensemble，利用prefix KV和mid-motion stop隐藏传输与感知延迟。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "difference:03"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000103",
+        "b000107",
+        "b000117",
+        "b000123",
+        "b000127"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "定义Min ARI包含视觉定位、接地到达、3D相对运动、夹爪控制和任务终止五个原语。每轮生成一个Python cell，runtime执行后返回结构化receipt供纠错。训练数据来自约6,584条纯仿真闭环轨迹，由GPT-6 Astra生成并经canonicalization处理，保留真实失败到恢复转换。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000026",
+        "b000027",
+        "b000028",
+        "b000029",
+        "b000237",
+        "b000238",
+        "b000239",
+        "b000079",
+        "b000081",
+        "b000083",
+        "b000085",
+        "b000222",
+        "b000223",
+        "b000226"
+      ]
+    },
+    {
+      "text": "Lento从Qwen3.8-27B初始化，冻结vision encoder等模块，仅在attention projections添加rank-64 LoRA。训练目标为assistant Python cell tokens的归一化NLL，mask其他tokens。推理时上下文分为cached prefix（历史cell/receipt）和live tail（当前state/obs），丢弃历史相机帧以限制KV大小。",
+      "refs": [
+        3,
+        4
+      ],
+      "source_ids": [
+        "methods:03",
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000089",
+        "b000090",
+        "b000091",
+        "b000221",
+        "b000255",
+        "b000256",
+        "b000114",
+        "b000117",
+        "b000120",
+        "b000123",
+        "b000108",
+        "b000288",
+        "b000289"
+      ]
+    },
+    {
+      "text": "RUAInfer联合调度Policy、Observer和感知模块，使用共享observation buffer和prefix KV。云边部署中，机械臂进入terminal settling时提前上传preview并预热感知，重叠image transport与arm settling以降低延迟。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000103",
+        "b000107",
+        "b000123",
+        "b000127",
+        "b000285",
+        "b000317"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000009",
+        "b000041"
+      ],
+      "origin": "selected",
+      "text": "策略主干为 Qwen3.8-27B VLM；post-training 前记为 Base Qwen。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000026",
+        "b000081",
+        "b000248",
+        "b000288",
+        "b000304"
+      ],
+      "origin": "selected",
+      "text": "复合系统包括 frozen MolmoPoint Molmo2-8B 做语义 query 到像素和 3D lift，FastSAM-x 加 SigLIP2 或 SAM3 生成 compact semantic map，Observer 复用 Qwen3.8-27B 权重，并运行在 vLLM/SGLang 或 edge 引擎之上。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "6,584个仿真episodes，108,251个监督Python cells，覆盖LIBERO、RoboTwin等seen splits，无unseen或real-robot数据。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000222",
+        "b000223",
+        "b000224",
+        "b000225",
+        "b000226"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "benchmark:01"
+      ],
+      "block_ids": [
+        "b000043",
+        "b000263",
+        "b000265"
+      ],
+      "origin": "fallback",
+      "text": "仿真评测覆盖八个基准、十个 split 和三个 seeds：LIBERO、RoboTwin、RoboCasa、RoboPainter 为四个 seen held-out splits；LIBERO-Pro、RoboCasa-Unseen、RoboPainter-Unseen、VLABench、RoboLab、RoboColiseum 为六个 zero-shot unseen splits。主要指标为 Success Rate、RoboPainter Mean IoU 和 RoboColiseum Score。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "benchmark:03"
+      ],
+      "block_ids": [
+        "b000067",
+        "b000070",
+        "b000330"
+      ],
+      "origin": "fallback",
+      "text": "物理评测在单臂 Franka 上进行四个 tabletop suites，每个 suite 10 episodes；同时定性测试三台机器人上的杂乱操作、扰动恢复、书写、数独和跨本体任务。主要指标为成功率、network-excluded steady-state E2E latency 和 episode time。"
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "benchmark:04"
+      ],
+      "block_ids": [
+        "b000109",
+        "b000124",
+        "b000128"
+      ],
+      "origin": "fallback",
+      "text": "实时性评测包括 LIBERO-Dynamic 40 tasks 的连续物体漂移、跨 A800/H100/B300 的 simulation inter-action latency，以及 physical Franka 的 cloud-edge observation-to-policy wait。"
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Zero-shot Base Qwen、Unconstrained GPT-6 Astra、Prior Open RUAs Best聚合结果及多种训练控制变量消融。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000031",
+        "b000041",
+        "b000046",
+        "b000270",
+        "b000271",
+        "b000093",
+        "b000228"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000044",
+        "b000043"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 8 个仿真基准和 10 个 splits 的总体平均中，Lento 达到 52.44%，高于 zero-shot Base Qwen 的 7.04%，并接近 unconstrained GPT-6 Astra 的 54.40%。",
+        "benchmark": "8 simulation benchmarks, 10 splits",
+        "baseline": "GPT-6 Astra",
+        "baseline_value": 54.4,
+        "block_ids": [
+          "b000044",
+          "b000043"
+        ],
+        "condition": "same harness, 3 seeds",
+        "metric": "Unified success",
+        "unit": "%",
+        "value": 52.44,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000043",
+        "b000046"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在四个 seen splits 上，Lento 平均 56.90%，高于 unconstrained GPT-6 Astra 的 53.78%；LIBERO、RoboTwin 和 RoboPainter-Seen 也分别超过 GPT-6 Astra。",
+        "benchmark": "Seen simulation splits",
+        "baseline": "GPT-6 Astra",
+        "baseline_value": 53.78,
+        "block_ids": [
+          "b000043",
+          "b000046"
+        ],
+        "condition": "four in-distribution held-out splits",
+        "metric": "Unified success",
+        "unit": "%",
+        "value": 56.9,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000069",
+        "b000070"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "物理 E2E 延迟方面，Lento 平均 0.89 s per steady-state action，明显低于 unconstrained GPT-6 Astra 的 11.10 s；episode time 为 70.8 s，相对 165.9 s 缩短约 2.3 倍。",
+        "benchmark": "Physical Franka",
+        "baseline": "GPT-6 Astra",
+        "baseline_value": 11.1,
+        "block_ids": [
+          "b000069",
+          "b000070"
+        ],
+        "condition": "network-excluded steady-state action latency",
+        "metric": "E2E latency",
+        "unit": "s",
+        "value": 0.89,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000093",
+        "b000098"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "控制训练消融中，相同 CoT-free Qwen backbone 在 unconstrained coding 上四套平均仅 24.45%，改到 I* 后 Lento 达到 51.00%；而 GPT-6 Astra 在 unconstrained coding 和 Min ARI 上仅从 76.92% 变为 74.81%。",
+        "benchmark": "LIBERO, LIBERO-Pro, RoboLab, VLABench ablation",
+        "baseline": "Qwen SFT with Unconstrained Coding",
+        "baseline_value": 24.45,
+        "block_ids": [
+          "b000093",
+          "b000098"
+        ],
+        "condition": "matched LIBERO-only SFT, three seeds",
+        "metric": "Four-suite average",
+        "unit": "%",
+        "value": 51.0,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        12
+      ],
+      "source_ids": [
+        "results:12"
+      ],
+      "block_ids": [
+        "b000128",
+        "b000129"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "Physical cloud-edge pre-settling overlap 将 observation-to-policy wait 从 synchronous post-stop 的 1380 ms 降至 97 ms，约 14.2 倍加速。",
+        "benchmark": "Physical Franka transport",
+        "baseline": "Synchronous Post-Stop Upload",
+        "baseline_value": 1380,
+        "block_ids": [
+          "b000128",
+          "b000129"
+        ],
+        "condition": "network-excluded policy waiting after observation arrival",
+        "metric": "Observation-to-policy wait",
+        "unit": "ms",
+        "value": 97,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "ARI bias-variance框架可用于VLA动作空间设计，寻找表达力饱和且方差最低的minimal-complete接口。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000018",
+        "b000019",
+        "b000021"
+      ]
+    },
+    {
+      "text": "Prefix KV结合replaceable live tail的历史压缩方式，有助于控制长程推理中的KV cache和prefill latency。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000114",
+        "b000117",
+        "b000298"
+      ]
+    }
+  ]
+}

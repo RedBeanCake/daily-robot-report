@@ -1,0 +1,486 @@
+{
+  "task": [
+    {
+      "text": "精密装配恢复：输入失败状态观测与激光测量几何误差，输出动作序列以解决倾斜、卡住等残余失败。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000020",
+        "b000026",
+        "b000047",
+        "b000066"
+      ]
+    },
+    {
+      "text": "练习生成器更新：输入真实失败类别与当前程序求解结果，输出仿真模型采样偏好及练习配额。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000030",
+        "b000057",
+        "b000059"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "视觉误判会遗漏未就位失败，且固定仿真课程无法随机器人能力变化捕捉真实物理缺口。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000005",
+        "b000007"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需将视觉难辨的接触失败转为可靠标签，并动态调整练习分布以匹配当前恢复能力的不足。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000041",
+        "b000042"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "利用激光失败类别匹配选择仿真模型，生成当前程序未解决的练习状态，通过编码 agent 闭环优化技能与练习分布。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000012"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "block_ids": [
+        "b000008",
+        "b000009",
+        "b000076"
+      ],
+      "origin": "fallback",
+      "text": "作者主张 用编码 agent 生成任务或恢复程序，或通过在固定初始布局上的仿真练习迭代程序。最接近的工作是CaP-Agent0、ASPIRE。相比直接让编码 agent 生成程序或在固定仿真中迭代，RePract 以激光失败类别匹配选择仿真模型，优先生成当前恢复程序未解决的状态，并用验证选出的程序改进下一轮练习分布。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "block_ids": [
+        "b000007",
+        "b000053",
+        "b000055",
+        "b000057"
+      ],
+      "origin": "fallback",
+      "text": "基于证据的分析 adaptive curriculum 通常根据当前策略难度或进展选择经验。最接近的工作是Adaptive curricula。把练习选择从单纯难度或进度信号扩展为“模拟学习增益 × 真实失败频率下降”的 credit，并用该 credit 调整仿真模型采样，使练习生成器跟随部署反馈自我修改。"
+    }
+  ],
+  "methods": [
+    {
+      "text": "先在 Isaac Sim 构建标定环境，由 coding agent 迭代生成标称装配程序 π0。部署后，用激光轮廓仪扫描装配并与参考几何配准，精确测量侧向位移、高度和倾斜，将无法确认完成的 episode 记录为残余失败集合。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023",
+        "b000025",
+        "b000028",
+        "b000030",
+        "b000197"
+      ]
+    },
+    {
+      "text": "候选仿真模型通过改变摩擦、刚度等参数生成。系统在记录失败布局上运行各模型，按失败类别匹配似然选择高分模型，从扰动布局运行 π0 保存需恢复的状态作为练习场景。多个独立 coding agent 修订候选恢复程序，经 held-out 验证选出优于上一轮的版本。",
+      "refs": [
+        3,
+        4
+      ],
+      "source_ids": [
+        "methods:03",
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000034",
+        "b000035",
+        "b000036",
+        "b000038",
+        "b000206",
+        "b000042",
+        "b000044",
+        "b000046",
+        "b000049"
+      ]
+    },
+    {
+      "text": "下一轮结合新程序对旧未解状态的恢复情况及该状态所属失败类的真实频率下降计算练习贡献 credit。高 credit 模型附近继续采样，失败频率决定各类练习配额；若存在覆盖或迁移差距，则扩大仿真参数范围。",
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000053",
+        "b000054",
+        "b000055",
+        "b000057",
+        "b000059"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000025",
+        "b000076"
+      ],
+      "origin": "selected",
+      "text": "初始装配程序和恢复程序均由 LLM coding agent 编写/修订；RePract 的主要设置使用 Opus 5.5，基线还使用 GPT-6 Astra。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000020",
+        "b000046"
+      ],
+      "origin": "selected",
+      "text": "方法不是端到端神经网络策略，而是显式机器人程序，由 coding agent 通过仿真反馈和代码修改迭代优化。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "无梯度训练数据。初始程序在 Isaac Sim 环境中通过 coding agent 仿真反馈开发；恢复练习数据来自每轮部署收集的失败布局及按参数空间采样的仿真模型生成的恢复状态。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023",
+        "b000025",
+        "b000030",
+        "b000038",
+        "b000078"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "Sim-to-sim：六个精密装配任务，Isaac Sim 练习，MuJoCo 评估，每任务 50 个 held-out 初始化。真机：齿轮啮合与双轴盖装配，每任务 10 个随机布局。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000061",
+        "b000065",
+        "b000068",
+        "b000070",
+        "b000092",
+        "b000193",
+        "b000098"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "主要基线包括 CaP-Agent0、ASPIRE 及 ASPIRE + Direct Recovery；内部基线含冻结生成器、仅频率更新生成器等。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000076",
+        "b000154",
+        "b000179"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000061",
+        "b000080"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "RePract",
+        "baseline": "ASPIRE + Direct Recovery",
+        "metric": "Success Rate",
+        "value": 71.7,
+        "baseline_value": 52.3,
+        "unit": "%",
+        "benchmark": "Six sim-to-sim assembly tasks",
+        "condition": "同一每任务 50 个 held-out layouts，Isaac Sim 到 MuJoCo 评估",
+        "text": "RePract 平均 215/300 次成功，比最强基线 ASPIRE + Direct Recovery 高 19.3 个百分点。",
+        "block_ids": [
+          "b000061",
+          "b000080"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000087",
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "RePract",
+        "baseline": "ASPIRE",
+        "metric": "Successes",
+        "value": 8,
+        "baseline_value": 2,
+        "unit": "/10 trials",
+        "benchmark": "Real Gear Mesh Insertion",
+        "condition": "一轮恢复学习后真机部署，所有方法使用 Opus 5.5",
+        "text": "真机 Gear Mesh Insertion 上，RePract 8/10 成功，ASPIRE 为 2/10，CaP-Agent0 为 0/10。",
+        "block_ids": [
+          "b000087",
+          "b000093"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000087",
+        "b000093"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "RePract",
+        "baseline": "ASPIRE",
+        "metric": "Successes",
+        "value": 10,
+        "baseline_value": 1,
+        "unit": "/10 trials",
+        "benchmark": "Real Dual-Shaft Cover Assembly",
+        "condition": "一轮恢复学习后真机部署，所有方法使用 Opus 5.5",
+        "text": "真机 Dual-Shaft Cover Assembly 上，RePract 10/10 成功，ASPIRE 为 1/10。",
+        "block_ids": [
+          "b000087",
+          "b000093"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000085"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "RePract R3",
+        "baseline": "RePract R0",
+        "metric": "Success Rate",
+        "value": 71.7,
+        "baseline_value": 45.0,
+        "unit": "%",
+        "benchmark": "Successive practice rounds",
+        "condition": "固定标称程序 π0，在同一 held-out layouts 上评估各轮恢复程序",
+        "text": "端到端成功率从 R0 的 45.0% 增至 R1 63.0%、R2 66.0%、R3 71.7%，恢复率从 0% 增至 48.5%。",
+        "block_ids": [
+          "b000085"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000090",
+        "b000162"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "RePract",
+        "baseline": "Frozen / Frequency-Only",
+        "metric": "Effective Practice Ratio",
+        "value": 75.0,
+        "baseline_value": 0.0,
+        "unit": "%",
+        "benchmark": "Practice generator ablation",
+        "condition": "R2/R3 中优先选择当前程序无法解决状态",
+        "text": "RePract 的有效练习比例达 75%，而冻结/仅频率生成器的练习状态全部已被起始程序解决。",
+        "block_ids": [
+          "b000090",
+          "b000162"
+        ],
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000179",
+        "b000182",
+        "b000187"
+      ],
+      "origin": "selected",
+      "result": {
+        "method": "Laser Inspection",
+        "baseline": "RGB-D Verifier",
+        "metric": "Missed Failures",
+        "value": 0,
+        "baseline_value": 8,
+        "unit": "/165 failed assemblies",
+        "benchmark": "Six tasks, 300 nominal executions",
+        "condition": "以 ground-truth part pose 为真值",
+        "text": "激光检测漏掉 0 个失败，但把 21/135 成功装配误送入恢复；RGB-D verifier 漏掉 8/165 失败，false alarm 5/135。",
+        "block_ids": [
+          "b000179",
+          "b000182",
+          "b000187"
+        ],
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "失败类别匹配似然可用于自动加权 world model 参数，使仿真分布贴近真实部署；练习贡献指标可指导 agent experience replay 优先保留减少部署错误的数据。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000034",
+        "b000035",
+        "b000053",
+        "b000055"
+      ]
+    }
+  ]
+}

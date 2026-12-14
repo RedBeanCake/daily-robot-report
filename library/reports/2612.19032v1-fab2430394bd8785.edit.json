@@ -1,0 +1,602 @@
+{
+  "task": [
+    {
+      "text": "语义子任务分解：输入整体指令、观测与历史，输出下一子任务指令及时间预算。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000030",
+        "b000032",
+        "b000034"
+      ]
+    },
+    {
+      "text": "事件完整视觉想象：输入当前视图、子任务指令与参考，生成覆盖整个子任务的 visual thought 视频。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000036",
+        "b000037",
+        "b000063"
+      ]
+    },
+    {
+      "text": "视觉计划编译：输入视频层 KV 上下文，输出对齐动作序列及动作锚定记忆 M_k。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000042",
+        "b000045",
+        "b000047"
+      ]
+    },
+    {
+      "text": "高频反馈控制：输入实时观察、状态与计划记忆，输出动作 chunk 执行闭环控制。",
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "task:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000049",
+        "b000050",
+        "b000051"
+      ]
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "task:05"
+      ],
+      "block_ids": [
+        "b000094",
+        "b000097",
+        "b000116"
+      ],
+      "origin": "fallback",
+      "text": "在策略改进与数据合成中，Visual thought 驱动学习。输入为生成视频、执行 rollout 或初始场景，输出为PPO 策略更新、密集视频奖励或合成动作标注示范。"
+    }
+  ],
+  "motivation": [
+    {
+      "text": "通用视频模型蕴含运动先验，但难以直接转化为闭环控制，且具身数据昂贵难对齐。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "固定长度窗口破坏事件级物理依赖；密集视频特征导致高推理延迟；视频表示未显式对齐动作空间。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02",
+        "challenge:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000059",
+        "b000161",
+        "b000068",
+        "b000169",
+        "b000143"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "以完整语义事件为视频想象单位，将生成的视频上下文编译为可复用的动作锚定持久记忆，解耦慢速规划与高频执行。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于 VLA/WAM 在固定窗口拼接预测或逐决策闭环控制，VTA 保留预训练模型的联合去噪能力，仅在语义边界生成视频。",
+      "refs": [
+        1,
+        3
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:03"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000059",
+        "b000154",
+        "b000187"
+      ]
+    },
+    {
+      "text": "区别于仅受逆动力学监督的记忆，本文让 VLA 动作损失梯度穿过 IDM 中间层记忆，使表示同时服务于运动重建与观察条件执行。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000022",
+        "b000086",
+        "b000089",
+        "b000091"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "Planner 选择子任务后，视频专家生成覆盖该事件的 visual thought。IDM 读取视频层 KV，输出解码动作及只读计划记忆 M_k。VLA 在每个决策步结合实时观测与 M_k 预测动作 chunk，仅执行前缀后重新观察，直至 span 耗尽触发重规划。",
+      "refs": [
+        1,
+        3,
+        4
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:03",
+        "methods:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000027",
+        "b000032",
+        "b000034",
+        "b000036",
+        "b000042",
+        "b000045",
+        "b000047",
+        "b000068",
+        "b000049",
+        "b000051",
+        "b000052",
+        "b000056"
+      ]
+    },
+    {
+      "text": "训练分两阶段：Stage I 用 LoRA 适配视频专家，基于 flow matching 拟合目标视频速度场。Stage II 冻结视频专家，联合优化 IDM 和 VLA。关键是将 VLA 的动作误差梯度回传至 IDM 塑造 M_k，并利用时间反转和 RGB 扰动增强数据多样性。",
+      "refs": [
+        6,
+        7,
+        8
+      ],
+      "source_ids": [
+        "methods:06",
+        "methods:07",
+        "methods:08"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000082",
+        "b000083",
+        "b000084",
+        "b000321",
+        "b000086",
+        "b000087",
+        "b000089",
+        "b000091",
+        "b000330",
+        "b000331",
+        "b000332",
+        "b000092",
+        "b000323"
+      ]
+    },
+    {
+      "text": "支持在线 RL 与离线合成：在线模式用 visual thought 相似度作为密集奖励更新 VLA；离线模式由视频专家和 IDM 生成 video-action 轨迹，经过滤后微调独立下游策略，部署时无需视频模块。",
+      "refs": [
+        9,
+        10
+      ],
+      "source_ids": [
+        "methods:09",
+        "methods:10"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000096",
+        "b000097",
+        "b000103",
+        "b000108",
+        "b000116",
+        "b000117",
+        "b000120",
+        "b000122"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000308",
+        "b000309"
+      ],
+      "origin": "selected",
+      "text": "VTA 以 MiniMax H3 FL2VA 作为视频基础模型，约 33B、50 layers、width 5376；IDM 约 0.682B、VLA expert 约 2B，视频适配使用 rank 256 LoRA。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "RoboDojo-Open 使用约 20h 仿真演示；真实机器人使用 13,000 条三摄像头轨迹（约 20h）。合成数据从 200 个场景生成，过滤后保留 760 条轨迹。",
+      "refs": [
+        1,
+        4
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000134",
+        "b000320",
+        "b000197"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "RoboDojo-Open（8 个开放词汇任务）、RoboTwin 2.0（Clean-to-Random）及 AgileX NERO 真实机器人（5 个未见任务），评估成功率、视频指令跟随及推理效率。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03",
+        "benchmark:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000130",
+        "b000135",
+        "b000355",
+        "b000359",
+        "b000132",
+        "b000146",
+        "b000360",
+        "b000169",
+        "b000183"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "对比 BAGEL 系列、pi_0.5、Fast-WAM、GPT-6 Astra direct control、InternW0-Delta 及 PatchWAM。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03",
+        "baselines:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000138",
+        "b000136",
+        "b000150",
+        "b000152",
+        "b000154",
+        "b000148",
+        "b000165",
+        "b000168",
+        "b000171"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000140",
+        "b000138"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在相同约 20h 目标具身适配协议下，MiniMax H3 的 RoboDojo-Open visual instruction following 为 88.13%，高于 Embodied PT BAGEL 的 5.38% 和 general BAGEL 的 0.75%。",
+        "block_ids": [
+          "b000140",
+          "b000138"
+        ],
+        "benchmark": "RoboDojo-Open",
+        "condition": "same approximately 20h target-embodiment adaptation",
+        "method": "MiniMax H3 in VTA",
+        "baseline": "Embodied PT BAGEL",
+        "baseline_value": 5.38,
+        "value": 88.13,
+        "unit": "%",
+        "metric": "Video instruction following",
+        "task": "visual plan generation",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000148"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 RoboDojo-Open 上，VTA 的 PPO 精炼将平均任务成功率提高到 31.50%，高于 InternW0-Delta 的 10.17%。",
+        "block_ids": [
+          "b000148"
+        ],
+        "benchmark": "RoboDojo-Open",
+        "condition": "RL refinement with frozen video expert and IDM",
+        "method": "VTA PPO",
+        "baseline": "InternW0-Delta",
+        "baseline_value": 10.17,
+        "value": 31.5,
+        "unit": "%",
+        "metric": "Task success rate",
+        "task": "closed-loop manipulation",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000154",
+        "b000132"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在五个未见真实世界任务上，VTA 平均成功率为 81%，高于 pi_0.5 的 14% 和 Fast-WAM 的 4%，与 Astra direct control 的 84% 相近。",
+        "block_ids": [
+          "b000154",
+          "b000132"
+        ],
+        "benchmark": "Real-world AgileX NERO",
+        "condition": "five held-out tasks, no task-specific fine-tuning",
+        "method": "VTA",
+        "baseline": "GPT-6 Astra direct control",
+        "baseline_value": 84.0,
+        "value": 81.0,
+        "unit": "%",
+        "metric": "Task success rate",
+        "task": "unseen real-world manipulation",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000154",
+        "b000003"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "VTA 将平均任务完成时间从 Astra direct control 的约 15 分钟降到 25 秒，带来约 36 倍加速。",
+        "block_ids": [
+          "b000154",
+          "b000003"
+        ],
+        "benchmark": "Real-world AgileX NERO",
+        "condition": "five held-out tasks",
+        "method": "VTA",
+        "baseline": "GPT-6 Astra direct control",
+        "baseline_value": 900.0,
+        "value": 25.0,
+        "unit": "s",
+        "metric": "Average completion time",
+        "task": "real-world manipulation",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        9
+      ],
+      "source_ids": [
+        "results:09"
+      ],
+      "block_ids": [
+        "b000169",
+        "b000186"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "相比 dense video KV 条件，IDM plan memory 将 KV cache 从 10.510 GB 降到 0.118 GB，约缩小 89 倍。",
+        "block_ids": [
+          "b000169",
+          "b000186"
+        ],
+        "benchmark": "VTA runtime profiling",
+        "condition": "same VLA expert, dense video KV profiled with synthetic tensors",
+        "method": "IDM memory",
+        "baseline": "Dense video KV",
+        "baseline_value": 10.51,
+        "value": 0.118,
+        "unit": "GB",
+        "metric": "KV cache size",
+        "task": "closed-loop inference efficiency",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        11
+      ],
+      "source_ids": [
+        "results:11"
+      ],
+      "block_ids": [
+        "b000161"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在 General Pickup 上，complete pickup event 将 visual IF 从固定长度窗口的 38% 提高到 93%，并将任务成功率从 12% 提高到 27%。",
+        "block_ids": [
+          "b000161"
+        ],
+        "benchmark": "RoboDojo-Open",
+        "condition": "planning granularity comparison",
+        "method": "Complete pickup event",
+        "baseline": "Fixed-length windows",
+        "baseline_value": 38.0,
+        "value": 93.0,
+        "unit": "%",
+        "metric": "Video instruction following",
+        "task": "video planning",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        12
+      ],
+      "source_ids": [
+        "results:12"
+      ],
+      "block_ids": [
+        "b000171"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "阻止 VLA 动作损失梯度穿过 plan memory 后，RoboDojo-Open 平均成功率从 7.00% 降到 4.88%，说明反馈联合训练对记忆塑形有作用。",
+        "block_ids": [
+          "b000171"
+        ],
+        "benchmark": "RoboDojo-Open",
+        "condition": "joint IDM-VLA training versus stop-gradient",
+        "method": "Joint gradient",
+        "baseline": "Stop-gradient",
+        "baseline_value": 4.88,
+        "value": 7.0,
+        "unit": "%",
+        "metric": "Task success rate",
+        "task": "plan memory grounding",
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "以完整语义事件为生成单元可避免长时程操作中的物理依赖断裂；将 dense video KV 编译为只读 action-grounded memory 可降低高频反馈控制的开销。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000008",
+        "b000059",
+        "b000161",
+        "b000045",
+        "b000074",
+        "b000169"
+      ]
+    },
+    {
+      "text": "允许下游动作损失通过中间记忆回传至 IDM 的 joint shaping 方法，可用于设计更符合观察条件执行的潜在世界模型接口。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000089",
+        "b000091"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,496 @@
+{
+  "task": [
+    {
+      "text": "长程具身任务闭环执行：输入指令、观测与历史，输出环境原生动作及最终回报。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000026",
+        "b000033",
+        "b000061"
+      ]
+    },
+    {
+      "text": "瓶颈驱动修订：输入技能树与证据，输出 Keep/SeqAnd/Xor 操作后的候选 harness。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000044",
+        "b000045",
+        "b000057"
+      ]
+    },
+    {
+      "text": "局部在线强化学习：输入瓶颈入口状态与局部奖励，输出更新后的 controller 参数。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000039",
+        "b000032",
+        "b000232"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "现有方法常只更新规划器或控制器一侧，导致高层技能分解与低层实际能力不匹配。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "技能边界随 controller 能力变化，且瓶颈可能出现在技能间 handoff 而非单个技能内部。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007",
+        "b000032",
+        "b000036",
+        "b000229"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "以闭环执行瓶颈为接口，先通过 targeted online RL 提升 controller，停滞时再让 planner 修改可执行技能树。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000008",
+        "b000009",
+        "b000033",
+        "b000058"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于固定 controller 或预定义技能结构，CoGrow 允许冻结 VLM 编辑 SeqAnd/Xor 控制树，并基于端到端 paired evaluation 决定是否 promote 结构修订。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000007",
+        "b000021",
+        "b000035",
+        "b000039",
+        "b000044",
+        "b000057",
+        "b000245",
+        "b000251"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "系统由可执行 harness（控制树）和 skill controllers 组成。叶子节点指定局部目标与奖励，内部节点用 SeqAnd 顺序组合或 Xor 条件分支。每轮从初始状态执行完整智能体，记录瓶颈证据。planner 识别 bottleneck 后，针对受影响 controller 进行 targeted online PPO，采样最近真正需要该动作的入口状态进行训练。若局部 RL plateau，planner 提出结构修订（如拆分粗技能或增加分支），候选树需经过 fresh-start 的端到端 paired rollout 验证，表现不低于 incumbent 才晋升。",
+      "refs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02",
+        "methods:03",
+        "methods:04",
+        "methods:05",
+        "methods:06"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000026",
+        "b000029",
+        "b000031",
+        "b000032",
+        "b000035",
+        "b000224",
+        "b000226",
+        "b000036",
+        "b000228",
+        "b000229",
+        "b000039",
+        "b000232",
+        "b000256",
+        "b000040",
+        "b000044",
+        "b000049",
+        "b000053",
+        "b000235",
+        "b000238",
+        "b000242",
+        "b000248",
+        "b000244",
+        "b000245",
+        "b000251",
+        "b000252"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000035",
+        "b000269",
+        "b000271"
+      ],
+      "origin": "selected",
+      "text": "planner 基座为冻结的大语言或视觉语言模型：Minecraft 主比较与 planner 配置参考使用 gpt-5.6-sol xhigh reasoning；Full Craftax 运行使用 gpt-6.1-sol xhigh reasoning，模型权重不更新。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000065",
+        "b000261",
+        "b000259",
+        "b000334"
+      ],
+      "origin": "selected",
+      "text": "controller 来源按环境不同：Minecraft 从同一 pretrained STEVE-1 checkpoint 初始化，GUI 操作由共享脚本实现；Craftax 使用随机初始化的 skill-conditioned PPO MLP；RoboCasa 使用基于 privileged state 的 PPO policy。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "训练数据主要源于在线闭环执行产生的 transitions 和技能入口状态 buffer，无静态监督数据集。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000041",
+        "b000231",
+        "b000039"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "benchmark:01"
+      ],
+      "block_ids": [
+        "b000064",
+        "b000066"
+      ],
+      "origin": "fallback",
+      "text": "Minecraft benchmark 是 30 个物品获取任务，按 Simple、Medium、Hard 各 10 个分层，指标为成功获取目标物品的 Success Rate，主比较每任务 32 episodes。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "benchmark:02"
+      ],
+      "block_ids": [
+        "b000074",
+        "b000313"
+      ],
+      "origin": "fallback",
+      "text": "Craftax benchmark 是四个长程 native achievements，指标为 fresh-start episode 的 Success Rate，跨三个训练 seed 报告任务均值和四目标 unweighted average。"
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "benchmark:03"
+      ],
+      "block_ids": [
+        "b000079",
+        "b000080",
+        "b000216"
+      ],
+      "origin": "fallback",
+      "text": "RoboCasa benchmark 是九个厨房操作任务，包括 microwave、drawer、stove、coffee machine，指标为 native task predicate 的 Success Rate，平均时等权合并九任务。"
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "benchmark:04"
+      ],
+      "block_ids": [
+        "b000317",
+        "b000321"
+      ],
+      "origin": "fallback",
+      "text": "Language Table benchmark 是四个 push-block 任务，指标为 native success predicate 的 Success Rate，用于检验状态空间中的 skill organization 而非视觉策略。"
+    }
+  ],
+  "baselines": [
+    {
+      "text": "MineEvolve, PPO-RNN, PPO+prior, Fixed PPO 等代表性基线。",
+      "refs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02",
+        "baselines:03",
+        "baselines:04"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000066",
+        "b000283",
+        "b000074",
+        "b000311",
+        "b000078",
+        "b000334",
+        "b000317",
+        "b000321"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000068",
+        "b000071"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "MineEvolve",
+        "baseline_value": 53.6,
+        "benchmark": "Minecraft 30-task",
+        "block_ids": [
+          "b000010",
+          "b000068",
+          "b000071"
+        ],
+        "condition": "同一 STEVE-1 初始化、相同任务预算和开发协议",
+        "method": "CoGrow w/ RL",
+        "metric": "Success Rate",
+        "text": "在 30 个 Minecraft 物品获取任务上，CoGrow w/ RL 的总体平均成功率高于最强基线 MineEvolve，原文称相对提升 9.3%；加入 controller 进化后总体成功率从 w/o RL 的 52.8% 升至 58.6%。",
+        "unit": "%",
+        "value": 58.6,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000091",
+        "b000093",
+        "b000082"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Code",
+        "baseline_value": 55.7,
+        "benchmark": "Minecraft six-task harness ablation",
+        "block_ids": [
+          "b000091",
+          "b000093",
+          "b000082"
+        ],
+        "condition": "同一 STEVE-1 初始化、同一 PPO controller 训练和修订预算",
+        "method": "CoGrow",
+        "metric": "Success Rate",
+        "text": "在六任务 planner harness 消融中，CoGrow 平均成功率高于 Code 的 55.7% 和 Chain 的 53.6%；去掉 controller 更新的 CoGrow w/o RL 降至 56.8%，说明结构修订与局部策略学习共同起作用。",
+        "unit": "%",
+        "value": 67.7,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000076",
+        "b000088"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "PPO-RNN",
+        "baseline_value": 22.68,
+        "benchmark": "Full Craftax four-goal average",
+        "block_ids": [
+          "b000010",
+          "b000076",
+          "b000088"
+        ],
+        "condition": "策略从零学习，800M development budget，1024 test episodes，三 seed",
+        "method": "CoGrow",
+        "metric": "Success Rate",
+        "text": "在四个 Craftax 长程目标上，CoGrow 平均成功率为 40.13%，高于最强通用 RL 基线 PPO-RNN 的 22.68%，也高于 Strong Prior 的 15.13%；相对最强基线提升被报告为 76.9%。",
+        "unit": "%",
+        "value": 40.13,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000010",
+        "b000080"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "PPO+prior",
+        "baseline_value": 59.62,
+        "benchmark": "RoboCasa nine-task average",
+        "block_ids": [
+          "b000010",
+          "b000080"
+        ],
+        "condition": "每个任务独立训练，native success predicate，等权平均",
+        "method": "CoGrow",
+        "metric": "Success Rate",
+        "text": "在九个 RoboCasa 厨房任务上，CoGrow 在 8/9 任务取得最高成功率，平均成功率 72.36%，比依赖人工固定 shaping 的 PPO+prior 高 21.4% 相对提升，也远高于无 task-specific prior 的 native-reward PPO。",
+        "unit": "%",
+        "value": 72.36,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000080",
+        "b000339"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "PPO+prior",
+        "baseline_value": 0.68,
+        "benchmark": "RoboCasa hard tasks",
+        "block_ids": [
+          "b000080",
+          "b000339"
+        ],
+        "condition": "TurnOffStove task",
+        "method": "CoGrow",
+        "metric": "Success Rate",
+        "text": "尽管整体领先，CoGrow 对部分控制密集型任务仍有限：TurnOffStove 成功率为 14.73%，OpenDrawer 为 24.14%，说明瓶颈学习并不保证所有低层技能都能充分掌握。",
+        "unit": "%",
+        "value": 14.73,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "瓶颈入口状态缓冲可用于机器人策略在线微调，提高稀疏奖励下的数据利用率；SeqAnd/Xor 树可作为 VLA 的结构化任务接口。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000036",
+        "b000039",
+        "b000041",
+        "b000035",
+        "b000049",
+        "b000053"
+      ]
+    }
+  ]
+}

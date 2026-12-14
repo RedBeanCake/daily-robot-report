@@ -1,0 +1,488 @@
+{
+  "task": [
+    {
+      "text": "机器人操作少样本闭环适应：输入双相机 RGB、proprioception、language instruction 及三条演示构建的 residual bank，输出经检索残差纠正且以当前观测条件化解码的 action chunk（H_a=10, d_a=32）。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000003",
+        "b000020",
+        "b000079"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "演示采自固定环境，部署面临多因素 OOD 偏移；LoRA 微调开销大且可能破坏预训练不变量，VINN 检索绝对动作易受位姿绑定限制。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000005",
+        "b000006"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "需确定从演示中检索何种信息以纠正策略同时保留场景响应性；flow 策略动作由噪声积分生成，演示仅给最终 chunk，需避免训练和 ODE inversion。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000085"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将演示转换为冻结策略的模型相对残差，在 action endpoint 或 denoising velocity 层面保存纠正量，并在当前观测下检索应用。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000042"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "相比 VINN 等回放专家动作的方法，本文检索相对冻结策略预测的 correction：Res-Act 在解码末端加 endpoint residual，RVS 在每步 ODE solver 加 velocity residual。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "difference:01"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000006",
+        "b000014",
+        "b000023",
+        "b000042"
+      ]
+    },
+    {
+      "text": "相比 Noise-Inv 反演 latent 或 LoRA 梯度更新，本文用 straight bridge 解析构造 reference-path velocity，仅需 forward passes 缓存残差，无需训练或反演。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "analysis",
+      "block_ids": [
+        "b000016",
+        "b000042",
+        "b000048",
+        "b000074"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "冻结 pi_0.5 flow VLA，输入两视角 RGB、proprioception 和指令。演示切为 stride 5 重叠 windows，基于 layer-14 visual-language prefix tokens 做 cosine 检索（K=5, tau=0.02），共享固定 reference noise。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000020",
+        "b000063"
+      ]
+    },
+    {
+      "text": "Res-Act 离线存储 endpoint correction c_i=a_i-F_epsilon(o_i)，在线加权叠加至生成动作。RVS 离线计算 straight bridge 速度残差 Delta v_{i,k}，在线每步 Euler 更新时叠加加权速度残差，使纠正影响后续中间状态。",
+      "refs": [
+        3,
+        4,
+        5
+      ],
+      "source_ids": [
+        "methods:03",
+        "methods:04",
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000023",
+        "b000024",
+        "b000038",
+        "b000039",
+        "b000041",
+        "b000042",
+        "b000048",
+        "b000045",
+        "b000046",
+        "b000047"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000020",
+        "b000063"
+      ],
+      "origin": "selected",
+      "text": "模拟实验使用冻结开源 pi_0.5-LIBERO VLA checkpoint 作为 flow policy。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000079"
+      ],
+      "origin": "selected",
+      "text": "真实机器人实验使用 pi_0.5-DROID 的 12k-step task-trained checkpoint，并采用 15 Hz joint-velocity receding-horizon interface。"
+    }
+  ],
+  "training_set": [
+    {
+      "text": "RVS/Res-Act 无梯度训练，每任务仅用三条 clean demonstrations。LoRA 基线在相同演示上训练 300 updates。FR3 原始 checkpoint 曾训于 150 个演示，适应仅用额外三条。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "training_set:01",
+        "training_set:02",
+        "training_set:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000063",
+        "b000064",
+        "b000142",
+        "b000079"
+      ]
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "LIBERO-90 六个 unseen 任务（In-Prior/Out-of-Prior）及九个 OOD-Plus 分布偏移，测 closed-loop success；另含 LIBERO-4 retention 及 Franka FR3 真实闭环测试。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000063",
+        "b000064",
+        "b000140",
+        "b000076",
+        "b000079",
+        "b000080"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Base-Flow、Fixed-Noise、VINN、Abs-Vel、Noise-Inv、LoRA-Dual 及 Res-Act。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "baselines:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000064",
+        "b000142"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000061",
+        "b000066"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Base-Flow",
+        "baseline_value": 24.3,
+        "benchmark": "LIBERO-90 six tasks, nine OOD-Plus shifts",
+        "block_ids": [
+          "b000061",
+          "b000066"
+        ],
+        "condition": "三-shot frozen methods, 400-step horizon, 10 initial states per task/shift",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "task": "少样本闭环操作适应",
+        "text": "RVS 平均 OOD 成功率 52.4%，高于 Base-Flow、VINN、Abs-Vel 和 Noise-Inv；论文报告其相对 Noise-Inv 的差值为 +6.30 pp，95% CI [+2.22,+10.19]。",
+        "unit": "%",
+        "value": 52.4,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000066"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Res-Act",
+        "baseline_value": 49.3,
+        "benchmark": "LIBERO-90 six tasks, nine OOD-Plus shifts",
+        "block_ids": [
+          "b000066"
+        ],
+        "condition": "相同 retrieval 权重、demonstration windows、reference noise 和 online NFE",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "RVS 比 endpoint-only Res-Act 高 3.15 pp，但配对 95% CI [-0.56,+6.67] 包含零，聚合结果不能确定 decoder 内 steering 的额外收益。",
+        "unit": "%",
+        "value": 52.4,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000067"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 65.9,
+        "benchmark": "LIBERO-90 In-Prior tasks",
+        "block_ids": [
+          "b000067"
+        ],
+        "condition": "三条 In-Prior 任务，基座 nominal native success 较高",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "在 In-Prior 任务上，RVS 达到 69.3%，略高于 LoRA-Dual 的 65.9%，差值 +3.33 pp，95% CI [-1.85,+8.52]；在 sensor degradation 下 RVS 为 60.0%，LoRA-Dual 为 51.7%。",
+        "unit": "%",
+        "value": 69.3,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000067"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 55.6,
+        "benchmark": "LIBERO-90 Out-of-Prior tasks",
+        "block_ids": [
+          "b000067"
+        ],
+        "condition": "三条基座在 nominal resets 下成功率为 0/30 的任务",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "在 Out-of-Prior 任务上，RVS 达到 35.6%，领先所有 frozen methods，但低于 LoRA-Dual 20.0 pp，95% CI [11.9,27.8]；差距集中在 View 和 Comp。",
+        "unit": "%",
+        "value": 35.6,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000071"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Res-Act",
+        "baseline_value": 31.0,
+        "benchmark": "Sparse 3-shot bank seed robustness",
+        "block_ids": [
+          "b000071"
+        ],
+        "condition": "五个独立 reference Gaussian 重建 residual banks，每方法 900 OOD episodes",
+        "method": "RVS",
+        "metric": "Mean Shifted Success Rate",
+        "text": "三-shot 稀疏支持、跨 reference noise 重建时，RVS 平均 36.8%、样本标准差 1.4 pp，Res-Act 平均 31.0%、标准差 5.1 pp；RVS 超过 Noise-Inv +6.22 pp，95% CI [+0.67,+12.00]。",
+        "unit": "%",
+        "value": 36.8,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000074",
+        "b000075"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 3169.5,
+        "benchmark": "Six-task preparation and latency on H100",
+        "block_ids": [
+          "b000074",
+          "b000075"
+        ],
+        "condition": "六个任务的三-shot bank 或 LoRA adapter 准备，单卡 H100",
+        "method": "RVS",
+        "metric": "Preparation Time",
+        "text": "RVS 六任务准备耗时 127.3 s、0 inversion NFE；LoRA-Dual 训练墙钟时间为 3,169.5 s。在线 RVS 相对 Base-Flow 中位延迟增加 0.6 ms，但 95th percentile 增加 18.8 ms。",
+        "unit": "s",
+        "value": 127.3,
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        10
+      ],
+      "source_ids": [
+        "results:10"
+      ],
+      "block_ids": [
+        "b000080",
+        "b000082"
+      ],
+      "origin": "selected",
+      "result": {
+        "baseline": "Base-Flow",
+        "baseline_value": 9,
+        "benchmark": "Franka FR3 pick-and-place",
+        "block_ids": [
+          "b000080",
+          "b000082"
+        ],
+        "condition": "三种放置条件，每条件 10 trials：adaptation placement、object shift、goal shift",
+        "method": "RVS",
+        "metric": "Successful Trials",
+        "text": "真实 FR3 上，加入三演示 RVS bank 后总成功为 22/30，原始 policy 为 9/30；在 object-shift 条件下为 8/10 对 3/10。",
+        "unit": "trials/30",
+        "value": 22,
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "model-relative residual bank 可迁移至 VLA 少样本适应，当绝对动作失效时检索预测误差；straight-bridge 机制可用于 generative policy 的测试时引导。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "inspiration:01",
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000007",
+        "b000023",
+        "b000042",
+        "b000045",
+        "b000051"
+      ]
+    },
+    {
+      "text": "layer-14 retrieval keys 与 Matched-KV 干预可启发生成式具身策略的场景依赖评估，检验当前 scene 是否真正参与动作生成。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "inspiration:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000020",
+        "b000070"
+      ]
+    }
+  ]
+}

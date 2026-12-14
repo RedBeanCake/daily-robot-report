@@ -1,0 +1,584 @@
+{
+  "task": [
+    {
+      "text": "输入图像、本体状态及固定指令，手势作为视觉证据而非独立分类输入，输出长度为 H=50 的动作 chunk。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "task:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000027",
+        "b000028",
+        "b000029",
+        "b000030"
+      ]
+    },
+    {
+      "text": "部署时依据人类手势 cue 的时机与顺序，在不重置、不换 checkpoint 的前提下完成多步组合或执行中切换。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "task:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000033",
+        "b000035",
+        "b000072",
+        "b000073",
+        "b000074"
+      ]
+    },
+    {
+      "text": "基于新预测 chunk 和当前 command state，生成平滑替换轨迹并诊断命令延迟、rise time 等指标。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "task:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000038",
+        "b000041",
+        "b000043",
+        "b000056",
+        "b000079",
+        "b000080",
+        "b000081",
+        "b000082"
+      ]
+    }
+  ],
+  "core_idea": [
+    {
+      "text": "将手势视为连续视觉流在线条件，通过异步 chunk 对齐与受约束 feedforward-PD stitching 实现无符号路由的执行中适配。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "core_idea:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000010",
+        "b000033",
+        "b000043"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "text": "策略输入图像与状态，直接从视觉流读取手势证据，不依赖显式分类器。训练仅使用独立原子演示，按任务粒度划分（stage/skill/side），排除多步轨迹。部署时由 cue 时机在线触发切换或组合，支持从上一技能姿态或运动中状态继承。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "methods:01",
+        "methods:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000027",
+        "b000028",
+        "b000029",
+        "b000030",
+        "b000033",
+        "b000034",
+        "b000035"
+      ]
+    },
+    {
+      "text": "推理采用异步 pipeline：control thread 持续 dispatch buffered commands，inference thread 获取新观测请求 chunk。返回后先 resample，再依据时间戳丢弃已过期前缀样本，仅保留 future suffix。",
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "methods:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000038",
+        "b000040",
+        "b000041"
+      ]
+    },
+    {
+      "text": "Smooth Velocity stitching 以 active command state (q_cmd, v_cmd) 为起点跟踪 aligned reference。对每个 joint 计算含 feedforward 项的加速度 a~_k，经速度与加速度限幅后积分得到下一时刻命令。该机制保证替换轨迹有界平滑，避免命令突变，gripper 等离散信号单独处理。",
+      "refs": [
+        4,
+        5
+      ],
+      "source_ids": [
+        "methods:04",
+        "methods:05"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000043",
+        "b000045",
+        "b000047",
+        "b000049",
+        "b000050",
+        "b000051",
+        "b000052",
+        "b000053",
+        "b000056",
+        "b000057",
+        "b000059"
+      ]
+    }
+  ],
+  "motivation": [
+    {
+      "text": "真实交互中人类意图随运动改变，现有评测难以区分语义重定向能力与物理完成度。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "motivation:01",
+        "motivation:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000011",
+        "b000022"
+      ]
+    }
+  ],
+  "challenge": [
+    {
+      "text": "固定 horizon 执行无法响应中途变化；原子训练数据需泛化到未见的连续组合与继承未完成运动。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "challenge:01",
+        "challenge:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000009",
+        "b000024",
+        "b000033",
+        "b000035"
+      ]
+    }
+  ],
+  "difference": [
+    {
+      "text": "不同于显式点/语言切换，GiL 让 VLA 直接读取手势证据决定组合；不同于边界提交或硬替换，本文丢弃过期前缀并以当前命令为起点平滑接入新 chunk。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "difference:01",
+        "difference:02"
+      ],
+      "origin": "edited",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000014",
+        "b000020",
+        "b000030",
+        "b000033",
+        "b000024",
+        "b000038",
+        "b000043",
+        "b000053"
+      ]
+    }
+  ],
+  "base_model": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "base_model:01"
+      ],
+      "block_ids": [
+        "b000063"
+      ],
+      "origin": "selected",
+      "text": "主要基座为 π0.5 和 GR00T N1.5/N1.6/N1.7；每个实验套件分别微调这些 VLA backbone。"
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "base_model:02"
+      ],
+      "block_ids": [
+        "b000038",
+        "b000043",
+        "b000059"
+      ],
+      "origin": "selected",
+      "text": "执行层主要来源于 VLA-RAIL 的异步 chunk pipeline 与 Open-RAIL 的 Smooth Velocity、Min-Jerk fusion rule。"
+    }
+  ],
+  "training_set": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "training_set:01"
+      ],
+      "block_ids": [
+        "b000062",
+        "b000063",
+        "b000033"
+      ],
+      "origin": "fallback",
+      "text": "训练数据为 3,074 条真机演示、1,153,261 raw frames，30 Hz 录制；E1 AgiBot G1 16D，E2 Ti5 T170c 26D，E3 Ti5 T170c 29D。policy 预测 H=50 step chunks；fine-tuning 集只包含独立原子演示，不包含 mid-execution switches 或完整多步轨迹。"
+    }
+  ],
+  "benchmark": [
+    {
+      "text": "GiL-Bench 含 2,608 个真机评估单元，跨四个 backbone。E1 测静态抓取与 mid-reach re-pointing；E2 测四种 atomic gesture 及 24 种四步排列的组合与切换；E3 测 handshake/high-five 的接触切换与物理适配。",
+      "refs": [
+        1,
+        2,
+        3
+      ],
+      "source_ids": [
+        "benchmark:01",
+        "benchmark:02",
+        "benchmark:03"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000079",
+        "b000066",
+        "b000067",
+        "b000068",
+        "b000069",
+        "b000070",
+        "b000072",
+        "b000073",
+        "b000074",
+        "b000076"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "text": "Sync 串行执行 vs Async 异步；Smooth Velocity vs Open-RAIL Min-Jerk fusion rule。",
+      "refs": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "baselines:01",
+        "baselines:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000056",
+        "b000100",
+        "b000106",
+        "b000112"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "results:01"
+      ],
+      "block_ids": [
+        "b000085",
+        "b000088",
+        "b000077"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "两个 GR00T backbone 的静态抓取成功率相同，但中途改指后的转向成功率差距明显，说明固定目标抓取能力与在线重定向能力分离。",
+        "block_ids": [
+          "b000085",
+          "b000088",
+          "b000077"
+        ],
+        "benchmark": "GiL-Bench E1",
+        "task": "dynamic re-pointing",
+        "metric": "mid-reach turn success difference",
+        "value": 28.3,
+        "unit": "percentage points",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 56.7,
+        "method": "GR00T N1.6",
+        "condition": "static grasp both 82.3%, 60 trials/model",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "results:02"
+      ],
+      "block_ids": [
+        "b000086",
+        "b000088"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "即使两个模型在中途改指后转向新目标的比率相同，最终抓取新目标的比率仍不同，表明交互评估必须分开看 semantic redirection 和 physical completion。",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "benchmark": "GiL-Bench E1",
+        "task": "dynamic re-pointing",
+        "metric": "final grasp success",
+        "value": 61.7,
+        "unit": "%",
+        "baseline": "π0.5",
+        "baseline_value": 80.0,
+        "method": "GR00T N1.6",
+        "condition": "both turned toward updated target in 51/60 trials",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        3
+      ],
+      "source_ids": [
+        "results:03"
+      ],
+      "block_ids": [
+        "b000091",
+        "b000092"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "E2 中同一批 atomic fine-tuning data 支持 mid-execution switching，但不同 backbone 的平均切换成功率差异显著。",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "mid-execution switching",
+        "metric": "mean switching success",
+        "value": 95.3,
+        "unit": "%",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 81.3,
+        "method": "GR00T N1.7",
+        "condition": "same atomic fine-tuning data",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        4
+      ],
+      "source_ids": [
+        "results:04"
+      ],
+      "block_ids": [
+        "b000091",
+        "b000092"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "仅用独立原子演示训练的策略可完成 reset-free four-gesture composition，但成功率低于单步原子和多数 switch 条件，显示组合可靠性仍有限。",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 70.8,
+        "method": "GR00T N1.7",
+        "condition": "all 24 permutations without reset or policy change",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        5
+      ],
+      "source_ids": [
+        "results:05"
+      ],
+      "block_ids": [
+        "b000095",
+        "b000096"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "E3 的 contact switch 存在方向性差异：高五→握手比握手→高五更容易；该差距在 semantic-only 和 joint C3 条件下均出现。",
+        "block_ids": [
+          "b000095",
+          "b000096"
+        ],
+        "benchmark": "GiL-Bench E3",
+        "task": "contact switching",
+        "metric": "success difference",
+        "value": 28.1,
+        "unit": "percentage points",
+        "baseline": "handshake-to-high-five",
+        "method": "high-five-to-handshake",
+        "condition": "32 trials per direction across four backbones",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        6
+      ],
+      "source_ids": [
+        "results:06"
+      ],
+      "block_ids": [
+        "b000100",
+        "b000101"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "将串行执行改为 Async 后，同一 checkpoint 的四步组合完成率明显提高，说明执行 pipeline 本身影响 VLA 的交互适配表现。",
+        "block_ids": [
+          "b000100",
+          "b000101"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "Sync",
+        "baseline_value": 45.8,
+        "method": "Async",
+        "condition": "GR00T N1.7, same 24 gesture orders",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        7
+      ],
+      "source_ids": [
+        "results:07"
+      ],
+      "block_ids": [
+        "b000110",
+        "b000112"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "在异步推理固定时，Smooth Velocity 比 Min-Jerk 完成更多四步交互，但 Min-Jerk 的 rise time、overshoot 和 finger tracking residual 更优，表明执行层存在响应—跟踪—完成的多目标权衡。",
+        "block_ids": [
+          "b000110",
+          "b000112"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition under async",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "Min-Jerk",
+        "baseline_value": 79.2,
+        "method": "Smooth Velocity",
+        "condition": "GR00T N1.7; task and diagnostics collected separately",
+        "kind": "Fact"
+      }
+    },
+    {
+      "refs": [
+        8
+      ],
+      "source_ids": [
+        "results:08"
+      ],
+      "block_ids": [
+        "b000102",
+        "b000196"
+      ],
+      "origin": "selected",
+      "result": {
+        "text": "异步 pipeline 将 GR00T N1.7 的 median chunk-update interval 大幅缩短，为手势变化后的更早 command response 提供了执行层条件。",
+        "block_ids": [
+          "b000102",
+          "b000196"
+        ],
+        "benchmark": "GiL-Bench E2 diagnostic",
+        "task": "gesture switching",
+        "metric": "median update interval",
+        "value": 154,
+        "unit": "ms",
+        "baseline": "Sync",
+        "baseline_value": 1096,
+        "method": "Async",
+        "condition": "GR00T N1.7",
+        "kind": "Fact"
+      }
+    }
+  ],
+  "inspiration": [
+    {
+      "text": "atomic-to-compositional cue timing 可迁移至多技能在线调度，用非符号化方式连接原子策略与实时任务组织。",
+      "refs": [
+        1
+      ],
+      "source_ids": [
+        "inspiration:01"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000033",
+        "b000035"
+      ]
+    },
+    {
+      "text": "temporal alignment 配合 feedforward-PD 限幅接入，可缓解 action-chunk policies 在部署时的 horizon commitment 冲突。",
+      "refs": [
+        2
+      ],
+      "source_ids": [
+        "inspiration:02"
+      ],
+      "origin": "edited",
+      "basis": null,
+      "block_ids": [
+        "b000041",
+        "b000043",
+        "b000053"
+      ]
+    }
+  ]
+}
