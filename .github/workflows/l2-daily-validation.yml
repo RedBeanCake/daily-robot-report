@@ -1,24 +1,29 @@
-name: Ohana single V6.1
+name: Ohana brief
 on: workflow_dispatch
 permissions:
   contents: read
+  actions: read
 jobs:
-  edit:
-    if: github.ref == 'refs/heads/test/ohana-v61' && github.run_attempt == '1'
+  brief:
+    if: github.ref == 'refs/heads/test/ohana-brief' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install cryptography requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
-      - run: python -m scripts.single_v61 fetch
-      - run: python -m scripts.single_v61 run
+      - uses: actions/download-artifact@v4
+        with:
+          name: ohana-v61
+          run-id: 49219396307
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python brief.py
         env:
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ohana-v61
-          path: single-review/*.json
+          name: brief
+          path: brief-out/*.json
           retention-days: 2
