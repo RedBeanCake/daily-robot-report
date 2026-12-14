@@ -8,7 +8,7 @@ from paper_l2_analysis import (unique_json_object, finite_float, reject_nonfinit
 from paper_l2_stage1 import check_request
 from paper_signal_history import sha
 
-VERSION = 'ohana-v61'
+VERSION = 'ohana-v61-brief'
 KEYS = ('problem','idea','methods','training','results','inspiration')
 SCHEMA = deepcopy(V3_SCHEMA)
 for key in ('task','difference'):
@@ -19,6 +19,8 @@ props['analysis'].update(required=list(KEYS),properties={
            minItems=int(k in KEYS[:3])) for k in KEYS})
 props['limitations'] = dict(type='array',items={'$ref':'#/$defs/limitation'})
 props['missing_information']['properties'] = {k:{'$ref':'#/$defs/missing'} for k in (*KEYS[3:],'limitations')}
+props['brief']={'$ref':'#/$defs/statement'}
+SCHEMA['required'].append('brief')
 VALIDATOR = Draft202012Validator(SCHEMA)
 rubric = load_prompt(V3)[0].split('# 与 L1 共用的研究方向和评分依据')[1].split('# 全文阅读报告')[0]
 SYSTEM = Path('prompts/ohana-v61.md').read_text().replace('{{L1_RUBRIC}}',rubric).replace('{{SCHEMA}}',canonical_json(SCHEMA))

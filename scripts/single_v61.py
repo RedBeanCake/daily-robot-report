@@ -11,6 +11,7 @@ from scripts.library_daily import (hashes, acquire, private_cache, prepare, load
 IDS = ['2612.12927','2612.11841','2612.13532']
 from scripts.protocol61 import SYSTEM, VERSION, inspect
 PROMPTS[VERSION] = SYSTEM
+PINS = {'2612.12927': '814b65749d5f50a3bf2e2c1e64a064ac30b1e6f435e0eff443dc093eb928e05a', '2612.11841': '269a79ad7259831a66f01db9ade892bb05cddc4ec366a264ae92c9b5d259c41a', '2612.13532': '2b5bc4c43f74a1033b46b418056ea13e7fe855fc414e2ef6d3b0bacfc3ce9503'}
 CAP = 32768
 
 
@@ -43,6 +44,8 @@ def main():
         pid=t['id']
         try:
             request=replace(prepare(t,res,private),prompt_version=VERSION)
+            if request.input_sha256!=PINS[pid]:
+                raise ValueError("input mismatch")
             estimate=profile.request_estimate(request.messages(),CAP)
             print(pid,estimate.cost_cny,flush=True)
             jobs.append((estimate.cost_cny,pid,request))
