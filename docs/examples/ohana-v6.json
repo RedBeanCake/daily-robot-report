@@ -1,0 +1,25 @@
+{
+  "research_types": ["World Model", "IL"],
+  "abstract_zh": "我们提出接触门控转移模块。在合成拾取测试中，模块成功率为 82%，单分支基线为 74%。结果仅限同分布测试。",
+  "analysis": {
+    "task": [{"task": "动作条件状态预测", "scenario": "合成拾取", "input": "当前状态、动作", "output": "下一状态", "block_ids": ["b000002"]}],
+    "motivation": [{"text": "单一路径难以表示接触前后不同的动力学。", "block_ids": ["b000001"]}],
+    "challenge": [{"text": "接触切换造成状态转移不连续。", "block_ids": ["b000001"]}],
+    "core_idea": {"text": "用预测的接触事件切换状态转移路径。", "block_ids": ["b000002"]},
+    "difference": [{"prior_approach": "用一条转移路径预测所有状态。", "closest_methods": ["SingleTransition"], "technical_change": "将共享转移改为两路特征，并以接触预测值控制混合。", "basis": "analysis", "block_ids": ["b000001", "b000002"]}],
+    "methods": [{"text": "编码状态和动作，接触预测器控制两路特征混合，解码器输出下一状态。训练最小化状态预测误差，推理时递归使用预测状态。", "block_ids": ["b000002"]}],
+    "training_set": [{"text": "SyntheticPick-Train 包含 8,000 条合成轨迹。", "block_ids": ["b000003"]}],
+    "benchmark": [{"text": "SyntheticPick-Test 上按相同种子协议进行 100 次拾取测试，指标为 Success Rate。", "block_ids": ["b000004"]}],
+    "baselines": [{"text": "SingleTransition 使用单分支状态转移。", "block_ids": ["b000004"]}],
+    "results": [{"text": "同分布拾取中接触门控相对于单分支基线表现更好。", "benchmark": "SyntheticPick-Test", "metric": "Success Rate", "method": "ContactGate", "value": 82, "unit": "%", "baseline": "SingleTransition", "baseline_value": 74, "condition": "相同任务分布和种子协议", "block_ids": ["b000004"]}],
+    "limitations": [{"text": "合成测试未检验对真实机械臂的迁移。", "basis": "analysis", "block_ids": ["b000004"]}],
+    "inspiration": [{"text": "可在接触密集的操作世界模型中用事件信号分离不同阶段的动力学。", "block_ids": ["b000002"]}]
+  },
+  "missing_information": {"base_model": {"status": "not_applicable", "reason": "自建转移模块，无需预训练基座。"}},
+  "reassessment": {
+    "relevance": {"score": 5, "reason": "直接研究动作条件状态预测。", "block_ids": ["b000002"]},
+    "inspiration": {"score": 4, "reason": "接触事件能为灵巧操作中的动态机制切换提供显式线索。", "block_ids": ["b000002"]},
+    "excluded": false,
+    "uncertain": false
+  }
+}

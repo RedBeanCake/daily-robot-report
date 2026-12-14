@@ -1,10 +1,10 @@
-name: Ohana six-section V5-D
+name: Ohana single V6
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
   edit:
-    if: github.ref == 'refs/heads/test/ohana-editor-v5d' && github.run_attempt == '1'
+    if: github.ref == 'refs/heads/test/ohana-single-v6' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -12,13 +12,13 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m pip install cryptography requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
-      - run: python -m scripts.reading_d
+      - run: python -m scripts.single_v6 fetch
+      - run: python -m scripts.single_v6 run
         env:
-          RUN_STUDY: 'yes'
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ohana-editor-d
-          path: review-d/*.json
+          name: ohana-single-v6
+          path: single-review/*.json
           retention-days: 2
