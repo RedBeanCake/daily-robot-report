@@ -1,0 +1,754 @@
+{
+  "paper": {
+    "id": "2612.18668",
+    "version": 1,
+    "input_sha256": "0d49cd3522f14f4d67cc6976e80edf377aa0ad0d7a8047fee9aeeb9cd3ec0c66"
+  },
+  "schema_version": "paper-l2-partial-v3-v1",
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000016",
+          "b000033",
+          "b000064"
+        ],
+        "input": "语言指令、视觉/本体状态观测、场景几何信息、S1 技能候选动作或运动参考",
+        "output": "子目标分解、技能调用、候选动作/运动审阅、执行前缀选择、继续/恢复/推进决策",
+        "scenario": "人形机器人的桌面操作、灵巧手操作和全身 loco-manipulation；仿真与 UBTECH 真机开发测试",
+        "task": "机器人任务规划与异构技能编排",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000112",
+          "b000125",
+          "b000046",
+          "b000048"
+        ],
+        "input": "当前观测 o_t、子任务指令、候选动作序列 A_t^(k)，每个序列包含 H 个命令",
+        "output": "被批准的候选 k_t 和执行前缀长度 l_t，随后由 S0 执行并返回测量观测",
+        "scenario": "RoboDojo、RoboColiseum 的 gripper manipulation 和 DexJoCo 的 dexterous-hand manipulation",
+        "task": "桌面抓取、倾倒、排序与灵巧手精细操作",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000064",
+          "b000070",
+          "b000072",
+          "b000092",
+          "b000133"
+        ],
+        "input": "任务语言、目标距离/高度/朝向等几何条件、机器人状态和视觉观测",
+        "output": "whole-body joint references、latent actions 或 arm/waist/leg 控制参考，供 SONIC/GMR 等执行",
+        "scenario": "Walker C1 的 walking/squatting/pickup-carry 与 Cruzr S2 的 navigation-to-placement",
+        "task": "全身 loco-manipulation 的运动生成、参考细化与执行",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000019",
+          "b000046",
+          "b000047"
+        ],
+        "input": "当前 RGB/RGB-D 观测与候选动作序列",
+        "output": "动作条件未来观测预测，包括 RGB frames 和可选 depth predictions",
+        "scenario": "Manipulation 的 Action-to-Video 预测审阅",
+        "task": "动作条件世界预测与候选动作比较",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000016"
+        ],
+        "text": "现有 robot-use agents 多集中在仿真桌面机械臂操作；长程执行往往需要大量模型调用和 token，且跨长时间交互保留任务相关信息仍然困难。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000018"
+        ],
+        "text": "已有 Astra-based agent 在需要精确、动态或双手协调控制的任务上可靠性不足；HALO/ATLAS 等全身运动系统也对灵巧手操作、紧密对齐和精细手指接触支持有限。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000024"
+        ],
+        "text": "已有 RSI 方法主要更新 harness、恢复规则、工具或后训练部分组件，缺少同时利用共享执行记录改进技能编排、VLA 和 WAM 的统一闭环。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000016",
+          "b000036"
+        ],
+        "text": "在 token、延迟和动作预算受限的长程执行中，既要保留跨 episode 经验，又不能把完整历史塞入 agent context。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000048",
+          "b000050",
+          "b000052"
+        ],
+        "text": "执行前需要比较多个候选动作序列的后果，并决定批准哪一段、执行多长，避免在 release、handover 等关键节点过早提交。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000065",
+          "b000076"
+        ],
+        "text": "全身移动操作同时耦合行走、蹲姿、转体、支撑面变化和手臂可达性，生成运动必须转化为可保持、可追踪且满足交互目标的 robot-specific references。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000063",
+          "b000106"
+        ],
+        "text": "执行记录中成功、失败、恢复和追踪偏差混杂，系统需要区分问题来源，并避免未经充分验证的 memory 或模型更新污染后续执行。",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000005",
+        "b000021",
+        "b000034",
+        "b000019"
+      ],
+      "text": "将人形机器人执行组织为 S2 推理/审阅、S1 异构技能提议、S0 实时控制的闭环，用 HMR 提供精简历史经验、Thinker-WM 预测动作后果；同一执行记录再驱动 Harness RSI 更新策略与恢复记忆、Policy RSI 更新 VLA/WAM 模型。",
+      "kind": "Fact"
+    },
+    "difference": [],
+    "methods": [
+      {
+        "block_ids": [
+          "b000032",
+          "b000033",
+          "b000019"
+        ],
+        "text": "S2 将语言指令分解为子目标并调用 S1 技能；S1 包含精细操作的 VLA/WAM、全身 VLA、motion generation 以及 SAM/depth 等辅助感知工具；S0 执行被批准的命令。两条技能路线都遵循 invoke, review, execute, verify 循环，S2 根据新测量决定继续、恢复或进入下一子目标。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000036",
+          "b000039",
+          "b000041"
+        ],
+        "text": "HMR 存储三类经验：任务特定策略与检查项、跨任务一般指导、已验证成功子任务片段；每条 entry 关联使用条件、期望结果和支持性执行证据。决策时，S2 用任务、子目标、当前观测和近期历史检索相关条目；episode 后根据支持/反证、布局数量和独立结果添加、修订或退役条目，并在评估 batch 中使用固定 memory version。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000049",
+          "b000050"
+        ],
+        "text": "在审阅点 t，VLA 根据观测 o_t 和子任务指令提出 K 个动作序列 A_t^(k)，每个序列包含 H 个命令；Thinker-WM 在 A2V 模式下预测每个候选的后果 Ohat_t^(k)=W_phi(o_t,A_t^(k))，输出未来 RGB frames 和可选 depth。S2 用当前指令、子目标、测量观测和 HMR context 比较候选，执行 Review 以选择 k_t 和 prefix length l_t；若无合适候选，则请求新 proposals、修改候选或调用其他技能。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000052",
+          "b000057",
+          "b000058",
+          "b000059",
+          "b000060",
+          "b000063"
+        ],
+        "text": "S0 执行获批前缀并返回测量观测，S2 检查子目标进度和预期结果。Policy RSI 从记录中构造两类监督：VLA 数据以 verified successful behavior 为样本，形式为 ((o,g_j),A_exec)；WAM 数据以时间对齐的动作-观测对为样本，形式为 ((o,A_exec),O_meas)，成功和失败执行都可贡献。候选 VLA/WAM checkpoint 需分别通过子任务完成或预测误差测试，并在闭环节务评估中优于其他模型时才会被采纳。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000067",
+          "b000068",
+          "b000069",
+          "b000070",
+          "b000072",
+          "b000073"
+        ],
+        "text": "Whole-Body VLA 作为 S1 skill：给定视觉观测 o_t、机器人状态 x_t 和 S2 指定的子任务指令 g_j，策略预测 whole-body latent action sequence z_t:t+H-1；motion decoder 将 latent action 转换为 arm、waist、leg 的 joint references，底层实时执行由 SONIC 承担。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000078",
+          "b000079",
+          "b000082",
+          "b000085",
+          "b000086",
+          "b000087",
+          "b000088",
+          "b000089"
+        ],
+        "text": "几何 grounding 将目标定位到机器人基座坐标系，并结合 URDF 得到的 posture-dependent arm workspace 与 inward reach margin，生成 approach position、heading、pelvis height 等度量条件。ARDY 接收语言描述、recent source-motion history 和由场景约束与检索 pose 组成的 sparse targets；adapter 对齐坐标系、骨架尺度和时间索引，场景约束优先于不兼容的检索姿态。S2 可为同一 stage goal 构造多组约束进行 test-time scaling，选择满足几何、身体目标和下一操作可达性的候选；生成历史只保留被执行的 source-motion prefix，等待用重复 terminal poses 表示。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000091",
+          "b000092",
+          "b000093"
+        ],
+        "text": "生成的人体 motion 不直接等于可执行 robot reference。GMR 将 motion retarget 为 robot root poses 和 joint references；arm-only IK 在不改变 root、waist、leg references 的前提下细化 hand poses，形成 task-conditioned motion reference (TMR)。执行前对 TMR 进行 robot limits check 和 retime 到 endpoint，SONIC 跟踪 reference 并在 S2 推理期间保持 terminal target，同时测量 body drift、attitude 和 foot support。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000095",
+          "b000096",
+          "b000097",
+          "b000098",
+          "b000100"
+        ],
+        "text": "混合控制允许局部接管：系统优先使用 Whole-Body VLA 的协调行为；当需要显式空间精度或失败恢复时，S2 可把手臂控制源从 tracker 输出切换到 dual-arm IK，而 waist 和 legs 仍保持 tracker references。切换前 S2 检查 reachability、posture、support 和任务前置条件，局部监测处理 hand closure、slip 等快速事件。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000101",
+          "b000104",
+          "b000106",
+          "b000107"
+        ],
+        "text": "Whole-body Harness RSI 固定 policy、motion generator 和 tracker，只更新经验。HMR 记录 invocation conditions、execution outcomes、interventions 和 recovery behaviors；执行记录通过比较 task targets、prepared references 和 measured outcomes 区分 reference-generation errors 与 tracking deviations，并据此调整生成约束或 commanded distance/duration/posture targets。候选修订在 matched conditions 下用 task outcomes、geometric errors 和 execution stability 验证后进入 HMR。",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000115",
+          "b000125"
+        ],
+        "text": "S2 reasoning agent 使用 GPT-6-Astra，在实验中负责子目标分解、候选动作审阅和进度验证。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000115",
+          "b000151",
+          "b000019"
+        ],
+        "text": "精细操作相关模型包括 π0.5 VLA、Thinker-VLA 和 Thinker-WM；Thinker-WM 在 A2V 模式下提供动作条件未来观测预测。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000067",
+          "b000072",
+          "b000085",
+          "b000092",
+          "b000093"
+        ],
+        "text": "全身运动相关模块包括 Whole-Body VLA + motion tracking decoder、ARDY motion generator、GMR retargeting 和 SONIC tracking policy。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000019",
+          "b000084"
+        ],
+        "text": "辅助感知与运动库工具包括 SAM、depth estimation、GVHMR 人体 motion recovery 和 SOMA motion representation。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000057",
+          "b000058",
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000063"
+        ],
+        "text": "Policy RSI 的训练数据来自执行记录：VLA 使用 annotated verified successful subtask segments，并可与既有训练样本合并；WAM 使用 executed actions paired with subsequent measured observations，成功和失败轨迹都可作为对齐监督。论文未给出 RSI 记录总量、任务分布以及 base VLA/WAM 预训练数据规模。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000082",
+          "b000084"
+        ],
+        "text": "运动库由 human videos 经 GVHMR 恢复为 world-coordinate 3D motions，并以 SOMA 表示，再与既有 motion datasets 和 robot execution experience 组合；报告未给出数据规模和来源比例。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000114",
+          "b000116"
+        ],
+        "text": "RoboDojo：10 个 gripper manipulation tasks，每任务 10 trials，共 100 trials；报告 end-to-end success、S2 calls 和 tokens，部分任务包含 randomized layouts。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000114",
+          "b000120"
+        ],
+        "text": "RoboColiseum：5 个桌面任务，每任务 10 layouts，共 50 trials；报告 end-to-end success 和 native process score，以及 successful episodes 的平均 S2 usage。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000125",
+          "b000126"
+        ],
+        "text": "DexJoCo：6 个灵巧手任务，包括单手 Click Mouse、Pick Bucket、Fold Glasses 和双手 Unlock iPad、Hanoi、Microwave Cook；Franka Panda + Allegro Hands，rand_full 固定 dynamics；报告 mean task success、S2 calls、tokens 和 wall-clock time。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000135",
+          "b000137"
+        ],
+        "text": "Walker C1 squat simulation：3 个 pelvis descents（10/20/30 cm）与 2 个 yaw targets（0/20 deg）组合为 6 conditions，每 condition 使用 5 个 paired initial-state perturbations；SONIC tracking，指标包括 wrist reference/execution errors、pelvis errors 和 hold drift。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000142",
+          "b000150",
+          "b000160"
+        ],
+        "text": "真机评估：Walker C1 的 XMovePick、box pickup-and-carry 以及 T1/T2/T3 grasp-and-place tasks；Cruzr S2 的 visual navigation 与 workpiece placement，20 个变化起始位置 trials。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000144",
+          "b000145"
+        ],
+        "text": "SIMPLE：作为 humanoid loco-manipulation 仿真基准的 published baselines context；论文明确其协议与 Walker C1 开发实验不完全匹配，因此不用于严格横向排名。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000115"
+        ],
+        "text": "Manipulation 配置消融：S1+S0 standalone π0.5 VLA；S2+S0 direct Astra；S2+S1+S0 VLA review；+WAM (RGB)；+WAM (RGB-D)。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000127",
+          "b000128"
+        ],
+        "text": "DexJoCo recovery 对比：仅 Harness RSI/HMR，与 Harness RSI/HMR + Drift-Aware Review，在固定 model weights 和 review budget 下重跑失败 episodes。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000135",
+          "b000137"
+        ],
+        "text": "Whole-body squat 对比：S0 Whole-body IK reference；S1+S0 Generation only；S1+S0 Generation + refinement。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000145"
+        ],
+        "text": "SIMPLE context baselines：DP、π0.5、Ψ0、DreamZero、Astra zero-shot，均为 published simulation results。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "S1+S0 π0.5 VLA",
+        "baseline_value": 25,
+        "benchmark": "RoboDojo",
+        "block_ids": [
+          "b000116",
+          "b000117"
+        ],
+        "condition": "10 tasks, 100 trials overall",
+        "method": "+WAM (RGB-D)",
+        "metric": "Success Rate",
+        "text": "RoboDojo 总体 100 试次中，+WAM (RGB-D) 的 end-to-end success rate 为 45%，高于 standalone π0.5 VLA 的 25%。",
+        "unit": "%",
+        "value": 45,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "S2+S0 direct Astra",
+        "baseline_value": 13,
+        "benchmark": "RoboDojo",
+        "block_ids": [
+          "b000116",
+          "b000117"
+        ],
+        "condition": "10 tasks, 100 trials overall",
+        "method": "+WAM (RGB-D)",
+        "metric": "Success Rate",
+        "text": "RoboDojo 总体成功率中，+WAM (RGB-D) 为 45%，显著高于 direct Astra 的 13%。",
+        "unit": "%",
+        "value": 45,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "+WAM (RGB-D)",
+        "baseline_value": 60,
+        "benchmark": "RoboDojo stack_bowls + pour_balls_into_vase",
+        "block_ids": [
+          "b000117",
+          "b000119"
+        ],
+        "condition": "2 tasks, 10 trials each, Table 2",
+        "method": "+Harness RSI + Policy RSI",
+        "metric": "Overall Success Rate",
+        "text": "在 stack_bowls 和 pour_balls_into_vase 的 20 试次中，success 从 RGB-D review 的 60% 提升到 +Harness RSI 的 80%，再到完整 RSI 的 90%；成功 episode 平均 S2 tokens 从 1.40M 降至 0.58M。",
+        "unit": "%",
+        "value": 90,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "S2+S1+S0 VLA review",
+        "baseline_value": 14,
+        "benchmark": "RoboColiseum",
+        "block_ids": [
+          "b000118",
+          "b000120"
+        ],
+        "condition": "5 tasks, 10 layouts each, 50 trials",
+        "method": "+WAM (RGB)",
+        "metric": "End-to-end Success Rate",
+        "text": "RoboColiseum 的 +WAM (RGB) 成功率为 32%，高于 VLA review 的 14%、standalone VLA 的 18% 和 direct S2 的 0%。",
+        "unit": "%",
+        "value": 32,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "S2+S1+S0 VLA review",
+        "baseline_value": 28,
+        "benchmark": "RoboColiseum",
+        "block_ids": [
+          "b000118",
+          "b000120"
+        ],
+        "condition": "50 trials",
+        "method": "+WAM (RGB)",
+        "metric": "Mean Native Process Score",
+        "text": "RoboColiseum 的 mean native process score 从 VLA review 的 28.0% 提升到 +WAM (RGB) 的 44.13%。",
+        "unit": "%",
+        "value": 44.13,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "+WAM (RGB) R6 archive",
+        "baseline_value": 44.13,
+        "benchmark": "RoboColiseum Appendix A",
+        "block_ids": [
+          "b000118",
+          "b000215"
+        ],
+        "condition": "same 50-layout archive, Table 14",
+        "method": "+Harness RSI",
+        "metric": "Mean Native Process Score",
+        "text": "Harness RSI 使 RoboColiseum 的 mean process score 从 44.13% 提升到 48.53%，最大任务增益来自 scoop_popcorn 的 15.00% 到 30.00%，但 end-to-end successes 仍为 16/50。",
+        "unit": "%",
+        "value": 48.53,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "S2+S1+S0 VLA review",
+        "baseline_value": 55,
+        "benchmark": "DexJoCo",
+        "block_ids": [
+          "b000126",
+          "b000127"
+        ],
+        "condition": "six tasks, mixed trial counts, Table 4",
+        "method": "+WAM (RGB)",
+        "metric": "Mean Task Success",
+        "text": "DexJoCo 六任务平均 success 为 +WAM (RGB) 65.0%，高于 VLA review 的 55.0%、S1+S0 的 51.3% 和 direct Astra 的 38.3%；但成功 episode 平均耗时增至 48.1 分钟。",
+        "unit": "%",
+        "value": 65,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Harness RSI HMR",
+        "baseline_value": 33.3,
+        "benchmark": "DexJoCo failure reruns",
+        "block_ids": [
+          "b000127",
+          "b000128"
+        ],
+        "condition": "21 failed +WAM (RGB) episodes, fixed model weights, Table 5",
+        "method": "HMR + Drift-Aware Review",
+        "metric": "Recovery Rate",
+        "text": "在 21 个 +WAM (RGB) 失败 episode 重跑中，HMR + Drift-Aware Review 恢复率为 61.9%，高于仅 HMR 的 33.3%。",
+        "unit": "%",
+        "value": 61.9,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Generation only",
+        "baseline_value": 36.33,
+        "benchmark": "Walker C1 MuJoCo squat",
+        "block_ids": [
+          "b000136",
+          "b000137"
+        ],
+        "condition": "6 target conditions, SONIC tracking",
+        "method": "Generation + refinement",
+        "metric": "Executed Wrist Position Error",
+        "text": "Walker C1 squat 仿真中，Generation + refinement 的 executed wrist position error 为 3.41 cm，低于 Generation only 的 36.33 cm；wrist reference position error 从 34.79 cm 降至 0.01 cm。",
+        "unit": "cm",
+        "value": 3.41,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Whole-body IK",
+        "baseline_value": 7.71,
+        "benchmark": "Walker C1 MuJoCo squat",
+        "block_ids": [
+          "b000137",
+          "b000138"
+        ],
+        "condition": "Table 6 means",
+        "method": "Generation + refinement",
+        "metric": "Pelvis Descent Error",
+        "text": "同一 squat 测试中，Generation + refinement 的 pelvis descent error 为 1.84 cm，低于 Whole-body IK baseline 的 7.71 cm，并将 hold drift 降至 0.22 cm。",
+        "unit": "cm",
+        "value": 1.84,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "S1+S0 VLA",
+        "baseline_value": 6,
+        "benchmark": "Walker C1 real grasp-and-place",
+        "block_ids": [
+          "b000152",
+          "b000154"
+        ],
+        "condition": "T1 20 + T2 20 + T3 10 trials, S1+S0 total 3/50",
+        "method": "S2+S1+S0",
+        "metric": "Success Rate",
+        "text": "Walker C1 真机三个 grasp-and-place 子任务中，S2+S1+S0 成功 22/50 trials，而 S1+S0 成功 3/50；S2 配置中 22 次成功里有 10 次涉及 episode 内恢复。",
+        "unit": "%",
+        "value": 44,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "First development iteration",
+        "baseline_value": 100,
+        "benchmark": "Walker C1 T1 dev iterations",
+        "block_ids": [
+          "b000155"
+        ],
+        "condition": "approximate Table 11 values",
+        "method": "S2+S1+S0",
+        "metric": "S2 Tokens",
+        "text": "Walker C1 T1 从首次到最后一次开发迭代，S2 tokens 从约 100k 降至 20k，S2 calls 从 82 降至 17，耗时从约 30 分钟降至约 5 分钟。",
+        "unit": "10^3 tokens",
+        "value": 20,
+        "kind": "Fact"
+      },
+      {
+        "benchmark": "Cruzr S2 real placement",
+        "block_ids": [
+          "b000164",
+          "b000165"
+        ],
+        "condition": "20 varied-start trials",
+        "method": "S2+S1+S0",
+        "metric": "Success Rate",
+        "text": "Cruzr S2 的视觉导航与工件放置任务中，S2+S1+S0 在 20 trials 中成功 17 次（85%）；开发迭代间 S2 tokens、调用和耗时分别约降低 96%、83% 和 88%。",
+        "unit": "%",
+        "value": 85,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "DreamZero/Ψ0 published rows",
+        "baseline_value": 73.3,
+        "benchmark": "SIMPLE context",
+        "block_ids": [
+          "b000144",
+          "b000145"
+        ],
+        "condition": "published simulation context, not matched evaluation",
+        "method": "Thinker-RSI (WBC)",
+        "metric": "Mean Success",
+        "text": "论文展示 Thinker-RSI (WBC) 在 SIMPLE 表中 mean success 为 73.3%，但作者声明其与已发表 baselines 的协议和任务不完全匹配，因此不构成严格横向排名。",
+        "unit": "%",
+        "value": 73.3,
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000127"
+        ],
+        "text": "DexJoCo 中 +WAM (RGB) 同时改变视觉预测、候选数量和执行 horizon，因此成功提升不能单独归因于 world prediction 本身。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000126",
+          "b000127"
+        ],
+        "text": "World-model review 显著增加推理开销；在 DexJoCo 成功 episodes 中平均需要 30.9 次 S2 calls、2.15M tokens 和 48.1 分钟，限制实时性和可扩展性。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000142",
+          "b000143"
+        ],
+        "text": "Walker C1 任务实验是 development trials 且样本较小，首次失败到后续成功的变化不能单独证明经验循环的因果收益，需要无经验对照。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000144",
+          "b000145"
+        ],
+        "text": "SIMPLE 表中的 Thinker-RSI 结果与 published baselines 的协议和任务设置不完全匹配，因此不能作为严格对比排名。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000146",
+          "b000147"
+        ],
+        "text": "额外 Walker C1 运动生成/全身任务的 success counts 尚未收集，论文不能据此隔离 motion library retrieval、test-time scaling 或 Harness RSI 更新的贡献。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000152"
+        ],
+        "text": "真机失败分析显示约一半估计失败来自下肢不稳定，说明框架收益仍受底层全身平衡与 tracking 能力约束。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000138",
+          "b000139"
+        ],
+        "text": "Reference accuracy 不等于 execution accuracy，低 hold drift 也不能证明后续接触操作稳定或任务成功。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000046",
+          "b000057",
+          "b000063"
+        ],
+        "text": "论文未充分报告 Thinker-VLA、Thinker-WM 和 Whole-Body VLA 的预训练数据来源、规模与训练配置，外部复现和迁移边界仍不清晰。",
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000034",
+          "b000054",
+          "b000057",
+          "b000060",
+          "b000063"
+        ],
+        "text": "双循环 RSI 机制值得借鉴：Harness RSI 更新验证/恢复 memory，Policy RSI 用成功子任务训练 VLA、用动作-观测对训练 WAM，并通过组件与闭环双重门禁。该模式可迁移到具身 agent 的长期任务记忆与机器人策略持续改进。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000046",
+          "b000048",
+          "b000050"
+        ],
+        "text": "A2V predictive action review 将 WAM 的未来预测用于 inference-time 动作比较和前缀长度选择；可迁移为 VLA/WAM 系统中的动作价值评估、安全门控或测试时动作搜索。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000039",
+          "b000041"
+        ],
+        "text": "HMR 将完整 episode 蒸馏为条件化检查项、历史帧和恢复策略，并用支持性/反证性结果验证更新；可为 token 受限的 robot-use agent 长期记忆和跨 episode 持续学习提供检索单元设计。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000078",
+          "b000085",
+          "b000087",
+          "b000096"
+        ],
+        "text": "几何约束 motion generation、test-time scaling 和手臂 VLA/IK 混合切换，为全身 loco-manipulation 中如何把语言指令、metric targets、retargeting、tracking 和局部精细控制编排成统一系统提供了参考。",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "missing_information": {
+    "difference": {
+      "status": "unknown"
+    }
+  },
+  "reassessment": {
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null,
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身 Agent Harness、VLA、WAM、world-model driven action review、recursive self-improvement 和全身 loco-manipulation 技能编排，核心问题完全处于关注领域内。",
+      "block_ids": [
+        "b000005",
+        "b000021",
+        "b000034",
+        "b000110"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出的 HMR + A2V + Policy RSI 机制具有明确迁移价值：HMR 可作为具身 agent 的长期经验检索层，A2V 可用于 world-model 动作评估和测试时选择，Policy RSI 可启发 VLA/WAM 用执行记录进行联合改进；这些机制分别对应长程规划、策略评估、持续学习和机器人基础模型反馈闭环等明确问题。",
+      "block_ids": [
+        "b000034",
+        "b000046",
+        "b000057",
+        "b000063",
+        "b000078",
+        "b000096"
+      ]
+    }
+  },
+  "research_types": [
+    "Agent Harness",
+    "VLA",
+    "World Model",
+    "Recursive Self-Improvement",
+    "Robot Policies",
+    "Whole-body Loco-manipulation",
+    "Spatial Reasoning"
+  ],
+  "abstract_zh": "构建自主人形机器人不仅需要多样化运动技能，还需要通过经验进行推理、协调和改进的能力。我们提出 Thinker-RSI，一种自我改进的 agentic robot harness，用于统一桌面操作和全身 loco-manipulation 的高层推理、技能编排与实时控制。\n{Thinker-RSI 采用三系统架构，整合 reasoning agent（S2）、异构技能库（S1）和实时控制系统（S0）。通过结合 vision-language-action models、world-action models、geometry-conditioned motion generation 和 direct inverse kinematics，Thinker-RSI 实现 predictive action review、geometry-grounded motion planning 和 closed-loop execution。其核心是双循环 recursive self-improvement 机制：Harness RSI 通过累积经验改进任务策略、技能编排和恢复行为，而 Policy RSI 通过从执行反馈中学习来改进底层模型。\n我们在多个仿真 benchmark 上评估 Thinker-RSI，包括 RoboDojo、RoboColiseum 和 DexJoCo，并在 UBTECH humanoid robot 上进行真实世界任务实验。实验证明该框架在 skill orchestration、adaptive execution 和 experience-driven improvement 方面的有效性，为能够持续自我改进的通用 humanoid robot 铺平道路。"
+}

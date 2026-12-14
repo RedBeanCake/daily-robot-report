@@ -1,0 +1,578 @@
+{
+  "abstract_zh": "为人类执行一个预定义任务，与持续地和人类交互有着根本不同。尽管视觉-语言-动作（VLA）模型取得了进展，但在学习到的行为如何随着执行过程中人类意图和物理条件的变化而被组合与适配方面，相关研究仍较少。我们提出 Gesture-in-the-Loop（GiL）范式：自然的人类手势为 VLA 策略提供持续的视觉引导，从而在语义动态下实现在线交互切换，在物理动态下实现动态交互匹配。通过 atomic-to-compositional learning，仅用独立原子演示微调的统一 VLA 策略能够泛化到微调过程中未见过的交互序列和执行中切换，而不依赖显式手势分类器或符号化技能路由。异步推理和受约束的 feedforward-PD 动作 chunk stitching 支持响应及时且连续的执行。我们建立 GiL-Bench，包含跨四个 VLA backbone 和三个交互套件、共 2,608 个真机评测单元，并由 3,074 条录制演示支持。实验揭示了 competence–adaptability gap：两个 backbone 的静态抓取成功率同为 82.3%，但在 mid-reach redirection 上相差 28.3 个百分点。跨 backbone 的 mean mid-execution gesture-switching success 范围为 81.3% 至 95.3%，而 reset-free four-gesture composition 在全部 24 个受测排列中的成功率为 70.8% 至 87.5%。进一步结果展示了对手移动、direction-dependent contact switching 的适配，以及异步执行带来的任务完成度提升。这些发现共同表明，持续交互式适配是固定目标任务成功率之外的一个独立 VLA competence 维度。",
+  "analysis": {
+    "task": [
+      {
+        "task": "手势在线引导的 VLA 动作预测",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000030"
+        ],
+        "input": "相机图像 I_t、机器人本体状态 s_t、固定任务级指令 ℓ；人手手势作为图像流中的视觉证据，而非单独分类输入。",
+        "output": "长度为 H=50 的动作 chunk A_t=[a_{t,0},...,a_{t,H-1}]。",
+        "scenario": "AgiBot G1 与 Ti5 T170c 上的人机连续交互、re-pointing、handover、手势组合与接触切换。",
+        "kind": "Fact"
+      },
+      {
+        "task": "仅用原子演示训练后的 reset-free 组合与执行中切换",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000072",
+          "b000073",
+          "b000074"
+        ],
+        "input": "部署时由人类按顺序或打断时机给出的手势 cue；训练集只包含独立原子演示。",
+        "output": "在不调用新 checkpoint、不强制 homing/reset 的情况下，完成更新后的交互或连续多步交互序列。",
+        "scenario": "GiL-Bench E2：四种手势、四类 mid-execution switch、24 种四步排列。",
+        "kind": "Fact"
+      },
+      {
+        "task": "动作 chunk 执行调度与 stitching 诊断",
+        "block_ids": [
+          "b000038",
+          "b000041",
+          "b000043",
+          "b000056",
+          "b000079",
+          "b000080",
+          "b000081",
+          "b000082"
+        ],
+        "input": "新预测的动作 chunk、当前 command state (q_cmd,v_cmd)、执行时间戳与 command/state 日志。",
+        "output": "平滑替换后的可执行命令轨迹，以及命令启动延迟、rise time、cue-to-90% 时间、tracking residual 等诊断量。",
+        "scenario": "Sync/Async 与 Smooth Velocity/Min-Jerk 执行配置比较。",
+        "kind": "Fact"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000010",
+        "b000033",
+        "b000043"
+      ],
+      "text": "把人类手势视为连续视觉交互流中的在线条件，使单一 VLA policy 不依赖显式手势分类器或符号路由，而通过异步 chunk 对齐和受约束 feedforward-PD stitching 在执行中完成组合、中断与物理适配。",
+      "kind": "Fact"
+    },
+    "methods": [
+      {
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000030"
+        ],
+        "text": "在观测时刻 t，策略输入图像、本体状态和持久任务指令，输出动作 chunk。任务指令规定交互领域，连续图像中的人类手势改变当前目标或请求；policy 直接从 I_t 读取手势证据，不使用显式 gesture classifier 或 symbolic skill routing。每个实验套件单独微调一个统一 checkpoint，在线适配来自闭环推理与连续轨迹替换。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000035"
+        ],
+        "text": "atomic-to-compositional learning 分离技能获取与部署组织：训练集只包含独立原子演示，排除 mid-execution switch 和完整多步轨迹。原子粒度按任务变化：E1 是 stage-level primitives，E2 是 skill-level primitives，E3 是 skill-and-side primitives。部署时，人类 cue 时机决定在线切换、连续组合或等待/恢复；同一 atomic fine-tuning data 支持从上一技能完成姿态或仍在运动中的状态继承任务。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000040",
+          "b000041"
+        ],
+        "text": "异步执行中，inference thread 获取新 observation 并请求 chunk 时，control thread 继续 dispatch buffered commands。prediction 返回后，chunk 先 resample/fit，再按公式 i*=min{i:τ_i>t_f-t_o} 丢弃已经过期的前缀样本，只把剩余 future suffix 作为 fusion 输入，以减少 command 滞后。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000047",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000053"
+        ],
+        "text": "Smooth Velocity stitching 从 active command state (q_cmd,v_cmd) 开始跟踪 aligned reference suffix：对每个 joint 计算 a~_k=K_p(r_k-q_k)-K_d v_k+K_{f,v}\\dot r_k+K_{f,a}\\ddot r_k，再分别对加速度和速度 clip，得到 v_{k+1} 和 q_{k+1}=q_k+h v_{k+1}。该过程保证替换轨迹以有界速度和加速度平滑接入当前命令，gripper 等 stepwise commands 单独处理。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000059"
+        ],
+        "text": "执行配置包括 Sync 串行推理/执行、Async 异步调度以及融合规则。Smooth Velocity 对每个参考样本做带限约束跟踪；对照的 Open-RAIL Min-Jerk 根据 command/reference 的 Δq、Δv、Δa 选择 quintic transition duration，并把 quintic transition 与 aligned reference tail 按 phase 混合。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000079",
+          "b000080",
+          "b000081",
+          "b000082"
+        ],
+        "text": "任务成功率为 100N_success/N_trials。E1 的 re-pointing 同时报告 visible redirection 和 final grasp；command-onset delay 从人类 cue 的上界 t_h^+ 估计，因此是 true cue onset 的下界。另有 rise time、cue-to-90%、projected overshoot、lag-compensated command-to-state RMS 等执行诊断。",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ],
+        "text": "传统 instruction-conditioned evaluation 假设初始目标在执行中保持不变，但真实人机交互中人类意图和物理条件会在机器人运动过程中改变；需要同时处理语义动态导致的在线切换和物理动态导致的交互匹配。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000011",
+          "b000022"
+        ],
+        "text": "现有 VLA/HRI 评测多关注 fixed-goal 或语言任务切换，较少控制手势介入时机，并区分“重新指向”和“最终物理完成”，因此难以衡量 VLA 在连续交互中的适配能力。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000009",
+          "b000024"
+        ],
+        "text": "人类手势间歇、异步且语义/物理混合；action chunk 若按固定 horizon 执行，会在 chunk 完成前无法响应中途变化。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000033",
+          "b000035"
+        ],
+        "text": "训练数据只有独立原子演示，却要求策略泛化到未见的多步顺序、reset-free 组成和执行中切换，并继承上一技能的姿态或未完成运动。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000043"
+        ],
+        "text": "新 chunk 到达时可能已部分过期，且新参考轨迹的初始位置/速度不同于当前 command；直接切换会产生命令突变，而纯 PD 反馈可能滞后于移动目标。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000079",
+          "b000086"
+        ],
+        "text": "评估需区分 fixed-goal competence 与 interactive adaptability，尤其是 turn vs grasp、semantic switch vs physical relocation、命令响应与最终任务完成之间并非一致。",
+        "kind": "Analysis"
+      }
+    ],
+    "difference": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000014",
+          "b000020",
+          "b000030",
+          "b000033"
+        ],
+        "closest_methods": [
+          "Point-VLA",
+          "GesVLA",
+          "Gaze2Act",
+          "SwitchVLA"
+        ],
+        "prior_approach": "常见 VLA 交互路线使用显式点/手势表征、语言指令切换或符号化技能路由来决定下一步任务。",
+        "technical_change": "GiL 将手势作为持续视觉证据直接输入统一 VLA policy，并用仅含原子演示的 atomic-to-compositional learning 由 cue 时机在线决定组合、中断和物理匹配。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000024",
+          "b000038",
+          "b000043",
+          "b000053"
+        ],
+        "closest_methods": [
+          "VLA-RAIL",
+          "Open-RAIL Smooth Velocity",
+          "Open-RAIL Min-Jerk",
+          "ACT",
+          "Diffusion Policy"
+        ],
+        "prior_approach": "动作 chunk 方法通常在 chunk 边界提交执行、按固定 horizon 融合，或在更新参考后直接替换命令。",
+        "technical_change": "本文在异步推理中先做 temporal alignment 丢弃过期样本，再以 active command state 为起点，用 feedforward-PD 和速度/加速度限幅生成替换轨迹，使新 chunk 在命令空间中平滑接入。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000022",
+          "b000035",
+          "b000076",
+          "b000079",
+          "b000086",
+          "b000095"
+        ],
+        "closest_methods": [
+          "CALVIN",
+          "LIBERO",
+          "SwitchVLA",
+          "HRIBench"
+        ],
+        "prior_approach": "已有 VLA benchmark 多评估长时序任务成功率或新语言指令到达后的任务切换，较少同时控制执行中 gesture cue 和物理完成。",
+        "technical_change": "GiL-Bench 用真机 evaluation units 分离 static grasp、mid-reach turn、final grasp、reset-free composition、joint semantic–physical dynamics，并按 contact-switch direction 和 execution pipeline 诊断。",
+        "kind": "Analysis"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000063"
+        ],
+        "text": "主要基座为 π0.5 和 GR00T N1.5/N1.6/N1.7；每个实验套件分别微调这些 VLA backbone。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000043",
+          "b000059"
+        ],
+        "text": "执行层主要来源于 VLA-RAIL 的异步 chunk pipeline 与 Open-RAIL 的 Smooth Velocity、Min-Jerk fusion rule。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000062",
+          "b000063",
+          "b000033"
+        ],
+        "text": "训练数据为 3,074 条真机演示、1,153,261 raw frames，30 Hz 录制；E1 AgiBot G1 16D，E2 Ti5 T170c 26D，E3 Ti5 T170c 29D。policy 预测 H=50 step chunks；fine-tuning 集只包含独立原子演示，不包含 mid-execution switches 或完整多步轨迹。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000079"
+        ],
+        "text": "GiL-Bench 总量为 4×(372+152+128)=2,608 个真机 evaluation units，跨 π0.5、GR00T N1.5/N1.6/N1.7 四个 backbone 和三个交互套件。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000069",
+          "b000070"
+        ],
+        "text": "E1 评估静态指向抓取、mid-reach re-pointing（turn 与 grasp 分开计分）、hand following、on-demand handover（moving-hand/standby/resumption）以及用户引导的三对象连续操作。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000072",
+          "b000073",
+          "b000074",
+          "b000076"
+        ],
+        "text": "E2 评估四种 atomic gesture、四类 mid-execution switch 和 24 种四手势排列；E3 评估 handshake/high-five 的 static、semantic-only switch、physical motion 与 joint switch+cross-side relocation。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000056",
+          "b000100"
+        ],
+        "text": "执行层内部 baseline 为 Sync 串行推理/执行，对比 Async 异步推理、时间对齐和 Smooth Velocity stitching。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000056",
+          "b000106",
+          "b000112"
+        ],
+        "text": "在异步推理固定时，Smooth Velocity 对比 Open-RAIL Min-Jerk fusion rule。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000063",
+          "b000088",
+          "b000091",
+          "b000096"
+        ],
+        "text": "策略层主要比较四个 VLA backbone；主实验未直接运行 Point-VLA、GesVLA、SwitchVLA 等外部方法作为定量 baseline。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "text": "两个 GR00T backbone 的静态抓取成功率相同，但中途改指后的转向成功率差距明显，说明固定目标抓取能力与在线重定向能力分离。",
+        "block_ids": [
+          "b000085",
+          "b000088",
+          "b000077"
+        ],
+        "benchmark": "GiL-Bench E1",
+        "task": "dynamic re-pointing",
+        "metric": "mid-reach turn success difference",
+        "value": 28.3,
+        "unit": "percentage points",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 56.7,
+        "method": "GR00T N1.6",
+        "condition": "static grasp both 82.3%, 60 trials/model",
+        "kind": "Fact"
+      },
+      {
+        "text": "即使两个模型在中途改指后转向新目标的比率相同，最终抓取新目标的比率仍不同，表明交互评估必须分开看 semantic redirection 和 physical completion。",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "benchmark": "GiL-Bench E1",
+        "task": "dynamic re-pointing",
+        "metric": "final grasp success",
+        "value": 61.7,
+        "unit": "%",
+        "baseline": "π0.5",
+        "baseline_value": 80.0,
+        "method": "GR00T N1.6",
+        "condition": "both turned toward updated target in 51/60 trials",
+        "kind": "Fact"
+      },
+      {
+        "text": "E2 中同一批 atomic fine-tuning data 支持 mid-execution switching，但不同 backbone 的平均切换成功率差异显著。",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "mid-execution switching",
+        "metric": "mean switching success",
+        "value": 95.3,
+        "unit": "%",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 81.3,
+        "method": "GR00T N1.7",
+        "condition": "same atomic fine-tuning data",
+        "kind": "Fact"
+      },
+      {
+        "text": "仅用独立原子演示训练的策略可完成 reset-free four-gesture composition，但成功率低于单步原子和多数 switch 条件，显示组合可靠性仍有限。",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "GR00T N1.5",
+        "baseline_value": 70.8,
+        "method": "GR00T N1.7",
+        "condition": "all 24 permutations without reset or policy change",
+        "kind": "Fact"
+      },
+      {
+        "text": "E3 的 contact switch 存在方向性差异：高五→握手比握手→高五更容易；该差距在 semantic-only 和 joint C3 条件下均出现。",
+        "block_ids": [
+          "b000095",
+          "b000096"
+        ],
+        "benchmark": "GiL-Bench E3",
+        "task": "contact switching",
+        "metric": "success difference",
+        "value": 28.1,
+        "unit": "percentage points",
+        "baseline": "handshake-to-high-five",
+        "method": "high-five-to-handshake",
+        "condition": "32 trials per direction across four backbones",
+        "kind": "Fact"
+      },
+      {
+        "text": "将串行执行改为 Async 后，同一 checkpoint 的四步组合完成率明显提高，说明执行 pipeline 本身影响 VLA 的交互适配表现。",
+        "block_ids": [
+          "b000100",
+          "b000101"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "Sync",
+        "baseline_value": 45.8,
+        "method": "Async",
+        "condition": "GR00T N1.7, same 24 gesture orders",
+        "kind": "Fact"
+      },
+      {
+        "text": "在异步推理固定时，Smooth Velocity 比 Min-Jerk 完成更多四步交互，但 Min-Jerk 的 rise time、overshoot 和 finger tracking residual 更优，表明执行层存在响应—跟踪—完成的多目标权衡。",
+        "block_ids": [
+          "b000110",
+          "b000112"
+        ],
+        "benchmark": "GiL-Bench E2",
+        "task": "four-gesture composition under async",
+        "metric": "episode success",
+        "value": 87.5,
+        "unit": "%",
+        "baseline": "Min-Jerk",
+        "baseline_value": 79.2,
+        "method": "Smooth Velocity",
+        "condition": "GR00T N1.7; task and diagnostics collected separately",
+        "kind": "Fact"
+      },
+      {
+        "text": "异步 pipeline 将 GR00T N1.7 的 median chunk-update interval 大幅缩短，为手势变化后的更早 command response 提供了执行层条件。",
+        "block_ids": [
+          "b000102",
+          "b000196"
+        ],
+        "benchmark": "GiL-Bench E2 diagnostic",
+        "task": "gesture switching",
+        "metric": "median update interval",
+        "value": 154,
+        "unit": "ms",
+        "baseline": "Sync",
+        "baseline_value": 1096,
+        "method": "Async",
+        "condition": "GR00T N1.7",
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "text": "实验覆盖既定手势集合和两种机器人平台，且每个 setting 单独微调 policy；E2 每类切换只用一个有序 gesture pair，结果可能受单个手势难度影响；E3 中 contact switch 改变 hand configuration，cross-side motion 改变 camera view；Sync–Async 同时改变整个执行 pipeline。",
+        "basis": "author_claim",
+        "block_ids": [
+          "b000124"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "command-onset delay 从 cue upper bound 估计，true cue onset 不可知，因此延迟只是下界；timing 结果来自每个模型/配置的一次连续多 cue recording，跨 session 和 gesture pair 的方差未估计。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000082",
+          "b000181"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "虽然论文讨论了显式手势 grounding 与任务切换方法，但主实验没有直接对比 Point-VLA、GesVLA、Gaze2Act 或 SwitchVLA 等外部方法，因此无法量化 GiL 相对这些路线的增益。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000020",
+          "b000022",
+          "b000063"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "Smooth Velocity 与 Min-Jerk 的任务成功率来自 benchmark，command timing 与 tracking residual 来自 separate diagnostic recordings，二者不是严格配对事件，跨指标权衡需更多 paired recordings 验证。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000102",
+          "b000107",
+          "b000110",
+          "b000181"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000033",
+          "b000035"
+        ],
+        "text": "atomic-to-compositional cue timing 将技能顺序/中断交由部署时视觉 cue 决定，不训练 sequence data；该机制可迁移到 VLA 或 agent 的多技能在线调度，用非符号化方式连接原子策略与实时任务组织。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000041",
+          "b000043",
+          "b000053"
+        ],
+        "text": "temporal alignment 丢弃过期 chunk 前缀，并用 feedforward-PD、速度/加速度限幅把新 chunk 接入 active command state；该机制可直接用于 action-chunk policies 的部署，缓解 horizon commitment 与中途目标变化之间的冲突。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000086",
+          "b000095"
+        ],
+        "text": "将 turn 与 grasp、semantic switch 与 physical relocation、switch direction 分开评测，可为 VLA benchmark 或世界模型 policy evaluation 提供交互适配诊断维度，而不只用固定目标成功率概括能力。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000034"
+        ],
+        "text": "stage-level、skill-level、skill-and-side 的多粒度原子演示组织方式，可为通用机器人策略的数据构造提供可复用模板，尤其适合跨接触类型或跨空间侧向的技能泛化。",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "research_types": [
+    "VLA",
+    "Benchmark",
+    "Dataset",
+    "IL",
+    "Human-Robot Interaction",
+    "Action Chunking",
+    "Online Adaptation"
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 策略在持续人机交互中的在线组合、执行中切换和物理适配，并建立真机 benchmark，明确属于具身基础模型与策略学习中的核心问题。",
+      "block_ids": [
+        "b000010",
+        "b000014",
+        "b000063"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其 atomic-to-compositional cue timing、chunk temporal alignment 和 constrained feedforward-PD stitching 提供了可迁移机制：前者可用于多技能在线调度，后者可用于 VLA/WAM action-chunk 的实时响应与连续轨迹替换。迁移合理性在于这些机制针对执行中观测变化、chunk 过期和命令不连续等 VLA 部署问题。",
+      "block_ids": [
+        "b000033",
+        "b000035",
+        "b000041",
+        "b000043",
+        "b000053",
+        "b000086",
+        "b000095"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.17870",
+    "version": 1,
+    "input_sha256": "008fcbf80f48711a9cb69c3d78d532ea8c38499164859b6c76aaf57c30566338"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

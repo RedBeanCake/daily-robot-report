@@ -1,0 +1,650 @@
+{
+  "abstract_zh": "SE(3) 上的生成模型对多个机器人应用至关重要。然而，现有基于 diffusion 和 flow matching 的方法通常生成一个样本需要多次网络评估，导致显著推理成本。本文提出 DASH（Drifting Across SE(3) in a Single sHot），一种单步生成框架，可在保留底层几何结构的同时实现高效生成。本文将 drifting models 扩展到 SE(3) 及其乘积空间。该表述结合尺度匹配乘积 Laplace kernel、基于 kernel gradient 的位移和 Sinkhorn normalization，以获得稳定的 drift 估计。本文将 DASH 作为三个机器人系统中的即插即用替换进行评估。在单次网络评估下，它在物体重排上优于 diffusion（快 200×），在抓取生成上接近 flow matching（快 2–10×），在视觉运动策略上接近 diffusion（快 70×）。",
+  "research_types": [
+    "Generative Model",
+    "Policy Learning",
+    "Robot Learning",
+    "VLA",
+    "SE(3) Pose Generation"
+  ],
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000021"
+        ],
+        "input": "条件观察 c（点云、图像历史或语言指令）与先验 ε",
+        "output": "条件刚体位姿元组 X ∈ SE(3)^N",
+        "scenario": "机器人位姿/动作块生成中的条件单步采样",
+        "task": "在给定条件下用单次网络前向生成 SE(3)^N 上的位姿元组",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000082"
+        ],
+        "input": "单个物体点云",
+        "output": "大量 6-DoF 抓取位姿（gripper poses）",
+        "scenario": "抓取候选生成",
+        "task": "为单个物体生成多个可用于规划/筛选的 6-DoF 抓取",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000086"
+        ],
+        "input": "至多 7 个物体的场景和语言指令（circle、line、tower、dinner table）",
+        "output": "每个物体位姿加结构坐标系位姿的元组",
+        "scenario": "语言条件多物体重排",
+        "task": "按指令排列物体以形成指定结构",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000090"
+        ],
+        "input": "相机图像观测",
+        "output": "16 个未来末端执行器位姿与 gripper commands",
+        "scenario": "视觉运动操作策略",
+        "task": "为下一步执行生成动作块",
+        "kind": "Fact"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000009",
+        "b000023",
+        "b000028",
+        "b000046",
+        "b000048",
+        "b000063"
+      ],
+      "text": "将 drifting 模型从欧氏空间扩展到 SE(3)^N：训练期用尺度匹配乘积 Laplace kernel、Sinkhorn 权重和 log/exp 映射构造切空间 drift 场，让网络一次前向即可把先验位姿推向数据位姿分布。",
+      "kind": "Fact"
+    },
+    "methods": [
+      {
+        "block_ids": [
+          "b000021",
+          "b000080"
+        ],
+        "text": "任务被建模为条件生成器 X=fθ(ε;c) 采样 p(X|c)，其中 X 为 N 个刚体位姿元组，每个位姿包含 rotation R ∈ SO(3) 与 translation t ∈ R^3。上游先验在 EquiGraspFlow 中为 uniform rotations 加 Gaussian translations，在其他任务中为 Gaussian noise；训练时把上游 network 的 time input 固定为 0，使推理只需一次前向。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000023",
+          "b000026"
+        ],
+        "text": "基础 drifting 机制使用 kernel-weighted pull towards data 减去 kernel-weighted push away from generated samples：V(x)=E_p[k(x,y)(y-x)]/E_p[k(x,y)] - E_q[k(x,y)(y-x)]/E_q[k(x,y)]，并以 Laplace kernel k(x,y)=exp(-||x-y||/τ) 加权；生成器学习沿该 drift field 走一步，使 q 逼近 p。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000028",
+          "b000030",
+          "b000033"
+        ],
+        "text": "DASH 把 SE(3) 视为 SO(3)×R^3，用 logarithm map Log_X(Y) 得到切空间位移，用 exponential map Exp_X(ω,v) 更新位姿。训练目标为 L = E_eps d^2(X, sg(Exp_X V))，其中 sg 为 stop-gradient；旋转部分 drift norm 被 clamp 到不超过 π，以保证几何合法。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000039"
+        ],
+        "text": "对位姿元组，log/exp 映射按每个位姿独立应用。位移分为 rotation block 与 translation block，并引入尺度因子 λ（radians per metre），将平移距离缩放到旋转尺度；最终训练损失对 rotation 和 translation 切空间误差取均方，padding poses 不参与求和。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000044",
+          "b000045",
+          "b000046"
+        ],
+        "text": "为避免 rotation 与 translation 单位不同导致 kernel 被某一尺度主导，DASH 使用乘积 Laplace kernel：k(X,Y)=exp(-(D_R+D_t)/τ)，其中 D_R 和 D_t 分别是整条元组上的 rotation/translation 块距离。带宽取 τ=ρ Dbar_R，ρ=0.1，使同一超参数适配三个系统和不同 N。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000048",
+          "b000049",
+          "b000050"
+        ],
+        "text": "针对每个条件通常只有一条 demonstration、初始随机 rotation 使样本彼此远较接近数据的问题，DASH 用 Sinkhorn normalization 代替 row×column 几何平均权重。它交替 rescale 生成样本与 demonstration 构成的 kernel matrix，使每行、每列包括数据列获得均匀 mass，从而从第一步起每个样本都受到稳定 data attraction。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000053",
+          "b000055",
+          "b000059",
+          "b000063",
+          "b000064"
+        ],
+        "text": "方向上，DASH 使用 kernel-gradient-based displacement：每块位移除以对应块距离。吸引项 per-pose normalized，使每个 object pose 都以完整强度被拉向 demonstration；排斥项 joint normalized，沿整个 tuple 的差异方向推开样本，使差异最大的 pose 承受主要 push。最终 field 为 attraction to demonstration 减去 sum repulsion，并用于 Eq. loss。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000072",
+          "b000080",
+          "b000086"
+        ],
+        "text": "DASH 作为 drop-in replacement 接入三个机器人系统：保持各系统 encoder、pose network、prior、数据管线和评估协议，只替换生成算法与训练目标；在需要 search 的任务中，单次推理还能生成多个 candidate 并用判别器排序，例如 10-sample top-1 选择提升重排成功率。",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000072"
+        ],
+        "text": "DASH 本身不依赖新的大型预训练基座；实验中作为生成算法替换 EquiGraspFlow、StructDiffusion 和 EquiDiff 的原有 diffusion/flow 后端，保留各系统 encoder、pose network、prior、数据管线与评估协议。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000008",
+          "b000017"
+        ],
+        "text": "技术来源包括 Euclidean drifting、kernel-gradient drifting、Sinkhorn normalization 以及 sphere/hyperbolic/simplicial drifting 等几何 drifting 工作的机制迁移。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000072",
+          "b000080"
+        ],
+        "text": "为公平比较，所有方法沿用各自系统的发布实现、数据、augmentation、optimiser、schedule、batch size、训练预算和 checkpoint selection；DASH/KGD 固定上游 network 的 time input 为 0 以启用一步生成。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000082"
+        ],
+        "text": "抓取生成使用 EquiGraspFlow 的数据流程与等变网络，训练 100k steps、每步 4 个 object，保留 validation EMD 最优 checkpoint。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000086"
+        ],
+        "text": "多物体重排沿用 StructDiffusion 场景数据与任务协议，重训练 100k steps，Adam 10^-4、batch 64；测试集为约 700 个 held-out scenes。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000090"
+        ],
+        "text": "视觉运动策略使用 MimicGen 任务、每任务 100 条 demonstrations、image observations，并沿用 EquiDiff 配方：AdamW 10^-4、cosine schedule、batch 128、weight EMA、200 epochs；DASH 每条件生成 G=4 个样本。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000082",
+          "b000083"
+        ],
+        "text": "EquiGraspFlow：报告 test EMD（生成抓取与 ground-truth 抓取在 SE(3) geodesic distance 下的 Earth Mover’s Distance，越低越好）和 MuJoCo lift-and-shake grasp success；结果平均 3 test seeds，GT grasp success 为 96.9%，采样时间在 NVIDIA L40S 上按每 1,000 grasps 计。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000086",
+          "b000087"
+        ],
+        "text": "StructDiffusion：在约 700 个 held-out scenes 上评估 success；一个 sample 成功需同时满足 language constraints、3 cm shape rule 和 PyBullet stability check，GT success 为 98.6%；+disc 协议用 collision discriminator 对 10 个样本 top-1 选择。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000090",
+          "b000091"
+        ],
+        "text": "EquiDiff：在 MimicGen 任务上评估 visual motor policy，按 EquiDiff 协议每 10 epochs 跑 50 rollouts，并报告 maximum success。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000093",
+          "b000094"
+        ],
+        "text": "推理成本在 RTX 4080 Laptop GPU、Intel i9-14900HX 和 Jetson Orin NX 的 CPU/GPU 上测量，不使用 compilation 或 CUDA graphs；报告每次调用的 latency 和相对 diffusion 后端的加速范围。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000072"
+        ],
+        "text": "主要基线包括每个机器人系统原有 generative sampler，以及被移植到相同 SE(3) pose manifolds 上的 RFM、RMF 和 KGD；这些方法只改变训练目标与网络调用次数，保持 encoder、pose network、prior、数据管线和评估不变。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000082",
+          "b000086",
+          "b000090"
+        ],
+        "text": "系统内基线：EquiGraspFlow 为 20 RK4 steps / 80 NFE 的 flow matching，StructDiffusion 为 200-step diffusion，EquiDiff 为 100-step diffusion policy。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000074"
+        ],
+        "text": "RFM：Riemannian flow matching，沿 SE(3) geodesics 插值 rotation 并线性插值 translation，用 K 个 Euler steps 积分 body-frame velocity。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000076"
+        ],
+        "text": "RMF：Riemannian MeanFlow，在网络输入中加入 r-t interval，预测平均 velocity 并用 1 或 4 calls 采样。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000078"
+        ],
+        "text": "KGD：kernel-gradient drifting，使用作者原设置中的 Laplace kernel、三个 temperatures 和 row/column geometric-mean normalization，将 sphere operations 替换为 SE(3) distance/log/exp，同样只用一次网络调用。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "200-step diffusion",
+        "baseline_value": 0.251,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "condition": "约 700 held-out scenes；不做重排；1 network call vs 200 network calls",
+        "metric": "Success rate",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "在 StructDiffusion 重排任务上，DASH 1-call 成功率为 0.326，高于 200-step diffusion 的 0.251。",
+        "unit": "fraction",
+        "value": 0.326,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "200-step diffusion +disc",
+        "baseline_value": 0.288,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "condition": "对 10 个样本用 collision discriminator 选 top-1",
+        "metric": "Success rate (+disc)",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "使用 top-1 discriminator re-ranking 后，DASH 成功率从 diffusion 的 0.288 提升至 0.372。",
+        "unit": "fraction",
+        "value": 0.372,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "DASH 1-step",
+        "baseline_value": 0.326,
+        "benchmark": "StructDiffusion held-out",
+        "block_ids": [
+          "b000076",
+          "b000088"
+        ],
+        "condition": "Riemannian MeanFlow 使用 4 network calls",
+        "metric": "Success rate",
+        "task": "language-conditioned multi-object rearrangement",
+        "text": "RMF 在一步生成中失效，但 4-step RMF 达到 0.306，仍低于 DASH 1-step 的 0.326。",
+        "unit": "fraction",
+        "value": 0.306,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "EquiGraspFlow 80-call flow matching",
+        "baseline_value": null,
+        "benchmark": "EquiGraspFlow",
+        "block_ids": [
+          "b000082",
+          "b000084"
+        ],
+        "condition": "1-call DASH vs 80-NFE EGF；3 test seeds",
+        "metric": "EMD gap / grasp success gap",
+        "task": "6-DoF grasp generation",
+        "text": "DASH 单次调用的 EMD 与 EGF 80-call flow matching 的差距小于 0.002，MuJoCo 抓取成功差距小于 1.4 points。",
+        "unit": "EMD / points",
+        "value": null,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "RMF one-call",
+        "baseline_value": null,
+        "benchmark": "EquiGraspFlow",
+        "block_ids": [
+          "b000084"
+        ],
+        "condition": "one network call methods on grasp generation",
+        "metric": "MuJoCo grasp success difference",
+        "task": "6-DoF grasp generation",
+        "text": "在一网络调用方法中，DASH 的 MuJoCo 抓取成功比 RMF 高 15.6 points，比 KGD 高 12.1 points。",
+        "unit": "points",
+        "value": 15.6,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "EquiDiff diffusion on Orin GPU",
+        "baseline_value": 10.9,
+        "benchmark": "Jetson Orin NX",
+        "block_ids": [
+          "b000010",
+          "b000093"
+        ],
+        "condition": "DASH 在 Orin CPU；不使用 compilation/CUDA graphs",
+        "metric": "Latency per action chunk",
+        "task": "visuomotor action chunk generation",
+        "text": "在 Jetson Orin CPU 上，DASH 生成一个 action chunk 用时 0.72 s，而 EquiDiff diffusion 在 Orin GPU 上用时 10.9 s。",
+        "unit": "s",
+        "value": 0.72,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "EquiDiff diffusion on consumer GPU",
+        "baseline_value": 1.42,
+        "benchmark": "Consumer-grade hardware",
+        "block_ids": [
+          "b000093"
+        ],
+        "condition": "DASH 在 consumer CPU；不使用 compilation/CUDA graphs",
+        "metric": "Latency per action chunk",
+        "task": "visuomotor action chunk generation",
+        "text": "在 consumer-grade CPU 上，DASH 生成一个 action chunk 用时 0.21 s，而 diffusion 在 GPU 上用时 1.42 s。",
+        "unit": "s",
+        "value": 0.21,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "published diffusion backends",
+        "baseline_value": null,
+        "benchmark": "Tables IV / L40S",
+        "block_ids": [
+          "b000084",
+          "b000093"
+        ],
+        "condition": "跨 RTX 4080 Laptop GPU、Intel CPU 和 Jetson Orin NX 的 CPU/GPU 计时；不穷举各硬件配置",
+        "metric": "Inference speedup",
+        "task": "efficiency comparison across tasks",
+        "text": "跨处理器计时中，DASH 相对各系统发布 diffusion 后端：视觉运动策略快 56–77×，物体重排快 200–211×，抓取生成快 1.5–2.3×；在 L40S 上抓取生成约 10× 加速。",
+        "unit": "×",
+        "value": null,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "100-step EquiDiff diffusion",
+        "baseline_value": null,
+        "benchmark": "EquiDiff / MimicGen",
+        "block_ids": [
+          "b000090",
+          "b000091"
+        ],
+        "condition": "50 rollouts every 10 epochs, report maximum success；Table III 数值未在解析 Markdown 中完整呈现",
+        "metric": "Max success",
+        "task": "visuomotor policy",
+        "text": "DASH 将每个 action chunk 的 100 network calls 降至 1 call；在相同一步成本下优于 EquiDiff 基线，但仍低于完整 100-step diffusion policy。",
+        "unit": null,
+        "value": null,
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000006"
+        ],
+        "text": "机器人抓取、视觉运动 action chunks 和语言条件物体排列等关键输出通常是 SE(3) 上的刚体位姿，且天然具有多峰性。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000007"
+        ],
+        "text": "Diffusion 和 flow matching 需要从噪声到数据反复积分，每个样本通常需要数十到数百次网络评估，造成延迟与算力成本，限制实时控制和资源受限机器人平台部署。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000007",
+          "b000015"
+        ],
+        "text": "减少采样步数常损害质量，或依赖多步 teacher distillation；Riemannian MeanFlow 虽可一步采样，但论文实验中一步性能不佳，因此需要不依赖 teacher 或数值 solver 的几何单步生成框架。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000028"
+        ],
+        "text": "SE(3) 不是欧氏向量空间，drifting 中依赖的位移 y-x 和更新 x+V 必须被替换为 logarithm map 与 exponential map。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000018",
+          "b000044"
+        ],
+        "text": "Rotation 与 translation 单位不同，元组长度 N 会改变总距离尺度，单一 raw-distance kernel 需要按任务和 tuple size 重新调参。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000018",
+          "b000048"
+        ],
+        "text": "机器人条件生成常每个 condition 只有一条 demonstration；初始 rotation 随机时，样本彼此比离数据更近，普通 kernel normalization 会使 data pull 指数衰减、drift 消失。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000055",
+          "b000059",
+          "b000065"
+        ],
+        "text": "对 SE(3)^N 的 tuple，若按整条元组统一施加吸引，一个不确定 pose 会削弱其他 pose 的 pull；若按 pose 独立吸引，又需要设计合适的 sample-level repulsion 以保持 tuple diversity。",
+        "kind": "Analysis"
+      }
+    ],
+    "difference": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000007",
+          "b000009",
+          "b000015",
+          "b000028",
+          "b000033",
+          "b000096"
+        ],
+        "closest_methods": [
+          "SE(3) diffusion",
+          "SE(3) flow matching"
+        ],
+        "prior_approach": "diffusion/flow matching 在 SE(3) 上沿 SDE/ODE 或 geodesic flow 从噪声到数据迭代多步采样。",
+        "technical_change": "DASH 把 drifting 扩展到 SE(3)^N，用 log/exp 映射在切空间构造 drift field，并训练生成器一次 forward pass 直接采样条件位姿分布，无需多步网络调用或 teacher distillation。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000017",
+          "b000026",
+          "b000037",
+          "b000044",
+          "b000046",
+          "b000048",
+          "b000053",
+          "b000055",
+          "b000059"
+        ],
+        "closest_methods": [
+          "Drifting [4]",
+          "KGD [5]"
+        ],
+        "prior_approach": "已有 drifting/KGD 多在欧氏空间或 sphere 等几何上使用 raw displacement、Laplace kernel 与 row/column geometric-mean normalization。",
+        "technical_change": "DASH 针对 SE(3) 引入尺度匹配 product Laplace kernel、SE(3) log/exp drift directions、Sinkhorn row/column mass normalization，以及 per-pose attraction 与 joint tuple repulsion 的组合，以解决旋转-平移尺度、单演示漂移消失和元组内 pose 耦合问题。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000015",
+          "b000076",
+          "b000084",
+          "b000088"
+        ],
+        "closest_methods": [
+          "Riemannian MeanFlow [22]"
+        ],
+        "evidence_gap": "MeanFlow 的具体失败机制未在本文充分展开，证据主要来自作者实验比较。",
+        "prior_approach": "Riemannian MeanFlow 直接学习 flow map，预测区间平均 velocity 以减少采样步数。",
+        "technical_change": "DASH 不依赖平均 velocity 或 MeanFlow identity，而用数据吸引与样本排斥的 kernel drift field 完成一步生成，并在抓取和重排中体现更强一步性能。",
+        "kind": "Fact"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000021",
+          "b000033",
+          "b000090"
+        ],
+        "text": "DASH 的单步 SE(3) drifting 可作为 VLA 或机器人 policy 的动作头替代 diffusion action chunk：在保持 rotation/translation 几何合法性的同时减少实时控制中的多次 network evaluation。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000018",
+          "b000046",
+          "b000048"
+        ],
+        "text": "其 scale-matched product kernel 与 Sinkhorn weighting 可迁移到少演示条件生成问题，尤其是每个 observation condition 只有一条 demonstration、初始先验分布离数据较远、标准 kernel normalization 容易退化的 robot learning 场景。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000055",
+          "b000059",
+          "b000086"
+        ],
+        "text": "Per-pose attraction 与 joint repulsion 的分解思路可用于多物体排列、抓取集合、关节状态或 world model rollout 中的结构化 pose tuples，使单个组件误差不会过度抑制整体收敛。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000010",
+          "b000086",
+          "b000093"
+        ],
+        "text": "单次推理带来的 candidate generation 能力可服务 test-time search：生成多个动作/排列候选并用 reward、discriminator 或 physical simulator re-rank，为 policy selection 和 world-model planning 提供更高效的采样预算。",
+        "kind": "Recommendation"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000096"
+        ],
+        "text": "所有实验均在仿真中完成，未在真实机器人上验证 Sim-to-Real 稳定性、长时执行或真实控制频率。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000096"
+        ],
+        "text": "DASH 并非在所有任务上超过多步模型：EquiGraspFlow 的 flow matching 抓取质量略优，EquiDiff policy 仍落后完整 diffusion，作者认为部分原因是 gripper command 频繁变化。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000088"
+        ],
+        "text": "在 StructDiffusion 重排中，DASH 的一步样本在 tower 结构上常低估堆叠间隙，说明几何约束的细粒度精度仍不足。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000055",
+          "b000059",
+          "b000065"
+        ],
+        "text": "对 N>1 的 tuple，per-pose attraction 不再与 joint repulsion 在 q=p 时精确平衡，作者将其类比为 classifier-free guidance 式的 precision-diversity tradeoff；但该权衡在不同多样性需求任务上的影响未系统量化。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000003",
+          "b000093"
+        ],
+        "text": "摘要中的抓取与 policy 速度倍数与正文 IV-E 的逐处理器范围存在不一致：摘要称 grasp 2–10×、policy 70×，而正文报告 grasp 1.5–2.3×、policy 56–77×；报告应以正文/表格描述为准。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000041",
+          "b000066",
+          "b000067",
+          "b000083",
+          "b000087",
+          "b000091",
+          "b000094"
+        ],
+        "text": "解析 Markdown 未完整呈现 Table I–IV 和 Fig. 2–4 的数值/图像内容，因此部分逐方法、逐硬件结果只能依据正文文字陈述，无法复核所有表格数值。",
+        "kind": "Analysis"
+      }
+    ]
+  },
+  "missing_information": {},
+  "reassessment": {
+    "excluded": false,
+    "exclusion": null,
+    "inspiration": {
+      "block_ids": [
+        "b000009",
+        "b000046",
+        "b000048",
+        "b000063",
+        "b000096"
+      ],
+      "reason": "论文提出的具体机制包括 SE(3) log/exp drift field、scale-matched product Laplace kernel、Sinkhorn weighting 和 per-pose/joint tuple repulsion；这些机制可能迁移到实时 VLA/policy 动作头、结构化世界模型 rollout 或少演示机器人条件生成，但仅在三个仿真系统中验证，迁移仍属可能性。",
+      "score": 4
+    },
+    "relevance": {
+      "block_ids": [
+        "b000006",
+        "b000021",
+        "b000090"
+      ],
+      "reason": "研究问题直接属于生成式动作/位姿模型与机器人策略学习：在 SE(3) 上条件生成刚体位姿元组，并替换抓取、多物体重排和视觉运动 policy 的生成后端。",
+      "score": 4
+    },
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18276",
+    "version": 1,
+    "input_sha256": "ce8cdc291b11db89760adbdcd08eb9c2a94b53c7c328daa3844cdaf1da30e0f3"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

@@ -1,6 +1,17 @@
 {
   "date": "2026-12-15",
-  "selected": [],
+  "selected": [
+    "2612.18627v1",
+    "2612.18403v1",
+    "2612.18043v1",
+    "2612.19032v1",
+    "2612.18668v1",
+    "2612.18383v1",
+    "2612.18276v1",
+    "2612.18192v1",
+    "2612.18007v1",
+    "2612.17870v1"
+  ],
   "sent": false,
   "new": [
     "2612.17206",
@@ -116,6 +127,19 @@
       "failed": 0,
       "api_requests": 12,
       "retries": 1
+    },
+    "acquisition": {
+      "partial": 9,
+      "available": 1
+    },
+    "parse": {
+      "parsed": 10
+    },
+    "stage1": {
+      "requests": 10,
+      "api_ms": 2076752,
+      "complete": 9,
+      "partial": 1
     }
   },
   "l1_request_limit": 41,
@@ -129,6 +153,47 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 0,
-  "readable": 0
+  "pending": 39,
+  "readable": 10,
+  "signals": "partial",
+  "stage1_config": {
+    "prompt_version": "paper-l2-analysis-v3",
+    "prompt_sha256": "1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca",
+    "model_output_schema_version": "paper-l2-analysis-v3",
+    "schema_version": "paper-l2-analysis-normalized-v3",
+    "adapter_version": "paper-l2-v3-normalizer-v1",
+    "parser": "html-parser-v1",
+    "adapter": "paper-l2-stage1-resilience-v1",
+    "model": "qwen3.8-flash",
+    "cap": 32768,
+    "thinking": "default"
+  },
+  "stage2_config": {
+    "prompt": "paper-l2-editor-v4",
+    "sha256": "e9c087f40edca5cba4951abb93fa571c07b98874ad721e89e7e16a10ff37b73f",
+    "model": "qwen3.8-flash",
+    "cap": 8192,
+    "thinking": "off"
+  },
+  "acquisition": [
+    {
+      "http_requests": 11,
+      "retries": 0,
+      "downloaded_bytes": 4370296,
+      "elapsed_seconds": 150.824104,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
+    }
+  ],
+  "l2": {
+    "paid_requests_attempted": 10,
+    "retry_requests": 0,
+    "outputs_charged_or_reserved": 211803,
+    "cost_charged_or_reserved_cny": "0.7997113",
+    "known_estimated_cost_cny": "0.7997113",
+    "requests_in_flight": 0,
+    "peak_requests_in_flight": 6,
+    "stop_reason": null
+  }
 }

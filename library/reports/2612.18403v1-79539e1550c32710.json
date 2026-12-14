@@ -1,0 +1,555 @@
+{
+  "abstract_zh": "世界动作模型（WAM）在生成机器人动作的同时预测这些动作如何改变场景。几乎相同的场景可能因较早发生的事情而需要截然不同的动作。在长时程操作中，机器人可能需要将一个事件保留在记忆中，以便在许多步之后选择正确动作。在中间步骤，WAM 可能能够准确预测场景变化并正确行动，却未能保留该决策所需的信息。为解决这一问题，我们提出 WorldMemory，一种具有原生记忆的高效 WAM，其中单个视觉扩散 Transformer（World DiT）统一历史召回与未来预测。World DiT 根据当前观测递归更新其记忆。训练时，它使用同一记忆预测未来场景，并从过去不同时间点重建视频片段。因此，过去观测为记忆更新提供直接监督，有助于减少长交互中的遗忘。我们还使用约 3,500 小时的多样化机器人操作轨迹进行记忆预训练。在推理时，模型读取固定数量的记忆 token 来预测未来场景并生成动作，无需 recall queries，因此每次决策处理历史的成本不随轨迹长度增长。WorldMemory 在 RMBench 上达到 86.67% 的任务成功率，在 RoboMemArena 上达到 82.46%，超过每个基准上的最强基线。在四个真实世界操作任务上，它达到 70.83% 的平均成功率，比最强基线高 30 个百分点。项目页面：https://worldmemory-anonymous.github.io/",
+  "analysis": {
+    "task": [
+      {
+        "task": "长时程机器人操作中的世界动作建模与策略生成：模型根据当前视觉观测、语言指令、机器人状态和最近执行动作，维护历史记忆，同时预测未来场景并生成动作序列。",
+        "input": "多相机视觉观测、语言指令、机器人状态、最近动作；训练/评估中还有历史轨迹片段用于记忆监督。",
+        "output": "更新后的固定大小 memory tokens、未来视觉场景预测、动作序列；部署时基于 memory 输出操作动作。",
+        "scenario": "RMBench、RoboMemArena 模拟操作任务，以及四个双臂机器人真实世界任务，核心难点是需要记住已消失或与当前观测不直接相关的信息。",
+        "block_ids": [
+          "b000003",
+          "b000014",
+          "b000057",
+          "b000074",
+          "b000075",
+          "b000118"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "text": "现有反应式 VLA/WAM 常只能从当前场景和指令选择动作，但相同视觉状态在不同任务进度下需要不同动作；即使模型能预测下一步场景变化，也可能已经忘记早期事件，导致许多步后的决策错误。",
+        "block_ids": [
+          "b000009",
+          "b000012"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "常见历史保留方式存在成本与信息损失：存储/检索原始帧会随轨迹增长而增加开销，keyframe 选择可能漏掉短暂事件，视觉 token 压缩可能丢失细节；固定大小循环状态虽降低历史处理成本，但默认训练目标不能保证保留未来才用到的信息。",
+        "block_ids": [
+          "b000011",
+          "b000025",
+          "b000026"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "作者主张过去观测本身可以作为监督信号，使记忆在记录新观察时仍保留早期事件信息，从而无需人工标注哪些事件需要记住。",
+        "block_ids": [
+          "b000013",
+          "b000015",
+          "b000068"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "text": "需要让同一 memory 既能表示当前观测后的世界状态，又能保留与下一步动作无关、但未来决策需要的早期事件信息。",
+        "block_ids": [
+          "b000012",
+          "b000028"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "若让动作或未来预测在训练时必须 attend 历史召回 query，部署时就需要额外 recall queries，增加推理依赖；模型必须设计成训练时受召回监督，但推理时只读 memory tokens。",
+        "block_ids": [
+          "b000015",
+          "b000057"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "固定 token memory 需要决定写多少、保留多少旧信息，以及如何在不同历史时刻的片段之间使用同一记忆状态进行重建。",
+        "block_ids": [
+          "b000034",
+          "b000048",
+          "b000051"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "text": "把历史召回并入 WAM 的未来预测过程：同一个 World DiT 用固定大小原生记忆预测未来场景，并从过去不同时间的视频片段重建历史，使记忆更新直接受过去观测监督；推理时移除 recall queries，只依赖 memory tokens 预测未来并生成动作。",
+      "block_ids": [
+        "b000013",
+        "b000014",
+        "b000039",
+        "b000055",
+        "b000057"
+      ],
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "prior_approach": "MemoryVLA、MemER、HALO、EventVLA、MemoryWAM 等通常通过 memory bank、keyframe 选择、问答检索、事件选择或外置特征压缩来访问历史；这些机制把历史编码放在世界模型外部或需要检索过程。",
+        "closest_methods": [
+          "MemoryVLA",
+          "MemER",
+          "HALO",
+          "EventVLA",
+          "MemoryWAM"
+        ],
+        "technical_change": "WorldMemory 将历史压缩为 World DiT 内部固定的 128 个 memory tokens，用门控残差更新逐步写入，并让同一 World DiT 在训练时从这些 tokens 重建过去片段；推理时直接读取 memory，不做 retrieval queries，使每次决策的历史处理成本固定。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000011",
+          "b000025",
+          "b000032",
+          "b000034",
+          "b000039",
+          "b000057",
+          "b000070"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "prior_approach": "LingBot-VA、Fast-WAM、Phoenix 等 WAM 主要建模动作如何改变未来场景或联合预测视觉与动作；其训练目标聚焦未来演化。",
+        "closest_methods": [
+          "LingBot-VA",
+          "Fast-WAM",
+          "Phoenix"
+        ],
+        "technical_change": "本文把过去观测也作为世界建模目标，让历史召回和未来预测共享 World DiT 的层和输出头；过去片段不再只是策略输入，而是监督 memory 写操作的 target，从而约束记忆保留早期事件。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000022",
+          "b000039",
+          "b000055"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "prior_approach": "外置记忆机制可能独立压缩每帧、检索视觉特征，或用 test-time-training weights 存记忆；这些方式与未来动作/视频预测模型解耦。",
+        "closest_methods": [
+          "MemoryWAM frame compression",
+          "Memory bank retrieval",
+          "Test-time training"
+        ],
+        "technical_change": "WorldMemory 的记忆更新、历史重建、未来预测和动作生成都围绕同一 World DiT 状态展开：memory tokens 在逐层 attention 中参与所有目标，同时 temporal cues 允许同一 memory 状态支持不同历史时间的召回。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000039",
+          "b000048",
+          "b000049",
+          "b000094",
+          "b000096"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "text": "总体架构是 Mixture-of-Transformers：World DiT 负责视觉观测、记忆更新、历史召回和未来预测；Action DiT 负责动作生成。每层中 action tokens 可以 attend world tokens，但反向被屏蔽。每个 256×256 视图经冻结视觉编码器得到 Wan visual latents，并与 Phoenix 场景结构特征拼接；语言、状态和最近动作通过 cross-attention 输入。",
+        "block_ids": [
+          "b000028",
+          "b000031",
+          "b000171",
+          "b000174",
+          "b000178"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "原生记忆包含 128 个 memory tokens，每个维度 3,072；另外保留主相机第一帧的 64 个 anchor tokens 作为初始场景参考。每个决策开始时，incoming memory M_{t-1} 的 token attend 当前视图、anchor 和彼此，形成候选状态 C_t；该更新过程屏蔽历史召回、未来场景和动作中的 noisy tokens。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000176"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "记忆更新使用门控残差：对每个 token i，共享 MLP 比较归一化后的旧记忆 M_{t-1,i} 和新候选 C_{t,i}，输出 sigmoid gate g_{t,i}，然后更新 M_t = M_{t-1} + g_t ⊙ (C_t - M_{t-1})。gate 接近 0 表示保留旧信息，接近 1 表示用候选替换；每个 episode 第一次观测使用完整候选，其余 gate 初始化为约 0.1。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "历史召回训练从已观测轨迹中采样多个过去片段：将合法起始帧按顺序分成四组，每组采一个起始位置；每个片段包含主相机 5 帧，间隔 d。每帧 latent slice 附带绝对时间、相对起始偏移、观测索引等 temporal cues，使 World DiT 能从同一 memory 重建不同历史时刻。四个 query 并行处理，每个 query 只能 attend memory 和自己的 noisy clip，不能互相 attend。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000053"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "过去片段和未来视频共享 World DiT 的去噪层与输出头。未来预测由当前帧和后续帧组成，其中当前帧 slice 保持 clean，后续 slice 是目标；历史召回以采样得到的过去 noisy clip 为目标。动作生成由 Action DiT 在同时间跨度输出动作序列，动作 tokens attend memory 和世界视觉/未来特征，但不 attend historical recall queries。",
+        "block_ids": [
+          "b000039",
+          "b000055",
+          "b000057"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "训练目标为 conditional flow matching：对每个目标 z 构造 z_σ=(1−σ)z+σε，目标速度 v*=ε−z；模型预测速度并使加权 MSE 最小。损失包括 historical recall、future prediction、action generation 三项，等权相加。过去和未来 clip 在同一例子中共享噪声等级但噪声独立，动作单独采样噪声等级。",
+        "block_ids": [
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "轨迹训练按时间顺序处理多个 trajectory，memory 跨优化步骤携带，但决策之间截断梯度，episode 切换时重置 memory 和 anchor。预训练使用约 3,500 小时 InternData-A1 操作轨迹，以过去观测重建作为历史召回目标、未来观测预测作为未来目标，不要求标注哪些事件需要记忆。",
+        "block_ids": [
+          "b000066",
+          "b000068"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "推理时，World DiT 一次 forward 处理当前视图、anchor 和 incoming memory，更新 M_t 并缓存各层 keys/values；两个 DiT 在去噪过程中复用该 cache。部署时不执行历史召回 query，只保留未来预测和动作生成的 attention 路径。由于 memory tokens 和 anchor 大小固定，处理历史的额外成本不随轨迹长度增长；模拟推理使用 10 步 Euler，真实机器人使用 4 步以降低延迟。",
+        "block_ids": [
+          "b000070",
+          "b000015",
+          "b000017",
+          "b000188"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "text": "核心不是单一现成基础模型，而是自建 Mixture-of-Transformers：30 层 World DiT（hidden 3,072、feed-forward 14,336、24 heads、head dim 128）和 30 层 Action DiT（hidden 1,024、feed-forward 4,096）。视觉表示使用冻结 Wan VAE 与 Phoenix CS-VAE，语言输入使用 UMT5-XXL 嵌入，动作坐标由 learned robot tokens 和策略头处理。",
+        "block_ids": [
+          "b000028",
+          "b000031",
+          "b000171",
+          "b000172",
+          "b000174",
+          "b000178"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "text": "记忆预训练使用约 3,500 小时 InternData-A1 多样化机器人操作轨迹。RMBench 微调在一个策略中联合训练 9 个任务，每任务 50 条演示；RoboMemArena 微调联合训练 26 个任务，每任务 100 条演示。真实世界任务的训练演示数量未报告。",
+        "block_ids": [
+          "b000068",
+          "b000074",
+          "b000075",
+          "b000166"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "text": "RMBench 测试双臂机器人能否根据已不可见的信息行动，包含 9 个任务，如放回物体、隐藏物体顺序揭开、换块等；每任务 50 条演示，评测 100 episodes/task，指标为任务成功率。",
+        "block_ids": [
+          "b000074",
+          "b000167"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "RoboMemArena 在模拟厨房中测试机器人跟踪操作顺序与数量的能力，包含 26 个任务，如 sequence、occlusion、counting、transfer；每任务 100 条演示，评测 50 episodes/task，指标为 TSR 和 CSR。",
+        "block_ids": [
+          "b000075",
+          "b000168"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "真实世界实验在双臂机器人上测试四个任务：记住哪两片面包已烤、骰子点数、三个方块原始位置、杯子下方块数量；每个策略每任务运行 30 次，报告成功率。",
+        "block_ids": [
+          "b000118",
+          "b000119"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "text": "主要对比包括 FastWAM、X-VLA、π0.5、MemoryVLA、Mem-0、EventVLA、LingBot-VA、EvoMem-VLA、MemoryWAM；RoboMemArena 对比 π0.5、HiF-VLA、MemoryVLA、MemER、FrameSamp+Modul、PrediMem、RoboFoundry、HarnessWAM、Astra；真实世界对比 π0.5、π0.6-Mem、Phoenix。RMBench 表中部分基线使用 per-task 训练。",
+        "block_ids": [
+          "b000079",
+          "b000081",
+          "b000119"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RMBench 上，带记忆预训练的 WorldMemory 任务成功率为 86.67%，高于最强基线 MemoryWAM 3.67 pp；该结果为九个任务联合训练、每任务 100 episodes 的设置下报告。",
+        "benchmark": "RMBench",
+        "method": "WorldMemory w/ mem pretrain",
+        "baseline": "MemoryWAM",
+        "metric": "Success Rate",
+        "value": 86.67,
+        "baseline_value": 83.0,
+        "unit": "%",
+        "condition": "9 tasks jointly trained; 50 demos/task; 100 episodes/task; some baselines marked per-task",
+        "block_ids": [
+          "b000078",
+          "b000079",
+          "b000074"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在 RoboMemArena 上，WorldMemory 的 TSR 为 82.46%，高于最强基线 Astra 15.15 pp；CSR 为 90.83%，高于 Astra 5.37 pp。",
+        "benchmark": "RoboMemArena",
+        "method": "WorldMemory w/ mem pretrain",
+        "baseline": "Astra",
+        "metric": "TSR",
+        "value": 82.46,
+        "baseline_value": 67.31,
+        "unit": "%",
+        "condition": "26 tasks jointly trained; 100 demos/task; 50 episodes/task",
+        "block_ids": [
+          "b000080",
+          "b000081",
+          "b000075"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在四个真实世界双臂操作任务上，WorldMemory 平均成功率 70.83%，高于最强基线 π0.6-Mem 30 pp；各任务成功率为 86.67%、60.00%、63.33%、73.33%。",
+        "benchmark": "Real-world manipulation",
+        "method": "WorldMemory",
+        "baseline": "π0.6-Mem",
+        "metric": "Mean Success Rate",
+        "value": 70.83,
+        "baseline_value": 40.83,
+        "unit": "%",
+        "condition": "four tasks; 30 trials per policy per task",
+        "block_ids": [
+          "b000118",
+          "b000119",
+          "b000120"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在 RMBench 消融中，历史召回使成功率从 59.33% 提升到 81.22%，贡献 21.89 pp；两个变体在推理时使用相同循环结构和输入，差别是训练是否要求 World DiT 从 memory 重建过去片段。",
+        "benchmark": "RMBench",
+        "method": "+ Historical recall",
+        "baseline": "+ Gated residual memory",
+        "metric": "Success Rate",
+        "value": 81.22,
+        "baseline_value": 59.33,
+        "unit": "%",
+        "condition": "ablation policies trained on RMBench without memory pretraining",
+        "block_ids": [
+          "b000084",
+          "b000090",
+          "b000091"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在 Cover Blocks 中，经过 16 个中间决策后，带历史召回的策略 30/30 次正确打开第一个盖子；不带历史召回的策略仅 1/30 次正确，准确率从 100% 降至 3.3%。",
+        "benchmark": "RMBench Cover Blocks",
+        "method": "with historical recall",
+        "baseline": "without historical recall",
+        "metric": "Accuracy of first lid choice",
+        "value": 100,
+        "baseline_value": 3.3,
+        "unit": "%",
+        "condition": "same 30 episodes; red block on left creates 16 intervening decisions",
+        "block_ids": [
+          "b000111",
+          "b000112",
+          "b000115"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "在相同 WAM backbone 下，WorldMemory 达到 85.22%，高于外置 frame token compression 60.00%，说明把历史记忆集成进 World DiT 比外置检索或独立压缩更有效。",
+        "benchmark": "RMBench",
+        "method": "WorldMemory",
+        "baseline": "Frame token compression",
+        "metric": "Success Rate",
+        "value": 85.22,
+        "baseline_value": 60.0,
+        "unit": "%",
+        "condition": "same WAM backbone; memory mechanism ablation; without memory pretraining",
+        "block_ids": [
+          "b000084",
+          "b000094",
+          "b000095",
+          "b000096"
+        ],
+        "kind": "Fact"
+      },
+      {
+        "text": "仅交换 incoming memory 就能改变机器人选择哪个盖子：在固定观测、指令、状态、最近动作和噪声的情况下，交换后机器人在 episode A 开右盖、在 episode B 开中间盖，说明当前动作决策确实使用了记忆内容。",
+        "benchmark": "RMBench Cover Blocks",
+        "method": "WorldMemory",
+        "metric": "Memory-causal decision evidence",
+        "value": null,
+        "baseline": null,
+        "unit": null,
+        "condition": "single memory swap; all other inputs fixed",
+        "block_ids": [
+          "b000099",
+          "b000101",
+          "b000102",
+          "b000088"
+        ],
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "text": "论文强调固定 memory tokens 使处理历史的成本不随轨迹长度增长，但未完整报告真实机器人控制周期、端到端延迟和整体算力开销；4 步 Euler 推理只间接支持实时性。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000070",
+          "b000188"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "实验覆盖 RMBench、RoboMemArena 两个基准和四个真实任务，规模仍有限；跨 embodiment、更长任务、在线适应、失败模式细化和大规模真实部署未充分验证。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000074",
+          "b000075",
+          "b000118"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "RMBench 表中部分基线标记为 per-task 训练，而 WorldMemory 为九任务联合训练；虽然本文结果高于表中最强基线，但联合/单任务协议差异构成比较边界。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000074",
+          "b000079"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "真实世界平均成功率 70.83%，四个任务中有两个低于 63.33%，表明长时程记忆明显有效但仍未达到完全可靠。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000119",
+          "b000120"
+        ],
+        "kind": "Analysis"
+      },
+      {
+        "text": "记忆容量从 256 到 512 tokens 后成功率下降的机制解释为推测，论文未提供足够分析确认原因。",
+        "basis": "analysis",
+        "block_ids": [
+          "b000086"
+        ],
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "固定大小 native memory tokens 加门控残差更新，可作为 VLA、WAM 和 Agent 系统的低延迟历史状态压缩机制，把 raw history attention 的线性增长成本改为每步近似常数更新/读取成本。",
+        "block_ids": [
+          "b000032",
+          "b000034",
+          "b000037",
+          "b000070"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "用过去观测作为自监督重建目标来约束记忆更新，是一个无需事件标签的机制；可迁移到潜空间世界模型、视频世界模型和持续策略学习，专门缓解新观测覆盖旧事件导致的远期遗忘。",
+        "block_ids": [
+          "b000013",
+          "b000026",
+          "b000068",
+          "b000115"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "同一扩散 Transformer 同时去噪过去和未来的视觉 latents，并让动作生成读取该 memory，这为具身基础模型提供了统一记忆、预测与动作训练的设计模板：记忆状态可同时受未来任务、历史重建和动作一致性约束。",
+        "block_ids": [
+          "b000028",
+          "b000039",
+          "b000055",
+          "b000057"
+        ],
+        "kind": "Recommendation"
+      },
+      {
+        "text": "Temporal cues 使同一个 memory 状态支持不同历史时刻的 recall query，这一思路可迁移到 Agent memory 的多时间戳检索、任务进度跟踪和递归自我修正，避免为每个历史片段维护额外外部缓存。",
+        "block_ids": [
+          "b000048",
+          "b000049",
+          "b000051",
+          "b000053"
+        ],
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身操作中的 WAM、长期记忆、动作策略生成和视觉场景预测，属于具身基础模型与世界模型的核心科研问题。",
+      "block_ids": [
+        "b000003",
+        "b000017",
+        "b000028"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "本文提出明确机制：单一 World DiT 用固定 memory tokens 进行门控递归更新，并用历史片段重建作为未来预测之外的直接监督；推理时无需 recall queries 即可用 memory 预测未来和生成动作。该机制可迁移到 VLA、世界模型和 Agent memory 中，用于解决历史成本增长、记忆遗忘和长时程任务进度跟踪问题；迁移依据是其在两个 WAM benchmark 和真实双臂机器人任务上验证了长时程记忆收益。",
+      "block_ids": [
+        "b000013",
+        "b000014",
+        "b000039",
+        "b000057",
+        "b000070",
+        "b000078",
+        "b000119"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "research_types": [
+    "WAM",
+    "World Model",
+    "Agent",
+    "Diffusion",
+    "Robot Manipulation",
+    "Policy Learning",
+    "Benchmark"
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.18403",
+    "version": 1,
+    "input_sha256": "c47810f035c3b0f5fc315ba8dfbe1fa3a9ebc1bc63f9573ba7ea9f3d21a8c85b"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}

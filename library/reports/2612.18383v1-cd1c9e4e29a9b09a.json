@@ -1,0 +1,519 @@
+{
+  "abstract_zh": "少数演示通常只能覆盖机器人行动所需工作空间的一小部分。我们研究冻结的 vision-language-action (VLA) 策略能否利用这些演示来纠正自身动作，同时继续响应当前场景。我们提出 Residual Velocity Steering (RVS)，一种面向基于 flow 的策略的 training-free、inversion-free 适应方法。对于每个演示 action chunk，RVS 在该 chunk 与固定噪声样本之间构造一条直线路径。在每个 denoising step，它缓存已知路径速度与冻结策略预测速度之间的差。在部署时，当前观测选择近邻演示，并在解码被纠正的 action chunk 时对策略进行条件化。构建 bank 只需要 forward passes。每个任务使用三个演示时，RVS 在六个 LIBERO-90 任务的九种分布偏移上取得 52.4% 平均成功率，在被测试的 frozen 方法中平均最高。只在 action endpoint 施加 residual correction 达到 49.3%，其差值的配对置信区间包含零。在标称基座性能较强的任务上，RVS 和 LoRA-Dual 分别达到 69.3% 和 65.9%；在基座性能较弱的任务上分别达到 35.6% 和 55.6%。在 Franka FR3 pick-and-place 任务上，给 task-trained base policy 加入一个三演示 residual bank 后，三种放置条件下 30 次试验的成功次数从 9 次提升到 22 次。",
+  "analysis": {
+    "task": [
+      {
+        "block_ids": [
+          "b000003",
+          "b000020",
+          "b000079"
+        ],
+        "input": "当前双相机 RGB、proprioception、language instruction，以及由三条任务演示构建的 residual bank",
+        "output": "经检索残差纠正、且仍以当前观测条件化解码的 action chunk（LIBERO 中 H_a=10, d_a=32）",
+        "scenario": "机器人操作少样本闭环适应：LIBERO-90 模拟任务与 Franka FR3 桌面拾取放置",
+        "task": "仅用三条演示适应冻结 flow VLA 策略",
+        "kind": "Fact"
+      }
+    ],
+    "motivation": [
+      {
+        "block_ids": [
+          "b000005"
+        ],
+        "text": "演示通常采自固定相机、整洁桌面和狭窄工作空间，而部署会遭遇布局、视角、光照和传感噪声等多因素 OOD 分布偏移。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000006"
+        ],
+        "text": "LoRA 能微调但开销大且可能破坏预训练不变量；VINN 保持权重但检索绝对专家动作，容易被演示位姿绑定而泛化不足。",
+        "kind": "Fact"
+      }
+    ],
+    "challenge": [
+      {
+        "block_ids": [
+          "b000007"
+        ],
+        "text": "需要确定从演示中应检索什么，才能在纠正策略的同时保留其对当前场景的响应。",
+        "kind": "Analysis"
+      },
+      {
+        "block_ids": [
+          "b000008",
+          "b000085"
+        ],
+        "text": "flow 策略的动作由噪声沿速度场积分生成，但演示只给出最终 action chunk；需要避免训练、避免 ODE inversion，并在相机旋转或基座先验缺失时仍能受控。",
+        "kind": "Analysis"
+      }
+    ],
+    "core_idea": {
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000042"
+      ],
+      "text": "把每条演示转换为冻结策略自身的模型相对残差：在 action endpoint 或 denoising velocity 层面保存纠正量，并在当前观测条件化下检索和应用这些纠正。",
+      "kind": "Fact"
+    },
+    "difference": [
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000006",
+          "b000014",
+          "b000023",
+          "b000042"
+        ],
+        "closest_methods": [
+          "VINN",
+          "Retrieve-then-Steer"
+        ],
+        "prior_approach": "检索并回放或近似专家动作、轨迹或 rollout memory 本身。",
+        "technical_change": "检索相对冻结策略预测的 correction：Res-Act 在解码末端加 endpoint residual，RVS 在每一步 ODE solver 加 velocity residual，使纠正作用在当前观测生成的轨迹上。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000016",
+          "b000042",
+          "b000048",
+          "b000074"
+        ],
+        "closest_methods": [
+          "Noise-Inv",
+          "LoRA"
+        ],
+        "prior_approach": "Noise-Inv 数值反演 initial latent，LoRA 对冻结模型施加梯度更新。",
+        "technical_change": "用演示动作与固定噪声之间的 straight bridge 解析构造 reference-path velocity，只需 forward passes 缓存每步 velocity residual；无需 gradient updates，也无需 ODE inversion。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000009",
+          "b000051",
+          "b000064"
+        ],
+        "closest_methods": [
+          "post-hoc endpoint correction",
+          "solver-interior steering"
+        ],
+        "prior_approach": "已有 steering 或 endpoint guidance 通常未在同一数据、检索权重和 online NFE 下比较纠正介入点。",
+        "technical_change": "在相同 demonstration windows、retrieval keys、reference noise 和 10 次 online model evaluations 下，显式比较 RVS 的 decoder 内速度 steering 与 Res-Act 的 endpoint correction。",
+        "kind": "Analysis"
+      }
+    ],
+    "methods": [
+      {
+        "block_ids": [
+          "b000020",
+          "b000063"
+        ],
+        "text": "RVS 冻结 pi_0.5 flow VLA action expert v_theta(x,t|o)，输入两个 RGB 视角、proprioception 和 language instruction，归一化 action chunk 维度为 H_a=10、d_a=32。每个任务的三条演示被切成 stride 5 的重叠 action windows，保留最后 window，形成演示库 D={(o_i,a_i)}。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000020"
+        ],
+        "text": "检索表示来自冻结 VLM layer-14 的 visual-language prefix tokens：对有效 tokens 做 FP32 mean-pooling 并单位归一化为 q、k_i；查询时按 cosine similarity 取 K=5 近邻，并用 softmax weights w_i 加权，温度 tau=0.02。所有 bank 构建和部署共享一个固定 reference noise epsilon_*。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000023",
+          "b000024"
+        ],
+        "text": "Res-Act 先让冻结策略从 epsilon_* 完成原始 Euler decoding，得到 F_epsilon(o)。对每个演示 window 存储 endpoint correction c_i=a_i-F_epsilon(o_i)。查询时取当前场景生成动作，再加权重 endpoint residual，lambda=1。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000041",
+          "b000042",
+          "b000048"
+        ],
+        "text": "RVS 的 bank 构建将演示 action chunk a_i 与固定噪声 epsilon_* 连成 straight bridge b_i(t)=(1-t)a_i+t epsilon_*，其切向速度 u_i=epsilon_*-a_i 已知。对 N=10 个 Euler 时间 t_k=kh，计算速度残差 Delta v_{i,k}=u_i-v_theta(b_i(t_k),t_k|o_i)。这些 reference points 在离线构建时即可访问，因此只需 forward passes，不需要数值反演。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047"
+        ],
+        "text": "在线执行时，RVS 从 epsilon_* 开始，在当前查询观测 o_q 上检索近邻 window；对每个 denoising step k，加权 retrieved residuals 得到 overline Delta v_{q,k}，再用 x_{k-1}=x_k-h[v_theta(x_k,t_k|o_q)+lambda overline Delta v_{q,k}] 更新中间 action chunk。同一 replan 内，observed current scene、neighbors 和 weights 固定，但纠正会改变后续 model evaluations 的中间状态。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000026",
+          "b000031",
+          "b000032",
+          "b000034",
+          "b000055",
+          "b000056"
+        ],
+        "text": "分析将 endpoint 误差拆成 residual 本身沿场景变化的 E_Jac 与检索权重失配的 E_key；Proposition 1 给出当冻结策略预测与专家动作在扰动方向上同向变化时，model-relative residual 的一阶变化可小于绝对动作。Proposition 2 说明在 straight-bridge affine field 下 RVS 与 Res-Act 代数相同；在一般 velocity field 中，早期速度纠正会通过改变后续 evaluation point 产生 path-coupled difference。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000074",
+          "b000079"
+        ],
+        "text": "计算成本上，六个任务的三-shot RVS bank 只需 4,830 forward NFE、0 inversion NFE，缓存约 10.5 MB；在线仍保持每个 replan 10 次 model evaluations。FR3 实验复用同一 layer-14 keys、K=5、tau=0.02 和 10 Euler steps 设置。",
+        "kind": "Fact"
+      }
+    ],
+    "base_model": [
+      {
+        "block_ids": [
+          "b000020",
+          "b000063"
+        ],
+        "text": "模拟实验使用冻结开源 pi_0.5-LIBERO VLA checkpoint 作为 flow policy。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000079"
+        ],
+        "text": "真实机器人实验使用 pi_0.5-DROID 的 12k-step task-trained checkpoint，并采用 15 Hz joint-velocity receding-horizon interface。",
+        "kind": "Fact"
+      }
+    ],
+    "training_set": [
+      {
+        "block_ids": [
+          "b000063"
+        ],
+        "text": "RVS 和 Res-Act 不做梯度训练；每个 LIBERO 任务仅用三条 clean demonstrations，采集于 nominal workspace 一侧边缘，所有适应数据严格来自 nominal setting。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000064",
+          "b000142"
+        ],
+        "text": "LoRA-Dual 和 LoRA-AE 作为参数高效微调基线，在相同三条演示上训练 300 updates；LoRA-Dual 更新 VLM language tower 与 action expert 的低秩 adapter。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000079"
+        ],
+        "text": "FR3 原始 checkpoint 曾训练于 150 个桌面拾取放置演示；RVS bank 仅使用额外三条白物目标位于左下区域的演示。",
+        "kind": "Fact"
+      }
+    ],
+    "benchmark": [
+      {
+        "block_ids": [
+          "b000063",
+          "b000064"
+        ],
+        "text": "模拟主基准为六个 unseen LIBERO-90 任务，按 nominal base prior 分为 In-Prior（029、060、079）和 Out-of-Prior（008、058、071），在 4,320 个匹配 episode 上做 closed-loop success。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000063",
+          "b000140"
+        ],
+        "text": "OOD-Plus 评测包括 goal、clutter、view、pose、language、lighting、texture、sensor degradation 和 composite shift 九个校准分布偏移。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000076",
+          "b000079",
+          "b000080"
+        ],
+        "text": "额外评测包括八个 LIBERO-4 任务上的 prior-skill retention，以及 Franka FR3 上三种放置条件下每条件 10 trials 的真实闭环成功率。",
+        "kind": "Fact"
+      }
+    ],
+    "baselines": [
+      {
+        "block_ids": [
+          "b000064",
+          "b000142"
+        ],
+        "text": "主要对比方法包括 Base-Flow、Fixed-Noise、VINN、Abs-Vel、Noise-Inv 和 LoRA-Dual；Res-Act 是本文提出的 endpoint correction 变体。",
+        "kind": "Fact"
+      },
+      {
+        "block_ids": [
+          "b000064"
+        ],
+        "text": "VINN 与 Res-Act 在 decoded endpoint 应用检索信息；Abs-Vel 和 RVS 在 ODE solver 内部干预；四者共享相同 demonstration windows 和 layer-14 retrieval keys。",
+        "kind": "Fact"
+      }
+    ],
+    "results": [
+      {
+        "baseline": "Base-Flow",
+        "baseline_value": 24.3,
+        "benchmark": "LIBERO-90 six tasks, nine OOD-Plus shifts",
+        "block_ids": [
+          "b000061",
+          "b000066"
+        ],
+        "condition": "三-shot frozen methods, 400-step horizon, 10 initial states per task/shift",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "task": "少样本闭环操作适应",
+        "text": "RVS 平均 OOD 成功率 52.4%，高于 Base-Flow、VINN、Abs-Vel 和 Noise-Inv；论文报告其相对 Noise-Inv 的差值为 +6.30 pp，95% CI [+2.22,+10.19]。",
+        "unit": "%",
+        "value": 52.4,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Res-Act",
+        "baseline_value": 49.3,
+        "benchmark": "LIBERO-90 six tasks, nine OOD-Plus shifts",
+        "block_ids": [
+          "b000066"
+        ],
+        "condition": "相同 retrieval 权重、demonstration windows、reference noise 和 online NFE",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "RVS 比 endpoint-only Res-Act 高 3.15 pp，但配对 95% CI [-0.56,+6.67] 包含零，聚合结果不能确定 decoder 内 steering 的额外收益。",
+        "unit": "%",
+        "value": 52.4,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 65.9,
+        "benchmark": "LIBERO-90 In-Prior tasks",
+        "block_ids": [
+          "b000067"
+        ],
+        "condition": "三条 In-Prior 任务，基座 nominal native success 较高",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "在 In-Prior 任务上，RVS 达到 69.3%，略高于 LoRA-Dual 的 65.9%，差值 +3.33 pp，95% CI [-1.85,+8.52]；在 sensor degradation 下 RVS 为 60.0%，LoRA-Dual 为 51.7%。",
+        "unit": "%",
+        "value": 69.3,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 55.6,
+        "benchmark": "LIBERO-90 Out-of-Prior tasks",
+        "block_ids": [
+          "b000067"
+        ],
+        "condition": "三条基座在 nominal resets 下成功率为 0/30 的任务",
+        "method": "RVS",
+        "metric": "Mean OOD Success Rate",
+        "text": "在 Out-of-Prior 任务上，RVS 达到 35.6%，领先所有 frozen methods，但低于 LoRA-Dual 20.0 pp，95% CI [11.9,27.8]；差距集中在 View 和 Comp。",
+        "unit": "%",
+        "value": 35.6,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Res-Act",
+        "baseline_value": 26.9,
+        "benchmark": "Object-displacement spatial evaluation",
+        "block_ids": [
+          "b000070"
+        ],
+        "condition": "Matched-KV 替换 decoder 当前 visual prefix，同时固定 retrieval keys、weights、proprioception 和 residuals",
+        "method": "RVS",
+        "metric": "Success Drop vs Matched-KV",
+        "text": "当前 visual prefix 被替换后，RVS 平均下降 20.6 pp，Res-Act 下降 26.9 pp；二者均超过 20 pp，说明解码仍受当前场景影响。",
+        "unit": "pp",
+        "value": 20.6,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "RVS",
+        "baseline_value": 53.1,
+        "benchmark": "Full demonstration bank spatial evaluation",
+        "block_ids": [
+          "b000071"
+        ],
+        "condition": "使用全部训练轨迹 bank，而非三条演示；Res-Act cache 58.0 MB，RVS cache 128.2 MB",
+        "method": "Res-Act",
+        "metric": "Shifted-Task Success Rate",
+        "text": "演示支持更密集时，Res-Act 达到 54.4%，略高于 RVS 的 53.1%，且使用更小 cache。",
+        "unit": "%",
+        "value": 54.4,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Res-Act",
+        "baseline_value": 31.0,
+        "benchmark": "Sparse 3-shot bank seed robustness",
+        "block_ids": [
+          "b000071"
+        ],
+        "condition": "五个独立 reference Gaussian 重建 residual banks，每方法 900 OOD episodes",
+        "method": "RVS",
+        "metric": "Mean Shifted Success Rate",
+        "text": "三-shot 稀疏支持、跨 reference noise 重建时，RVS 平均 36.8%、样本标准差 1.4 pp，Res-Act 平均 31.0%、标准差 5.1 pp；RVS 超过 Noise-Inv +6.22 pp，95% CI [+0.67,+12.00]。",
+        "unit": "%",
+        "value": 36.8,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 3169.5,
+        "benchmark": "Six-task preparation and latency on H100",
+        "block_ids": [
+          "b000074",
+          "b000075"
+        ],
+        "condition": "六个任务的三-shot bank 或 LoRA adapter 准备，单卡 H100",
+        "method": "RVS",
+        "metric": "Preparation Time",
+        "text": "RVS 六任务准备耗时 127.3 s、0 inversion NFE；LoRA-Dual 训练墙钟时间为 3,169.5 s。在线 RVS 相对 Base-Flow 中位延迟增加 0.6 ms，但 95th percentile 增加 18.8 ms。",
+        "unit": "s",
+        "value": 127.3,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "LoRA-Dual",
+        "baseline_value": 66.2,
+        "benchmark": "LIBERO-4 prior-skill retention",
+        "block_ids": [
+          "b000076",
+          "b000077"
+        ],
+        "condition": "关闭任务特定 bank 后执行 frozen base；LoRA 使用 active adapters",
+        "method": "Frozen RVS / Res-Act",
+        "metric": "Prior-Skill Success",
+        "text": "关闭 bank 后冻结策略在八个 LIBERO-4 任务上成功 79/80；LoRA-Dual 在 Out-of-Prior 任务 071 上 retention 降至 53/80，LoRA-AE 降至 27/80。",
+        "unit": "episodes",
+        "value": 79,
+        "kind": "Fact"
+      },
+      {
+        "baseline": "Base-Flow",
+        "baseline_value": 9,
+        "benchmark": "Franka FR3 pick-and-place",
+        "block_ids": [
+          "b000080",
+          "b000082"
+        ],
+        "condition": "三种放置条件，每条件 10 trials：adaptation placement、object shift、goal shift",
+        "method": "RVS",
+        "metric": "Successful Trials",
+        "text": "真实 FR3 上，加入三演示 RVS bank 后总成功为 22/30，原始 policy 为 9/30；在 object-shift 条件下为 8/10 对 3/10。",
+        "unit": "trials/30",
+        "value": 22,
+        "kind": "Fact"
+      }
+    ],
+    "limitations": [
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000066"
+        ],
+        "text": "RVS 相对 Res-Act 的聚合成功差值配对置信区间包含零，说明 decoder 内速度 steering 相对于 endpoint residual correction 的额外收益尚未被总体实验确定。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "author_claim",
+        "block_ids": [
+          "b000067",
+          "b000085"
+        ],
+        "text": "方法在外部相机旋转和 Out-of-Prior 任务上表现受限：view shift 下 RVS 25.0% 对 LoRA-Dual 48.3%；Out-of-Prior 下 RVS 35.6% 对 LoRA-Dual 55.6%。",
+        "kind": "Fact"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000028",
+          "b000085"
+        ],
+        "text": "局部 residual transfer 条件依赖 Lipschitz、phase-aligned 和局部可微假设；论文未充分分离 closed-loop 中 retrieval mismatch E_key 与 base visual response E_Jac 的各自贡献。",
+        "kind": "Analysis"
+      },
+      {
+        "basis": "analysis",
+        "block_ids": [
+          "b000071",
+          "b000080"
+        ],
+        "text": "真实实验仅覆盖 FR3 单一任务、三个放置条件共 30 trials；全量 bank 实验中 Res-Act 更轻且略高，说明 dense demonstration support 可能改变最优介入点。",
+        "kind": "Analysis"
+      }
+    ],
+    "inspiration": [
+      {
+        "block_ids": [
+          "b000007",
+          "b000023"
+        ],
+        "text": "model-relative residual bank 可迁移到 VLA 少样本适应：当演示中的绝对动作因物体位移失效但仍含时序或阶段纠错信息时，检索冻结策略的预测误差而非绝对动作。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000042",
+          "b000045",
+          "b000051"
+        ],
+        "text": "straight-bridge velocity residuals 提供了无需训练、无需反演的 generative policy correction 机制；可用于 flow/diffusion WAM 或 action decoder 的测试时引导，并系统比较 endpoint guidance 与 denoising-step steering。",
+        "kind": "Recommendation"
+      },
+      {
+        "block_ids": [
+          "b000020",
+          "b000070"
+        ],
+        "text": "layer-14 visual prefix retrieval keys 与 Matched-KV intervention 可启发生成式具身策略的场景依赖评估：固定检索信息只替换 decoder prefix，可检验当前 scene 是否仍真正参与动作生成。",
+        "kind": "Recommendation"
+      }
+    ]
+  },
+  "reassessment": {
+    "excluded": false,
+    "inspiration": {
+      "block_ids": [
+        "b000007",
+        "b000042",
+        "b000045"
+      ],
+      "reason": "论文提出模型相对 velocity residual 的检索与 steering 机制，将演示转为冻结 flow policy 的每步速度纠正，避免训练和反演；该机制可迁移到 VLA/WAM 的 few-shot OOD 动作解码，因为 flow policy 的核心难点正是如何在不破坏当前条件生成的情况下纠正中间轨迹。",
+      "score": 4
+    },
+    "relevance": {
+      "block_ids": [
+        "b000003",
+        "b000005",
+        "b000020"
+      ],
+      "reason": "直接研究冻结 vision-language-action flow policy 在机器人操作中的少样本闭环适应，属于具身基础模型、策略学习和生成式动作建模的核心方向。",
+      "score": 5
+    },
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "research_types": [
+    "VLA",
+    "Flow Matching",
+    "Few-Shot Adaptation",
+    "Retrieval-Augmented Policy",
+    "Test-Time Adaptation"
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.18383",
+    "version": 1,
+    "input_sha256": "2f3b7c4d167d31e893addfa69b6be0cb2ffa64010310d687dc0601eb1a28e40f"
+  },
+  "schema_version": "paper-l2-analysis-normalized-v3"
+}
