@@ -69,6 +69,21 @@ def public_records(rows):
     return [{**fields(p, ("id", "version")), "l1": fields(p.get("l1") or {}, keys)} for p in rows]
 
 
+def historical_rating(text):
+    """Only explicit, unambiguous scores from the full-paper review are eligible."""
+    marker = "<summary>R/T 评分依据与证据</summary>"
+    if text.count(marker) != 1:
+        return None
+    section = text.split(marker)[1].split("</details>")[0]
+    scores = re.findall(r"^- \*\*([RT]) ([0-5])\*\* ", section, re.M)
+    flags = re.findall(r"^- \*\*(硬排除|不确定)\*\* (是|否)(?: |$)", section, re.M)
+    if ([k for k, _ in scores] != ["R", "T"] or
+            [k for k, _ in flags] != ["硬排除", "不确定"]):
+        return None
+    return dict(r=int(scores[0][1]), t=int(scores[1][1]),
+                excluded=flags[0][1] == "是", uncertain=flags[1][1] == "是")
+
+
 def prepare(root, output):
     root = root.resolve()
     output.mkdir()  # Never publish stale files from an existing directory.
@@ -171,6 +186,25 @@ def prepare(root, output):
         catalog[date] = {"date": date, "count": len(rows)}
     if (root / "library/editions").is_dir():
         write("library/index.json", {**manifest, "days": [catalog[d] for d in sorted(catalog, reverse=True)]})
+
+    # Resolve scores after overlays, so mutable signals cannot attach a stale assessment.
+    for date in catalog:
+        index = f"library/days/{date}.json"
+        rows = json.loads((output / index).read_bytes())
+        changed = False
+        for row in rows:
+            report = row.get("report")
+            if not report or row.get("protocol") or row.get("fulltext_rt"):
+                continue
+            body = (output / "library/reports" / report).read_bytes()
+            prefix = f"{row.get('id')}v{row.get('version')}-"
+            if report == prefix + sha256(body).hexdigest()[:16] + ".md":
+                scores = historical_rating(body.decode())
+                if scores:
+                    row["fulltext_rt"] = scores
+                    changed = True
+        if changed:
+            write(index, rows)
 
     for date in sorted(dates):
         path = f"data/arxiv/{date}.json"

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from arxiv_collector import ordered_candidates, read_json
+import paper_l2_v61 as single
 from paper_document import PARSER_VERSION
 from paper_l2_analysis import V3, canonical_json, protocol_metadata
 from paper_l2_model_experiment import atomic_json, key
@@ -19,6 +20,8 @@ from scripts.l2_daily_validation import CAPS, reading
 SCHEMA = "paper-library-v1"
 FIRST = {**protocol_metadata(V3), "parser": PARSER_VERSION, "adapter": VERSION,
          "model": MODEL, "cap": CAPS["stage1"], "thinking": "default"}
+SINGLE = {"prompt_version": single.VERSION, "prompt_sha256": sha(single.SYSTEM.encode()),
+          "parser": PARSER_VERSION, "model": MODEL, "cap": CAPS["stage1"], "thinking": "default"}
 SECOND = {"prompt": POLISH_VERSION, "sha256": sha(POLISH_PROMPT.encode()), "model": MODEL,
           "cap": CAPS["stage2"], "thinking": "off"}
 
@@ -68,7 +71,7 @@ def reader_title(row):
 def summary_row(row):
     s = row.get("l1", {})
     result = {k: row[k] for k in ("id", "version", "date", "archive", "title", "tags", "heat", "code",
-                                 "signals", "status", "report", "stage1", "stage2", "reason") if k in row}
+                                 "signals", "status", "report", "stage1", "stage2", "reason", "fulltext_rt", "protocol") if k in row}
     result.update(r=s.get("relevance"), t=s.get("inspiration"), category=s.get("category"),
                   topic=s.get("topic"), title_zh=reader_title(row))
     if row.get("report") and row.get("core_incomplete"):
@@ -141,7 +144,7 @@ def report_valid(lib, row):
     try:
         return (not path.is_symlink() and sha(path.read_bytes()) == checksum and
                 row.get("report_binding") == digest([row["binding"], row.get("second_key"), checksum]))
-    except OSError:
+    except (OSError, KeyError):
         return False
 
 
@@ -177,6 +180,13 @@ class Library:
         self.root, self.today = Path(root), date.fromisoformat(today).isoformat()
         for folder in ("records", "reports", "runs"):
             (self.root / folder).mkdir(parents=True, exist_ok=True)
+        self.single = False  # Explicitly enabled by the production workflow.
+        self.editions = {}
+        for path in (self.root / "editions").glob("*.json"):
+            for item in json.loads(path.read_bytes()):
+                saved = item["summary"]
+                if saved.get("report"):
+                    self.editions[saved["id"]] = item
         self.rows = {}
         for path in sorted((self.root / "records").glob("*.json")):
             for row in json.loads(path.read_bytes()):
@@ -246,6 +256,9 @@ class Library:
             if old and v == old["version"] and (content == old["content_hashes"] or
                                                p["announcement_date"] < old["archive"]):
                 continue
+            if not old and self.edition_available({"id": pid, "version": v, "title": p["title"],
+                                                   "date": p["announcement_date"], "content_hashes": content}):
+                continue
             self.rows[pid] = {"id": pid, "version": v, "title": p["title"], "content_hashes": content,
                               "date": old["date"] if old else p["announcement_date"],
                               "archive": p["announcement_date"], "tags": [], "status": "screen_pending"}
@@ -266,7 +279,7 @@ class Library:
     def rank(self, state, summary, now):
         today = date.fromisoformat(self.today)
         active = [r for r in self.working_rows() if "l1" in r and (
-            self.backfill_ids is not None or "rank" not in r or (r.get("reason") and not r.get("second_key"))
+            self.backfill_ids is not None or "rank" not in r or (r.get("reason") and not r.get("report"))
             or (today - date.fromisoformat(r["archive"])).days <= 30)]
         ratings = {"inputs": [{"id": r["id"], **r["content_hashes"]} for r in active],
                    "papers": [r["l1"] for r in active]}
@@ -289,6 +302,19 @@ class Library:
                 row.pop("reason", None)
         return ranked["matching_diagnostics"]
 
+    def edition_available(self, row):
+        item = self.editions.get(row["id"])
+        if not item:
+            return False
+        saved = item["summary"]
+        if (saved["version"] != row["version"] or saved["date"] != row["date"]
+                or saved["title"] != row["title"]
+                or item["abstract_sha256"] != row["content_hashes"]["abstract_sha256"]):
+            return False
+        path = self.root / "reports" / saved["report"]
+        return (path.is_file() and not path.is_symlink()
+                and path.name == report_name(row, sha(path.read_bytes())))
+
     def select(self, limit):
         pending = []
         for row in self.working_rows():
@@ -297,15 +323,30 @@ class Library:
             if not row["version"]:
                 row["status"] = "version_unresolved"
                 continue
-            first = digest([key(row), row["content_hashes"], FIRST])
+            if self.edition_available(row):
+                continue
+            # A protocol switch alone never invalidates a paid historical report.
+            existing_single = row.get("protocol") == single.VERSION
+            if self.single != existing_single and report_valid(self, row):
+                continue
+            first = digest([key(row), row["content_hashes"], SINGLE if self.single else FIRST])
             changed = row.get("first_key") != first
             if not changed and row.get("source_hash"):
                 source = valid_source(self, row)
                 if source is not None:
+                    if self.single:
+                        row["fulltext_rt"] = single.rating(source)
+                        if not report_valid(self, row):
+                            save_report(self, row, single.render(source, row))
+                            self.note("cache", "report_rebuilt")
+                        continue
                     if row.get("stage1") == "partial":
                         row["core_incomplete"] = core_incomplete(source)
                     if restore_report(self, row, source):
                         continue
+                elif self.single and report_valid(self, row):
+                    self.note("cache", "source_invalid_report_retained")
+                    continue
                 else:
                     # Reuse the edit after a rebuild only for an identical source binding.
                     if row.get("second_key"):
@@ -314,7 +355,7 @@ class Library:
                     self.note("cache", "source_invalid")
                     changed = True
             if changed or (not row.get("source_hash") and (row.get("second_key") or row.get("report"))):
-                for field in ("stage1", "stage2", "core_incomplete", "report", "second_key", "source_hash", "parse_hashes",
+                for field in ("fulltext_rt", "protocol", "diagnostics", "repairs", "stage1", "stage2", "core_incomplete", "report", "second_key", "source_hash", "parse_hashes",
                               "input_sha256", "anchors", "references_valid", "reassessment_valid", "binding",
                               "report_sha256", "report_binding", "edit_sha256"):
                     row.pop(field, None)
@@ -345,7 +386,8 @@ class Library:
 
     def publish(self):
         rows = self.working_rows()
-        self.batch["pending"] = sum(r["status"] not in ("l1", "complete", "partial") for r in rows)
+        self.batch["pending"] = sum(r["status"] not in ("l1", "complete", "partial")
+                                    and not self.edition_available(r) for r in rows)
         self.batch["readable"] = sum(bool(r.get("report")) and key(r) in self.batch["selected"] for r in rows)
         self.save()
         write_index(self.root, self.rows.values())

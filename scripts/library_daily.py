@@ -25,7 +25,9 @@ from paper_l2_dashscope import DashScopeL2Backend, RunBudget, load_profiles, tok
 from paper_l2_model_experiment import (FINAL_PROFILE, atomic_json, dispatch, folded, key, model_client,
                                        safe_to_publish, verify_model_catalog)
 from paper_l2_stage1 import MODEL, analyze, editor_request
-from paper_library import (FIRST, SECOND, Library, core_incomplete, digest, edit_path, editor_key, hashes,
+import paper_l2_v61 as single
+from paper_l2_stage1 import check_request
+from paper_library import (SINGLE, FIRST, SECOND, Library, core_incomplete, digest, edit_path, editor_key, hashes,
                            reader_title, restore_report, save_report, source_binding, source_path, valid_source)
 from paper_signal_history import empty_state, load_state, sha
 from paper_signal_refresh import RefreshConfig, refresh
@@ -312,6 +314,33 @@ def failure(backend, default):
     return default
 
 
+def generate_single(target, request, backend, secret):
+    check_request(request)
+    messages = request.messages()
+    messages[0]["content"] = single.SYSTEM
+    reply = backend.generate(messages)
+    record = single.inspect(reply.content, request)
+    source = record.get("response")
+    diagnostics = record["diagnostics"][:30]
+    if not source:
+        return {"reason": "invalid_analysis", "diagnostics": diagnostics}
+    inputs = json.loads(request.user_message)
+    if (secret in canonical_json(source) or not safe_to_publish(
+            source, folded(inputs["paper_markdown"] + "\n\n" + inputs["archive_abstract"]))):
+        return {"reason": "publication_withheld"}
+    text = single.render(source, target)
+    if secret in text:
+        return {"reason": "publication_withheld"}
+    state = record["content_status"]
+    changes = dict(protocol=single.VERSION, stage1=state, source_hash=digest(source),
+                   core_incomplete=single.incomplete(source), fulltext_rt=single.rating(source),
+                   references_valid=record["references_valid"], reassessment_valid=record["reassessment_valid"],
+                   tags=source.get("research_types") or target["tags"], anchors=target["anchors"],
+                   status="partial" if state == "partial" else "complete",
+                   diagnostics=diagnostics, repairs=record["repairs"])
+    return {"result": (changes, text, source, None)}
+
+
 def generate(stage, target, request, backend, secret):
     if stage == "stage1":
         result = analyze(request, backend)
@@ -343,8 +372,10 @@ def generate(stage, target, request, backend, secret):
 
 def run_l2(lib, client, profile, secret, archive, private, limit, cost):
     retries = max(1, (limit + 9) // 10)
-    budget = ledger(lib.run.get("l2", {}), cost, limit * 2 + retries,
-                    limit * sum(CAPS.values()) + retries * max(CAPS.values()), retries)
+    calls = 1 if lib.single else 2
+    tokens = CAPS["stage1"] if lib.single else sum(CAPS.values())
+    budget = ledger(lib.run.get("l2", {}), cost, limit * calls + retries,
+                    limit * tokens + retries * max(CAPS.values()), retries)
     if (budget.charged >= cost or budget.requests >= budget.max_requests
             or budget.output_charged >= budget.max_output_tokens):
         lib.note("l2", "budget_deferred")
@@ -354,16 +385,17 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
     if not rows:
         return
     private = private_cache(private)
-    lib.run.update(stage1_config=FIRST, stage2_config=SECOND)
+    lib.run.update(stage1_config=SINGLE if lib.single else FIRST, stage2_config=None if lib.single else SECOND)
 
     def phase(stage, entries):
         def worker(name, entry):
             selected = profile if stage == "stage1" else replace(profile, thinking="off")
             backend = DashScopeL2Backend(client, selected, budget, CAPS[stage])
             try:
-                outcome = generate(stage, *entry, backend, secret)
+                outcome = (generate_single(*entry, backend, secret) if lib.single
+                           else generate(stage, *entry, backend, secret))
             except Exception:
-                outcome = {"reason": "task_exception"}
+                outcome = {"reason": failure(backend, "task_exception")}
             outcome["requests"] = len(backend.attempts)
             outcome["elapsed_ms"] = sum(round(a.get("elapsed_seconds", 0) * 1000) for a in backend.attempts)
             return outcome, None
@@ -384,7 +416,7 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
                 row.update(changes)
                 row["binding"] = source_binding(row)
                 prior = row.pop("previous_edit", {})
-                if stage == "stage1" and prior.get("second_key") == editor_key(row):
+                if not lib.single and stage == "stage1" and prior.get("second_key") == editor_key(row):
                     row.update(prior)
                     restore_report(lib, row, source)
                 else:
@@ -394,6 +426,8 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
             else:
                 reason = outcome.get("reason", "task_exception")
                 row["last_failure"] = {"stage": stage, "reason": reason}
+                if outcome.get("diagnostics"):
+                    row["diagnostics"] = outcome["diagnostics"]
                 lib.note(stage, reason)
                 if stage == "stage1":
                     if requests_made:
@@ -413,12 +447,12 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
             lib.run["l2"] = budget.snapshot()
             checkpoint(lib)
 
-    # All Stage 1 work precedes edits. Never keep more than one download batch in memory.
+    # V6.1 completes here. Legacy Stage 1 work precedes edits. Never keep more than one download batch in memory.
     for entries in stage1_jobs(lib, rows, archive, private):
         phase("stage1", entries)
         if budget.stop_reason:
             break
-    if not budget.stop_reason:
+    if not lib.single and not budget.stop_reason:
         phase("stage2", list(editor_jobs(lib, rows)))
     lib.run["l2"] = budget.snapshot()
 
@@ -507,11 +541,16 @@ def update_signals(lib, private, day, candidates):
 def daily(lib, private, backfill_date=""):
     if not Path("library.js").exists() or lib.run.get("preview_only"):
         raise RuntimeError("Production requires the library reader and a non-preview directory")
-    cost = Decimal(os.getenv("DAILY_CNY") or "30")
+    mode = os.getenv("LIBRARY_ANALYSIS", "legacy")
+    if mode not in ("legacy", "v61"):
+        raise ValueError("Unknown library analysis mode")
+    lib.single = mode == "v61"
+    cost = Decimal(os.getenv("DAILY_CNY") or "15")
     limit = int(os.getenv("L2_LIMIT") or "100")
     rates = [Decimal(os.environ[k]) for k in ("L1_INPUT_CNY", "L1_OUTPUT_CNY")]
     if not 1 <= limit <= 100 or not all(x.is_finite() and x > 0 for x in [cost, *rates]):
         raise ValueError("Invalid daily resource limits")
+    cost = min(cost, Decimal("15"))
     region, _, profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=(MODEL,))
     secret = os.environ["DASHSCOPE_API_KEY"]
     if not secret:
