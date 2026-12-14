@@ -8,7 +8,7 @@ jobs=[]
 for pid in ['2612.12927','2612.11841','2612.13532']:
     d,=[x for x in papers if x['id']==pid and x['version']==1]
     data={k:d[k] for k in ['title','abstract']}
-    for variant,model in [('Q','qwen3.8-flash'),('D','deepseek-v4.1-flash-1017')]:
+    for variant,model in [('M','qwen4-max'),('K','kimi-k3.1-pro')]:
         system=prompt
         req=json.dumps(dict(model=model,enable_thinking=False,max_completion_tokens=768,messages=[dict(role='system',content=system),dict(role='user',content=json.dumps(data,ensure_ascii=False))]),ensure_ascii=False).encode()
         assert len(req)<9000
