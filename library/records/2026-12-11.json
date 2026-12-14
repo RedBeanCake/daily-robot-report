@@ -448,67 +448,44 @@
   },
   {
     "id": "2612.17206",
-    "version": 1,
+    "version": 2,
     "title": "Warp Your View, Rethink Your Action: Geometry-Predictive VLA for Fine-Grained UAV Navigation",
     "content_hashes": {
       "title_sha256": "2acf36a486cb6c12fc76b612a3bebcb7a2a0d6d4f221a1fdb4687d6579e834ca",
       "abstract_sha256": "463703a21fa8ee4b2b67c00d1ca5765c77a819af04fe746e3b6b2ae9059e971d"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
-    "tags": [
-      "世界模型"
-    ],
-    "status": "pending",
-    "backfill_only": true,
+    "archive": "2026-12-14",
+    "tags": [],
+    "status": "l1",
     "l1": {
       "id": "2612.17206",
       "title": "Warp Your View, Rethink Your Action: Geometry-Predictive VLA for Fine-Grained UAV Navigation",
-      "uncertainty_reason": "",
-      "relevance": 4,
-      "excluded": false,
-      "index": 8,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "利用几何预测头辅助动作空间推理，通过深度图扭曲增强视角变化下的时空一致性。该机制可迁移至VLA/WAM，解决复杂视角变化下的空间结构隐式表达问题。",
-      "inspiration": 4,
-      "title_zh": "扭曲你的视角，重新思考你的动作：面向细粒度UAV导航的几何预测VLA",
-      "topic": "世界模型",
-      "contribution": "提出WarpGeo-VLA，结合VLA指令理解与几何预测，利用当前深度和动作提议扭曲RGB图像以预测未来视图。在无人机导航基准测试中显著提升成功率和路径精度。",
+      "exclude_reason": "主要研究对象为无人机（UAV），属于硬性排除的专用机器人方向。",
+      "inspiration": null,
+      "relevance": null,
+      "index": 1,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "excluded": true,
+      "normalized_fields": [
+        "relevance",
+        "inspiration"
+      ],
+      "title_zh": null,
+      "topic": null,
+      "contribution": null,
       "field_warnings": [],
-      "category": "A",
-      "decision": "core_relevant",
-      "recommended": true,
+      "category": "D",
+      "decision": "hard_excluded",
+      "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:29.196859+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      4,
-      4,
-      0,
-      0,
-      7,
-      "2612.17206"
-    ],
-    "reason": "double_four",
-    "waiting_since": "2026-12-13",
-    "triggers": [],
-    "first_key": "d4542d05a997e0a3c50ba8958418119f76d34a5238d0e053f4030fe05fdc2c03"
+    }
   },
   {
     "id": "2612.17195",
@@ -976,377 +953,42 @@
   },
   {
     "id": "2612.17132",
-    "version": 1,
+    "version": 2,
     "title": "Real-Time VLAs with World Model Foresight",
     "content_hashes": {
       "title_sha256": "0a644c438c33a66fed193ec85a91b60eb2c51b0d60cd3f11026b4631acb9cfdd",
       "abstract_sha256": "6df8d5a114c3bff1eb92123060d8fd9ffd5c9acff5f59a471ef853dc172b95cb"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-14",
     "tags": [
-      "VLA",
-      "World Model",
-      "Real-time Inference",
-      "Policy Adaptation",
-      "Robot Manipulation",
-      "Flow Matching",
-      "Diffusion Distillation"
+      "具身基础模型"
     ],
-    "status": "partial",
-    "backfill_only": true,
+    "status": "l1",
     "l1": {
       "id": "2612.17132",
       "title": "Real-Time VLAs with World Model Foresight",
-      "uncertainty_reason": "",
-      "relevance": 5,
-      "excluded": false,
-      "index": 3,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "horizon-conditioned世界模型直接预测执行时刻观测值，结合端到端加速方案解决VLA推理延迟问题，该时空对齐范式可直接迁移至实时VLA控制以提升高频响应能力。",
-      "inspiration": 5,
-      "title_zh": "具有世界模型前瞻能力的实时VLA推理框架",
-      "topic": "世界模型",
-      "contribution": "提出WM4VLA框架，利用动作条件世界模型预测执行时观测值以消除VLA推理中的视差，并通过端到端加速将延迟降至毫秒级。",
+      "exclude_reason": "",
+      "inspiration": 4,
+      "relevance": 5,
+      "index": 2,
+      "inspiration_reason": "提出 horizon-conditioned world model 直接预测执行时刻观测，避免中间帧生成，显著降低延迟。该机制可迁移至 VLA 实时推理中的观察-执行错位问题，通过世界模型的前瞻能力提升控制精度。",
+      "uncertainty_reason": "",
+      "excluded": false,
+      "title_zh": "具有世界模型前瞻能力的实时 VLA",
+      "topic": "具身基础模型",
+      "contribution": "提出 WM4VLA 框架，利用 horizon-conditioned 世界模型预测执行时刻观测以对齐 VLA 推理，端到端加速使推理延迟从 4.18s 降至 31.3ms，实现高保真实时控制。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:27.906246+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          1
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "hf_upvotes": {
-        "value": 21,
-        "observed_at": "2026-12-13T07:39:47.845243+00:00"
-      },
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "github_stars": {
-        "value": 19,
-        "observed_at": "2026-12-13T07:39:53.571053+00:00"
-      }
-    },
-    "code": true,
-    "rank": [
-      5,
-      5,
-      2,
-      1,
-      12,
-      "2612.17132"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "hf_upvotes",
-      "radar_curated",
-      "radar_picks",
-      "github_stars"
-    ],
-    "first_key": "6c0b49db75e3ccd7ca37036965e9718087960bb1ee12290f9d5024e136dec1d2",
-    "last_attempt": "2026-12-13",
-    "attempt_days": 1,
-    "input_sha256": "fab51272bb2c5703ac365253b45c4aaf57d6d040f78dd4e802a85e07342a5f19",
-    "parse_hashes": {
-      "body_sha256": "d165703eb7cbbe72a87d439cef2541543100ccd3805a1fc166ad76c6fb7164df",
-      "paper_document_sha256": "8da6e60a77e3ada7289e0e198fd1893b6de4ff39cc611fc228aac6c98addb04f",
-      "markdown_sha256": "2c329af85b2a81480e907585537a7ffe8e83bc4296d26a0fa994e46f19c39066"
-    },
-    "stage1": "complete",
-    "source_hash": "d62744a2e476e77409fc93631701bc49cc5c602320e1cab3a98e25a07e7484df",
-    "references_valid": true,
-    "reassessment_valid": true,
-    "anchors": {
-      "b000003": "abstract1.1",
-      "b000004": "p1.1",
-      "b000005": "p1.2",
-      "b000006": "p1.3",
-      "b000007": "p1.4",
-      "b000008": "p2.1",
-      "b000009": "p2.2",
-      "b000011": "S1.F1",
-      "b000012": "S1.p1.1",
-      "b000013": "S1.p2.1",
-      "b000014": "S1.p3.1",
-      "b000015": "S1.p4.1",
-      "b000016": "S1.p5.1",
-      "b000017": "S1.p6.1",
-      "b000018": "S1.p7.1",
-      "b000019": "S1.I1",
-      "b000022": "S2.SS0.SSS0.Px1.p1.1",
-      "b000024": "S2.SS0.SSS0.Px2.p1.1",
-      "b000027": "S3.SS0.SSS0.Px1.p1.1",
-      "b000028": "S3.E1",
-      "b000029": "S3.SS0.SSS0.Px1.p1.2",
-      "b000030": "S3.E2",
-      "b000031": "S3.SS0.SSS0.Px1.p1.3",
-      "b000033": "S3.SS0.SSS0.Px2.p1.1",
-      "b000035": "S4.p1.1",
-      "b000037": "S4.F2",
-      "b000038": "S4.SS1.p1.1",
-      "b000039": "S4.SS1.p2.2",
-      "b000040": "S4.E3X",
-      "b000041": "S4.E3Xa",
-      "b000042": "S4.SS1.p2.3",
-      "b000043": "S4.SS1.p3.2",
-      "b000044": "S4.E4X",
-      "b000045": "S4.E4Xa",
-      "b000046": "S4.SS1.p3.3",
-      "b000048": "S4.SS2.p1.1",
-      "b000049": "S4.F3",
-      "b000051": "S4.SS2.SSS0.Px1.p1.1",
-      "b000052": "S4.E5",
-      "b000053": "S4.SS2.SSS0.Px1.p1.2",
-      "b000055": "S4.SS2.SSS0.Px2.p1.1",
-      "b000056": "S4.E6",
-      "b000057": "S4.SS2.SSS0.Px2.p1.2",
-      "b000058": "S4.E7",
-      "b000059": "S4.SS2.SSS0.Px2.p1.3",
-      "b000060": "S4.SS2.SSS0.Px2.p2.1",
-      "b000061": "S4.E8",
-      "b000062": "S4.SS2.SSS0.Px2.p2.2",
-      "b000064": "S4.SS2.SSS0.Px3.p1.2",
-      "b000065": "S4.E9",
-      "b000066": "S4.SS2.SSS0.Px3.p1.3",
-      "b000067": "S4.E10X",
-      "b000068": "S4.E10Xa",
-      "b000069": "S4.SS2.SSS0.Px3.p1.4",
-      "b000071": "S4.SS3.p1.1",
-      "b000073": "S4.SS3.SSS0.Px1.p1.1",
-      "b000075": "S4.SS3.SSS0.Px2.p1.1",
-      "b000077": "S4.SS3.SSS0.Px3.p1.1",
-      "b000079": "S4.SS3.SSS0.Px4.p1.1",
-      "b000081": "S4.SS3.SSS0.Px5.p1.1",
-      "b000083": "S4.SS3.SSS0.Px6.p1.1",
-      "b000085": "S4.SS4.p1.1",
-      "b000086": "S4.SS4.p2.1",
-      "b000087": "S4.E11",
-      "b000088": "S4.SS4.p2.2",
-      "b000089": "S4.F4",
-      "b000091": "S5.p1.1",
-      "b000092": "S5.T1.1",
-      "b000093": "S5.T2.1",
-      "b000096": "S5.SS1.SSS0.Px1.p1.1",
-      "b000098": "S5.SS1.SSS0.Px2.p1.1",
-      "b000100": "S5.SS1.SSS0.Px3.p1.1",
-      "b000102": "S5.SS1.SSS0.Px4.p1.1",
-      "b000105": "S5.SS2.SSSx1.p1.1",
-      "b000107": "S5.SS2.SSSx2.p1.1",
-      "b000108": "S5.SS2.SSSx2.p2.1",
-      "b000110": "S5.F5",
-      "b000111": "S5.F6",
-      "b000112": "S5.T3.1",
-      "b000113": "S5.SS2.SSSx3.p1.1",
-      "b000114": "S5.SS2.SSSx3.p2.1",
-      "b000117": "S5.SS3.SSS0.Px1.p1.1",
-      "b000119": "S5.SS3.SSS0.Px2.p1.1",
-      "b000121": "S5.SS3.SSS0.Px3.p1.1",
-      "b000123": "S5.SS4.p1.1",
-      "b000124": "S5.T4.1",
-      "b000126": "S6.p1.1",
-      "b000128": "S7.p1.1",
-      "b000130": "Sx1.p1.1",
-      "b000132": "bib.bib25",
-      "b000133": "bib.bib9",
-      "b000134": "bib.bib3",
-      "b000135": "bib.bib4",
-      "b000136": "bib.bib17",
-      "b000137": "bib.bib18",
-      "b000138": "bib.bib39",
-      "b000139": "bib.bib15",
-      "b000140": "bib.bib26",
-      "b000141": "bib.bib16",
-      "b000142": "bib.bib42",
-      "b000143": "bib.bib33",
-      "b000144": "bib.bib35",
-      "b000145": "bib.bib34",
-      "b000146": "bib.bib2",
-      "b000147": "bib.bib40",
-      "b000148": "bib.bib23",
-      "b000149": "bib.bib36",
-      "b000150": "bib.bib32",
-      "b000151": "bib.bib31",
-      "b000152": "bib.bib12",
-      "b000153": "bib.bib38",
-      "b000154": "bib.bib24",
-      "b000155": "bib.bib11",
-      "b000156": "bib.bib20",
-      "b000157": "bib.bib5",
-      "b000158": "bib.bib28",
-      "b000159": "bib.bib44",
-      "b000160": "bib.bib43",
-      "b000161": "bib.bib30",
-      "b000162": "bib.bib14",
-      "b000163": "bib.bib7",
-      "b000164": "bib.bib27",
-      "b000165": "bib.bib6",
-      "b000166": "bib.bib37",
-      "b000167": "bib.bib21",
-      "b000168": "bib.bib8",
-      "b000169": "bib.bib22",
-      "b000170": "bib.bib10",
-      "b000171": "bib.bib29",
-      "b000172": "bib.bib19",
-      "b000173": "bib.bib41",
-      "b000174": "bib.bib13",
-      "b000175": "bib.bib1",
-      "b000177": "A0.SS0.SSS0.Px1.p1.1",
-      "b000179": "A1.p1.1",
-      "b000181": "A1.SS1.p1.1",
-      "b000182": "A1.T5.1.1",
-      "b000183": "A1.SS1.p2.1",
-      "b000184": "A1.SS1.p3.1",
-      "b000186": "A1.SS2.p1.1",
-      "b000187": "A1.T6.1.1",
-      "b000188": "A1.SS2.p2.1",
-      "b000190": "A2.p1.1",
-      "b000192": "A2.SS1.p1.1",
-      "b000194": "A2.SS1.SSS0.Px1.p1.1",
-      "b000195": "A2.T7.1.1",
-      "b000197": "A2.SS1.SSS0.Px2.p1.1",
-      "b000198": "A2.F7",
-      "b000200": "A2.SS2.p1.1",
-      "b000202": "A2.SS2.SSS0.Px1.p1.1",
-      "b000203": "A2.T8.1.1",
-      "b000205": "A2.SS3.p1.1",
-      "b000206": "A2.T9.1.1",
-      "b000209": "A2.SS4.SSS0.Px1.p1.1",
-      "b000210": "A2.SS4.SSS0.Px1.p2.1",
-      "b000211": "A2.F8",
-      "b000212": "A2.T10.1.1",
-      "b000214": "A2.SS4.SSS0.Px2.p1.1",
-      "b000215": "A2.T11.1.1",
-      "b000216": "A2.SS4.SSS0.Px2.p2.1",
-      "b000218": "A2.SS5.p1.1",
-      "b000219": "A2.SS5.p2.1",
-      "b000220": "A2.T12.1",
-      "b000222": "A2.SS6.p1.1",
-      "b000223": "A2.T13.1",
-      "b000225": "A2.SS7.p1.1",
-      "b000226": "A2.SS7.p2.1",
-      "b000227": "A2.F9",
-      "b000230": "A3.SS1.p1.1",
-      "b000231": "A3.T14.fig1.1",
-      "b000234": "A3.SS2.SSS0.Px1.p1.1",
-      "b000236": "A3.SS2.SSS0.Px2.p1.1",
-      "b000237": "A3.T15.1",
-      "b000239": "A3.SS3.p1.1",
-      "b000240": "A3.T16.1",
-      "b000243": "A4.SS1.p1.1",
-      "b000245": "A4.SS1.SSS0.Px1.p1.1",
-      "b000246": "A4.E12",
-      "b000247": "A4.SS1.SSS0.Px1.p2.1",
-      "b000248": "A4.E13X",
-      "b000249": "A4.E13Xa",
-      "b000250": "A4.SS1.SSS0.Px1.p2.2",
-      "b000251": "A4.SS1.SSS0.Px1.p3.1",
-      "b000252": "A4.SS1.SSS0.Px1.p4.1",
-      "b000254": "A4.SS1.SSS0.Px2.p1.1",
-      "b000255": "A4.E14",
-      "b000256": "A4.SS1.SSS0.Px2.p1.2",
-      "b000257": "A4.SS1.SSS0.Px2.p2.1",
-      "b000259": "A4.SS1.SSS0.Px3.p1.1",
-      "b000260": "A4.E15",
-      "b000261": "A4.SS1.SSS0.Px3.p2.1",
-      "b000262": "A4.SS1.SSS0.Px3.p3.1",
-      "b000263": "A4.E16",
-      "b000264": "A4.SS1.SSS0.Px3.p3.2",
-      "b000265": "A4.E17",
-      "b000266": "A4.SS1.SSS0.Px3.p3.3",
-      "b000268": "A4.SS1.SSS0.Px4.p1.1",
-      "b000269": "A4.E18",
-      "b000270": "A4.SS1.SSS0.Px4.p1.2",
-      "b000272": "A4.SS1.SSS0.Px5.p1.1",
-      "b000273": "A4.SS1.SSS0.Px5.p2.1",
-      "b000275": "A4.SS1.SSS0.Px6.p1.1",
-      "b000278": "A4.SS2.SSS0.Px1.p1.1",
-      "b000280": "A4.SS2.SSS0.Px2.p1.1",
-      "b000282": "A4.SS2.SSS0.Px3.p1.2",
-      "b000283": "A4.E19X",
-      "b000284": "A4.E19Xa",
-      "b000285": "A4.SS2.SSS0.Px3.p1.3",
-      "b000287": "A4.SS2.SSS0.Px4.p1.1",
-      "b000289": "A4.SS2.SSS0.Px5.p1.1",
-      "b000292": "A4.SS3.SSS0.Px1.p1.1",
-      "b000293": "A4.SS3.SSS0.Px1.p2.1",
-      "b000294": "A4.E20",
-      "b000295": "A4.SS3.SSS0.Px1.p2.2",
-      "b000297": "A4.SS3.SSS0.Px2.p1.1",
-      "b000298": "A4.SS3.SSS0.Px2.p2.1",
-      "b000300": "A4.SS3.SSS0.Px3.p1.1",
-      "b000301": "A4.SS3.SSS0.Px3.p2.1",
-      "b000302": "A4.SS3.SSS0.Px3.p3.1",
-      "b000304": "A4.SS3.SSS0.Px4.p1.1",
-      "b000305": "A4.SS3.SSS0.Px4.p2.1",
-      "b000306": "A4.T17.1",
-      "b000308": "A4.SS3.SSS0.Px5.p1.1",
-      "b000310": "A4.SS3.SSS0.Px6.p1.1",
-      "b000311": "A4.E21",
-      "b000312": "A4.SS3.SSS0.Px6.p1.2",
-      "b000313": "A4.E22",
-      "b000314": "A4.SS3.SSS0.Px6.p1.3",
-      "b000317": "A5.SS0.SSS0.Px1.p1.1",
-      "b000318": "A5.T18.1",
-      "b000321": "A5.SS1.SSS0.Px1.p1.1",
-      "b000322": "A5.E23",
-      "b000323": "A5.SS1.SSS0.Px1.p1.2",
-      "b000324": "A5.E24X",
-      "b000325": "A5.E24Xa",
-      "b000326": "A5.SS1.SSS0.Px1.p1.3",
-      "b000328": "A5.SS1.SSS0.Px2.p1.1",
-      "b000330": "A5.SS1.SSS0.Px3.p1.1",
-      "b000334": "A5.SS1.SSS0.Px3.p1.2",
-      "b000335": "A5.E26",
-      "b000336": "A5.SS1.SSS0.Px3.p1.3",
-      "b000337": "A5.T19.1",
-      "b000340": "A5.SS2.SSS0.Px1.p1.1",
-      "b000341": "A5.E27",
-      "b000342": "A5.SS2.SSS0.Px1.p1.2",
-      "b000344": "A5.SS2.SSS0.Px2.p1.1",
-      "b000346": "A5.SS2.SSS0.Px3.p1.1",
-      "b000347": "A5.SS2.SSS0.Px3.p2.1",
-      "b000348": "A5.E28",
-      "b000349": "A5.SS2.SSS0.Px3.p2.2",
-      "b000350": "A5.SS2.SSS0.Px3.p3.1",
-      "b000351": "A5.T20.1",
-      "b000353": "A5.SS3.p1.1",
-      "b000354": "A5.T21.1",
-      "b000356": "A5.SS4.p1.1",
-      "b000357": "A5.T22.1"
-    },
-    "binding": "9caa7388e4d7a00cbaba6cb05df12544c144b36d8c54d5680a0d38d3d73f4a14",
-    "report": "2612.17132v1-5d0da602e7998938.md",
-    "report_sha256": "5d0da602e79989383d79a3dab4af3f7d1b761bf5438517d7876155adebdaba72",
-    "report_binding": "fc9c13caed784a0e3aa8b7ef850869aefff6086ff08f45ce2b3c1c8147a55fdd",
-    "stage2": "partial",
-    "second_key": "6838a007bed38aa60416365289dda7bf753c28aea5abd486204d983b9ce11a90",
-    "edit_sha256": "00351d9a9c184938fece765f3eaea35cea5b56f90c1465f47e0e5cdd30f875be",
-    "display_title_zh": "借助世界模型前瞻预测的实时视觉–语言–动作模型"
+    }
   },
   {
     "id": "2612.17096",
@@ -1454,84 +1096,42 @@
   },
   {
     "id": "2612.17072",
-    "version": 1,
+    "version": 2,
     "title": "From My Robot to Yours: Turning Local Experience into Transferable Robot Skills",
     "content_hashes": {
       "title_sha256": "602989a89f288aeec28f20d4cfc2fb77c4476b08b42be4ac4ed4df27e21e9dc8",
       "abstract_sha256": "5049fe3a6b6fe94df6d9bcd6502ac730659d5313dea456e5d84b98b97acf3642"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-14",
     "tags": [
-      "Agent系统"
+      "Agent 系统"
     ],
-    "status": "pending",
-    "backfill_only": true,
+    "status": "l1",
     "l1": {
       "id": "2612.17072",
       "title": "From My Robot to Yours: Turning Local Experience into Transferable Robot Skills",
-      "uncertainty_reason": "",
-      "relevance": 5,
-      "excluded": false,
-      "index": 6,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "将平台无关的任务技能从权重中解耦并显式蒸馏，通过分离环境与技能实现零数据/零重训的跨具身迁移，为通用机器人技能的模块化存储与复用提供了新范式。",
+      "exclude_reason": "",
       "inspiration": 4,
-      "title_zh": "OpenSauce: 将本地经验转化为可迁移机器人技能",
-      "topic": "Agent系统",
-      "contribution": "提出OpenSauce框架，将任务技能与环境接口解耦，通过代码智能体蒸馏技能实现跨仿真和真机的零数据快速迁移。",
+      "relevance": 4,
+      "index": 3,
+      "inspiration_reason": "提出将经验蒸馏为平台无关的显式任务技能（Skills）并分离环境接口（MCPs）。这种“权重到技能”的范式可为 Agent 系统的持续学习和跨具身迁移提供低成本的复用机制。",
+      "uncertainty_reason": "",
+      "excluded": false,
+      "title_zh": "从本地经验到可迁移机器人技能的框架",
+      "topic": "Agent 系统",
+      "contribution": "引入 OpenSauce 框架，将调试经验蒸馏为平台无关的显式任务技能，通过解耦技能与环境接口实现零数据重训练的跨具身、跨场景迁移，大幅降低适配成本。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:27.906246+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      5,
-      4,
-      2,
-      0,
-      15,
-      "2612.17072"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "radar_curated",
-      "radar_picks"
-    ],
-    "first_key": "5e58a689ac6244dbad8890586ab380398d872ddf3f5d4f85619e4e71436cf803",
-    "display_title_zh": "从我的机器人到你的机器人：将本地经验转化为可迁移的机器人技能"
+    }
   },
   {
     "id": "2612.17071",
@@ -2512,95 +2112,42 @@
   },
   {
     "id": "2612.16912",
-    "version": 1,
+    "version": 2,
     "title": "CodeScaff: From Agent-Written Programs to Zero-Shot Mobile Bimanual Visuomotor Policies",
     "content_hashes": {
       "title_sha256": "535d78b119ef38b5c6c39e618de6ea9669209be7f826af1eab32d4ba8bcf2884",
       "abstract_sha256": "557256a49a00d26268b86d77f4970475a4b27eed6abcda93d2eb51244110685f"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
-    "tags": [],
-    "status": "pending",
-    "backfill_only": true,
+    "archive": "2026-12-14",
+    "tags": [
+      "策略学习"
+    ],
+    "status": "l1",
     "l1": {
       "id": "2612.16912",
       "title": "CodeScaff: From Agent-Written Programs to Zero-Shot Mobile Bimanual Visuomotor Policies",
-      "uncertainty_reason": "",
-      "relevance": 4,
-      "excluded": false,
-      "index": 6,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "提出使用Agent生成的程序作为强化学习的临时脚手架（Scaffold），结合Critic反馈进行混合训练，为提升复杂灵巧操作策略的成功率提供了新颖的训练路径。",
+      "exclude_reason": "",
       "inspiration": 4,
-      "title_zh": null,
-      "topic": null,
-      "contribution": null,
-      "field_warnings": [
-        {
-          "field": "title_zh",
-          "reason": "missing"
-        },
-        {
-          "field": "topic",
-          "reason": "missing"
-        },
-        {
-          "field": "contribution",
-          "reason": "missing"
-        }
-      ],
+      "relevance": 4,
+      "index": 4,
+      "inspiration_reason": "利用 Coding Agent 生成的程序作为强化学习的临时脚手架（Scaffolding），通过 Critic 筛选高质量状态进行模仿学习。这种结合 LLM 逻辑与 RL 鲁棒性的方法可为策略学习中解决长程依赖和恢复问题提供新思路。",
+      "uncertainty_reason": "",
+      "excluded": false,
+      "title_zh": "基于智能体编写程序的零样本双臂视觉运动策略",
+      "topic": "策略学习",
+      "contribution": "提出 CodeScaff 框架，利用 Coding Agent 编写的程序作为 RL 的初始脚手架，通过 Critic 筛选成功轨迹进行模仿学习，训练出具备物理随机化鲁棒性的视觉运动策略并部署于真实机器人。",
+      "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:21.159471+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      4,
-      4,
-      2,
-      0,
-      25,
-      "2612.16912"
-    ],
-    "reason": "double_four",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "radar_curated",
-      "radar_picks"
-    ],
-    "first_key": "9ccc8195a4eb5157a0b90d485df84f6190f75cc60773ed8fb87ee61dd0e42225",
-    "display_title_zh": "CodeScaff：从智能体编写的程序到零样本移动双臂视觉运动策略"
+    }
   },
   {
     "id": "2612.16904",
@@ -2706,90 +2253,40 @@
   },
   {
     "id": "2612.16879",
-    "version": 1,
+    "version": 2,
     "title": "What to Follow in In-Context Imitation Learning",
     "content_hashes": {
       "title_sha256": "8a47fa5aeec50b8ca3899e4ddd8c43f196cdca5d92f30716728a22a736b321aa",
       "abstract_sha256": "bb6f40be07220ed959cf62d51d72a04d09b6d4cdca22dd7c33aef55339188279"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-14",
     "tags": [],
-    "status": "pending",
-    "backfill_only": true,
+    "status": "l1",
     "l1": {
       "id": "2612.16879",
       "title": "What to Follow in In-Context Imitation Learning",
-      "uncertainty_reason": "",
-      "relevance": 5,
-      "excluded": false,
-      "index": 9,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "通过分离物体跟随与空间跟随的测试，诊断ICIL模型对位置或物体的依赖偏好，为改进上下文模仿学习中注意力机制和泛化能力提供了关键的评估依据。",
-      "inspiration": 4,
+      "exclude_reason": "",
+      "inspiration": 2,
+      "relevance": 3,
+      "index": 5,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "excluded": false,
       "title_zh": null,
       "topic": null,
-      "contribution": null,
-      "field_warnings": [
-        {
-          "field": "title_zh",
-          "reason": "missing"
-        },
-        {
-          "field": "topic",
-          "reason": "missing"
-        },
-        {
-          "field": "contribution",
-          "reason": "missing"
-        }
-      ],
-      "category": "A",
-      "decision": "core_relevant",
-      "recommended": true,
+      "contribution": "构建 OPTIC 基准测试上下文模仿学习中策略对物体位置或空间位置的跟随偏好，揭示训练数据信号对泛化行为的影响。",
+      "field_warnings": [],
+      "category": "C",
+      "decision": "general_or_uncertain",
+      "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:21.159471+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          1,
-          1
-        ]
-      }
-    ],
-    "heat": 1,
-    "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:47.526378+00:00"
-      },
-      "github_stars": {
-        "value": 1,
-        "observed_at": "2026-12-13T07:39:58.023574+00:00"
-      }
-    },
-    "code": true,
-    "rank": [
-      5,
-      4,
-      1,
-      1,
-      28,
-      "2612.16879"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "github_stars"
-    ],
-    "first_key": "5d3558219e3421b1aef1234c9575a7267deafed3528066e426ddb682465fdc0f",
-    "display_title_zh": "上下文模仿学习中应当模仿什么？"
+    }
   },
   {
     "id": "2612.16866",
@@ -6833,75 +6330,40 @@
   },
   {
     "id": "2612.16075",
-    "version": 1,
+    "version": 2,
     "title": "OnCue: Reusing a Humanoid Whole-Body Policy for Precision Manipulation",
     "content_hashes": {
       "title_sha256": "dbe963d34d11cc2c3bf1cb7d5aedf984efaa40036c175399cae1c4e05151169a",
-      "abstract_sha256": "775f821fce3e9fedf0b6351792eff1284b3eb153a545f6c30aebfd0e33a64703"
+      "abstract_sha256": "875242fa73c4777368030e0765a11e6b40dae0ba4702f27d16b57d840ceb9e35"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-14",
     "tags": [],
     "status": "l1",
-    "backfill_only": true,
     "l1": {
       "id": "2612.16075",
       "title": "OnCue: Reusing a Humanoid Whole-Body Policy for Precision Manipulation",
-      "uncertainty_reason": "",
-      "relevance": 3,
-      "excluded": false,
-      "index": 1,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "",
+      "exclude_reason": "",
       "inspiration": 2,
+      "relevance": 2,
+      "index": 6,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "excluded": false,
       "title_zh": null,
       "topic": null,
-      "contribution": "提出OnCue部署时方法，利用因果关节响应模型预测并抵消臂部运动对底层全身控制反馈的干扰，实现固定策略复用。",
+      "contribution": "提出 OnCue 部署时方法，通过因果关节响应模型预测并抵消基座策略引起的关节运动，实现人形机器人高精度操作而不需重训练全身策略。",
       "field_warnings": [],
-      "category": "C",
-      "decision": "general_or_uncertain",
+      "category": "D",
+      "decision": "low_priority",
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:39.374365+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      2,
-      3,
-      3,
-      2,
-      0,
-      80,
-      "2612.16075"
-    ]
+    }
   },
   {
     "id": "2612.16065",
@@ -7604,89 +7066,40 @@
   },
   {
     "id": "2612.15683",
-    "version": 1,
+    "version": 2,
     "title": "FORM-HOI: A Large-Scale 4D Dataset and Markerless Pipeline for Human-Object Interactions",
     "content_hashes": {
       "title_sha256": "40bbef01608bd2a93f7b0166d409f27b021f842276eaa78e60a1530a34fff0da",
       "abstract_sha256": "afa5ab589c25af7887122c5744405a0b07efcd44628329feeddddc612a04b112"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
-    "tags": [
-      "数据与评估"
-    ],
-    "status": "pending",
-    "backfill_only": true,
+    "archive": "2026-12-14",
+    "tags": [],
+    "status": "l1",
     "l1": {
       "id": "2612.15683",
       "title": "FORM-HOI: A Large-Scale 4D Dataset and Markerless Pipeline for Human-Object Interactions",
-      "uncertainty_reason": "",
-      "relevance": 5,
-      "excluded": false,
-      "index": 4,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "提出大规模无标记4D人机交互数据集及自动化标注流水线，利用视觉基础模型提取人体姿态与物体6-DoF轨迹，可迁移至通用操作策略学习的数据生成与跨域泛化研究。",
-      "inspiration": 4,
-      "title_zh": "FORM-HOI：大规模4D人机交互数据集与无标记流水线",
-      "topic": "数据与评估",
-      "contribution": "提出FORM-HOI大规模4D数据集，通过融合视觉基础模型预测实现无标记动作捕捉与自动化标注，验证其在提升人形机器人跨域泛化及策略学习可靠性方面的有效性。",
+      "exclude_reason": "",
+      "inspiration": 2,
+      "relevance": 3,
+      "index": 7,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "excluded": false,
+      "title_zh": null,
+      "topic": null,
+      "contribution": "发布 FORM-HOI 大规模无标记 4D 人机交互数据集，并提供自动化标注管线，支持跨域泛化的 4D HOI 重建及人形机器人 locomotion-manipulation 策略学习。",
       "field_warnings": [],
-      "category": "A",
-      "decision": "core_relevant",
-      "recommended": true,
+      "category": "C",
+      "decision": "general_or_uncertain",
+      "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:38.407662+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "hf_upvotes": {
-        "value": 13,
-        "observed_at": "2026-12-13T07:39:46.203520+00:00"
-      },
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      5,
-      4,
-      2,
-      0,
-      93,
-      "2612.15683"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "hf_upvotes",
-      "radar_curated",
-      "radar_picks"
-    ],
-    "first_key": "11448b061ca129386017d9a10e1b7ec80293ee0d2ec97ebb05233391e2df137c",
-    "display_title_zh": "FORM-HOI：大规模四维人–物交互数据集与无标记处理流程"
+    }
   },
   {
     "id": "2612.15629",
@@ -7910,201 +7323,41 @@
   },
   {
     "id": "2607.26579",
-    "version": 2,
+    "version": 3,
     "title": "ContactFlow: A video action conditioning that transfers across embodiments",
     "content_hashes": {
       "title_sha256": "612c1267162bb52b7fe9e2bed96d7210aeda89f8a0e986910e21a0a9f4b25916",
       "abstract_sha256": "e0d1918283c58d36ed30b2477b7f5a96b13cf003700843d3dc92cd90622f99dd"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-14",
     "tags": [
-      "Video World Model",
-      "Action Representation",
-      "Cross-Embodiment",
-      "Video Generation",
-      "Dataset",
-      "Benchmark",
-      "Sim-to-Real"
+      "世界模型"
     ],
-    "status": "complete",
-    "backfill_only": true,
+    "status": "l1",
     "l1": {
       "id": "2607.26579",
       "title": "ContactFlow: A video action conditioning that transfers across embodiments",
-      "uncertainty_reason": "",
-      "relevance": 5,
-      "excluded": false,
-      "index": 9,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "提出ContactFlow抽象表示，将操作动作建模为执行器与环境间的时空接触点轨迹，解耦具体运动学约束，可直接迁移至通用世界模型的动作条件输入，实现跨具身形态的策略学习与Sim-to-Real迁移。",
+      "exclude_reason": "",
       "inspiration": 5,
-      "title_zh": "ContactFlow：跨具身形态的视频动作条件表示",
+      "relevance": 4,
+      "index": 8,
+      "inspiration_reason": "提出 ContactFlow 抽象表示，通过编码 3D 接触点的时空轨迹而非具体动作，实现视频世界模型的跨具身迁移。这种基于接触动力学的通用接口设计，为解决不同形态机器人间的策略迁移提供了清晰的建模范式。",
+      "uncertainty_reason": "",
+      "excluded": false,
+      "title_zh": "跨具身迁移的视频动作条件表示",
       "topic": "世界模型",
-      "contribution": "提出ContactFlow动作表示，通过编码3D接触点的时空轨迹解耦具身形态约束，构建Video World Model并在跨具身零样本设置下验证其优于现有方法的泛化能力。",
+      "contribution": "提出 ContactFlow  embodiment-agnostic 动作表示，通过编码 3D 接触点时空轨迹 conditioning 视频世界模型，在未见机器人上实现零样本跨具身迁移，优于传统特定动作条件方法。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:38.407662+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-14T16:54:12.650591+00:00",
+      "announcement_date": "2026-12-14",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          1,
-          1
-        ]
-      }
-    ],
-    "heat": 1,
-    "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:46.127692+00:00"
-      },
-      "github_stars": {
-        "value": 2,
-        "observed_at": "2026-12-13T07:39:55.633583+00:00"
-      }
-    },
-    "code": true,
-    "rank": [
-      5,
-      5,
-      1,
-      1,
-      98,
-      "2607.26579"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "github_stars"
-    ],
-    "first_key": "1d4b7e8b6d507d2f52ab67c7be7b322d2c798e7f749a24deeaeaa7daac144a97",
-    "last_attempt": "2026-12-13",
-    "attempt_days": 1,
-    "input_sha256": "49251ca60c40c7cc1174955d8484b3b697089af4a7e66fddb70f557fea6667b4",
-    "parse_hashes": {
-      "body_sha256": "376d571a2cc2110de5b6bbb24beaa43bf2338de3717df5761837664a6267800f",
-      "paper_document_sha256": "a5800f9b61eba0244b027172859f5cbf0bb8ea4c096d0cccf2f98d48c00fb6b2",
-      "markdown_sha256": "36705a0e19da760319ea1369478eb6ff34420c2053136277145b6bbdafa37800"
-    },
-    "stage1": "complete",
-    "source_hash": "46c7a58f35011ba01db357752c1bb0bdeb5ffa3330e2131b8b6f981a65d57925",
-    "references_valid": true,
-    "reassessment_valid": true,
-    "anchors": {
-      "b000003": "abstract1.1",
-      "b000004": "abstract1.2",
-      "b000006": "S1.F2",
-      "b000007": "S1.p1.1",
-      "b000008": "S1.p2.1",
-      "b000009": "S1.p3.1",
-      "b000010": "S1.p4.1",
-      "b000011": "S1.p5.1",
-      "b000012": "S1.p6.1",
-      "b000013": "S1.I1",
-      "b000015": "S2.p1.1",
-      "b000016": "S2.F3",
-      "b000017": "S2.p2.1",
-      "b000019": "S3.p1.1",
-      "b000020": "S3.F4",
-      "b000021": "S3.p2.1",
-      "b000023": "S3.SS1.p1.1",
-      "b000025": "S3.SS2.p1.1",
-      "b000026": "S3.F5",
-      "b000028": "S4.p1.1",
-      "b000030": "S4.SS1.p1.1",
-      "b000031": "S4.T1",
-      "b000032": "S4.SS1.p2.1",
-      "b000033": "S4.SS1.p3.1",
-      "b000034": "S4.T2",
-      "b000035": "S4.SS1.p4.1",
-      "b000036": "S4.F6",
-      "b000037": "S4.T3",
-      "b000038": "S4.SS1.p5.1",
-      "b000040": "S4.SS2.p1.1",
-      "b000041": "S4.F7",
-      "b000042": "S4.SS2.p2.1",
-      "b000043": "S4.F8",
-      "b000044": "S4.F9",
-      "b000046": "S5.p1.1",
-      "b000048": "Sx1.p1.1",
-      "b000050": "bib.bib1",
-      "b000051": "bib.bib2",
-      "b000052": "bib.bib3",
-      "b000053": "bib.bib4",
-      "b000054": "bib.bib5",
-      "b000055": "bib.bib6",
-      "b000056": "bib.bib7",
-      "b000057": "bib.bib8",
-      "b000058": "bib.bib9",
-      "b000059": "bib.bib10",
-      "b000060": "bib.bib11",
-      "b000061": "bib.bib12",
-      "b000062": "bib.bib13",
-      "b000063": "bib.bib14",
-      "b000064": "bib.bib15",
-      "b000065": "bib.bib16",
-      "b000066": "bib.bib17",
-      "b000067": "bib.bib18",
-      "b000068": "bib.bib19",
-      "b000069": "bib.bib20",
-      "b000070": "bib.bib21",
-      "b000071": "bib.bib22",
-      "b000072": "bib.bib23",
-      "b000073": "bib.bib24",
-      "b000074": "bib.bib25",
-      "b000075": "bib.bib26",
-      "b000076": "bib.bib27",
-      "b000077": "bib.bib28",
-      "b000078": "bib.bib29",
-      "b000079": "bib.bib30",
-      "b000080": "bib.bib31",
-      "b000081": "bib.bib32",
-      "b000082": "bib.bib33",
-      "b000083": "bib.bib34",
-      "b000084": "bib.bib35",
-      "b000085": "bib.bib36",
-      "b000086": "bib.bib37",
-      "b000087": "bib.bib38",
-      "b000088": "bib.bib39",
-      "b000089": "bib.bib40",
-      "b000090": "bib.bib41",
-      "b000091": "bib.bib42",
-      "b000092": "bib.bib43",
-      "b000093": "bib.bib44",
-      "b000094": "bib.bib45",
-      "b000095": "bib.bib46",
-      "b000096": "bib.bib47",
-      "b000097": "bib.bib48",
-      "b000098": "bib.bib49",
-      "b000099": "bib.bib50",
-      "b000100": "bib.bib51",
-      "b000101": "bib.bib52",
-      "b000102": "bib.bib53",
-      "b000103": "bib.bib54",
-      "b000104": "bib.bib55",
-      "b000105": "bib.bib56",
-      "b000106": "bib.bib57",
-      "b000107": "bib.bib58",
-      "b000108": "bib.bib59",
-      "b000109": "bib.bib60",
-      "b000110": "bib.bib61"
-    },
-    "binding": "ad8a23eb4ddf22f5e9518acfa4e5dfc504658dd779e64fe81f0d11ec76ca2bb4",
-    "report": "2607.26579v2-78988ce053e61abb.md",
-    "report_sha256": "78988ce053e61abb595faa6186c3d48413db4de11d6ed29b2cd19be839a464f5",
-    "report_binding": "2e6ff634aea31ec9c161eee8d01a299cfbf3fb15678a4a44d4d1ce8472ce99af",
-    "stage2": "edited",
-    "second_key": "3ae471571c10ccf24ca36289105a76fc5b818ff8594c17f8bde47dd2bfe36e87",
-    "edit_sha256": "769758597f2f604edc4071d1c193cccacf3d7a042c200f87f81541833218787c"
+    }
   }
 ]
