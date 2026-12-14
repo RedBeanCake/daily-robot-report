@@ -209,16 +209,31 @@ async function abstracts(day){
   }
   return abstractCache.get(day);
 }
+function fullRating(p){
+  const v=p.fulltext_rt;
+  return v && [v.r,v.t].every(x=>Number.isInteger(x)&&x>=0&&x<=5)
+    && typeof v.excluded==='boolean' && typeof v.uncertain==='boolean' ? v : null;
+}
+function priorityGroup(p,rating){
+  if(!p.report)return 3;
+  if(!rating||rating.excluded)return 2;
+  return rating.r>=4&&rating.t>=4?0:1;
+}
 function rank(a,b){
   const mode=$('#sort').value;
   if(mode==='title')return a.title.localeCompare(b.title,'en');
-  const time=b.date.localeCompare(a.date);
+  const x=a.report?fullRating(a):a, y=b.report?fullRating(b):b;
+  const r=(y?.r??-1)-(x?.r??-1), t=(y?.t??-1)-(x?.t??-1);
   const heat=(b.heat||0)-(a.heat||0);
-  const rt=(b.r??-1)-(a.r??-1)||(b.t??-1)-(a.t??-1)||(b.score||0)-(a.score||0);
-  return (mode==='time'?time:mode==='heat'?heat:rt)||rt||heat||Number(!!b.code)-Number(!!a.code)||time;
+  const group=priorityGroup(a,x)-priorityGroup(b,y);
+  // Within the top group R then T gives 5/5, 5/4, 4/5, 4/4.
+  // Stable sort preserves the loaded index order on exact ties.
+  const primary=mode==='priority'?group:mode==='time'?b.date.localeCompare(a.date):
+    mode==='heat'?heat:mode==='tr'?t:r;
+  return primary||r||t||(b.score||0)-(a.score||0)||heat||Number(!!b.code)-Number(!!a.code);
 }
 const views={all:()=>true,read,unread:p=>!read(p),saved};
-const levelNames={l2:'精选论文',l1:'相关论文',all:'全部论文'};
+const levelNames={l2:'全文论文',l1:'相关论文',all:'全部论文'};
 function levelOf(p){
   if(p.report)return 'l2';
   return ['A','B'].includes(p.category)&&p.status!=='screen_pending'?'l1':'all';
@@ -347,7 +362,15 @@ function paperTitle(container,p){
   const zh=typeof p.title_zh==='string'?p.title_zh.trim():'';
   if(zh && zh!==p.title)container.append(el('p','title-zh',zh));
 }
-function scores(container,p){
+function scores(container,p,initial=false){
+  if(p.report&&!initial){
+    const v=fullRating(p);
+    if(!v){container.append('暂无有效复评');return;}
+    container.append(el('span','score','复评 R '+v.r),el('span','score t','T '+v.t));
+    if(v.excluded)container.append('复评排除');
+    if(v.uncertain)container.append('待核实');
+    return;
+  }
   if(p.r!=null&&p.t!=null)container.append(el('span','score','R '+p.r),el('span','score t','T '+p.t));
   if(p.score!=null)container.append(el('span','score','V2 · '+p.score+'/10'));
 }
@@ -461,7 +484,7 @@ async function paperInfo(node,p){
   if(p.directions.length)node.append(el('p','','浏览方向 · '+p.directions.join('、')));
   if(p.report?.endsWith('-c14.md'))node.append(el('p','','历史 L2 实验 · Run 49004307789'));
   const initial=el('div','meta',p.score!=null?'历史初筛':'L1 初筛');
-  scores(initial,p);
+  scores(initial,p,true);
   if(p.category)initial.append('分类 '+p.category);
   node.append(initial);
   const names={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
@@ -531,9 +554,7 @@ async function show(p){
       if(!/^[\w.-]+\.md$/.test(p.report))throw Error();
       const md=await load('library/reports/'+p.report,true);
       if(n!==currentRead)return;
-      const rt=md.split('\n')[0].match(/R (\d) \/ T (\d)/);
-      if(rt)meta.append(el('span','score','复评 R '+rt[1]),el('span','score t','T '+rt[2]));
-      else meta.append('暂无有效复评');
+      scores(meta,p);
       renderReport(info,md);
       // Display the existing Core Idea verbatim. Never generate a replacement.
       const idea=[...info.children].find(h=>h.tagName==='H5'&&h.querySelector('small')?.textContent==='Core Idea');
@@ -589,7 +610,7 @@ function back(){
 function reset(){
   Object.assign(state,defaults);
   $('#tag').value=search.value='';
-  $('#sort').value='time';
+  $('#sort').value='priority';
 }
 async function navigate(){
   const params=new URLSearchParams(location.search);
