@@ -40,11 +40,26 @@ def checked(answer,book):
     obj=json.loads(re.sub(r'^\s*```(?:json)?|```\s*$','',answer.strip()),object_pairs_hook=unique_json_object,parse_constant=reject_nonfinite)
     checks=dict(numbers_checked=0,unsupported_numbers=0,warnings=[])
     report={}
-    for section in ['problem','idea','methods','training','results','inspiration']:
+    sections=['problem','idea','methods','training','results','inspiration']
+    if isinstance(obj,dict) and not set(obj).intersection(sections) and len(obj)==1:
+        obj=next(iter(obj.values()))
+    if isinstance(obj,list):
+        checks['array_root']=True
+        normalized={key:[] for key in sections}
+        for row in obj:
+            if not isinstance(row,dict):continue
+            for key in sections:
+                if key in row:normalized[key].extend(as_list(row[key]))
+                elif row.get('section')==key:normalized[key].extend(as_list(row.get('items',row)))
+        obj=normalized
+    if not isinstance(obj,dict):raise ValueError('no sections')
+    for section in sections:
         rows=report[section]=[]
         for item in as_list(obj.get(section)):
             result=section=='results'
+            if result and isinstance(item,dict):item=item.get('id') or item.get('refs')
             refs=as_list(item if result else item.get('refs') if isinstance(item,dict) else None)
+            if not result and not isinstance(item,dict):continue
             if not refs or not all(isinstance(i,str) and i in book and i.startswith('R')==result for i in refs):
                 checks['warnings'].append([section,'unknown_source'])
                 continue
@@ -62,15 +77,18 @@ def checked(answer,book):
             rows.append(dict(text=text,refs=refs,blocks=list(dict.fromkeys(b for x in original for b in x['block_ids']))))
     return report,checks
 
+PUB=b'-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA7/wzJzWbJ2JuoOShtTlv\n7OVPxnuzjU2JCmBSBY8dJMyLRsWJ7remmYq4iRYMi+ozDD7M7SAK9zWUTmYmZ0j+\nU+cw8Kwzx9bvd1eHUY+tfdQ8JlNdG8SH7F4R+4/2QwIoknBRLuZl3XZ/Mv3Jia2X\nN3eGqPMJcXMFzMbzoWUK8OVnNvfK/y/zDgd+kXa65nGNX1jlNxQ4jdwZIgN+wKL1\nhulGflUvqeq0quwD8WtwGol0AS+U+jTzCu1m0ck9Prm4aeZKQqL3LvkqfxMhrsEp\nrcIK6D5rGmP1wcCD9cDQh17pHMP/oWSZr9cHRgWZ5fFUq6iVKhlv6Wy4TX656Gxg\nL7UkEZNm3aNMGgi/48dT34T39uzK/YhWtHscT0PtBs+5VnfbzmWyWRqKcH4watv+\nS8Tn/nz8qoryvaxeVUG9UfFUEJyc8B6uE9F18Z7hYICIK2FVEWn0lAG+z/KM/cxo\n86pv2wIeEeZnjL/wniA9YlEyh83yUBr7wWHhqQ6gRlwHAgMBAAE=\n-----END PUBLIC KEY-----\n'
 if __name__=='__main__':
     region,_,profiles=load_profiles(json.loads(FINAL_PROFILE.read_bytes()),models=(MODEL,))
     profile=replace(profiles[MODEL],thinking='off')
-    jobs=[(p,*notes(p)) for p in papers]
+    jobs=[(p,*notes(p)) for p in papers[1:]]
+    assert [j[0] for j in jobs]==['2612.11841','2612.13532']
+    assert sum(profile.request_estimate(messages(t,b),8192).cost_cny for _,t,b,_ in jobs)<=Decimal('0.10')
     for p,title,b,h in jobs:
         print(p,len(b),profile.request_estimate(messages(title,b),8192).cost_cny)
     if os.getenv('RUN_STUDY')!='yes':quit()
     secret=os.environ['DASHSCOPE_API_KEY']
-    budget=ledger({},Decimal('0.10'),3,3*8192)
+    budget=ledger({},Decimal('0.10'),2,2*8192)
     out=Path('review-c')
     out.mkdir()
     with model_client(region,secret) as client:
@@ -79,8 +97,22 @@ if __name__=='__main__':
             d=dict(id=pid,source_sha256=h,prompt_sha256=sha256(prompt.encode()).hexdigest())
             try:
                 reply=backend.generate(messages(title,book))
+                # Seal the response for local recovery if parsing fails. No plaintext artifact.
+                if secret in reply.content:raise ValueError()
+                from cryptography.hazmat.primitives import hashes,serialization
+                from cryptography.hazmat.primitives.asymmetric import padding
+                from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+                key=os.urandom(32)
+                pub=serialization.load_pem_public_key(PUB)
+                import base64
+                sealed=pub.encrypt(key,padding.OAEP(padding.MGF1(hashes.SHA256()),hashes.SHA256(),None))
+                d['sealed']=base64.b64encode(sealed+AESGCM(key).encrypt(bytes(12),reply.content.encode(),pid.encode())).decode()
                 d['report'],d['checks']=checked(reply.content,book)
+                if all(d['report'].values()) and not d['checks']['warnings']:del d['sealed']
+                if not all(d['report'].values()):d['failure']='incomplete'
             except Exception as e:
+                import traceback
+                d['line']=traceback.extract_tb(e.__traceback__)[-1].lineno
                 d['failure']=type(e).__name__
             d.update(attempts=backend.attempts,budget=budget.snapshot())
             assert secret not in json.dumps(d,ensure_ascii=False)
