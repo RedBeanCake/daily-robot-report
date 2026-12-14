@@ -5,19 +5,13 @@ permissions:
   actions: read
 jobs:
   brief:
-    if: github.ref == 'refs/heads/test/ohana-brief' && github.run_attempt == '1'
+    if: github.ref == 'refs/heads/test/ohana-brief-bc' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: ohana-v61
-          run-id: 49219396307
-          github-token: ${{ github.token }}
-          path: inputs
       - run: python brief.py
         env:
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
