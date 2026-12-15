@@ -1,0 +1,266 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "机器人操作策略",
+    "空间智能",
+    "仿真到真实迁移",
+    "3D 点轨迹"
+  ],
+  "abstract_zh": "我们提出 Track Action Model（TAM），把一个预训练的 video-diffusion 3D point tracker 改造成机器人操作策略。TAM 从单帧 RGB-D 观测和一条指令出发，预测以初始场景为锚的稠密 3D 场景运动；其动作头读取这些运动 latent 中与任务相关的点，预测一整套机器人位姿和夹爪指令。TAM 只在合成数据上训练，就能 zero-shot 迁移到包含遮挡、干扰物和倒水的真实任务，并超过一个 video-generation pipeline 和一个基于仿真训练的 VLM-based policy。给到 10 次演示后，它能学习新任务，并在所有基线失败的布局上完成调整。在动作学习阶段保留 dense track supervision，能同时提升 forecasting accuracy 和 task success。我们的代码和 dataset 将公开发布。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人操作要跨场景泛化，难点不只是看懂指令或生成未来画面，而是把初始几何、预期运动和控制动作绑在同一条推理路径上；真实机器人演示难以覆盖足够多布局、遮挡和物体，因此作者尝试从已有视觉预测能力迁移到控制。",
+        "block_ids": [
+          "b000006"
+        ]
+      },
+      {
+        "text": "已有做法常用 video generation 或 VLM policy 来预测 RGB、内部 latent 或未来状态，再给动作头。但 RGB 预测会混入外观细节，画面合理并不代表几何和物理可执行；即使有 3D point trajectory，若动作读出不显式保留未来运动与初始场景的对应，仍可能学到脱离当前布局的动作。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用预训练视频模型预测未来观测或 latent，再由动作头生成机器人控制。TAM 把 TrackCraft3R 从“跟随已观测未来帧”改成“只给初始 RGB-D 和指令就预测未来 3D 运动”：删掉输入视频的 future anchors，换成 learnable future latents，同时保留以第一帧 T0 为 reference 的结构。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000032"
+        ]
+      },
+      {
+        "text": "然后新增动作头，在任务相关点上读取这些运动 latent，并把 latent 与 P0 的初始几何、s0 的机器人位置、指令一起配对，输出完整 TCP pose 和 gripper 命令。这样做的意图是让动作预测始终锚在初始场景几何上，而不是依赖 RGB 生成结果。",
+        "block_ids": [
+          "b000009",
+          "b000037",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入是初始 RGB-D 和指令。深度图反投影成点图 P0，TAM 从 TrackCraft3R 的视频 DiT 出发，把第一帧的 RGB 和几何编码作为参考 latent，并重复到各预测时刻；原来未来帧的 anchor latent 被 learnable future latents 替代，使模型能从单帧预测 K+1 个时刻的运动。指令经文本编码进入 cross-attention，backbone 输出共享 motion latents，track head 解码相对 P0 的位移和可见性。",
+        "block_ids": [
+          "b000023",
+          "b000025",
+          "b000028",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "动作头先用 mask head 预测 object、destination、gripper 掩码，再在 P0 上选点。每个点 token 同时携带当前几何和预测运动：在参考位置采样 Z_k 与 T0 的 pointmap latent，并加入该点相对初始 TCP 和组中心的偏移，再用 group embedding 区分角色。每个预测时刻有一个 action query，先注入 s0 和指令，再通过 point cross-attention 聚合点 token，随后用 temporal self-attention 让不同时刻的动作互相看见，形成完整计划。TCP position 由初始点位置的加权平均加 offset 得到，rotation 从初始 R0 预测相对旋转，gripper head 输出闭合概率。",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000043",
+          "b000044",
+          "b000048",
+          "b000049"
+        ]
+      },
+      {
+        "text": "训练时 track、action、grounding losses 一起更新，关键是在 action learning 阶段仍然保留 dense track supervision。可训练部分主要是 video DiT 上的 rank-128 LoRA 和任务头，base DiT、TrackCraft3R LoRA、VAE、umT5、track head 冻结。部署时只用一帧外部 RGB-D、指令和初始机器人状态，预测 22 个 slot 的完整动作序列，再转到机器人基座坐标系并插值执行；不使用 wrist camera，也不在真实执行中视觉重规划。",
+        "block_ids": [
+          "b000058",
+          "b000068",
+          "b000180",
+          "b000070",
+          "b000213",
+          "b000217"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座为 TrackCraft3R official checkpoint。预训练数据是 MuJoCo/MolmoSpaces 合成 episode，Franka FR3 加 Robotiq 2F-85，由脚本化 IK 演示生成，40,792 成功 episode、18,048 scenes、2,115 houses、407 objects、58 categories；稠密 3D tracks 直接来自仿真状态，和 TCP pose、gripper commands 共用时间戳并表达在初始相机系。训练分三步：5k 预测运动，冻结主干拟合 action head 20 epochs，再 10k joint 训练；AdamW，主干 LoRA LR 1e-5，任务头 1e-4，8 块 GH200，global batch 8 clips。真实少样本用每任务 10 demos，需要 track supervision 的方法用 TrackEverything pseudo tracks，TAM 微调为 300 步运动适应、head fit、200 步 joint。",
+        "block_ids": [
+          "b000062",
+          "b000063",
+          "b000177",
+          "b000180",
+          "b000201",
+          "b000206",
+          "b000245",
+          "b000250"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "零样本真实 grounding/干扰测试中，每套件 10 次试验，TAM 的 mean episode score 为 100%，高于 MolmoBot 的 45%；评分把部分成功计为半分。",
+        "block_ids": [
+          "b000061",
+          "b000079"
+        ],
+        "benchmark": "Real-world zero-shot grounding suite",
+        "condition": "10 trials per method, partial success counted as half",
+        "task": "Instruction-dependent target and destination selection among distractors",
+        "metric": "Mean episode score",
+        "method": "TAM",
+        "baseline": "MolmoBot",
+        "value": 100,
+        "baseline_value": 45,
+        "unit": "%"
+      },
+      {
+        "text": "Open Toolbox 的 10-Diverse 少样本微调中，面对 Large 位姿偏移，TAM 五次试验有 4 次完全成功并有 1 次部分成功；正文明确列出基线在该条件下完全成功数为 0。",
+        "block_ids": [
+          "b000065",
+          "b000066",
+          "b000090"
+        ],
+        "benchmark": "Few-shot real-world Open Toolbox",
+        "condition": "10-Diverse demonstrations, Large pose shift",
+        "task": "Open Toolbox",
+        "metric": "Full successes",
+        "method": "TAM",
+        "baseline": "DP / DP3 / 3PoinTr / μ0 / π0.5 baselines",
+        "value": 4,
+        "baseline_value": 0,
+        "unit": "/5 full successes"
+      },
+      {
+        "text": "Build Bridge 的 10-Diverse 少样本微调中，在更难 OOD 布局下 TAM 五次试验有 2 次完全成功；正文说明所有比较方法在该条件下失败。",
+        "block_ids": [
+          "b000065",
+          "b000066",
+          "b000092"
+        ],
+        "benchmark": "Few-shot real-world Build Bridge",
+        "condition": "10-Diverse demonstrations, harder OOD layouts",
+        "task": "Build Bridge",
+        "metric": "Full successes",
+        "method": "TAM",
+        "baseline": "DP / DP3 / 3PoinTr / μ0 / π0.5 baselines",
+        "value": 2,
+        "baseline_value": 0,
+        "unit": "/5 full successes"
+      },
+      {
+        "text": "在 Open Toolbox 少样本轨迹预测的公共预测区间中，TAM 的 FDE 为 4.12 cm，低于 3PoinTr 的 9.89 cm；该区间以 μ0 预测末端作为共同终点。",
+        "block_ids": [
+          "b000281",
+          "b000296"
+        ],
+        "benchmark": "Few-shot motion forecasting, common prediction interval",
+        "condition": "10-Diverse adaptation, OOD demonstrations, common endpoint",
+        "task": "Open Toolbox",
+        "metric": "FDE",
+        "method": "TAM",
+        "baseline": "3PoinTr",
+        "value": 4.12,
+        "baseline_value": 9.89,
+        "unit": "cm"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可迁移的机制不是单纯换模型，而是把预训练 3D tracker 改成动作条件运动预测器：用 learnable future latents 替代真实未来帧，同时保持运动 latent 与初始点图 P0 的对应。对动作条件视频生成、WAM 或 VLA 来说，这提示了一种“预测未来几何而不是未来像素”的策略接口，尤其适合要求空间对应和物体移动可追踪的任务。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000032",
+          "b000037"
+        ]
+      },
+      {
+        "text": "另一个可借用的点是：动作微调时继续保留稠密 track supervision，避免共享表征只被短路径动作误差带偏。对于联合预测与动作学习的系统，这个做法可能帮助测试时策略适应不破坏运动预测；本文消融显示 Joint 比 2-stage 和 Action-only 成功率更高，并且预测误差在动作学习阶段不再变差。",
+        "block_ids": [
+          "b000058",
+          "b000106",
+          "b000312"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出 TAM 需要 RGB-D 输入，并且当前执行是 open-loop，闭环重规划留给未来工作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000113"
+      ]
+    },
+    {
+      "text": "真机评估规模较小：零样本每套件 10 trials，少样本每条件 5 trials，因此结论主要依赖有限 rollout。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000061",
+        "b000222",
+        "b000267"
+      ]
+    },
+    {
+      "text": "少样本任务和新任务轨迹评估依赖 TrackEverything pseudo tracks 与筛选规则，不是真值稠密 3D tracks，小误差差异需要谨慎解释。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000245",
+        "b000277",
+        "b000291"
+      ]
+    },
+    {
+      "text": "语言扰动和推理延迟仍有限制：LIBERO-PRO Language 为 75.0%、Task 为 31.6%，且一次预测全序列在 GH200 上需要 4.9 s，首动作延迟高于闭环基线。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000340",
+        "b000354",
+        "b000356"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_parse",
+      "reason": "输入 Markdown 中 Table 1 的成功次数单元格为空，只能从正文提取明确的 4/5 和 2/5 计数，无法列出每列每个基线的完整数值。"
+    },
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文和附录已给出预训练与微调的主要数据来源、阶段和可训练模块。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "全文的方法、消融和迁移实验足以形成技术启发判断。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究通用机器人操作策略：把预训练视频扩散模型改造成运动预测与动作生成一体的 policy，并做仿真到真实、跨 embodiment、少样本空间泛化，落在具身基础模型、世界模型驱动策略和空间智能交叉处。",
+      "block_ids": [
+        "b000006",
+        "b000009",
+        "b000068",
+        "b000083"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "TAM 实际提出的机制可迁移：把 pretrained video-diffusion 3D tracker 的 future anchors 替换为 learnable latents，用 reference-anchored motion latent 与 P0/s0 配对做 action readout，并在动作微调中保留 dense track supervision。它适合迁移到动作条件潜空间世界模型、VLA 和测试时适应，因为这类问题也需要把“预测未来”和“输出动作”保持在同一几何对应上；实验中 track/action 联合训练同时改善预测误差和真机成功率，说明该路线不只是表示替换，也能影响策略学习。",
+      "block_ids": [
+        "b000008",
+        "b000032",
+        "b000041",
+        "b000058",
+        "b000106",
+        "b000312"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22942",
+    "version": 1,
+    "input_sha256": "4245eac98d3f4f4a610eacbaf8d494657ad16afaa9a9c03a6bd1f01aa577c1b8"
+  },
+  "schema_version": "ohana-v61"
+}

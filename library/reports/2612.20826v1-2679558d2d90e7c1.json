@@ -1,0 +1,208 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "长时序机器人操作",
+    "具身智能记忆",
+    "Mixture-of-Transformers",
+    "视频生成先验"
+  ],
+  "abstract_zh": "世界动作模型（WAM）利用视频生成先验进行机器人控制，但只依赖当前窗口的策略在长时序操作中会失效：当目标线索消失，或已完成子任务后的场景看起来像起始状态时，策略难以正确行动。现有记忆增强 WAM 把历史保留在视频主干内部，但长时序记忆本身是异质的：锚定初始目标位置需要全分辨率空间细节，而在有限预算内跟踪多步进展则需要跨时间的空间压缩关键帧和语义状态文本，这与为去噪连续、带噪当前窗口而设计的视频主干相冲突。因此，把历史强塞进同一主干，要么把记忆限制为少数全分辨率帧而遗漏中间进展，要么造成表示冲突，并在每次去噪迭代中冗余重算。我们认为记忆应当拥有自己的专家，并提出 DuplexWAM：一个前瞻性 VideoDiT 只建模当前窗口，一个回溯性 MemoryDiT 从 VideoDiT 初始化但具有独立权重，作为第三个专家加入 mixture-of-transformers（MoT）来读取过去。MemoryDiT 使用有界时间线上的 slot-indexed 3D RoPE，编码全分辨率的首帧和近期参考帧，以及最多 K 个中间关键帧的 region-pooled visual tokens 和 VLM text descriptors；由于记忆是干净的且从不 attend 带噪 token，它的 keys 和 values 在每个重规划步骤只计算一次，并在所有去噪步骤中复用。在 RMBench 上，一个共同训练好的 DuplexWAM 策略达到 72.6% Avg-9，并在九项任务中的八项排名第一；相比无记忆 Fast-WAM-J 提升 64.6 个百分点，相比 Mem-0 提升 30.6 个百分点，相比共同训练的 LingBot-VA 提升 47.7 个百分点，相比主干内锚帧拼接提升 15.2 个百分点，相比主干内异质拼接提升 29.6 个百分点；真机成功率为 85.0%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "WAM 把视频生成模型改造成机器人策略，但如果只用当前观测窗口，在需要记住过去的长时序操作里会失效：目标被遮挡后不再可见，或者任务做完几步后场景又和初始状态几乎一样，策略会重复动作、抓错对象，甚至无法恢复此前丢失的目标线索。",
+        "block_ids": [
+          "b000008",
+          "b000021"
+        ]
+      },
+      {
+        "text": "已有记忆 WAM 通常把历史帧、压缩 token 或 episode KV cache 继续塞进视频主干。问题是，长时序记忆并不是单一形式的视频：初始目标需要全分辨率空间锚点，多步进展又需要跨时间的压缩关键帧和语义描述，这些干净、静态、异质的历史，和 VideoDiT 原本处理的连续、带噪、当前窗口输入并不匹配。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "另一个问题是计算开销。历史记忆本身不随去噪步变化，但如果放在视频主干里，就会和带噪视频、动作一起反复参与注意力计算；论文中这类主干内异质拼接会把重规划延迟从 1.03 秒推到 1.68 秒，且 token 数会随记忆规模增加。",
+        "block_ids": [
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法，是让同一个视频主干同时处理当前/未来视频和过去帧。DuplexWAM 的关键改动是把“读过去”独立出来：新增一个 MemoryDiT 专家，从 VideoDiT 初始化以保留视觉先验，但拥有独立投影和 FFN 权重，专门编码历史。",
+        "block_ids": [
+          "b000012",
+          "b000009"
+        ]
+      },
+      {
+        "text": "这样做试图同时解决两个矛盾：异质历史不必硬压进带噪视频主干；静态 K/V 也不必在每个 denoising step 重复计算。MemoryDiT 每个 replanning step 只跑一次，缓存的 K/V 供后续所有去噪步复用。",
+        "block_ids": [
+          "b000012",
+          "b000040"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "DuplexWAM 建立在 Fast-WAM-J 的 MoT 框架上。VideoDiT 用 Wan2.2-5B 建模当前帧和 8 个带噪未来潜帧，ActionDiT 是 1B transformer，负责去噪动作 chunk；三个相机视图拼成固定 mosaic 后经 VAE 编码。每个重规划步预测 32 个动作并执行前 24 个，MemoryDiT 作为第三个 video-initialized 专家读取历史，不接当前视频噪声。",
+        "block_ids": [
+          "b000023",
+          "b000036",
+          "b000047"
+        ]
+      },
+      {
+        "text": "记忆被组织成固定预算的多模态 slots：始终保留全分辨率首帧，再加一个较早参考帧和最多 K=16 个中间关键帧。关键帧不按原分辨率保存，而是按相机区域做 4x4 pooling 得到 48 个视觉 token，同时配一个 VLM 生成、T5 编码的 16 token 状态描述。MemoryDiT 用 slot-indexed 3D RoPE 把首帧、关键帧、参考帧放在 f=0 到 K+1 的有限槽位上，当前和未来视频接在其后；未填 slot 被 mask，所以位置范围不随 episode 长度无限膨胀。",
+        "block_ids": [
+          "b000025",
+          "b000029",
+          "b000033"
+        ]
+      },
+      {
+        "text": "三个专家在每层共享一次 masked self-attention：memory 内部只在自己的 slot 间做因果读取，never attends to video or action tokens；video 和 action 则可以 attend 有效 memory。由于 memory 的 diffusion timestep 固定为 tau=0，其 layerwise K/V 不随去噪状态变化，每个 replan 只算一次并在 10 个 denoising passes 中复用。训练和在线推理都遵守同一 eligibility rule：关键帧要等到足够旧才进入记忆，避免未来信息泄漏；在线时新 keyframe 先产生，再异步生成描述并等待后续窗口可读。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000046",
+          "b000047"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座来自 Fast-WAM-J 的 Wan2.2-5B VideoDiT、1B ActionDiT 和冻结 T5。仿真数据来自 RMBench/RoboTwin 2.0，九个 memory-dependent manipulation 任务，每任务约 50 条 demo，训练一个九任务共同策略；优化用 AdamW、八卡、20 epochs。真机阶段在 AgileX Piper 上采集 Put-Back-Block 和 Swap-Blocks 各 21 条 demo，从九任务 checkpoint 微调。VLM 描述训练时离线生成，测试时在线生成。",
+        "block_ids": [
+          "b000051",
+          "b000052",
+          "b000135",
+          "b000070"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RMBench 九任务共同训练后，DuplexWAM 的 Avg-9 成功率为 72.6%，在 clean setting、seen instructions、每任务 100 trials 的协议下排九项任务中的八项第一；相比 Mem-0 的 42.0% 提升 30.6 个百分点，相比 memory-free Fast-WAM-J 的 8.0% 提升 64.6 个百分点，相比共同训练的 LingBot-VA 的 24.9% 提升 47.7 个百分点。",
+        "block_ids": [
+          "b000013",
+          "b000051",
+          "b000056"
+        ],
+        "task": "Nine-task co-trained memory-dependent manipulation",
+        "metric": "Avg-9 success rate",
+        "value": 72.6,
+        "unit": "%",
+        "benchmark": "RMBench",
+        "baseline": "Mem-0",
+        "baseline_value": 42.0,
+        "condition": "clean setting, seen instructions, 100 trials per task"
+      },
+      {
+        "text": "真机部署中，DuplexWAM 在两臂 AgileX Piper 上完成 Put-Back-Block 18/20、Swap-Blocks 16/20，总体成功率 85.0%；同样数据微调的 memory-free Fast-WAM-J 为 15.0%，pi0.5 为 10.0%。",
+        "block_ids": [
+          "b000013",
+          "b000070",
+          "b000066"
+        ],
+        "task": "Real-robot Put-Back-Block and Swap-Blocks",
+        "metric": "overall success rate",
+        "value": 85.0,
+        "unit": "%",
+        "benchmark": "AgileX Piper real robot",
+        "baseline": "Fast-WAM-J",
+        "baseline_value": 15.0,
+        "condition": "21 demonstrations per task, 20 trials per task"
+      },
+      {
+        "text": "在单 GPU 重规划推理中，完整 DuplexWAM 的中位延迟为 1.18 秒，明显低于把 1264 个异质记忆 token 拼入 VideoDiT 的 1.68 秒；其固定 token 预算和每 replan 一次 MemoryDiT K/V 计算，使延迟不随 episode 变长而增长。",
+        "block_ids": [
+          "b000065",
+          "b000067"
+        ],
+        "task": "Single-GPU replanning inference",
+        "metric": "median wall-clock latency",
+        "value": 1.18,
+        "unit": "s",
+        "benchmark": null,
+        "baseline": "in-backbone heterogeneous concatenation",
+        "baseline_value": 1.68,
+        "condition": "K=16, 1264 memory tokens, 10 denoising passes"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 WAM、VLA 或视频世界模型里“静态历史条件 + 动态去噪生成”的场景，这个独立 memory expert 的思路可能值得借用：只要历史不依赖当前 noise，就可以把它从主生成序列里拆出来，单独编码一次，再让多个 denoising step 通过共享 attention 读取；这能减少 clean、compressed、textual memory 与 noisy video tokens 之间的分布冲突。",
+        "block_ids": [
+          "b000012",
+          "b000040"
+        ]
+      },
+      {
+        "text": "slot-indexed bounded timeline 也适合 agent memory 或长流式生成模型：把长期记忆压成固定数量 slot，用局部空间坐标和语义描述共同索引，比把每帧都放到真实时间轴上更容易控制位置膨胀，适合需要跨数百步保留事件顺序但 token budget 有限的方法。",
+        "block_ids": [
+          "b000033",
+          "b000025"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 WAM 的长时序记忆与机器人操作策略，同时涉及视频生成先验、MoT 架构、具身基础模型和 agent 式 episode memory，属于重点关注方向的核心问题。",
+      "block_ids": [
+        "b000008",
+        "b000012",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制有可迁移性：把 clean、静态、异质的记忆交给独立 video-initialized expert，并利用其不依赖 diffusion noise 的特性精确复用 K/V，可用于 WAM、VLA、视频世界模型中的多步去噪条件化；有界 slot-indexed 3D RoPE 也可能帮助 agent memory 和长流式生成控制上下文长度。迁移价值明确，但仍主要验证在 manipulation WAM 上。",
+      "block_ids": [
+        "b000012",
+        "b000033",
+        "b000040"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出，需要跨数百步计数、或把记忆中的对象精确 grounding 到抓取位置的任务仍然困难；MemoryDiT 会引入第二套视频专家参数，测试时还依赖 VLM 生成状态描述。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000149"
+      ]
+    },
+    {
+      "text": "实验主要在 RMBench/RoboTwin 和两个真机任务上展开，跨开放世界、不同具身形态、更长 episode 的鲁棒性证据仍有限；记忆选择按最近 replanning steps 截断，没有说明是否能按任务事件或记忆重要性自适应检索。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000149",
+        "b000025"
+      ]
+    },
+    {
+      "text": "在线 VLM 描述的中位生成时间约 1.57 秒，虽然论文称可与动作执行异步进行，但实际表现可能受 caption 质量、调度延迟和机器人任务节奏影响；如果描述未及时进入 active memory，关键帧语义条件可能退化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000067"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.20826",
+    "version": 1,
+    "input_sha256": "4192964d252d2b71cb1e970727c602986fac207b6c6dd1218dbbc1fecf87a91b"
+  },
+  "schema_version": "ohana-v61"
+}

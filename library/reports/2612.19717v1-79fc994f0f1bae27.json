@@ -1,0 +1,235 @@
+{
+  "research_types": [
+    "具身世界模型",
+    "强化学习后训练",
+    "视频扩散模型",
+    "机器人策略学习",
+    "高效训练与显存优化"
+  ],
+  "abstract_zh": "交互式机器人世界模型允许在不与真实世界交互的情况下训练和评估策略，但策略的好坏受限于模型的物理表现。强化学习后训练可以优化物理一致性，但对这些自回归模型来说成本高得令人望而却步，而且大部分算力是浪费的：物理上的关键时刻很稀疏，所以大多数帧携带的信号很少，成本却和其他帧一样高。本文提出 KeyTree，它把每个 clip 的 rollout 组织成物理感知的前缀树：以关键时刻为根，共享前缀只生成一次，只在叶片物理结果可能分叉的地方分支。Rollout 共享同一份 key-value cache，训练时对每个共享前缀只计算和反向传播一次。由于共享机制倾向于晚分支，而这会缩小 reward spread，KeyTree 逐 clip 决定何时分支，方法是使用 speculative fork：只有当 probe 不同才保留分支；并决定在哪里注入噪声，方法是使用一个 noise head，预测对 reward 敏感的区域。在 1B 参数 DROID 世界模型上，与 vanilla GRPO 使用相同的帧和 scored steps，KeyTree 每次更新最多快 9.0 倍；在同一个真机任务上，于 KeyTree 后训练的世界模型中训练的策略成功率为 65.0%，而在预训练世界模型中训练的同一策略成功率为 40.0%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "交互式机器人世界模型能充当真机替身来训练和评估操作策略，但策略上限就是模型自己的物理表现：夹爪闭合、抓取、释放这些关键帧一旦渲染错误，策略就会学到错误动力学。",
+        "block_ids": [
+          "b000007",
+          "b000010"
+        ]
+      },
+      {
+        "text": "GRPO 这类 RL post-training 能用物理 reward 修正世界模型，但它要对一组长历史 rollout 反复生成、评分和反向传播，成本很高；真正带来 advantage 的信号又集中在少数接触时刻，很多相似帧花了同样算力却没有梯度。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000035",
+          "b000036"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 vanilla GRPO：每个 clip 独立跑 G 条完整 rollout，再逐条重新计算带梯度的历史。KeyTree 改成物理感知的前缀树，从关键时刻前只生成一次共享前缀，只在叶片结果可能分叉的地方分支；rollout 和训练都按树共享 KV，并用一次计算得到和逐条评分等价的梯度。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000038"
+        ]
+      },
+      {
+        "text": "因为分支越晚共享越多但 sibling reward 差异越小，作者又加了两条策略：用 speculative fork 决定何时分支，用 noise head 决定在画面哪些区域注入噪声来拉开 reward spread。",
+        "block_ids": [
+          "b000013",
+          "b000076"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "生成阶段是 chunk-wise 自回归视频扩散：每个 chunk 从噪声去噪若干步，历史干净 KV 进入 cache；window 内用带随机性的 SDE step，window 外用确定性 step。KeyTree 在候选步让共享前缀 fork 两个 probe，如果两个 probe 的 reward spread 超过阈值就提交为正式分支，否则丢掉一个继续共享前缀，因此不用预先固定 branch step。",
+        "block_ids": [
+          "b000021",
+          "b000045",
+          "b000079",
+          "b000081",
+          "b000082"
+        ]
+      },
+      {
+        "text": "为了把共享前缀真正省下来，cache 被组织成不可变 KV block，每个 leaf 只维护引用列表；分支时复制引用而不是张量。窗口滑动造成 RoPE 位置平移时，读取时临时施加旋转，避免重写历史。这样一组 rollout 只保留一份共享前缀的 KV，rollout 成本近似 s_b + L(S-s_b)。",
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000058",
+          "b000060",
+          "b000061",
+          "b000062"
+        ]
+      },
+      {
+        "text": "训练不重用 rollout 的 KV，因为那些 KV 没有计算图且会被权重更新作废；它把 scored 步骤的 latent 和速度移到 host，当前权重下重建带图 KV。沿树做 depth-first：每个节点计算一次，所有读取它的 scored step 把梯度累到该节点，再整体反向一次，结果和独立评分每步等价。relay 和 checkpointing 沿时间与层重算，把 live graph 限制在固定 chunk 数。",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000069",
+          "b000070",
+          "b000072"
+        ]
+      },
+      {
+        "text": "reward 侧，作者用参考视频和物体 mask 构造物理一致性分数：包括 SAM 3 mask IoU、接触区域 LPIPS 和物体消失、形变、粘连等惩罚。分支后，一个小型卷积 noise head 从干净预测 x0 估计画面 3x4 grid 中哪些格子对 reward 最敏感，并在随机去噪步里只把这些格子的噪声放大，使后分支也能拉开兄弟 rollout 的 reward。",
+        "block_ids": [
+          "b000085",
+          "b000086",
+          "b000087",
+          "b000088",
+          "b000103"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主实验基于 MiniWorld 在 DROID 上预训练的 1B action-conditioned video diffusion world model，输入是动作和相机历史，输出未来帧。post-training 使用 GRPO 式优化，AdamW，学习率 1e-5，KL 0.04，advantage clip 5，梯度裁剪 1.0；效率消融用 LoRA rank 32，完整运行有 full fine-tuning。噪声头在 RL 前用 cell probes 离线标注训练。",
+        "block_ids": [
+          "b000019",
+          "b000091",
+          "b000096",
+          "b000088",
+          "b000097"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 1B DROID 世界模型、一个完整 clip、同一批 frames 和 scored steps 下，当 group size 为 32 时，KeyTree 单次 RL 更新用时 1468 秒，vanilla GRPO 为 13279 秒，快 9.0 倍。",
+        "block_ids": [
+          "b000111"
+        ],
+        "metric": "单次更新用时",
+        "unit": "秒",
+        "value": 1468,
+        "baseline": "vanilla GRPO",
+        "baseline_value": 13279,
+        "task": "full clip post-training update",
+        "benchmark": "DROID",
+        "condition": "group size 32，单 GPU 完整 clip"
+      },
+      {
+        "text": "在同一训练 reward 和相同 GPU-hours 预算下，24 GPU-hours 后 held-out reward 相对预训练模型提升 0.178，而 independent GRPO 为 0.123，fixed tree 为 0.160；KeyTree 5.2 GPU-hours 就达到 independent 的最终 reward。",
+        "block_ids": [
+          "b000120"
+        ],
+        "metric": "held-out reward 提升",
+        "unit": "reward points",
+        "value": 0.178,
+        "baseline": "independent GRPO",
+        "baseline_value": 0.123,
+        "task": "equal GPU-hours post-training reward",
+        "benchmark": "DROID clip",
+        "condition": "24 GPU-hours，三个 seed 平均"
+      },
+      {
+        "text": "pi_0.5 策略在 KeyTree post-trained world model 中 RL 后，真机三任务平均成功率 65.0%，同配方下在预训练世界模型中训练的对应策略为 40.0%。",
+        "block_ids": [
+          "b000127",
+          "b000136",
+          "b000003"
+        ],
+        "metric": "真机成功率",
+        "unit": "%",
+        "value": 65.0,
+        "baseline": "pretrained world model 中训练的同一 pi_0.5 策略",
+        "baseline_value": 40.0,
+        "task": "tabletop manipulation",
+        "benchmark": "Piper real-robot tasks",
+        "condition": "三任务，每任务 20 trials"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "它的树状 rollout 加共享反向传播很适合迁移到长历史世界模型后训练：当模型是 chunk-wise autoregressive、多条 rollout 只在关键事件后才分歧时，可以把 KV 和 autograd 图按前缀共享，而不是按样本复制。",
+        "block_ids": [
+          "b000038",
+          "b000057",
+          "b000069",
+          "b000074"
+        ]
+      },
+      {
+        "text": "speculative fork 和 noise head 可借到稀疏信号 RL/rollout 预算分配：先花小代价 probe 出候选是否值得展开，再用 learned sensitivity 决定在哪里加扰动或做探索，提升 group-relative advantage 的可学习性。",
+        "block_ids": [
+          "b000081",
+          "b000087",
+          "b000088",
+          "b000124"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出奖励当前主要使用 2D SAM 3 mask 和 LPIPS，能刻画接触与物体变化但缺少深度，因此某些物理错误仍可能不在 reward 中显现。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000135"
+      ]
+    },
+    {
+      "text": "作者指出目前每个 GPU 只训练一棵 tree，扩展方式主要是 data-parallel，尚未把多棵 tree 的 rollout 状态在同一 GPU 上充分批处理。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000138"
+      ]
+    },
+    {
+      "text": "作者把 world model 和 policy 的闭环只推进了一轮，且真机验证覆盖三个 Piper 任务；跨更多任务、机器人和迭代轮次的效果仍待检验。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000139"
+      ]
+    },
+    {
+      "text": "从分析看，方法收益高度依赖 reward 是否真正对齐物理失败区域；由于实验主要在 DROID/MiniWorld 1B 和有限真机任务上验证，更大规模世界模型、更强 VLA 基座或不同传感器 reward 下的迁移边界没有直接给出。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000016",
+        "b000095",
+        "b000127"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是交互式机器人世界模型的 RL post-training 与策略学习闭环，直接命中具身世界模型、视频扩散、策略优化和高效训练机制。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000011",
+        "b000127"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "KeyTree 不是泛泛应用 RL，而是给出了前缀树 KV/梯度共享、自适应分支和噪声敏感区域注入三类具体机制，可迁移到世界模型 rollout 效率、稀疏奖励探索、长历史视频生成后训练等明确问题。",
+      "block_ids": [
+        "b000013",
+        "b000038",
+        "b000057",
+        "b000081",
+        "b000087"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.19717",
+    "version": 1,
+    "input_sha256": "090fd4eae3c408fc1befbcd9d14adb139eca54f45b706d6d04af469761fca272"
+  },
+  "schema_version": "ohana-v61"
+}

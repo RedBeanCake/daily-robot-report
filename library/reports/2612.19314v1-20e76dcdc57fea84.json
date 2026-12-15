@@ -1,0 +1,268 @@
+{
+  "research_types": [
+    "世界模型",
+    "VLA 策略学习",
+    "视频语言奖励模型",
+    "强化学习后训练",
+    "策略评估"
+  ],
+  "abstract_zh": "我们提出 Robotic Reward-R1，一个视频-语言奖励模型，会先推理再打分，并且在基于世界模型的策略优化中替代任务特定成功分类器，且不需要任何域内奖励训练。学习得到的世界模型使 Vision-Language-Action（VLA）策略能在想象中通过强化学习改进，但奖励仍是在每个目标任务套件的标注帧上训练的分类器，该分类器一旦离开训练套件就失效。Robotic Reward-R1 是一个视觉-语言模型，使用 Group Relative Policy Optimization（GRPO）训练，先生成 chain-of-thought 推理，再给出五档进度分数，并配合一套 clip 构造方法，控制模型看到想象 rollout 的帧数和分辨率。在 RoboRewardBench 上，相比同规模的监督 RoboReward 模型，Robotic Reward-R1 将平均绝对误差从 0.597 降到 0.499，提升集中在 RoboArena，即真实策略 rollout 子集，误差从 0.992 降到 0.694。在 LIBERO 上以仿真器真值衡量，它在三个从未见过的任务套件上分别以 87.5%、93.8% 和 71.9% 的准确率检测成功，而基于不同套件训练的分类器处于随机水平（44–51%）；作为 LIBERO-Spatial 中视频世界模型的奖励时，它得到与域内分类器相同的策略成功率（60.0% vs. 60.3%）。clip 构造起决定作用：给模型看 8 帧、256 像素，只能找回 9% 的真实成功；看 33 帧、512 像素，则能找回 83%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "世界模型已经能让 VLA policy 在想象 rollout 中做 RL，但奖励仍是一个小成功分类器：它需要在每个目标任务套件的标注帧上训练。一旦换一个套件、任务或物体状态，分类器就几乎失效，这让“在想象中学习”的扩展成本变高。",
+        "block_ids": [
+          "b000006",
+          "b000009"
+        ]
+      },
+      {
+        "text": "直接拿通用 VLM 做奖励又不够：现成 VLM 不准，RoboReward 这类 SFT 模型在真实 LIBERO policy rollout 上也会漏掉成功。作者想解决的是：如何得到一个能跨任务套件、能判断想象 rollout 是否真的完成、且不需要目标套件标注的视频语言奖励模型。",
+        "block_ids": [
+          "b000007",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 WoVR：先学视频世界模型，再用每个任务套件标注帧训练 ResNet success classifier 作为奖励。作者把奖励换成 Robotic Reward-R1：Qwen3-VL 8B 经 GRPO 训练，先看视频写出推理，再输出五档进度分，并只用最终分数是否正确给奖励。另一个改动是输入视频怎么切：每个 action chunk 保留一帧并放大到 512 像素，让模型真的看到被操作的小物体。作者认为跨套件泛化来自“会解释证据的奖励”和“不把 rollout 压成低分辨率短 clip”这两点；从实验看，前者主要改善真实失败样本，后者决定模型能否找到成功。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000009",
+          "b000022",
+          "b000025",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练目标是把 episode 视频和指令转成带推理的分数。给定一条 episode，模型采样一组回答；只有从答案里抽出的人类标注分数一致的回答得到奖励。GRPO 在组内标准化这个奖励，所以如果全对或全错，这条 episode 不提供 policy-gradient；学习集中在模型拿不准、并且部分推理链能导致正确分数的样本上。Qwen3-VL 8B 先做自家 SFT warm-up，保证第一轮采样能给出有效分数，再用 RoboReward 训练集做 GRPO。",
+        "block_ids": [
+          "b000030",
+          "b000032",
+          "b000034",
+          "b000036",
+          "b000038"
+        ]
+      },
+      {
+        "text": "部署时世界模型生成 256x256、60 fps 的想象 rollout，但 Qwen3-VL 的视频前端按 2 fps 采样。直接编码会把一条长 rollout 压成 8 张 256 px 图，碗、盘子可能只有几个像素。作者改的是喂给模型之前的预处理：按 action chunk 保留一帧，256 步 rollout 变成 33 帧；每帧放大到 512x512；再按 2 fps 编码，保证这些帧都进入模型；最后打开 chain-of-thought，并用 vLLM 批量打分，奖励计算只占 policy optimization step 的不到 2%。",
+        "block_ids": [
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "在 WoVR 的世界模型里，policy 产生的想象 episode 不再每帧都判成功或失败，而是整条轨迹末尾让模型打一次分，归一化成 [0,1] 的 terminal reward，前面时刻为 0。日志上仍把分数 5 记为成功；2–4 分不终止轨迹，但会让“有进展”的 rollout 在组相对 advantage 里排在“无进展”前面。Keyframe-Initialized Rollouts 仍保留：世界模型从真实关键帧前缀开始想象，reward clip 从最后一个 conditioning frame 开始，只评判 policy 生成的部分。",
+        "block_ids": [
+          "b000025",
+          "b000043",
+          "b000044",
+          "b000045"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 Qwen3-VL 8B。奖励模型训练数据是 RoboReward 训练集：45,072 条 Open X-Embodiment 和 RoboArena 的 episode-score pair，包含反事实重标和时间裁剪得到的负样本。流程分两段：先用这份数据在自家框架下 SFT warm-up，再用同一份数据做 GRPO；每步采 128 条 episode，每条生成 8 个候选回答。下游策略实验固定 WoVR/RLinf 中 Wan2.2 世界模型和 OpenVLA-OFT policy，不再额外训练奖励。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000081"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboRewardBench 2,831 个 episode 的统一评测协议下，Robotic Reward-R1 的平均绝对误差为 0.499，同数据同规模的 RoboReward 8B 为 0.597；论文称改善集中在 RoboArena 真实策略 rollout 子集，该子集 MAE 从 0.992 降到 0.694。",
+        "benchmark": "RoboRewardBench",
+        "metric": "MAE",
+        "baseline": "RoboReward 8B (SFT)",
+        "baseline_value": 0.597,
+        "method": "Robotic Reward-R1",
+        "task": "episode progress scoring",
+        "condition": "2,831 episodes, all subsets, authors' same protocol",
+        "value": 0.499,
+        "unit": "score levels",
+        "block_ids": [
+          "b000050",
+          "b000051",
+          "b000053",
+          "b000054"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Spatial 的 160 条 base-policy rollout 上，以 simulator success flag 为真值做 success detection，未见 LIBERO 标签的 Robotic Reward-R1 准确率为 0.875，同样未见 LIBERO 标签的 RoboReward 8B 为 0.444。",
+        "benchmark": "LIBERO",
+        "metric": "success-detection accuracy",
+        "baseline": "RoboReward 8B (SFT)",
+        "baseline_value": 0.444,
+        "method": "Robotic Reward-R1",
+        "task": "LIBERO-Spatial success detection",
+        "condition": "160 base-policy rollouts, simulator ground truth, no LIBERO training",
+        "value": 0.875,
+        "unit": "fraction",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000069"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Object 的 96 条 rollout 上，Robotic Reward-R1 的 success-detection accuracy 为 0.938；把 Spatial 套件训练出来的 ResNet classifier 迁移过来，accuracy 只有 0.438，接近随机。",
+        "benchmark": "LIBERO",
+        "metric": "success-detection accuracy",
+        "baseline": "ResNet classifier trained on Spatial",
+        "baseline_value": 0.438,
+        "method": "Robotic Reward-R1",
+        "task": "cross-suite transfer to LIBERO-Object",
+        "condition": "96 base-policy rollouts, simulator ground truth",
+        "value": 0.938,
+        "unit": "fraction",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000069"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Spatial 世界模型 RL 中，两个种子、20 步优化后在 simulator 中用 480 个 episode 评估，Robotic Reward-R1 作为 terminal reward 的平均 success rate 为 60.0%，使用 Spatial 标签训练的 in-domain ResNet classifier 为 60.3%，base policy 为 58.8%。",
+        "benchmark": "WoVR/RLinf",
+        "metric": "simulator success rate",
+        "baseline": "in-domain ResNet classifier",
+        "baseline_value": 60.3,
+        "method": "Robotic Reward-R1",
+        "task": "LIBERO-Spatial policy optimization inside world model",
+        "condition": "two seeds averaged at optimization step 20, 480 simulator episodes",
+        "value": 60.0,
+        "unit": "%",
+        "block_ids": [
+          "b000081",
+          "b000082",
+          "b000084"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 VLM 奖励建模从逐点 SFT 改成 GRPO + CoT，并且只奖励最终分数正确，这个机制可能适合机器人评估、视频世界模型打分等任务：它让模型在同一 rollout 的多个候选回答之间比较，强化真正改变判断的证据链，而不是把标签背下来。前提是目标域有足够 episode-score pair，并能承受组采样；否则容易把标注噪声也学成“合理推理”。",
+        "block_ids": [
+          "b000008",
+          "b000030",
+          "b000032",
+          "b000036",
+          "b000038"
+        ]
+      },
+      {
+        "text": "按 action chunk 选帧、放大关键区域、再匹配视频模型前端的采样率，这个 clip 构造思路可以作为世界模型 rollout 的通用评估接口。凡是“视频很长、动作很细、小物体占像素很少”的场景都可能用到，比如 VLA 策略评估、神经仿真器检查、视频语言奖励建模。它的有效性依赖已知生成帧率、action chunk 长度和 reward model 的 subsampling 规则。",
+        "block_ids": [
+          "b000008",
+          "b000040",
+          "b000041",
+          "b000077",
+          "b000078"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "下游实验只说明“不打折”，没有证明能更快学到更好策略：只覆盖 LIBERO-Spatial，20 步优化，两个种子，Robotic Reward-R1 和 in-domain classifier 的平均 success rate 分别为 60.0% 和 60.3%，base policy 为 58.8%；种子间波动大于两种奖励之间的差距。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084",
+        "b000090"
+      ]
+    },
+    {
+      "text": "当目标套件有标签时，域内分类器仍然更准：论文报告它在三个 LIBERO 套件上是 96.3%、97.9%、100.0%，高于 Robotic Reward-R1 的 87.5%、93.8%、71.9%。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000067",
+        "b000090"
+      ]
+    },
+    {
+      "text": "RoboRewardBench 的整体提升主要来自 RoboArena 真实策略 rollout 子集；在 OXE 子集上 GRPO 与 SFT 基本持平，甚至部分数据集更差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000054",
+        "b000056",
+        "b000090"
+      ]
+    },
+    {
+      "text": "奖励只在 episode 末尾打一次分，单视角遮挡造成大量漏判；Spatial 上漏掉的成功里，多数来自抽屉遮挡碗的任务。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000071",
+        "b000090"
+      ]
+    },
+    {
+      "text": "从证据强度看，论文证明了 Robotic Reward-R1 可以作为世界模型 RL 的替代奖励不损害 LIBERO-Spatial 的 policy success，但没有证明它提升下游策略；作者也把瓶颈归到世界模型保真度和优化步数，而不是奖励信号本身。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000084",
+        "b000086",
+        "b000090"
+      ]
+    },
+    {
+      "text": "跨套件 success detection 主要围绕 LIBERO base-policy rollouts 和固定阈值 score=5 展开；论文没有展示更复杂具身形态、真实机器人失败分布或不同视频采样器下的稳定边界。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000074",
+        "b000086"
+      ]
+    },
+    {
+      "text": "clip 构造与 Qwen3-VL 前端按 2 fps 采样、世界模型 8-step action chunk 绑定较紧，迁移到其他视频 VLM 或不同 rollout 生成协议时，帧数与分辨率策略可能需要重新校准。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000040",
+        "b000041",
+        "b000077",
+        "b000078"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究世界模型驱动 VLA policy optimization 中的 reward 来源，属于具身智能、世界模型、VLA 策略学习和策略评估的核心交叉。它不是只讨论奖励函数符号，而是把 learned reward 放入想象 rollout 和策略更新流程中验证。",
+      "block_ids": [
+        "b000006",
+        "b000022",
+        "b000081"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出的机制有两个可迁移点：一是用 GRPO 训练视频语言模型做推理式奖励，用同一 episode 的多个回答学习判别证据；二是把想象 rollout 按 action chunk 抽帧并放大后再喂给 reward model。它们可能用于视频世界模型评估、VLA 策略打分、生成策略的失败检测等任务，因为这些任务也面对长时序、低像素变化和小目标关键状态的问题。",
+      "block_ids": [
+        "b000008",
+        "b000030",
+        "b000041",
+        "b000044"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.19314",
+    "version": 1,
+    "input_sha256": "7b3684e37bd68cd00e1041ed61aba7790904eea268aadc1853fcabb70e19237f"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "VLA",
+    "cross-embodiment manipulation",
+    "human-to-robot transfer",
+    "video-action representation learning",
+    "latent behavior tokenization",
+    "flow matching policy"
+  ],
+  "abstract_zh": "训练一个基础视觉-语言-动作（VLA）策略，需要同时使用机器人演示、人类演示和无标签的第一视角视频，这会带来具身不匹配和不对等监督。在这种异质数据下，精确轨迹很少能迁移，但抽象行为可以。为此，作者提出 Ego-MINT，在 11,128 小时的异质机器人与人类数据上训练。Ego-MINT 将人手映射为虚拟平行夹爪，把动作锚定在初始头相机坐标系，并通过潜层对齐和跨模态重建，把视频与动作编码进共享的粗到细行为词表。该策略先自回归预测下一尺度行为 token，视频采用自适应前缀、动作采用完整序列，再用 flow-matching 专家把行为 token 落到连续动作。实验显示，Ego-MINT 在 LIBERO、RoboTwin 和 RoboCasa365 的多任务学习中超过 π_0.5 和 GR00T 等基础策略，并具有明显更强的分布外性能。真机实验表明，Ego-MINT 能从新的人类-机器人混合数据中有效学习。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "用机器人演示、人类演示和无标签第一视角视频一起训练统一 VLA 时，存在两层困难：人和夹爪形态不同，头相机运动也让动作参考系不稳定；更关键的是监督不对称，机器人有精确轨迹，人类视频只有从画面估计出的手姿，野外视频甚至没有动作标签。作者认为，真正能跨具身迁移的是抽象行为，而不是逐时刻精确轨迹。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "现有方法要么要求机器人与人类轨迹严格对应，要么从视频里学 latent action。前者遇到形态差异或标签缺失就容易失效，后者则可能被噪声视频监督带偏，影响机器人精细控制。",
+        "block_ids": [
+          "b000008",
+          "b000012",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 MINT 的粗到细动作 token 预测，但它只在单一机器人本体里使用，并且必须有机器人动作标签。Ego-MINT 的关键改动是先把人手和机器人动作统一到虚拟夹爪和第一帧头相机坐标系，再训练一个共享 video-action tokenizer，把两种模态映射到同一套粗到细行为词表。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000024",
+          "b000025",
+          "b000027"
+        ]
+      },
+      {
+        "text": "在此基础上，策略先预测行为 token，再由 flow-matching 专家把 token 落到机器人动作。对视频数据只监督可信的粗尺度，避免把不可靠的细粒度伪动作强行塞进策略。",
+        "block_ids": [
+          "b000030",
+          "b000062",
+          "b000063"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "表示端先把人手换成虚拟平行夹爪，用指尖和手腕估计夹爪中心、开度和朝向，并把动作块统一换算到第一帧头相机坐标系。视频用 DINOv3 特征经过带 learned queries 的时空 Transformer 得到行为 latent 和环境 latent，动作 encoder 得到 action latent；两者再通过共享 multi-scale residual quantizer 编成粗到细 token，环境 token 另用单独 quantizer。",
+        "block_ids": [
+          "b000025",
+          "b000027",
+          "b000032",
+          "b000034",
+          "b000038",
+          "b000040"
+        ]
+      },
+      {
+        "text": "Tokenizer 训练不只看 codebook 是否共享，还会做特征对齐和跨模态重建：成对视频-动作数据会让视频 latent 和动作 latent 靠近；量化后的行为特征既可以由动作 decoder 重建动作，也可以由 forward dynamics decoder 从首帧特征预测后续视频特征。损失还包括量化约束、同模态重建、跨模态重建，以及按尺度加权的动作 DCT 约束。",
+        "block_ids": [
+          "b000042",
+          "b000047",
+          "b000051",
+          "b000052",
+          "b000053"
+        ]
+      },
+      {
+        "text": "策略端用 PaliGemma backbone 处理多视角图像和语言指令，生成条件上下文后，300M 参数的 token predictor 按粗到细预测每个尺度的左右臂行为 token。动作演示使用完整 token 序列；视频演示用自适应前缀，逐尺度检查量化置信度，如果到最近码本距离过大或最近两个码本过于接近，就丢掉该尺度及更细尺度。机器人子集上再用 flow-matching action expert 把行为 token 去噪成连续动作块。推理时，VLA 先预测行为 token，action expert 再输出最终动作。",
+        "block_ids": [
+          "b000058",
+          "b000060",
+          "b000063",
+          "b000066",
+          "b000070"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练顺序上先学习统一 tokenizer，再训练策略。策略基座从 π_0.5 初始化，主干为 PaliGemma-2.6B/SigLIP，token predictor 和 flow-matching action expert 均为约 300M 参数的 Gemma 风格 Transformer。预训练数据约 11,128 小时，包括 3,218.05 小时真实机器人、4,077.32 小时仿真机器人、1,933.27 小时带估计手姿的人类视频和 1,899.51 小时无动作标签第一视角视频。行为 token 自回归损失覆盖全量数据，动作专家损失只用机器人数据。",
+        "block_ids": [
+          "b000016",
+          "b000030",
+          "b000058",
+          "b000071"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在多任务仿真基准中，Ego-MINT 的 RoboCasa365-T 平均成功率为 61.10%，高于最强基线 GR00T-N1.5 的 43.70% 和 π_0.5 的 37.00%。",
+        "block_ids": [
+          "b000056"
+        ],
+        "benchmark": "RoboCasa365",
+        "task": "multi-task simulation average",
+        "condition": "RoboCasa365-T target domain, multi-task learning",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Ego-MINT",
+        "value": 61.1,
+        "baseline": "GR00T-N1.5",
+        "baseline_value": 43.7
+      },
+      {
+        "text": "真机四基础任务平均成功率中，Ego-MINT 在每任务 30 条机器人演示、未见布局和物体位置的条件下达到 91.25%，π_0.5 为 42.50%。",
+        "block_ids": [
+          "b000082",
+          "b000083"
+        ],
+        "benchmark": "real dual-arm robot",
+        "task": "four base manipulation tasks average",
+        "condition": "30 robot demonstrations per task; unseen layouts and object positions; 20 trials per task",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Ego-MINT",
+        "value": 91.25,
+        "baseline": "π_0.5",
+        "baseline_value": 42.5
+      },
+      {
+        "text": "同一真机四任务设置中，Ego-MINT 用 15 条机器人演示加 15 条人类视频平均成功率达到 86.25%，高于只用 15 条机器人演示的 65.00%。",
+        "block_ids": [
+          "b000082",
+          "b000085"
+        ],
+        "benchmark": "real dual-arm robot",
+        "task": "four base manipulation tasks average",
+        "condition": "15R+15H versus 15R; unseen layouts and object positions; 20 trials per task",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Ego-MINT",
+        "value": 86.25,
+        "baseline": "Ego-MINT with 15R",
+        "baseline_value": 65.0
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借鉴的是共享 coarse-to-fine behavior tokenizer 和自适应前缀监督。在动作标签昂贵、人类视频手姿估计噪声大的 VLA 预训练中，它可以让视频和动作先在“行为意图”层面对齐，再只把可信的粗尺度 token 用于监督；机器人本体保留一个 flow-matching action expert，把抽象 token 落到连续动作。该机制适合跨具身 VLA、视频到策略学习和动作条件潜码建模，前提是有成对数据训练对齐，并且目标本体具备可执行的动作解码器。",
+        "block_ids": [
+          "b000030",
+          "b000042",
+          "b000063",
+          "b000071"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述方法仍依赖演示覆盖和质量，在需要精细操作精度的任务上提升有限，后续需要加入机器人交互得到的物理反馈。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000090"
+      ]
+    },
+    {
+      "text": "真机证据主要覆盖四个基础任务和 one-shot 任务。对 Transfer mic、Stack 3 blocks 这类精度要求更高的任务，加入人类视频后成功率仍只有 10% 或 20%。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000086",
+        "b000087"
+      ]
+    },
+    {
+      "text": "视频-动作表征对齐主要通过 t-SNE 定性展示，输入可见部分没有给出跨模态检索或潜码一致性等定量指标。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000062",
+        "b000075"
+      ]
+    },
+    {
+      "text": "仿真对比使用了若干基线原论文报告结果，正文未说明训练数据、计算预算和评测协议是否完全匹配，跨模型结论会受这些设置影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000078"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "输入中未给出 tokenizer 和 policy 的完整训练轮数、优化器、学习率、冻结/解冻策略、阶段切换细节及推理开销。"
+    },
+    "results": {
+      "status": "insufficient_parse",
+      "reason": "输入只包含正文可见的模拟和真机结果，未解析到完整附录、逐任务泛化表、方差、误差棒和全部消融统计。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理基础 VLA 在机器人、人类和野外第一视角数据上的跨具身预训练，核心问题是如何把弱标注人类经验转成机器人操作策略，属于具身基础模型和策略学习的核心方向。",
+      "block_ids": [
+        "b000001",
+        "b000007",
+        "b000009",
+        "b000058"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的共享 coarse-to-fine behavior tokenizer、跨模态重建/特征对齐和 adaptive prefix 监督，可以迁移到跨具身 VLA 预训练和动作条件潜码建模：当人类视频或野外视频缺少可靠动作标签时，先在抽象行为层对齐，再让本体专属的动作专家把 token 落地为连续控制。这个机制针对的是具体可验证的标签噪声和形态差异问题，而不是只借用热门词表。",
+      "block_ids": [
+        "b000030",
+        "b000042",
+        "b000063",
+        "b000071"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.19892",
+    "version": 1,
+    "input_sha256": "165d3255cda0bdad049a4865c2504f96c426289a568c84f96c5c8e13043fc269"
+  },
+  "schema_version": "ohana-v61"
+}

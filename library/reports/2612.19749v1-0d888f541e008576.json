@@ -1,0 +1,235 @@
+{
+  "research_types": [
+    "world model planning",
+    "image world model",
+    "action block execution",
+    "Gauss-Newton feedback",
+    "model predictive control",
+    "robot manipulation and navigation benchmark"
+  ],
+  "abstract_zh": "在图像世界模型中做搜索很昂贵，因此许多规划器会在两次搜索之间执行若干动作，而不使用视觉反馈。我们提出 latent real-time iteration（LRTI），它是面向以动作块预测的冻结图像世界模型的一种执行层。在两次搜索之间的每一步，LRTI 都会编码最新图像，并用一次 Gauss–Newton 迭代更新剩余计划，使后续动作在执行前累积多次校正。它只使用正向 rollout，不需要反向传播或重新训练，并且可以附加到已有规划器上。在四个模拟场景、动作噪声、推挤和恒定动作偏置条件下，针对 LeWM 的评测任务，LRTI 将平均任务成功率从 69% 提高到 83%，覆盖五个世界模型（我们自己的模型和四个公开模型），每个模型配一个规划器。使用我们自己的模型和规划器时，成功率从 79% 提高到 91%，而将同样的校正只每 5 步（1 个动作块）应用一次时为 87%。在该设定下，每 25 步搜索一次并配合 LRTI 达到 91.0%，而每一步都进行收缩时域搜索达到 90.8%，但后者约需 14 倍的模型调用。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "图像世界模型规划的主要困难是搜索很贵：规划器常常拿到一个 25 步动作计划后，在中间几步不使用新图像；当动作有噪声、物体被推、执行有固定偏置时，剩余计划一直得不到视觉校正，直到下一次昂贵搜索才可能修正。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000020"
+        ]
+      },
+      {
+        "text": "另一极端是每步都重新搜索，模型调用开销大，且计划频繁重做；因此需要一种只用已有冻结世界模型、不重新训练、每步都能根据新图像小修剩余计划的执行层。",
+        "block_ids": [
+          "b000007",
+          "b000065"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是 LeWM、Fast-LeWM 这类 receding-horizon 规划：每 25 步做一次昂贵搜索，块内执行不反馈。作者把它改成三层节奏：模型仍按 5 个动作一个块预测，搜索仍稀疏，但在两次搜索之间每一步都用最新图像重建潜历史，并对剩余计划做一次 Gauss–Newton 小更新。论文主张这样能让后续动作累积多次校正；从消融看，收益主要来自每一步都用最新图像，而不是每次做很多迭代。",
+        "block_ids": [
+          "b000007",
+          "b000060",
+          "b000063"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型侧沿用图像编码器和潜变量预测器：历史包含若干时刻的 latent 和已发出的动作块，计划由 H 个长度为 b 的动作块组成，作者默认 b=5、H=5，因此一次搜索得到 25 步计划。目标图像编码为 latent 后，计划代价是各块预测 latent 与目标 latent 的加权误差，再加动作幅度正则。LRTI 不改这个模型，只把它作为执行时的校正器。",
+        "block_ids": [
+          "b000017",
+          "b000018",
+          "b000019",
+          "b000020",
+          "b000034"
+        ]
+      },
+      {
+        "text": "搜索侧可以是作者自己的 MS-GN，也可以接到公开 LeWM、Fast-LeWM、DINO-WM、PLDM 的 planner 上。MS-GN 每 25 步从若干固定动作起点和 CEM 候选中选最优计划；接公开模型时保留其原有 planner，但按 LeWM 协议每隔 25 步搜索，并把它们的 latent 尺度对齐到作者模型的坐标方差，以让目标误差可比。",
+        "block_ids": [
+          "b000032",
+          "b000042"
+        ]
+      },
+      {
+        "text": "每步校正时，LRTI 先编码最新图像，并用最新 latent 和已发送的未观测执行动作重建预测历史；然后把剩余动作重新切成从当前步开始的 K 个块。由于预测器一次只推进整块，最后不足块用零动作补住。作者将每个块只共享一个动作偏移，用有限差分估计残差 Jacobian：一次批量 rollout 当前计划和每个未知量对应的微扰计划；解一个带阻尼的 Gauss–Newton 系统得到块偏移，再试几个步长并选择目标误差更小的计划。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000030",
+          "b000028",
+          "b000038"
+        ]
+      },
+      {
+        "text": "每一步只做一次这样的更新，因此一个动作在执行前会累加它所在列多次块偏移；执行时再裁剪到动作边界。整个方法只用冻结模型的前向 rollout，不做反向传播、不重新训练规划器，单步成本约为 mK+6 次模型调用，远低于一次完整搜索。",
+        "block_ids": [
+          "b000040",
+          "b000038",
+          "b000007"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "作者的世界模型以 LeWM 训练设置为基础，编码器按 LeWM 方式训练并冻结；预测器改为用 MLP 输出最近 latent 的变化，用多步 rollout 平方误差训练。LRTI 本身没有训练阶段，只在已有模型和 planner 上做在线校正；评测使用 LeWM 四场景每场景 50 个任务，训练任务用于选择场景相关权重 alpha。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000019"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在四个模拟场景、九个扰动条件下，五个世界模型配一个 planner 的平均任务成功率从 69% 提高到 83%；论文报告七组模型与规划器组合的增益都显著。",
+        "block_ids": [
+          "b000003",
+          "b000053"
+        ],
+        "benchmark": "LeWM evaluation",
+        "task": "four-scene disturbed planning",
+        "metric": "task success",
+        "method": "LRTI",
+        "baseline": "planner without LRTI",
+        "value": 83,
+        "baseline_value": 69,
+        "unit": "%",
+        "condition": "averaged over five world models, nine disturbances"
+      },
+      {
+        "text": "使用作者模型和 MS-GN，扰动下成功率从 79% 提升到 91%；同样的校正只每 5 步一次时为 87%，说明每步使用最新图像比按块校正更有效。",
+        "block_ids": [
+          "b000003",
+          "b000053"
+        ],
+        "benchmark": "LeWM evaluation",
+        "task": "four-scene disturbed planning",
+        "metric": "task success",
+        "method": "LRTI with MS-GN",
+        "baseline": "planner without LRTI",
+        "value": 91,
+        "baseline_value": 79,
+        "unit": "%",
+        "condition": "correction every 5 steps reaches 87%"
+      },
+      {
+        "text": "在作者模型和九个扰动下，每 25 步搜索一次并加 LRTI 达到 91.0%，与每步收缩时域搜索的 90.8% 接近，但后者约需 14.7 倍模型调用；加 LRTI 只增加 2.2% 调用。",
+        "block_ids": [
+          "b000003",
+          "b000065"
+        ],
+        "benchmark": "LeWM evaluation",
+        "task": "four-scene disturbed planning",
+        "metric": "task success",
+        "method": "search every 25 steps + LRTI",
+        "baseline": "shrinking-horizon search every step",
+        "value": 91.0,
+        "baseline_value": 90.8,
+        "unit": "%",
+        "condition": "model calls: per-step search about 14.7 times more"
+      },
+      {
+        "text": "完整系统表中，GN-LRTI 在 Reacher 扰动评测取得 97.0%，高于公开的 Fast-LeWM 63.1%、LeWM+CEM 61.1%、DINO-WM+CEM 49.8% 和 PLDM+CEM 52.7%。",
+        "block_ids": [
+          "b000051",
+          "b000054"
+        ],
+        "benchmark": "Reacher disturbance evaluation",
+        "task": "Reacher with disturbances",
+        "metric": "task success",
+        "method": "GN-LRTI",
+        "baseline": "Fast-LeWM",
+        "value": 97.0,
+        "baseline_value": 63.1,
+        "unit": "%",
+        "condition": "disturbed success over 9 disturbances"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借用的机制不是新的世界模型，而是稀疏搜索加每步低成本潜空间小修的执行层：在 VLA 或 WAM 输出动作 chunk 的场景里，若模型已能从 latent history 预测未来块并给出目标误差，就能用新观测重建历史，只做少量前向 rollout 解一次线性化校正，而不必每步重跑昂贵 planner。",
+        "block_ids": [
+          "b000007",
+          "b000034",
+          "b000038"
+        ]
+      },
+      {
+        "text": "这适合对延迟敏感的在线机器人策略、测试时自适应，或智能体长任务里在两次工具调用、子目标搜索之间修订后续计划；前提是任务目标可被 latent 表征、动作偏差和模型误差在局部近似线性。迁移到真实机器人前还需验证模型调用延迟、历史噪声和未观测执行动作的影响。",
+        "block_ids": [
+          "b000065",
+          "b000070",
+          "b000073"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究图像世界模型规划中的动作块执行与逐视觉反馈校正，属于世界模型驱动策略、具身基础模型规划和测试时自适应的核心问题。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000046"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "作者提出的每步一次潜空间 Gauss–Newton 小修、块内共享偏移、只依赖冻结模型前向 rollout 的执行层，可能迁移到 VLA 或 WAM 的长动作 chunk 在线修正，以及智能体在昂贵搜索之间的计划修订；迁移合理性在于这些系统也常在观测到来后需要低成本更新后续动作，而论文给出了具体计算预算和仿真证据。",
+      "block_ids": [
+        "b000034",
+        "b000038",
+        "b000065"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "论文自述当前 H1 到 H3 的测试主要在仿真中完成，模拟器在每一步等待决策；实时和真实机械臂实验仍列为后续计划。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000072",
+        "b000073"
+      ]
+    },
+    {
+      "text": "作者指出 H3 在 TwoRoom 恒定偏置设定下未被完全支持，因为每步搜索与每 25 步搜索加 LRTI 的差值可能达到 5.1 点损失。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000066"
+      ]
+    },
+    {
+      "text": "从分析看，公开模型接入时作者改变了 PLDM 的规划方式并对 latent 尺度做归一，结果依赖这类适配；如果目标 latent 表征不可比或模型误差非线性，单步校正的收益可能减弱。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000042"
+      ]
+    },
+    {
+      "text": "实验扰动是作者构造的动作噪声、推挤和恒定偏置，成功判据依赖 LeWM 评测协议和 50 步 goal test，不能直接外推到真实机器人的感知噪声、通信延迟和未观测状态。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000048",
+        "b000049"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.19749",
+    "version": 1,
+    "input_sha256": "df598a4f04b7a8e6b6d55c833d5ad34d07d1e23b312f1bcec9e3ed06fb967519"
+  },
+  "schema_version": "ohana-v61"
+}

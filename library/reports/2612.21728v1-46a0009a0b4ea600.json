@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "世界模型",
+    "VLA/机器人操作策略",
+    "几何监督",
+    "Diffusion/Flow Matching",
+    "具身智能"
+  ],
+  "abstract_zh": "World action models (WAMs) 通过联合视觉预测和动作生成学习机器人操作。然而，重建场景外观并不显式约束夹爪、物体和放置目标之间的三维相对位置。几厘米的深度误差就可能导致抓取失败或放置错位。几何可以提供互补监督，但通过估计目标研究几何，容易把监督效果和重建误差混在一起。我们基于高质量几何监督研究其对策略学习的贡献，同时尽量限制估计误差的影响。在仿真中，我们从 ground-truth depth 构造这些目标。我们的方法 AuxGeoWAM 增加一个辅助 geometry diffusion transformer，以主干的视觉特征为条件，对当前和未来的 XYZ point maps 去噪。固定的非对称 attention 允许几何读取视觉特征，但在整个训练过程中防止 policy 读取 geometry tokens。几何梯度因此监督主干，而不会形成对辅助分支的前向依赖。推理时移除该分支，保留原始输入和 inference architecture，避免部署时额外需要准确的几何观测。AuxGeoWAM 在 LIBERO 上达到 99.25% success，在 RoboTwin 2.0 上达到 93.17%。在 LIBERO-Plus 上，未经适配的 LIBERO-trained policy 比 Fast-WAM-Joint 高 6.35 个百分点。在 RoboTwin 上，当仅在 Clean 数据上训练时，同一基线相比在 Random 上提升 6.80 个百分点、在 Clean 上提升 6.46 个百分点。在四个真实世界 pick-and-place 任务中，AuxGeoWAM 达到 75.0% success，比评估中最强 baseline 高 22.5 个百分点。消融比较了 ground-truth XYZ 和 teacher features，以及 head-only 和 three-view 监督。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "WAM 用未来视频预测和动作生成来学操作策略，但画面重建主要约束外观，并不直接告诉模型夹爪、物体和放置目标之间该差几厘米，而抓取和放置恰恰对这些三维相对位置很敏感。",
+        "block_ids": [
+          "b000006",
+          "b000017"
+        ]
+      },
+      {
+        "text": "把几何加入 WAM 训练还有另一麻烦：如果几何目标来自 teacher 估计，策略收益会被三维估计误差干扰；如果几何作为输入部署，又要求现场有可靠深度或三维重建，增加传感器和计算负担。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是给 WAM 加几何预测头，或用 teacher feature 监督空间表征，但常常让策略在训练或推理时读取几何信息。作者改成几何只在训练阶段作为去噪目标，通过单向 attention 把梯度回传到动作所用的视觉特征，部署时完全删掉辅助分支。",
+        "block_ids": [
+          "b000009",
+          "b000018",
+          "b000033"
+        ]
+      },
+      {
+        "text": "他们同时用 simulator ground-truth depth 或真实 head-camera depth 构造 XYZ target，以尽量把“几何监督有没有用”和“teacher 估得准不准”分开。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练前先造 target：仿真中把 demonstrations 重新跑一遍，拿 RGB 和 simulator ground-truth depth；真机只用 head-camera depth。有效像素按相机内参反投影成当前帧和未来帧的 XYZ point map，再按每个相机固定的中心和尺度归一化，无效像素不计入 loss。",
+        "block_ids": [
+          "b000020",
+          "b000123",
+          "b000124",
+          "b000152"
+        ]
+      },
+      {
+        "text": "辅助分支是一个 geometry diffusion transformer，对归一化后的坐标直接做 flow matching。干净坐标加噪后切成 patch，进入自己的 transformer；它以噪声水平、指令和允许的视频特征为条件，最后回归干净 XYZ。",
+        "block_ids": [
+          "b000021",
+          "b000023"
+        ]
+      },
+      {
+        "text": "关键约束是 fixed asymmetric attention：geometry token 只能读取视频特征，不能读取 action token；视频和 action token 在整个训练过程中都不能读取 geometry token。于是几何 loss 只通过反向传播改变 backbone 的视觉特征，不形成动作对几何 token 的前向依赖。",
+        "block_ids": [
+          "b000027",
+          "b000024",
+          "b000028"
+        ]
+      },
+      {
+        "text": "优化时在原 WAM 的视频-动作 loss 上增加几何 flow-matching loss；有 point-map 标注的样本才加几何项。推理时删除 Geometry DiT 和其专用投影，模型仍按原来的 RGB views、robot state 和 decoding procedure 生成 action chunk。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000032",
+          "b000033",
+          "b000131"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "仿真主实验使用 Fast-WAM-Joint backbone，不从预训练 robot policy 初始化；LIBERO 和 RoboTwin 2.0 分别用 replay 得到的 RGB-depth 对训练 30,000 steps，global batch size 为 128/1024，Geometry DiT 从 Wan2.2 Video DiT 权重初始化。真机实验从 LingBot-VA checkpoint 初始化，stage 1 在 3,712 episodes 上按原目标训练 10,000 steps，stage 2 在 1,973 条有 head depth 的 Supermarket episodes 上再训练 10,000 steps；只有 AuxGeoWAM 在第二阶段使用 head-camera XYZ 监督。",
+        "block_ids": [
+          "b000043",
+          "b000127",
+          "b000129",
+          "b000044",
+          "b000145",
+          "b000152",
+          "b000153"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 的 2,000 个 trials 上，AuxGeoWAM success rate 为 99.25%（1,985 次成功），公开报告的 Fast-WAM-Joint 为 98.50%。",
+        "block_ids": [
+          "b000047",
+          "b000025"
+        ],
+        "benchmark": "LIBERO",
+        "metric": "success rate",
+        "method": "AuxGeoWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 99.25,
+        "baseline_value": 98.5,
+        "unit": "%",
+        "condition": "2000 trials, inference without geometry branch"
+      },
+      {
+        "text": "在 RoboTwin 2.0 Clean 与 Random 平均上，AuxGeoWAM success rate 为 93.17%，Fast-WAM-Joint 平均为 90.60%。",
+        "block_ids": [
+          "b000049",
+          "b000025"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "metric": "average success rate",
+        "method": "AuxGeoWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 93.17,
+        "baseline_value": 90.6,
+        "unit": "%",
+        "condition": "Clean and Random average"
+      },
+      {
+        "text": "在 LIBERO-Plus 无适配评测中，AuxGeoWAM 七类扰动平均 success rate 为 74.72%，retrained Fast-WAM-Joint 为 68.37%。",
+        "block_ids": [
+          "b000055",
+          "b000053"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "metric": "average success rate",
+        "method": "AuxGeoWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 74.72,
+        "baseline_value": 68.37,
+        "unit": "%",
+        "condition": "zero-shot from LIBERO checkpoint, unweighted mean across seven perturbations"
+      },
+      {
+        "text": "在 AGIBOT G1 四个 pick-and-place 任务、每任务 20 trials 的完整成功率评测中，AuxGeoWAM 为 75.0%，评估中最强基线 pi0.5 为 52.5%。",
+        "block_ids": [
+          "b000067",
+          "b000064"
+        ],
+        "benchmark": "real-world G1 pick-and-place",
+        "metric": "full-task success rate",
+        "method": "AuxGeoWAM",
+        "baseline": "pi0.5",
+        "value": 75.0,
+        "baseline_value": 52.5,
+        "unit": "%",
+        "condition": "four products, 80 pooled trials, deployment without depth or point maps"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种“训练期加入多模态辅助目标、推理期删除辅助分支”的机制，适合具身基础模型在部署接口已经固定、现场传感器不可靠时引入三维、力或规划信号；前提是有高质量离线 target，并保证辅助分支不会成为推理依赖。",
+        "block_ids": [
+          "b000008",
+          "b000033",
+          "b000154"
+        ]
+      },
+      {
+        "text": "fixed asymmetric attention 可作为一种因果隔离工具：当研究某类辅助表征是否真的改善动作表征时，只允许辅助读取主特征、不允许主策略读取辅助 token，能避免把推理捷径误当成表征改进。",
+        "block_ids": [
+          "b000027",
+          "b000074"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "主要研究问题是 WAM 操作策略如何利用几何监督改进抓取和放置，直接落在具身基础模型、世界模型、空间智能和策略学习交叉处。",
+      "block_ids": [
+        "b000006",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出并验证的是单向 attention 加 training-only geometry denoising；它可能迁移到其他 VLA/世界模型中需要隐藏部署依赖、或用高质量离线监督分离 teacher 噪声与监督收益的问题，但迁移仍需在目标域上验证。",
+      "block_ids": [
+        "b000027",
+        "b000033",
+        "b000008"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "主仿真结论依赖 replay 得到的 simulator ground-truth depth，与真实部署中稳定获取深度或三维几何的困难并不等同；真机几何监督只使用 head-camera depth，wrist 视图没有对应 target，不同实验的几何监督强度并不完全一致。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000043",
+        "b000123",
+        "b000152"
+      ]
+    },
+    {
+      "text": "ten-task ablation 只用 10 个低成功率 RoboTwin tasks、5 epochs/7,000 steps，和主实验 30,000 steps 分开训练，不能直接用于估计全量性能，主要支持相对趋势。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000072",
+        "b000066",
+        "b000073"
+      ]
+    },
+    {
+      "text": "真实世界评测只覆盖四个产品、每条件 80 trials，完整成功率依赖人类评分，样本量较小；robustness 也只测试降低桌面高度和更换桌面纹理两类扰动。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000064",
+        "b000069",
+        "b000158"
+      ]
+    },
+    {
+      "text": "作者指出，用 learned teacher 提供几何目标时，小的 policy 增益难以区分是几何本身收益不足，还是 teacher 误差遮蔽了收益；本文用 ground-truth XYZ 缓解该问题，但未证明真实深度估计 teacher 可以替代高质量目标。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000007",
+        "b000014"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.21728",
+    "version": 1,
+    "input_sha256": "3a93539b5136bd213dfa881b08e14164ffe2c330a6fb31d3e3d1e4dae723c121"
+  },
+  "schema_version": "ohana-v61"
+}
