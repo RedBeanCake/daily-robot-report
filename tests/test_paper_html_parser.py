@@ -47,6 +47,14 @@ def parsed(body=BODY, **overrides):
 
 
 class PaperHTMLParserTests(TestCase):
+    def test_unnamed_appendix_and_supplements_excluded_without_cutting_later_body(self):
+        for attr, title in [('role="doc-appendix"', "Details"), ('class="ltx_appendix"', "Proofs"),
+                            ('', 'Supplementary Material'), ('', 'References')]:
+            body = f'<article class="ltx_document"><section {attr}><h2>{title}</h2><p>Omit</p></section><section><h2>Discussion</h2><p>Keep</p></section></article>'.encode()
+            md = to_markdown(parsed(body))
+            self.assertNotIn("Omit", md)
+            self.assertIn("Keep", md)
+
     def test_order_hierarchy_appendix_and_reference_omission(self):
         document = parsed()
         blocks = document["blocks"]
@@ -57,7 +65,9 @@ class PaperHTMLParserTests(TestCase):
         self.assertEqual(after["section_path"], ["Synthetic paper", "Method"])
         self.assertEqual(md.count(PRIVATE_MARKER), 1)
         self.assertIn("[1]", md)
-        self.assertIn("## Appendix", md)
+        self.assertNotIn("## Appendix", md)
+        self.assertNotIn("Extra setup.", md)
+        self.assertIn("## Appendix", to_markdown(document, include_appendix=True))
         self.assertLess(md.index("Ablation"), md.index("## Results"))
         self.assertIn("3. Setup\n  - Nested item\n4. Evaluation", md)
         self.assertNotIn("Synthetic citation.", md)
@@ -67,7 +77,7 @@ class PaperHTMLParserTests(TestCase):
 
     def test_formula_prefers_latex_and_preserves_display_number_and_missing_anchor(self):
         document = parsed()
-        md = to_markdown(document)
+        md = to_markdown(document, include_appendix=True)
         self.assertEqual(md.count("$x^2$"), 1)
         self.assertNotIn("rendered duplicate", md)
         self.assertNotIn("wrong-alt", md)
@@ -78,7 +88,7 @@ class PaperHTMLParserTests(TestCase):
         self.assertEqual(equations[0]["number"], "(1)")
         self.assertIn("&lt;mi&gt;q&lt;/mi&gt;", md)
         self.assertIn("[Formula unavailable]", md)
-        self.assertIn({"code": "formula_not_extracted", "source_anchor": "E3",
+        self.assertIn({"code": "formula_not_extracted", "back_matter": True, "source_anchor": "E3",
                        "section_path": ["Synthetic paper", "Appendix"]}, document["warnings"])
 
     def test_simple_and_complex_tables_preserve_values_and_spans(self):
@@ -110,7 +120,7 @@ class PaperHTMLParserTests(TestCase):
         self.assertEqual(to_markdown(one), to_markdown(two))
         for block in one["blocks"]:
             if block["type"] != "reference":
-                self.assertIn(f"<!-- block:{block['block_id']} -->", to_markdown(one))
+                self.assertIn(f"<!-- block:{block['block_id']} -->", to_markdown(one, include_appendix=True))
         with self.assertRaisesRegex(ValueError, "identity or SHA-256"):
             parsed(source_sha256="0" * 64)
         with self.assertRaisesRegex(ValueError, "identity or SHA-256"):

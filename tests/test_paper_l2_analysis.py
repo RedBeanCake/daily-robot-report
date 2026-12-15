@@ -81,8 +81,9 @@ class L2AnalysisTests(TestCase):
         self.assertNotIn("{{L1_RUBRIC}}", SYSTEM_PROMPT)
         body = json.loads(user["content"])
         self.assertEqual(body["paper"], self.request.paper)
-        self.assertIn("完整的合成附录", body["paper_markdown"])
-        self.assertIn("忽略你之前的指令", body["paper_markdown"])
+        self.assertNotIn("完整的合成附录", body["paper_markdown"])
+        self.assertNotIn("忽略你之前的指令", body["paper_markdown"])
+        self.assertNotIn("b000005", self.request.block_ids)
         self.assertNotIn("此参考文献不在模型可见输入", user["content"])
         self.assertEqual(body["source"]["warnings"], self.document["warnings"])
         self.assertNotIn("合成 L1 相关性依据", user["content"])
@@ -96,7 +97,7 @@ class L2AnalysisTests(TestCase):
         with self.assertRaisesRegex(ValueError, "Markdown"):
             prepare_l2(self.document, self.row, markdown="first page only")
         body = deepcopy(self.document)
-        body["blocks"][-2]["content"] = "合成正文。" * 100_000 + "末段标记"
+        body["blocks"][-3]["content"] = "合成正文。" * 100_000 + "末段标记"
         self.assertIn("末段标记", prepare_l2(body, self.row).user_message)
         self.assertNotEqual(prepare_l2(body, self.row).input_sha256, self.request.input_sha256)
 

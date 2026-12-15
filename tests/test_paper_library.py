@@ -292,6 +292,14 @@ class LibraryTests(TestCase):
         self.assertEqual(self.lib.run["pending"], 0)
         self.assertEqual(len(self.client.requests), 4)
 
+    def test_prior_full_input_report_does_not_trigger_new_paid_work(self):
+        self.populate()
+        with patch.dict("paper_library.FIRST", {
+                "prompt_sha256": "1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca"}):
+            self.execute()
+        self.assertFalse(self.lib.select(1))
+        self.assertEqual(len(self.client.requests), 2)
+
     def test_editor_upgrade_only_and_protocol_invalidation(self):
         self.populate()
         self.execute()

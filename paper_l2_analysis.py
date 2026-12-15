@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator
 
 from arxiv_collector import normalize_id
 from paper_analysis_scheduler import analysis_key, hashes_valid, validate_analysis_state
-from paper_document import document_bytes, to_markdown
+from paper_document import back_matter, body_ids, document_bytes, to_markdown
 from paper_filter_v3 import PROMPT_PATH as L1_PROMPT_PATH, PROMPT_VERSION as L1_PROMPT_VERSION, classify
 from paper_fulltext_structure import official_html_identity
 from paper_l2_content import NORMALIZED_V3, V3, V3_ADAPTER, V3_SCHEMA, V3_VALIDATOR, normalize_v3, v3_issues
@@ -124,9 +124,13 @@ def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abs
     rendered = to_markdown(document)
     if markdown is not None and markdown != rendered:
         raise ValueError("Markdown does not match the full PaperDocument projection")
-    block_ids = [block["block_id"] for block in document["blocks"] if block["type"] != "reference"]
+    block_ids = body_ids(document)
     source = {key: document[key] for key in ("title", "source_url", "source_sha256", "verification_basis",
                                              "parser_version", "warnings")}
+    source["warnings"] = [w for w in source["warnings"] if not isinstance(w, dict) or not back_matter(w)]
+    if not any(b["type"] != "heading" and not back_matter(b) and b["content"].strip()
+               for b in document["blocks"]):
+        raise ValueError("No analysis body")
     source.update(paper_document_sha256=sha(archived), markdown_sha256=sha(rendered.encode()))
     inputs = {"paper": {"id": paper_id, "version": version}, "source": source,
               "block_ids": block_ids, "paper_markdown": rendered}
