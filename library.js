@@ -675,3 +675,65 @@ async function init(){
   await navigate();
 }
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));
+
+const wallKey='ohana.reader.wall.v1';
+const wideReader=matchMedia('screen and (min-width:901px)');
+let wallChoice=null;
+try{wallChoice=localStorage.getItem(wallKey);}catch{}
+function showWall(src){
+  wallChoice=src;
+  const reader=$('#reader');
+  const local=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
+  reader.querySelector('.peek')?.remove();
+  reader.classList.toggle('has-wall',local);
+  reader.style.setProperty('--wall',local?'url('+src+')':'none');
+  const button=$('#wall');
+  button.textContent=local?'移除背景':src==='off'?'显示背景':'隐藏背景';
+  if(local || src==='off' || !wideReader.matches)return;
+  const img=el('img','peek');
+  img.alt='';
+  img.fetchPriority='low';
+  img.onerror=()=>img.remove();
+  reader.prepend(img);
+  img.src='reader.webp';
+}
+showWall(wallChoice);
+wideReader.onchange=()=>showWall(wallChoice);
+$('#wall').onclick=()=>{
+  showWall(wallChoice===null?'off':null);
+  try{
+    if(wallChoice===null)localStorage.removeItem(wallKey);
+    else localStorage.setItem(wallKey,wallChoice);
+  }catch{toast('仅在本次访问中生效');}
+};
+$('#chooseWall').onclick=()=>$('#wallFile').click();
+$('#wallFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){
+    toast('请选择 5 MiB 以内的 PNG、JPEG 或 WebP 图片');
+    return;
+  }
+  try{
+    const img=await createImageBitmap(file);
+    // The supplied pair is two square portraits side by side.
+    const pair=Math.abs(img.width/img.height-2)<.02;
+    // Match the portrait crop in the supplied 2048 × 1152 landscape.
+    const peek=Math.abs(img.width/img.height-16/9)<.005;
+    const width=peek?img.width*804/2048:pair?img.width/2:img.width;
+    const left=peek?img.width*688/2048:img.width-width;
+    const scale=Math.min(1,960/Math.max(width,img.height));
+    const canvas=el('canvas');
+    canvas.width=Math.max(1,Math.round(width*scale));
+    canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');
+    if(peek)ctx.setTransform(-1,0,0,1,canvas.width,0);
+    ctx.drawImage(img,left,0,width,img.height,0,0,canvas.width,canvas.height);
+    img.close();
+    const src=canvas.toDataURL('image/png');
+    showWall(src);
+    try{localStorage.setItem(wallKey,src);toast('阅读背景仅保存在此浏览器');}
+    catch{toast('背景仅在本次访问中生效');}
+  }catch{toast('无法读取背景图片');}
+};

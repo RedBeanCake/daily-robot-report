@@ -15,7 +15,7 @@ class PublicSiteTests(TestCase):
         self.site = self.root / "_site"
         self.run = "20261209T141712-" + "a" * 32 + ".json"
         self.report = "2612.12345v1-0123456789abcdef.md"
-        for name in ("index.html", "library.js", "library.css", "archive/old.html"):
+        for name in ("index.html", "library.js", "library.css", "reader.webp", "archive/old.html"):
             self.put(name, "public")
         self.put("history.html", "[old](archive/old.html)")
         self.put("data/legacy-filters.json", {"2026-12-09": [self.run]})
@@ -43,7 +43,7 @@ class PublicSiteTests(TestCase):
         prepare(self.root, self.site)
         files = {p.relative_to(self.site).as_posix(): p.read_text()
                  for p in self.site.rglob("*") if p.is_file()}
-        self.assertEqual(len(files), 13)
+        self.assertEqual(len(files), 14)
         self.assertNotIn("PRIVATE", "".join(files.values()))
         self.assertEqual(files["library/reports/" + self.report], "public report")
         self.assertEqual(json.loads(files["library/records/2026-12-08.json"])[0]["l1"],
