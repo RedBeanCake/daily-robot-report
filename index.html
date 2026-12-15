@@ -26,7 +26,10 @@
         <button data-source="all"><i data-icon="layers"></i>全部来源<span></span></button>
         <button data-source="arxiv"><i data-icon="arxiv"></i>arXiv 具身科研<span></span></button>
         <button data-source="hf"><i data-icon="smile"></i>Hugging Face<span></span></button>
+        <button data-source="hot"><i data-icon="circle"></i>alphaXiv Hot<span></span></button>
+        <button data-source="radar"><i data-icon="arxiv"></i>Embodied AI Radar<span></span></button>
       </nav>
+      <small id="pendingExternal" hidden></small>
     </section>
     <section><h3>分析层级</h3>
       <nav id="levels">
@@ -58,7 +61,7 @@
       <div class="eyebrow" id="scope">ALL PAPERS</div>
       <div class="list-title"><h1 id="listTitle">论文动态</h1><span id="count"></span></div>
       <div class="list-controls"><button id="filter" class="mobile"><i data-icon="filter"></i>筛选</button>
-        <select aria-label="论文排序" id="sort"><option value="priority">重要程度</option><option value="time">最新公告</option><option value="rt">相关性 R 优先</option><option value="tr">启发性 T 优先</option><option value="heat">外部热度</option><option value="title">标题 A–Z</option></select>
+        <select aria-label="论文排序" id="sort"><option value="native" hidden>来源顺序</option><option value="priority">重要程度</option><option value="time">最新日期</option><option value="rt">相关性 R 优先</option><option value="tr">启发性 T 优先</option><option value="heat">外部热度</option><option value="title">标题 A–Z</option></select>
         <button id="clear">清除筛选</button>
       </div>
     </div>
