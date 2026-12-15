@@ -1,0 +1,260 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA 策略",
+    "测试时适应",
+    "空间泛化",
+    "双系统机器人架构",
+    "机器人操作基准"
+  ],
+  "abstract_zh": "双系统机器人架构把一个慢规划器（System 2）和一个快 vision-language-action（VLA）策略（System 1）配对：前者知道要操作什么以及它在哪里，后者知道怎么做。从少量演示微调出来的 VLA 在物体偏离演示位置时会失败，而现有接口要么不携带坐标系，要么要求训练底层策略，要么把技能从底层策略那里拿走。我们提出一个几何接口。每个 episode 中，System 2 发送被抓取物体和放置目标的身份，以及它们相对演示位置的偏移。System 1 是放在 test-time kinematic re-anchoring wrapper 内的冻结 VLA：它把策略的状态和图像映射到训练坐标系，再把动作通过机器人运动学映射回来，并在搬运过程中把锚点从物体交给目标。该接口无需训练且模型无关；使用真实图像时，每步只增加不到 1% 的延迟。在 LIBERO-PRO 的 7–28 cm 纯位置平移上，当从一台固定相机合成一致视图并使用真值 mask 和 offset 时，读 state 的 pi0.5 从 750 个 scene 中的 335 个提升到 713 个（95%）；在使用可部署感知且不调用 large language model（LLM）时提升到 706 个。在交换物体的 LIBERO-PRO official position protocol 下，真 offset 使同一策略在 2000 个 episode 中从 269 个提升到至少 1151 个（使用 simulator-rendered training-frame views），并使 state-free pi0.5 在使用真实图像时从 692 个提升到 1133 个；在模拟的 5-DoF 臂上，使用这些视图时，它们把单位置 SmolVLA 从 256 个 scene 中的 26 个提升到 235 个。5 mm 的 offset 误差没有造成可测量的损失。在一个 agentic harness 的 scene 上，使用该接口的两调用 harness 以 step-by-step planner 二十分之一的 LLM 成本解决 17 个 scene 中的 10 个。几何消息是冻结 VLA 的 training-free first tier，值得在逐步规划之前尝试。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 VLA 经几十条演示微调后擅长“怎么做”，却常在物体位置变了之后失败；System 2 知道物体在哪，但常见接口要么不给坐标系，要么要求底层策略重新训练，要么把搬运、放置等技能从 VLA 里拿走，交给规划器或分析原语完成。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000009",
+          "b000016"
+        ]
+      },
+      {
+        "text": "更具体地说，单一位置演示可能让读关节状态的策略学到“到固定训练位置再操作”，而不是“跟着物体走”；这看起来像空间泛化失败，实际很多是执行坐标系错位，不一定需要新数据或新技能。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000180"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者保留接近传统双系统的分工：System 2 负责语义和测量，判断抓什么、放到哪里并测出偏移；但接口每集只传身份与 offset，不传动作指令，也不改变冻结 VLA 的权重。",
+        "block_ids": [
+          "b000010",
+          "b000022",
+          "b000024"
+        ]
+      },
+      {
+        "text": "关键改动是给 System 1 外包一层 test-time kinematic re-anchoring：把机器人当前状态和图像换算回演示坐标系，让冻结策略以为物体仍在原位；执行动作时再按机器人运动学换回真实世界，并在抓取后把锚点从物体平滑交给放置目标。这样解决的是坐标系错位，而不是让 planner 接管技能；零 offset 时它等于恒等映射。",
+        "block_ids": [
+          "b000029",
+          "b000032",
+          "b000010",
+          "b000138"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每集 System 2 只发 m=(g,to,Delta_g,Delta_to)，表示要抓的物体、要放的目标，以及两者相对演示 anchor 的位移；多阶段任务按顺序发列表，失败后重测。wrapper 使用 policy card 里的一次性信息：anchor、演示 transport 的抬升点 p0、平均方向 u、长度 L、起始构型、策略 state/action 空间和机器人运动学模型。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000025"
+        ]
+      },
+      {
+        "text": "控制时，抓取稳定前 active offset 是 Delta_g；抓取后按虚拟 transport progress s 交给目标，Delta(s)=(1-s)Delta_g+sDelta_to。策略看到的是 virtual end effector v_t=r_t-Delta(t)：末端状态替换为 v_t，关节状态替换为真实位姿减 offset 后的 IK；输出末端 delta 时加回 offset 变化，输出绝对关节角时先 FK 再加 offset，再通过执行层处理姿态耦合。夹爪命令不动，抓取前做 pre-alignment。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000032",
+          "b000033",
+          "b000144"
+        ]
+      },
+      {
+        "text": "状态和图像要一起改。若只改状态，真实图仍显示物体不在 anchor，读 proprioception 的策略会被矛盾信号影响。论文用固定相机合成 canonical view：抠掉机器人和偏移物体，修补背景，把物体贴回 anchor，并按虚拟机器人姿态渲染；模拟器规范帧作为 privileged upper bound。可部署 System 2 用模板匹配、SAM 2 或 SAM 3 instance selection 测 offset，LLM 只补语义或选候选。",
+        "block_ids": [
+          "b000038",
+          "b000146",
+          "b000041",
+          "b000151"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文方法本身不训练模型；所有实验都在模拟器中评测三个冻结策略。SmolVLA 在 SO-100 上用 72 或 50 条固定 block 位置的 scripted demonstrations 微调；LIBERO-PRO 用公开的 pi0.5 LeRobot checkpoint 和 RLinf pi0.5 checkpoint，后者在 130 个 LIBERO 任务上微调。实验包含 LIBERO-PRO O40、census、RPent scenes、graded shifts 以及 SO-100 移位场景，总计超过五万条模拟 episode。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000011",
+          "b000158",
+          "b000159"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-PRO 的 7–28 cm 纯位置平移（LIBERO-Object，750 个 scene）上，读 state 的 pi0.5 从 335/750 提升到 713/750；去掉真值 mask/offset、改用可部署感知且不调用 LLM 后仍为 706/750。",
+        "benchmark": "LIBERO-PRO graded shifts",
+        "task": "LIBERO-Object pure shifts",
+        "metric": "成功 scene 数",
+        "method": "pi0.5 + re-anchoring with true masks/offsets",
+        "baseline": "pi0.5 unwrapped",
+        "value": 713,
+        "baseline_value": 335,
+        "unit": "scene",
+        "condition": "750 scenes, 7-28 cm",
+        "block_ids": [
+          "b000057",
+          "b000061",
+          "b000062"
+        ]
+      },
+      {
+        "text": "在 LIBERO-PRO O40 官方 position swap 协议（40 tasks × 50 initial states，2000 episodes）中，真 offset 与真实图像把 pi0.5 从 269/2000 提到 793/2000，把 state-free pi_RLinf 从 692/2000 提到 1133/2000。",
+        "benchmark": "LIBERO-PRO O40",
+        "task": "position swaps",
+        "metric": "成功 episode 数",
+        "method": "pi0.5 + re-anchoring, true offsets and real images",
+        "baseline": "pi0.5 unwrapped",
+        "value": 793,
+        "baseline_value": 269,
+        "unit": "episode",
+        "condition": "state-free pi_RLinf: 692 to 1133",
+        "block_ids": [
+          "b000049",
+          "b000051"
+        ]
+      },
+      {
+        "text": "在 simulated SO-100 5-DoF 臂的 256 个移位 scene 上，SmolVLA Grid18 从 26/256 提升到 235/256，使用 canonical-frame wrist images。",
+        "benchmark": "Simulated SO-100",
+        "task": "block displacement",
+        "metric": "成功 scene 数",
+        "method": "SmolVLA Grid18 + re-anchoring with canonical-frame views",
+        "baseline": "unwrapped SmolVLA Grid18",
+        "value": 235,
+        "baseline_value": 26,
+        "unit": "scene",
+        "condition": "displacement up to 7.4 cm",
+        "block_ids": [
+          "b000049",
+          "b000051",
+          "b000158"
+        ]
+      },
+      {
+        "text": "在 RPent agentic harness 的同一批 17 个 planner scene 上，两调用 harness 解决 10 个，step-by-step planner 解决 17 个；前者 API 等效 LLM 成本约 0.027 USD/episode，后者约 0.57 USD/episode。",
+        "benchmark": "RPent scenes",
+        "task": "position-swap suite scenes used by planner",
+        "metric": "成功 scene 数",
+        "method": "two-call harness on re-anchoring interface",
+        "baseline": "step-by-step planner",
+        "value": 10,
+        "baseline_value": 17,
+        "unit": "scene",
+        "condition": "LLM cost: 0.027 vs 0.57 USD per episode",
+        "block_ids": [
+          "b000074",
+          "b000076",
+          "b000208"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个 re-anchoring wrapper 可作为 VLA 或世界模型 action policy 的测试时坐标校准层：当动作头输出 end-effector delta 或 absolute joint targets 时，用 planner 的物体 offset 做状态-动作双向映射。对冻结 VLA 在少样本 demo 后空间布局漂移、或 sim-to-real 中末端原点轻微错位的问题，可以先试几何消息，而不是继续加数据或微调。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000019"
+        ]
+      },
+      {
+        "text": "把图像重合成和 state re-anchoring 结合的做法也提示：策略如果依赖 proprioception，输入观测一致性可能和动作映射同等重要。在多视角机器人策略或长上下文 VLA 中，可以用 canonical view 作为测试时对齐模块，尤其是在 planner 只提供物体坐标而策略权重不可改时。",
+        "block_ids": [
+          "b000038",
+          "b000056",
+          "b000061"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "全部实验在 simulation 中完成；SO-100 臂使用理想 actuator，部分执行层选择曾参考过测试场景结果，可部署臂假设相机标定和机器人模型准确。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081",
+        "b000158"
+      ]
+    },
+    {
+      "text": "确认性实验主要覆盖平面平移；高度和旋转只是探索性扩展，graded shifts 只覆盖 LIBERO-Object 和一个 policy。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081",
+        "b000288",
+        "b000289"
+      ]
+    },
+    {
+      "text": "多数 stage list 和 object role 来自任务定义；多数 retry arms 使用 benchmark success signal；instance selection 的 check 在离线结果后修改，swap 场景上的识别仍未解决。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081",
+        "b000163",
+        "b000165",
+        "b000201"
+      ]
+    },
+    {
+      "text": "从结果看，几何接口把难点转移到语义识别和观测一致性；deployable template detector 在纯 shift 上仍受 object identification 限制，LLM pointing 没有稳定超过检测器。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000062",
+        "b000063",
+        "b000201",
+        "b000255"
+      ]
+    },
+    {
+      "text": "闭环 VLA 相对 replay 的价值只在复杂 LIBERO-PRO 任务上明显；SO-100 简单任务中 replay 更高，且执行扰动未测试，所以保留 VLA 在闭环里的优势还需要更多证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000073",
+        "b000211"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向具身基础模型中的 VLA 空间泛化、双系统规划器-策略接口、测试时策略适应和 LIBERO-PRO 机器人操作评测，属于重点关注方向中的具身基础模型、VLA、策略学习与数据评估。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000010",
+        "b000043"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了 test-time kinematic re-anchoring：用身份与 offset 的几何消息，把冻结 VLA 的 state、image 和 action 映射到演示坐标系，再通过机器人运动学恢复真实执行。该机制可能迁移到冻结 VLA 少样本 demo 布局漂移、WAM/策略测试时坐标校准、以及 planner-to-policy 低训练成本接口设计；迁移合理是因为这些问题同样来自策略权重固定但执行坐标系与真实场景不匹配。",
+      "block_ids": [
+        "b000010",
+        "b000029",
+        "b000032",
+        "b000019"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.22954",
+    "version": 1,
+    "input_sha256": "d2714420f56a23df30a6c39be702692d905981220b2f85e285a7f138da3c497d"
+  },
+  "schema_version": "ohana-v61"
+}

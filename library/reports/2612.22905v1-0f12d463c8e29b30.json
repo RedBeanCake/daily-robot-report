@@ -1,0 +1,233 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "机器人操作",
+    "少样本后训练",
+    "空间接地"
+  ],
+  "abstract_zh": "世界动作模型（WAMs）联合预测机器人动作和未来视觉观测，已成为机器人操作的一种有前景的方法。然而，把它们适配到新机器人本体或新任务时，通常需要昂贵的演示。我们在 LIBERO 上发现，每个任务只有一条演示时，一个视频预训练 WAM 近 30% 的失败源于对错误物体或在错误阶段采取行动。我们提出 Spotlight-WAM，利用交互接地作为先验，明确任务每一阶段应操作什么。策略输入活跃目标的带符号距离图，并与动作联合预测未来的距离图。一个免训练估计器根据指令和相机观测识别并跟踪目标，为训练和部署提供距离图。在标准基准和真实双臂机器人上，交互接地在每任务最少一条演示的情况下提升了操作表现。在 one-shot 设置中，该先验带来的增益与大规模机器人预训练相当。接地和预训练是互补的，组合后取得最高成功率。此外，该先验对不同 WAM 骨干均有效，在仅动作推理时仍然有效，并改善了分布外泛化。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在机器人操作的世界动作模型少样本后训练中，单条示范很难同时教会模型执行轨迹和选择目标。作者在 LIBERO 每任务一条演示的评估中报告，视频预训练 WAM 近 30% 的失败是在错误物体或错误阶段采取行动，而不是动作执行本身不准。",
+        "block_ids": [
+          "b000003",
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "现有 WAM 常预测 RGB、pointmap、DINO 特征等场景整体信息，这些信号描述“场景中有什么”，却不直接回答“当前子任务应该操作哪个目标”。因此模型即使能预测未来画面，仍可能在碗和要放入碗的物体之间选错。",
+        "block_ids": [
+          "b000007",
+          "b000010",
+          "b000016"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是给 WAM 增加空间预测目标或目标提示。Spotlight-WAM 的具体改动是把当前 active target 的边界距离图同时当作策略输入和未来预测目标：策略每步知道现在该操作什么，也预测下一步和未来帧该操作什么。",
+        "block_ids": [
+          "b000011",
+          "b000016",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "为免去人工标注，作者用现成 VLM、pointing 模型和 SAM 2 组成训练-free 估计器，从指令和相机画面推断并跟踪 active target，离线标注演示，在线提供接地图。",
+        "block_ids": [
+          "b000011",
+          "b000050",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Spotlight-WAM 以 Flex-π 这类多流 WAM 为基座。模型在时刻 t 接收当前 RGB、pointmap 和 DINO 特征流、机器人状态、指令，以及当前接地图 G_t；视觉流由冻结的视频 VAE 编码，指令和状态通过 cross-attention 进入。输出不是单个动作，而是动作块 A_t、未来 RGB/pointmap/DINO，以及未来接地图。所有生成都用 flow matching 监督。",
+        "block_ids": [
+          "b000026",
+          "b000041",
+          "b000042",
+          "b000032"
+        ]
+      },
+      {
+        "text": "接地图只标当前子任务要交互的目标，而不是标出场景里所有相关物体。任务从抓取物体推进到放置时，目标会从物体切换到容器；作者称这为 temporal grounding。",
+        "block_ids": [
+          "b000034",
+          "b000035"
+        ]
+      },
+      {
+        "text": "空间上，作者把目标 mask 转成 boundary-anchored signed distance field：目标内部为正、外部为负，靠近边界变化更细，并缩放到 [-1,1] 供视频 VAE 使用。相比二值 mask，每个像素还带有距离目标边界多远，便于策略学习接近、对齐和抓取。",
+        "block_ids": [
+          "b000036",
+          "b000038"
+        ]
+      },
+      {
+        "text": "动作 token 会同时关注当前接地 token 和预测出的未来接地 token，视觉与接地 token 不反向读取动作 token。推理时当前 G_t 由估计器或 oracle 提供，未来接地图由模型和动作一起生成，不给真值。训练时损失是动作、未来接地图、未来视觉流三项 flow matching 损失相加。",
+        "block_ids": [
+          "b000041",
+          "b000042",
+          "b000048",
+          "b000045",
+          "b000047"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验主要做每任务 1 条、5 条或全部演示的后训练。LIBERO 基线包括 SmolVLA、π0、π0.5、EO-1、FOCA、FastWAM 和 Flex-π；FastWAM 和 Flex-π 使用 Wan-2.2-5B 视频预训练权重，Flex-π† 还使用 AGIBOT World-Beta 机器人预训练。除特别标注外，Spotlight-WAM 从 Flex-π† 初始化，视频 VAE 冻结，三个 flow matching 损失权重为 1；真实机器人部署使用估计器生成的接地图。",
+        "block_ids": [
+          "b000054",
+          "b000055",
+          "b000041",
+          "b000047",
+          "b000056"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO one-shot 设置中，Spotlight-WAM 平均成功率达到 87.1%，高于最强基线的 79.0%，直接支持每条任务只有一张演示时交互接地能显著提升表现。",
+        "benchmark": "LIBERO",
+        "task": "LIBERO one-shot post-training",
+        "metric": "success rate",
+        "unit": "%",
+        "value": 87.1,
+        "baseline": "未指名最强基线",
+        "baseline_value": 79.0,
+        "condition": "40个单臂任务，每任务1条演示；主文图注报告 one-shot 成功率和最强基线差距",
+        "block_ids": [
+          "b000060",
+          "b000054"
+        ]
+      },
+      {
+        "text": "仅从视频预训练初始化时，一个 WAM 在 LIBERO one-shot 的失败率为 47%；加入交互接地后失败率降到 23%，接近单独使用机器人预训练时的 20%。",
+        "benchmark": "LIBERO",
+        "task": "video-pretrained WAM one-shot post-training",
+        "metric": "failure rate",
+        "unit": "%",
+        "value": 23,
+        "baseline": "视频初始化无接地",
+        "baseline_value": 47,
+        "condition": "one-shot LIBERO，每模型 400 trials；文本同时报告机器人预训练单独失败率 20%",
+        "block_ids": [
+          "b000004",
+          "b000062"
+        ]
+      },
+      {
+        "text": "在 RoboTwin clean held-out one-shot 测试中，Spotlight-WAM 成功率为 41.4%，高于 Flex-π† 的 36.5%；该设置改变了物体身份、颜色、朝向和布局，并包含未见指令。",
+        "benchmark": "RoboTwin",
+        "task": "one-shot clean held-out manipulation",
+        "metric": "success rate",
+        "unit": "%",
+        "value": 41.4,
+        "baseline": "Flex-π†",
+        "baseline_value": 36.5,
+        "condition": "47个双臂任务，每任务1条演示；50 unseen scenes per task",
+        "block_ids": [
+          "b000054",
+          "b000086",
+          "b000088"
+        ]
+      },
+      {
+        "text": "在真实双臂 TRLC-DK1 的 one-shot 两阶段任务中，Spotlight-WAM 完成两阶段的策略成功率为 56.7%，Flex-π† 为 33.3%；阶段完成率也从 51.7% 提高到 75.0%。",
+        "benchmark": "real-world",
+        "task": "TRL C-DK1 bimanual two-stage manipulation",
+        "metric": "success rate (both stages completed)",
+        "unit": "%",
+        "value": 56.7,
+        "baseline": "Flex-π†",
+        "baseline_value": 33.3,
+        "condition": "20个双臂任务，每任务1条演示，10 trials/task；使用估计接地；中幅和大幅初始扰动",
+        "block_ids": [
+          "b000054",
+          "b000090"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最可借用的机制是 boundary-anchored SDF 同时作为当前输入和未来预测目标，而不是只当作外部 mask。对于容易在物体、容器或子任务阶段上选错目标的 WAM/VLA，这种表示可以给动作 token 提供“现在交互什么、未来交互什么”的空间锚。文中还显示，即使推理时不生成未来流，仅动作模式也获得明显增益，说明该先验有潜力用于更轻量的策略接口或长时程具身任务，但前提是需要稳定得到 active target。",
+        "block_ids": [
+          "b000036",
+          "b000042",
+          "b000080",
+          "b000083"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究世界动作模型在机器人操作中的少样本适配、动作与未来观测联合生成、目标选择错误和空间接地，属于具身基础模型与 WAM 的核心问题。",
+      "block_ids": [
+        "b000007",
+        "b000011",
+        "b000026"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制是把当前子任务目标的边界 SDF 同时作为策略输入和联合预测的未来流，并让动作 token 读取当前与未来目标位置。该机制可能迁移到其他 WAM、VLA 或长时程具身策略中，用来显式表达当前应该交互的对象；文中在不同 WAM 骨干、仅动作推理和少样本设置中验证了它减少目标选择失败，因此迁移逻辑有实证基础。",
+      "block_ids": [
+        "b000036",
+        "b000042",
+        "b000080",
+        "b000083"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "估计器会增加运行时开销，主要成本在 VLM 每次回答前进行较长推理；作者把缩短推理、换成更轻量 VLM 和异步运行作为未来工作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000094"
+      ]
+    },
+    {
+      "text": "仿真主实验多数使用 simulator oracle masks；估计接地虽在 LIBERO 达到 85.2%，但仍低于 oracle 接地 88.0%，真实机器人和 OOD 结果的样本规模相对较小。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000056",
+        "b000068",
+        "b000090",
+        "b000091"
+      ]
+    },
+    {
+      "text": "策略对错误目标仍敏感；如果较高比例的调用被标到错误物体，成功率会降到接近甚至低于无接地模型，说明估计器选错目标会成为性能上限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000078"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "当前可见文本给出模型初始化、损失和少样本后训练协议，但补充材料中的完整超参数、训练步数、数据处理细节以及估计器运行时配置未完整可见。"
+    }
+  },
+  "paper": {
+    "id": "2612.22905",
+    "version": 1,
+    "input_sha256": "e0bf291d8ca26424822a4f895c547665ffb2b9ac3086ccac9b549cedf423fba9"
+  },
+  "schema_version": "ohana-v61"
+}
