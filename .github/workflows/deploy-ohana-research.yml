@@ -10,10 +10,11 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          set -o pipefail
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium webkit
           python scripts/prepare_ohana.py site
-          python tests/browser_wall.py site shots --diagnose | tee results.txt
+          python tests/browser_wall.py site shots | tee results.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
