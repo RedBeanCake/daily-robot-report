@@ -1,0 +1,249 @@
+{
+  "research_types": [
+    "Robot-use Agent",
+    "具身 In-context Learning",
+    "VLA 策略编排",
+    "执行反馈与恢复",
+    "操作 Benchmark"
+  ],
+  "abstract_zh": "一个预训练的 vision-language-action（VLA）策略可能在上一次抓取失败时仍提出搬运物体。因此，机器人使用 agent 需要在决定如何执行下一个动作之前检查发生了什么。我们提出 RUA-ICL，一个利用参考示例和机器人执行历史来引导这些决策的框架。它的统一交互上下文记录机器人观察到了什么、提出了什么动作、执行了什么、以及随后发生了什么。参考示例展示动作如何在整个任务中展开，而在线历史提供当前 episode 中进展和失败的证据。在执行前，系统会在当前图像上画出被提议的机器人路径。多模态 agent 使用这一预览和交互记录来评估先前结果和被提议的动作。随后它选择执行被提议序列的多少部分、做出局部修正，或直接命令一个几何移动。执行反馈和新观察会更新上下文，供后续决策使用。agent 和 VLA 策略都保持冻结；适配通过上下文完成。在十个 RoboDojo 任务上，RUA-ICL 的平均 progress score 为 69.90，而 GPT-as-Policy Hybrid 为 62.60；在 2,000 个 LIBERO episode 上达到 98.3% 成功率。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 VLA 在操作任务中可能按当前图像给出动作，却不记得上一次抓取没成功；如果直接执行候选动作，机器人可能把空夹爪或仍留在桌面的物体一路搬走。这里的问题不是如何训练更强 VLA，而是部署时如何把提议、执行和观察接起来，让 agent 判断是否继续、缩短或干预。",
+        "block_ids": [
+          "b000009",
+          "b000035"
+        ]
+      },
+      {
+        "text": "仅保留 demonstration 或文字反思还不够，因为执行历史需要保留“提议了什么、实际跑了什么、后来看到什么”之间的对应关系；夹爪闭合不等于夹住物体，部分执行也可能留下与完整执行不同的状态，甚至后续滑脱。",
+        "block_ids": [
+          "b000009",
+          "b000035",
+          "b000038"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用参考示例或在线记录做 in-context 控制；本文改的是把每个控制回合统一成“观察—候选—预览—评估—决策—回执—下一观察”，并在执行前把候选路径投影到当前图像上。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000015"
+        ]
+      },
+      {
+        "text": "这样 agent 不用改参数，也能用当前证据同时回看上一步执行结果和检查下一步运动，从而选择执行多少动作、局部修正或切到几何控制。",
+        "block_ids": [
+          "b000011",
+          "b000050"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每轮 agent 先看 RGB、机器人状态、剩余步数和终止状态。它让冻结 π0.5 或几何工具只准备候选动作，不真正移动机器人；保留这份候选用于后续审阅和执行。",
+        "block_ids": [
+          "b000025",
+          "b000028"
+        ]
+      },
+      {
+        "text": "统一上下文把参考示例和当前 rollout 的每回合记录下来，包括提议动作、执行决策、控制器回执和下一观察。回执只报告实际执行了什么；物体有没有被抓起、是否晚一点滑落，要由之后的观察来判断。",
+        "block_ids": [
+          "b000031",
+          "b000035",
+          "b000038"
+        ]
+      },
+      {
+        "text": "每轮只取有上限的上下文：任务说明、动作语义、操作规则、近期执行证据和若干参考/在线回合；候选和路径预览形成审阅输入。此时未来结果还没发生，所以判断只能基于旧证据和当前预览。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043"
+        ]
+      },
+      {
+        "text": "几何预览由代码按机器人几何确定性地把路径和夹爪事件画在当前图像上，不模拟接触结果。冻结 agent 同时给评估和决策：可执行候选前缀、缩短窗口、做 1–5 步局部平移/旋转/夹爪修正，或调用几何工具。控制器执行后把回执和观察写回上下文。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000050",
+          "b000051",
+          "b000052"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "方法没有训练新模型；GPT6 Astra 作为多模态 agent、π0.5 作为 VLA harness，分别使用冻结的 pi05_libero/pi05_robodojo checkpoint，参考示例和在线历史在部署时组织，RoboDojo 与 LIBERO 通过 embodiment-specific adapter 接入。",
+        "block_ids": [
+          "b000059",
+          "b000052",
+          "b000040",
+          "b000012"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboDojo 十项任务、每任务 5 条 episode 的评测中，RUA-ICL 平均 progress score 69.90（0–100），比 GPT-as-Policy Hybrid 的 62.60 高 7.30，50 条中完成 60% 任务成功。",
+        "block_ids": [
+          "b000066",
+          "b000071",
+          "b000057"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "ten tasks",
+        "metric": "mean progress score",
+        "value": 69.9,
+        "baseline": "GPT-as-Policy Hybrid",
+        "baseline_value": 62.6,
+        "unit": "progress score",
+        "condition": "5 episodes per task, 50 episodes total"
+      },
+      {
+        "text": "在标准 LIBERO suites 共 2,000 episodes 上，RUA-ICL 平均 success 98.3%，比 π0.5 baseline 96.8% 高 1.5 个百分点，其中 Long 为 95.6% 对 92.4%。",
+        "block_ids": [
+          "b000069",
+          "b000072"
+        ],
+        "benchmark": "LIBERO",
+        "task": "Standard suites",
+        "metric": "success rate",
+        "value": 98.3,
+        "baseline": "π0.5",
+        "baseline_value": 96.8,
+        "unit": "%",
+        "condition": "2,000 episodes"
+      },
+      {
+        "text": "在毛巾对折的物理实验中，RUA-ICL 的 100 次 rollout success 为 91%，直接 π0.5 baseline 为 82%。",
+        "block_ids": [
+          "b000196"
+        ],
+        "benchmark": "real-robot",
+        "task": "towel folding",
+        "metric": "success rate",
+        "value": 91,
+        "baseline": "π0.5",
+        "baseline_value": 82,
+        "unit": "%",
+        "condition": "100 trials"
+      },
+      {
+        "text": "在试管转移的物理实验中，RUA-ICL 的 100 次 rollout success 为 92%，直接 π0.5 baseline 为 78%。",
+        "block_ids": [
+          "b000196"
+        ],
+        "benchmark": "real-robot",
+        "task": "test-tube transfer",
+        "metric": "success rate",
+        "value": 92,
+        "baseline": "π0.5",
+        "baseline_value": 78,
+        "unit": "%",
+        "condition": "100 trials"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "统一交互上下文这种“提议—执行回执—观察证据”的记录方式，适合迁移到 VLA harness 或世界模型 agent 的动作评估中，用于处理抓取失败延迟显现、滑脱、插入偏差等需要事后验证的情况；前提是有控制器回执和足够 observation budget。",
+        "block_ids": [
+          "b000032",
+          "b000035",
+          "b000038"
+        ]
+      },
+      {
+        "text": "几何预览是在不调用世界模型或不模拟动力学的情况下，给多模态 agent 一个低成本的前瞻检查，可能迁移到放置、排序、工具插入等以运动轨迹对齐为主的任务；对复杂接触、柔性物体仍需要真实观察验证。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000047",
+          "b000050"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出评测覆盖的任务和机器人形态有限，真实机器人部分主要给出案例式证据，未来需要更广泛初始状态、物体配置和操作条件来评估可靠性。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000213",
+        "b000197",
+        "b000196"
+      ]
+    },
+    {
+      "text": "几何预览只能展示被命令的机器人运动；抓取是否成功、物体是否保持，仍依赖执行后的观察，预览本身不能证明接触结果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000047",
+        "b000035",
+        "b000213"
+      ]
+    },
+    {
+      "text": "主要 benchmark 增益相对有限：LIBERO 上其他 harness/策略报告更高平均分，RoboDojo 每任务只有 5 条 episode，task-level 表现也有很大波动。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000072",
+        "b000057"
+      ]
+    },
+    {
+      "text": "框架依赖频繁 agent 调用和有界上下文组装，效率表现并不一致：完整配置比移除预览/独立审阅的变体用时更短，但 token 和调用次数更高。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000205",
+        "b000206",
+        "b000043"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文未报告新训练阶段或模型训练数据，方法本身是冻结模型上的推理时上下文框架。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "直接研究预训练 VLA 在机器人任务中的部署时执行判断，属于 robot-use agent 和具身 in-context learning 的核心问题；不是纯运动控制、硬件或医疗机器人方向。",
+      "block_ids": [
+        "b000007",
+        "b000011",
+        "b000012",
+        "b000057"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "统一交互上下文和几何预览是具体可迁移机制，可用于 VLA harness、action verification、长程操作评估和基于执行反馈的恢复；迁移逻辑是把动作命令、实际执行和后续观察显式绑定，并提供执行前的运动前瞻检查。",
+      "block_ids": [
+        "b000032",
+        "b000035",
+        "b000046",
+        "b000050"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22199",
+    "version": 1,
+    "input_sha256": "3cb04fd29762d26f1e1972a62b2b66ba2e97d8aa1b4a74735618d0f88daaea69"
+  },
+  "schema_version": "ohana-v61"
+}

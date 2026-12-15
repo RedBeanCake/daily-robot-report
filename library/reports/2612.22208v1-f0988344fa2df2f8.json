@@ -1,0 +1,244 @@
+{
+  "research_types": [
+    "VLA",
+    "具身基础模型",
+    "跨本体机器人操作",
+    "机器人运动学表征",
+    "策略学习"
+  ],
+  "abstract_zh": "从多样化机器人本体中学习要求 VLA 模型既捕捉共享操作技能，又捕捉本体特定运动学，因此机器人结构的有效表征对策略学习和跨本体泛化很重要。我们提出 KA-VLA，一个运动学感知的视觉-语言-动作模型，它显式地把动作生成条件于机器人形态。其核心是一个结构编码器，使用乘积指数（POE）表述，把不同机器人运动学编码到共享潜在空间。该编码器在合成机器人本体上用正向和逆向运动学目标预训练，学到结构表征，再与关节状态结合形成关节级运动学 token。这些 token 在视觉和语言输入之外提供明确的结构与状态信息，使策略无需目标策略微调就能纳入目标机器人运动学。所学表征能泛化到未见机器人形态。在 X-RoboTwin 上，KA-VLA 将 held-out target 成功率从 54.3% 提高到 64.3%，超过使用目标机器人演示训练的基线（60.0%）。多本体 mid-training 进一步提高到 68.6%，显示更广机器人经验带来的收益。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "跨本体机器人操作要求 VLA 同时利用共享任务语义和本体特定运动学。不同臂的关节数、连杆几何和 joint 到末端映射不同，传统策略往往只能靠下游演示重新适应；遇到没有演示的新机器人时，可达动作和几何补偿难以迁移。",
+        "block_ids": [
+          "b000006",
+          "b000020"
+        ]
+      },
+      {
+        "text": "作者的问题是：能否先用合成运动学监督学出可复用的结构表征，再把它注入 VLA，使目标机器人只靠几何和状态就能参与策略，而不做目标策略微调。",
+        "block_ids": [
+          "b000008",
+          "b000019"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "相比只在输入里加机器人 id 或状态，KA-VLA 先把 POE 编码器与 FK/Jacobian/微分 IK 预训练做成独立阶段。Stage-1 学出关节级几何 token，Stage-2 冻结编码器，把 base pose、arm reach 和实时关节状态整合进 image-joint-text prefix，动作端统一预测末端目标。",
+        "block_ids": [
+          "b000008",
+          "b000026",
+          "b000073",
+          "b000075"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Stage-1 先把每条臂标准化：统一基座、关节零位和轴方向，用臂展缩放去掉安装和尺寸差异。每个关节用 POE 螺丝、参考点、关节类型和限位构成特征，工具 home pose 也编码。结构 Transformer 输出一序列 Tool/joint token；关节角用 Fourier 特征投影后加到对应 token。这样不同 DOF 能共用接口，padding 不参与物理意义。",
+        "block_ids": [
+          "b000028",
+          "b000034",
+          "b000038"
+        ]
+      },
+      {
+        "text": "监督来自解析运动学而非任务数据：FK 头预测末端位姿和 Jacobian；微分 IK 头从当前关节状态和目标相对位姿预测关节增量，增量再经解析 FK 打分，并惩罚过大更新和越界。反向目标不依赖预测 Jacobian，让编码器学到结构和运动敏感性。",
+        "block_ids": [
+          "b000041",
+          "b000046",
+          "b000049"
+        ]
+      },
+      {
+        "text": "Stage-2 冻结结构编码器，Adapter 把 token 投到 VLM 维度并加入 base/reach 信息，作为图像和语言之间的 prefix。Flow-matching expert 看到 prefix 后生成 50 步绝对 EEF 位置和 RPY 姿态加夹爪开度；低层控制器负责 IK 和冗余。多本体 mid-training 在适配前继续用真实混合数据训练同一动作头，编码器仍冻结。",
+        "block_ids": [
+          "b000068",
+          "b000073",
+          "b000075",
+          "b000078",
+          "b000082"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "策略用 π0.5 初始化。Stage-1 用 6–9 DOF 合成臂各 50,000 条、共 200,000 条，训练 500,000 步。X-RoboTwin 适配用 ARX-X5、Franka、Piper、UR5 四机器人，15,000 步、batch 384。多本体版额外用 AgiBotWorld、Galaxea、EBench、DROID、RoboMIND 等约 151,069 episodes 做 80,000 步 mid-training，再做同样的 15,000 步适配。",
+        "block_ids": [
+          "b000081",
+          "b000086",
+          "b000148",
+          "b000170",
+          "b000171"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "X-RoboTwin held-out 上，四机器人无目标演示适配时，KA-VLA 成功率 64.3%（90/140），π0.5 为 54.3%（76/140）。",
+        "block_ids": [
+          "b000091",
+          "b000099",
+          "b000100"
+        ],
+        "task": "X-RoboTwin held-out target manipulation",
+        "benchmark": "X-RoboTwin / RoboTwin 2.0",
+        "metric": "success rate",
+        "value": 64.3,
+        "unit": "%",
+        "method": "KA-VLA, four robots, no target demos, no mid-training",
+        "baseline": "π0.5, four robots, no target demos",
+        "baseline_value": 54.3,
+        "condition": "seed 0, 10 trials/task, pooled 140 trials"
+      },
+      {
+        "text": "同协议加入多本体 mid-training 后，成功率升到 68.6%（96/140）。",
+        "block_ids": [
+          "b000099",
+          "b000101"
+        ],
+        "task": "X-RoboTwin held-out target manipulation",
+        "benchmark": "X-RoboTwin / RoboTwin 2.0",
+        "metric": "success rate",
+        "value": 68.6,
+        "unit": "%",
+        "method": "KA-VLA, four robots, no target demos, with mid-training",
+        "baseline": "KA-VLA, four robots, no target demos, no mid-training",
+        "baseline_value": 64.3,
+        "condition": "seed 0, 10 trials/task, pooled 140 trials"
+      },
+      {
+        "text": "含目标演示的 π0.5 五机器人基线为 60.0%（84/140），低于无目标演示的 KA-VLA。",
+        "block_ids": [
+          "b000099",
+          "b000100"
+        ],
+        "task": "X-RoboTwin held-out target manipulation",
+        "benchmark": "X-RoboTwin / RoboTwin 2.0",
+        "metric": "success rate",
+        "value": 60.0,
+        "unit": "%",
+        "method": "π0.5, five robots, with target demos",
+        "baseline": "KA-VLA, four robots, no target demos, no mid-training",
+        "baseline_value": 64.3,
+        "condition": "seed 0, 10 trials/task, pooled 140 trials"
+      },
+      {
+        "text": "五个未见 X-RoboTwin 本体上，Stage-1 平均 FK 位置误差 4.12 mm、姿态误差 0.51°，无需按本体微调。",
+        "block_ids": [
+          "b000094",
+          "b000095"
+        ],
+        "task": "kinematic generalization to X-RoboTwin embodiments",
+        "benchmark": "X-RoboTwin",
+        "metric": "mean FK position error",
+        "value": 4.12,
+        "unit": "mm",
+        "method": "KA-VLA Stage-1 structure encoder",
+        "condition": "640 arm states from trajectories, no weight updates"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种 POE canonicalization + kinematic token prefix 可迁移到跨本体策略：当机器人几何可靠、且动作空间能统一到 EEF 或末端轨迹时，可先用运动学监督冻结结构 encoder，再作为 VLM prefix，减少每个本体重新采集演示。",
+        "block_ids": [
+          "b000028",
+          "b000038",
+          "b000072"
+        ]
+      },
+      {
+        "text": "若做世界模型或神经仿真，其用解析 FK/Jacobian 和微分 IK 监督运动敏感性的做法值得借：对动作条件生成或动力学预测，可把不同 DOF 压成关节级 embedding，避免只用像素或隐状态学不出可解释的可达空间。",
+        "block_ids": [
+          "b000041",
+          "b000046",
+          "b000049"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文把 zero-shot 限定为下游适配不使用目标演示，未验证 π0.5 初始化阶段是否见过目标机器人信息。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000020",
+        "b000091"
+      ]
+    },
+    {
+      "text": "策略实验只有 seed 0、单模型单运行，140 pooled trials，且未报告显著性；per-task 波动明显，成功率优势不能等同于稳定因果收益。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000091",
+        "b000101",
+        "b000166"
+      ]
+    },
+    {
+      "text": "mid-training 比较没有隔离额外真实数据规模、训练步数和计算预算，因此 4.3 点提升只说明该训练阶段有收益，不能证明一定是运动学接口带来。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000086",
+        "b000101",
+        "b000107"
+      ]
+    },
+    {
+      "text": "raw POE 和随机初始化编码器消融同时改变结构，不能单独证明 Stage-1 预训练或结构编码器冻结哪个起作用。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000104"
+      ]
+    },
+    {
+      "text": "Stage-1 的 IK 残余是在关节空间扰动下测得，不检查预测关节是否碰撞或满足限位；uniform joint-state test 误差更高，说明泛化对采样分布敏感。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000159",
+        "b000161"
+      ]
+    },
+    {
+      "text": "主实验都是 X-RoboTwin/RoboTwin 2.0 仿真，论文未报告真实机器人物理部署结果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000091",
+        "b000107"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是 VLA 跨本体迁移和机器人结构表征，直接属于具身基础模型、通用机器人操作策略和跨具身学习；实验也围绕 X-RoboTwin 操作任务完成。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000091"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制是用 POE 规范化输入、合成运动学预训练冻结结构编码器，把关节级几何/状态 token 接入 VLA prefix，并配合共享 EEF 动作接口。该机制可迁移到跨本体策略、动作条件视频生成或神经仿真器中，为不同 DOF 的具身条件提供可复用嵌入；迁移前提是机器人描述可靠且有低层 IK/控制器。",
+      "block_ids": [
+        "b000026",
+        "b000038",
+        "b000072",
+        "b000041"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22208",
+    "version": 1,
+    "input_sha256": "3fff3f7a9546456161e1c7ad592a017d3c5caa870ba9fbc302405f8023c0156a"
+  },
+  "schema_version": "ohana-v61"
+}

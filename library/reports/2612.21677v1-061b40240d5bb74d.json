@@ -1,0 +1,216 @@
+{
+  "research_types": [
+    "Vision-Language-Action",
+    "具身基础模型",
+    "机器人操作策略",
+    "动作表征对齐",
+    "域外泛化",
+    "扩散动作生成"
+  ],
+  "abstract_zh": "受到视觉语言模型成功启发，视觉语言动作模型通过动作预测头把预训练视觉语言模型扩展到具身决策，并在机器人数据上训练。泛化仍是 VLA 的关键挑战，尤其在域外分布偏移下。现有方法主要利用 VLM 继承的视觉语言理解能力做物体级或语义级泛化，但在机器人初始状态和相机视角等动作相关泛化上仍较吃力。作者将此归因于 VLM 预训练与 VLA 需求之间的表征差距：VLM 学到以物体和语义为中心的表征，而 VLA 任务需要捕捉动作相关判别信息的动作感知表征。为弥合这一差距，作者提出 ActAlign，在不增加标注的情况下学习动作感知表征。ActAlign 首先利用动作嵌入作为稠密监督，通过基于解码器的重建目标显式对齐 VLM 表征的动作感知结构；其次共享动作解码器，让对齐模块和扩散动作头使用同一解码器，从而在统一的动作感知隐空间中结合表征对齐和动作生成。仿真和真机实验表明 ActAlign 提升了 VLA 的性能与泛化能力。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 常把预训练 VLM 接上动作头，在机器人数据上训练以预测动作。真正难泛化的不是认物体或读指令，而是动作分布本身变了：机器人初始状态不同、相机视角变化后，同一个指令要从不同位姿出发完成操作。",
+        "block_ids": [
+          "b000005",
+          "b000007"
+        ]
+      },
+      {
+        "text": "作者把问题归因到表征差距：VLM 表征更容易按物体和语义聚类，但 VLA 需要动作感知表征。不同物体可能动作相似，同一物体在不同状态下也可能动作不同，所以只继承 VLM 的语义能力不足以支撑动作相关的域外泛化。",
+        "block_ids": [
+          "b000008",
+          "b000023"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是直接用动作预测损失微调 VLM。ActAlign 额外把真实动作轨迹作为稠密监督，要求 VLM 特征能解码回动作；同时让这条重建支路与扩散动作头共用一个动作解码器，使表征对齐和动作生成落在同一个动作空间中。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "这样不需要额外的动作描述或人工标注，推理时也可以只保留原来的动作生成部分。",
+        "block_ids": [
+          "b000046"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练时，VLM 编码当前图像和语言指令，得到任务条件表征 h_t。扩散动作头以 h_t 为条件，用 flow-matching 风格目标生成一段连续动作：给真实动作加噪，让动作头预测去除噪声所需的向量场。",
+        "block_ids": [
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "对齐支路从 VLM 隐藏状态中取出聚合图文上下文的 CLS 表征，经过线性投影后送入共享动作解码器，重建当前动作 chunk。这个重建损失把 VLM 特征往动作判别方向推，让它不只是区分物体，也能编码动作模式。",
+        "block_ids": [
+          "b000038",
+          "b000039"
+        ]
+      },
+      {
+        "text": "总损失是动作预测损失加 0.1 倍对齐损失，端到端训练。推理时对齐支路丢弃，只运行 VLM encoder 和扩散动作头，因此几乎不增加部署开销。",
+        "block_ids": [
+          "b000043",
+          "b000046",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "LIBERO 和 LIBERO-Plus 用 Qwen3-VL-4B-Instruct 主干，在四个 LIBERO 套件上联合训练 30K 步；SimplerEnv 用 Bridge-v2 和 Fractal 训练 50K 步；RoboTwin 2.0 换用 VLAct 主干，每任务用 50 条干净和 500 条随机轨迹训练 150K 步；UR 真机用三类物体各 20 条示教训练 5K 步。动作头是 DiT，对齐投影为 linear，动作解码器为两层 MLP。",
+        "block_ids": [
+          "b000053",
+          "b000160",
+          "b000162",
+          "b000056",
+          "b000060",
+          "b000062",
+          "b000066"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-Plus 的机器人初始状态扰动下，ActAlign 成功率 60.2%，高于 QwenGR00T 的 55.5%；七类扰动平均成功率从 74.1% 提高到 78.4%。",
+        "benchmark": "LIBERO-Plus",
+        "task": "Robot initial-state generalization",
+        "condition": "机器人初始状态扰动；七类扰动平均为 78.4% 对 74.1%",
+        "metric": "Success rate",
+        "method": "ActAlign",
+        "value": 60.2,
+        "unit": "%",
+        "baseline": "QwenGR00T",
+        "baseline_value": 55.5,
+        "block_ids": [
+          "b000048",
+          "b000056"
+        ]
+      },
+      {
+        "text": "在 RoboTwin 2.0 的 Random 泛化设定下，ActAlign 成功率 91.6%，比同一 VLAct 主干的 VLAct-GR00T 高 4.2 个百分点；Clean 为 90.7%，平均 91.2% 对 88.5%。",
+        "benchmark": "RoboTwin 2.0",
+        "task": "Random generalization",
+        "condition": "Random 设定；Clean 为 90.7% 对 89.6%，平均为 91.2% 对 88.5%",
+        "metric": "Success rate",
+        "method": "ActAlign",
+        "value": 91.6,
+        "unit": "%",
+        "baseline": "VLAct-GR00T",
+        "baseline_value": 87.4,
+        "block_ids": [
+          "b000062",
+          "b000063"
+        ]
+      },
+      {
+        "text": "在 UR 真机上，ActAlign 的相机视角泛化成功 9/10 次，QwenGR00T 为 5/10；机器人初始状态泛化为 6/10 对 3/10，域内为 29/30 对 26/30。",
+        "benchmark": "UR robot",
+        "task": "Camera-view generalization",
+        "condition": "每个设定约 10 次试次；机器人初始状态为 6/10 对 3/10，域内为 29/30 对 26/30",
+        "metric": "Successful trials",
+        "method": "ActAlign",
+        "value": 9,
+        "unit": "次/10",
+        "baseline": "QwenGR00T",
+        "baseline_value": 5,
+        "block_ids": [
+          "b000064",
+          "b000066"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "动作轨迹重建作为一种免费、稠密的表征监督，可能比动作语言描述更适合训练操作模型：只要数据本身带动作序列，就可以先要求 backbone 特征解码回动作，再把同一个解码器交给 policy head 使用。",
+        "block_ids": [
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "这种思路可迁移到需要同时改善表征和动作生成的模型中，例如跨具身 VLA、潜空间动作建模或世界模型与策略共享动作解码空间的场景；迁移逻辑是先用动作空间约束 backbone，再让策略生成复用同一空间。",
+        "block_ids": [
+          "b000011",
+          "b000046"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者将 SimplerEnv Open Drawer 的下降解释为抽屉开启距离常小于官方 15 cm，而非完全未开抽屉；放宽到 5 cm 后 ActAlign 达到 60.9%，比基线高 2.1 个百分点。该任务结果因此对成功判据较敏感。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000060",
+        "b000171"
+      ]
+    },
+    {
+      "text": "真机证据来自较小样本：UR 实验每物体 20 条示教、共 60 条示教，主要设定按 10 次试次统计；Dobot 实验同样是 60 条示教和 10 次评测，结论更偏趋势验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000187"
+      ]
+    },
+    {
+      "text": "对齐目标重建的是当前观测和指令下的 H 步动作 chunk，主要编码短程动作模式，不直接提供长时程物理动态或反事实机器人状态变化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000038",
+        "b000039"
+      ]
+    },
+    {
+      "text": "实验覆盖的是 LIBERO、SimplerEnv、RoboTwin 等桌面/仿真操作以及少量真机操作任务，尚不足以判断该方法在更多任务形态、更复杂具身场景中的上限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000051",
+        "b000062",
+        "b000066"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 的动作相关泛化和动作感知表征，属于具身基础模型与机器人操作策略的核心问题。",
+      "block_ids": [
+        "b000001",
+        "b000003",
+        "b000011",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出用真实动作 chunk 重建作为稠密监督，并让该重建与扩散动作头共享解码器；这一机制可迁移到需要同时优化表征和动作生成的 VLA 或策略模型中，因为它把 backbone 特征约束到能解码动作的空间，并用同一解码空间减少表征与动作头脱节。",
+      "block_ids": [
+        "b000036",
+        "b000037",
+        "b000043"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.21677",
+    "version": 1,
+    "input_sha256": "db9ac516c7462ac046d84a3b2dc7d64fdd9b429b63e5b2d2737b0a78ecd06363"
+  },
+  "schema_version": "ohana-v61"
+}

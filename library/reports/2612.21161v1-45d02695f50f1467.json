@@ -1,0 +1,220 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人操作",
+    "模块化评测",
+    "分布偏移",
+    "技能学习",
+    "数据与评估"
+  ],
+  "abstract_zh": "视觉-语言-动作（VLA）模型通常以端到端方式评测：一个策略必须定位目标、接近目标、完成抓取并执行任务。当策略在分布偏移下失败时，最终分数并不能说明这条链中哪一部分失败。例如，在 LIBERO-PRO 的位置互换设置下，八个在 LIBERO-Object 上达到 96.8% 到 100% 的策略跌到 0% 到 18%，而这种崩塌并不能说明它们的抓取能力本身没有泛化。为了隔离这种能力，作者提出 Sketch，一种模块化评测 harness：它先接地定位目标，把夹爪移动到目标旁边，再把抓取阶段留给被评测策略。当只把 pick 交给策略时，最终基准任务成功率分布在 21% 到 87%。此外，八个策略中有六个把机器人位置编码得比目标物体更强，说明位置依赖的捷径可能造成了较差的迁移。跨模型看，更强的朝目标运动与 harness 中更好的迁移表现相关联。对于 π0.5，可迁移的抓取在约两个 epoch 的微调内被获得，并且每个物体约五条演示即可学到。真机实验也显示同一规律：策略在从附近初始化时能抓住未见位置上的物体，即使它从 ready pose 无法可靠到达这些位置。因此，端到端失败并不意味着学到的抓取技能失败，模块化评测可以揭示常规基准隐藏的迁移能力。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 在 LIBERO-Object 等基准上按“定位—接近—抓取—放置”整条链端到端打分。当 LIBERO-PRO 位置互换导致分布偏移时，模型从 96.8% 到 100% 跌到 0% 到 18%，但总分无法区分失败发生在定位、接近、抓取还是放置。",
+        "block_ids": [
+          "b000003",
+          "b000006"
+        ]
+      },
+      {
+        "text": "本文因此问：如果外部系统固定定位、接近、搬运和放置，只把 pick 交给 VLA，哪些模型真正学会了能迁移到新物体位置的抓取技能？",
+        "block_ids": [
+          "b000006",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是 LIBERO-PRO 仍看端到端成功率。作者改为 Sketch：用 SAM 2 和深度定位草图目标，规划器先把夹爪移到目标旁，只把抓取阶段交给 VLA，抬起后再由规划器搬运放置。这样能分离“会不会抓”和“会不会接近/搬运”；作者主张端到端崩塌可能主要来自位置捷径，而不是抓取技能完全失败。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000011"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Sketch 分四层：planner 根据草图圆圈和箭头调用 move_to、vla_pick、place；grounding 用 SAM 2 分割圈中物体，并用深度扫描得到度量位置，圆圈偏移时在圈内多数投票；skills 只把 vla_pick 交给 VLA，策略动作到物体被持起且升高 5 cm 或步数用完；verification 用传感谓词判断子任务是否完成，最终分数读基准 goal predicate。GraspGen 作为无 VLA 的抓取参考。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029"
+        ]
+      },
+      {
+        "text": "实验在 LIBERO-Object 和 LIBERO-PRO position swap 上进行，后者移动目标 16 到 26 cm。对比 π0.5、π0.5 LoRA、OpenVLA-OFT、SimVLA、UniVLA、VLA-Adapter、X-VLA 和 task-index probe。无 harness 时从复位姿态端到端运行；有 harness 时规划到目标附近，允许最多三次 pick，并分别报告最终任务成功率、Lifted 和 S|L。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000041"
+        ]
+      },
+      {
+        "text": "机制分析包括 hover 测试和输入干预：把夹爪停到移动目标上方，比较 action-head 表征更接近同物体原位置还是同位置不同物体，并拆出朝向目标与退回训练位置的运动；只扰动状态中末端位置，或拼接场景/腕部视图，判断动作是否被绝对位置锚定。真机实验用 Franka 三海绵，比较近处启动和 ready pose 启动。",
+        "block_ids": [
+          "b000055",
+          "b000056",
+          "b000058",
+          "b000065",
+          "b000068",
+          "b000080",
+          "b000083"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "π0.5 LoRA 从 base checkpoint 在 500 条 LIBERO-Object 演示上微调，学习率 5e-5、batch 24、12k steps（约 3.9 epochs）。数据量消融用 250、125、50、10 条并压缩到 2k steps。真机用 20 条全量演示或 4 条单区域演示微调 π0.5。",
+        "block_ids": [
+          "b000036",
+          "b000071",
+          "b000075",
+          "b000080"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "八种 VLA/探针在原始 LIBERO-Object 为 96.8% 到 100%；在 LIBERO-PRO position swap 无 harness 仅 0% 到 18%，但用 Sketch 隔离 pick 后最终任务成功率为 21% 到 87%，Lifted 为 29.0% 到 93.8%；π0.5 LoRA 从 5.0% 升到 86.8%（95% 区间 [83.6, 89.5]）。",
+        "benchmark": "LIBERO-PRO position swap",
+        "task": "pick",
+        "metric": "final task success",
+        "method": "八种策略，Sketch harness",
+        "baseline": "同一批策略，无 harness",
+        "value": null,
+        "baseline_value": null,
+        "unit": "%",
+        "condition": "原始 LIBERO-Object 成功率 96.8% 到 100%；Lifted 和 π0.5 LoRA 结果分别报告",
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000052"
+        ]
+      },
+      {
+        "text": "X-VLA 在 off-spot 位置测试中的 Sketch harness 成功率为 0.0%，on-spot 为 70.0%；它只在 70 个 off-spot 集中抬起 1 次，八种策略的净目标运动量与 off-spot 成功率相关 ρ=0.91（p=0.003）。",
+        "benchmark": "LIBERO-PRO position swap off-spot",
+        "task": "pick",
+        "metric": "Sketch harness success",
+        "method": "X-VLA",
+        "baseline": null,
+        "value": 0.0,
+        "baseline_value": 70.0,
+        "unit": "%",
+        "condition": "on-spot 与 off-spot 条件不同；相关系数覆盖八种策略",
+        "block_ids": [
+          "b000058",
+          "b000061"
+        ]
+      },
+      {
+        "text": "真机四演示 π0.5 LoRA 在 1k steps 后，从距目标 8 到 10 cm 启动成功 10/20 集，从 ready pose 启动成功 0/20 集。",
+        "benchmark": "Franka real-robot pick",
+        "task": "pick sponge",
+        "metric": "episodes succeeded",
+        "method": "四演示 π0.5 LoRA，近处启动",
+        "baseline": "四演示 π0.5 LoRA，ready pose 启动",
+        "value": 10,
+        "baseline_value": 0,
+        "unit": "集/20集",
+        "condition": "目标位于未见位置；每条件 20 集",
+        "block_ids": [
+          "b000071",
+          "b000083"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把任务链路固定为外部接地、规划接近、策略原子抓取和规划放置，可迁移到其他 VLA 操作评测中，用来判断分布偏移失败来自定位/规划还是技能学习；前提是任务可被稳定分解，且外部定位误差可控。",
+        "block_ids": [
+          "b000007",
+          "b000021",
+          "b000045"
+        ]
+      },
+      {
+        "text": "只扰动末端状态或拼接场景/腕部视图的诊断可借给策略学习和世界模型评估，用来发现动作头对绝对位置的捷径，并指导输入设计，例如减少强 state、增加近距观察或强化目标导向。",
+        "block_ids": [
+          "b000055",
+          "b000065",
+          "b000068",
+          "b000086"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述只评测一个 LIBERO 套件和一个模拟器，外加小规模真机；SAM 2 在部分集误定位，例如 position swap 中番茄酱 26/50 集；位置与表征关联是八模型相关分析，净移动量只测首个 chunk 且非闭环。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089",
+        "b000090"
+      ]
+    },
+    {
+      "text": "harness 最终任务成功率仍包含规划器搬运和放置，不能等同于纯粹抓取成功率；因此 Lifted 和 S|L 是必要辅助指标。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000029",
+        "b000041",
+        "b000045"
+      ]
+    },
+    {
+      "text": "评测依赖外部 grounding、深度扫描和 planner，结论可能受这些固定组件误差和 hand-off 距离规则影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000024",
+        "b000025",
+        "b000038",
+        "b000090"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "研究直接面向 VLA 通用操作策略在分布偏移下的评测和能力诊断，属于具身基础模型、机器人操作和数据评估的重点方向。",
+      "block_ids": [
+        "b000001",
+        "b000006",
+        "b000007",
+        "b000011"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出可交换的模块化 harness，把接地、接近、抓取、放置和验证解耦；该协议可用于技能级评测和失败归因，输入干预也能帮助诊断 VLA 是否依赖绝对位置捷径。",
+      "block_ids": [
+        "b000007",
+        "b000021",
+        "b000056",
+        "b000063"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.21161",
+    "version": 1,
+    "input_sha256": "84fc013f56a299335a9c4f9fc7cf9d2e4006d33b2f299ca9c57b7930050b9508"
+  },
+  "schema_version": "ohana-v61"
+}

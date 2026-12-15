@@ -1,0 +1,216 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "机器人操作",
+    "仿真数据扩展",
+    "Sim-to-Real系统",
+    "世界动作模型",
+    "编码代理策略生成"
+  ],
+  "abstract_zh": "仿真以算力而非人力扩展机器人操作数据。给定任务场景和一个 privileged-state 规划专家，演示可以并行生成，无需逐条遥操作。本文推出 InSpatio-R2S2R，一个开源 real-to-sim-to-real 系统，用于在仿真中开发操作策略，并零样本部署到真实机器人。系统会自动估计机械臂基座位姿和相机外参，构建校准后的工作单元孪生，并从少量照片把真实物体转换为通过物理检查的仿真资产；它还提供一种基于照片的工作单元重建替代方案。仿真演示被用于训练 vision-language-action 和 world action 模型，同时 coding agents 在仿真中编写并验证无需训练的控制策略。我们在真实双臂机器人上，于多物体、摆放和光照条件下的桌面抓取放置任务中评估这三种策略范式。三种范式都在没有真实世界演示的情况下部署到真实机器人，并泛化到训练中未包含的物体，说明 real-to-sim-to-real 可以作为机器人操作的可扩展路径。为支持具身智能社区，我们发布系统代码库、仿真评估套件，以及超过 1,000 个超市商品仿真资产。整个资产库由我们的 proprietary engine Topos 生成，每个资产都经过碰撞保真、掉落稳定和抓取保持验证。另一条 coding-agent pipeline 让用户可以从照片创建新资产。这些开源工具和资产共同推动仿真成为训练下一代具身 AI 系统的可扩展范式。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "真实操作策略依赖演示规模，遥操作每集都要人；直接用仿真训练又容易失败，因为质量、摩擦、接触和执行器响应不能从图像直接测得，控制周期、初始夹爪开度、action chunk 调度等部署细节常被忽略，工具链割裂也导致难定位问题。本文要回答：能否从真实工作单元和商品照片建出可校验仿真世界，只用模拟演示训练或生成策略，再零真实任务演示部署回同一双臂机器人。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是数字孪生加 domain randomization，再用合成数据训练 VLA。作者把它改成分阶段验收的 R2S2R：先做策略无关物理检查，显式记录关键执行设置，再用同一批模拟演示支持 π0.5、INTACT 和 coding-agent controller。这样能把失败归因到世界、数据或策略，而不是混在一个 sim-to-real gap 里。",
+        "block_ids": [
+          "b000010",
+          "b000023",
+          "b000030"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "先用 ChArUco 板估计双臂 AgileX PiPER 的基座和相机外参，保留厂商机器人模型与相机内参；未测物理参数保留显式先验。商品照片由 Topos 生成可复用仿真资产，并做碰撞保真、掉落稳定和抓取保持检查。夹爪还补了凸分解、指摩擦和驱动限制，使闭合时间接近真实。",
+        "block_ids": [
+          "b000044",
+          "b000042",
+          "b000046",
+          "b000050",
+          "b000209"
+        ]
+      },
+      {
+        "text": "数据引擎在 Isaac Sim 中只跑物理，不渲染。特权专家读取物体位姿、凸形状和接触力，规划双臂抓取与放置，检查整臂、腕相机和空闲臂碰撞，并随机化布局、质量、摩擦、回复系数；70% 渲染 episode 再加外观和成像随机化。成功后导出 LeRobot v2.1。同一批数据用于微调 π0.5 和训练 INTACT；coding agent 在 MuJoCo 中写并验证 controller。",
+        "block_ids": [
+          "b000032",
+          "b000054",
+          "b000060",
+          "b000062",
+          "b000058",
+          "b000034",
+          "b000067",
+          "b000069",
+          "b000071"
+        ]
+      },
+      {
+        "text": "部署时显式对齐控制周期、100 mm 初始夹爪开度、action-chunk 调度和速度余量。π0.5 采用异步推理和线性重叠融合，INTACT 固定时钟串行执行；硬件驱动独立限幅、速度斜坡和急停。学习策略不读特权状态，Code as Policies 运行时只看 RGB-D，但开发阶段可用受监督硬件测量校准 MuJoCo。",
+        "block_ids": [
+          "b000073",
+          "b000074",
+          "b000264",
+          "b000030",
+          "b000071"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "默认 4,400 条模拟轨迹覆盖 22 个商品。π0.5 从 3.3B checkpoint 微调 6 epochs，global batch size 400，默认 40 A800；INTACT 约 18M 参数从零训练 90,000 updates。六物体对比中，sim 用 1,200 条模拟演示，teleop 用 180 条真实演示。Code as Policies 不训练模型，由 Qwen4-Max 在 MuJoCo 中写 controller。",
+        "block_ids": [
+          "b000079",
+          "b000082",
+          "b000282",
+          "b000283",
+          "b000280",
+          "b000087"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "真实双臂机器人上，不使用真实任务演示的 π0.5 在 22 个训练物体的 ID 桌面抓取放置中成功率为 92.0%，INTACT 为 80.7%，Code as Policies 为 81.8%。",
+        "block_ids": [
+          "b000086",
+          "b000088"
+        ],
+        "task": "tabletop pick-and-place, 22 objects",
+        "metric": "real-world success rate",
+        "method": "π0.5",
+        "value": 92.0,
+        "unit": "%",
+        "benchmark": "real dual-arm AgileX PiPER",
+        "condition": "fine-tuned on 4,400 simulated demonstrations, zero real task demonstrations"
+      },
+      {
+        "text": "同一六物体任务中，1,200 条模拟演示微调 π0.5 的 ID 成功率为 96.7%，略低于 180 条遥操作演示的 98.3%；held-out objects 上 92.5% 对 90.0%，环境 OOD 上 90.9% 对 95.5%。",
+        "block_ids": [
+          "b000091",
+          "b000092"
+        ],
+        "task": "tabletop pick-and-place, six objects",
+        "metric": "real-world ID success rate",
+        "method": "π0.5 fine-tuned on simulated data",
+        "value": 96.7,
+        "baseline": "π0.5 fine-tuned on teleoperated data",
+        "baseline_value": 98.3,
+        "unit": "%",
+        "benchmark": "real dual-arm AgileX PiPER",
+        "condition": "sim collection about 45 min on eight RTX PRO 5000 GPUs; teleoperation about 4 operator-hours"
+      },
+      {
+        "text": "在真实机器人 held-out objects 上，π0.5 成功率 80.0%，INTACT 50.0%，Code as Policies 52.5%；训练物体 ID 分别降到 88.6%、43.2%、59.1%。",
+        "block_ids": [
+          "b000086",
+          "b000089"
+        ],
+        "task": "tabletop pick-and-place, held-out objects and lighting shift",
+        "metric": "real-world held-out object success rate",
+        "method": "π0.5",
+        "value": 80.0,
+        "unit": "%",
+        "benchmark": "real dual-arm AgileX PiPER",
+        "condition": "20 held-out objects on robot; lighting shift with rotating colored lights"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的是“物理检查先于渲染、状态动作先于外观”：同一批 simulator states/actions 可交给 InSpatio-World 这类生成渲染器，验证视频世界模型是否提高策略泛化，而不污染动作标签；collision、drop、grasp 检查也能做世界模型物理保真的自动化基准。另一个是合同绑定 coding agent，固定机器人参数、资产、测试哈希和验收门，适合 embodied tool-making；但更复杂接触操作前还需补物理辨识。",
+        "block_ids": [
+          "b000034",
+          "b000050",
+          "b000071",
+          "b000245"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出当前版本只测单物体桌面抓取放置和一套双臂工作单元，未测试密集杂乱、接触丰富技能和更多机器人平台。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102"
+      ]
+    },
+    {
+      "text": "接触刚度、表面摩擦、关节惯量、backlash 等物理参数主要靠先验或随机化，未做系统硬件辨识，仿真质量和真实执行仍受这些未知因素限制。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102",
+        "b000042",
+        "b000212"
+      ]
+    },
+    {
+      "text": "运行时尚未提供臂间碰撞检测、工作空间保护和分阶段发布的软件强制，新策略部署仍需操作员监督。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102"
+      ]
+    },
+    {
+      "text": "Code as Policies 分支在开发中允许受监督硬件测量并做了 speed-capped supervised trials，严格说不完全等同零硬件接触；另外模拟和真实 object OOD 使用不同物体集，held-out 泛化不能直接一一对比。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000030",
+        "b000086",
+        "b000089"
+      ]
+    },
+    {
+      "text": "资产库由 proprietary engine Topos 生成且引擎本身未公开，虽然发布资产和 coding-agent pipeline，新资产生成流程的完全可复现性仍受引擎限制。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000012",
+        "b000046"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心问题是机器人操作数据扩展、real-to-sim-to-real 迁移、VLA 和 world action model 部署，直接落在具身基础模型、世界模型、数据与评估等重点方向；贡献更偏系统整合与实证，而不是新的策略架构。",
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000067",
+        "b000069",
+        "b000071",
+        "b000079"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出两个具体机制：一是策略无关物理检查并把状态、动作、成功标签与渲染解耦；二是合同绑定的 coding-agent controller 开发流程。前者可迁移到世界模型的视觉生成评估与动作标注保持，用于验证生成渲染能否降低 sim-to-real 视觉 gap；后者可迁移到 embodied agent 的工具生成和可靠策略代码合成，因为任务、机器人、资产和测试都被哈希固定。这些迁移有明确接口，但仍主要验证在简单 pick-and-place 中，复杂操作需先补物理辨识。",
+      "block_ids": [
+        "b000034",
+        "b000050",
+        "b000071",
+        "b000245"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.21930",
+    "version": 1,
+    "input_sha256": "8e17b403347a8531d828253ae0f6c87f9b396a4e38a7d9e1de8c27e2ccf2da2b"
+  },
+  "schema_version": "ohana-v61"
+}

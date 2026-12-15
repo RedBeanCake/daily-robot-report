@@ -1,0 +1,263 @@
+{
+  "research_types": [
+    "具身操作策略",
+    "模仿学习",
+    "跨具身数据",
+    "人类演示到机器人迁移",
+    "双臂操作"
+  ],
+  "abstract_zh": "机器人操作的模仿学习面临一个根本性的数据取舍：人类演示便宜且可规模化，但缺少机器人动作空间中的标签；遥操作的机器人演示提供精确的动作监督，但采集成本高得多。现有方法通常分别采集这两个领域，使人机行为之间的对应关系在训练过程中推断。我们引入混合具身演示作为桥梁数据，以从人类演示到机器人控制实现更样本高效的部署阶段适配。通过在同一双臂执行中耦合人类和机器人行为，混合演示提供了在两个领域独立采集时缺失的直接跨具身监督。在三个真实世界双臂操作任务上，我们的 Mix and Match 流程持续优于可比数量的独立采集的人类和机器人演示组合，平均任务成功率提升 35 个百分点。我们还表明，混合数据可以在明显更少的人类独享数据上维持强性能，并改进从人类预训练策略的适配。这些结果共同说明，少量混合具身数据可以有效桥接可扩展的人类经验与机器人特定控制。补充视频见 https://mixed-embodiment.github.io。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "模仿学习做机器人操作时有个数据困境：人类演示好采、能规模化，但没有机器人动作空间标签；遥操作机器人演示有精确动作标签，却慢且贵。已有方法大多把两类数据分开采，训练时才让模型去猜人类动作和机械臂动作之间的对应。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "作者想解决的是：在双臂操作里，怎样用采数据时直接绑定的人机配对信息，减少人类经验转到机器人控制时需要的遥操作样本，而不是把对应关系全部留给训练阶段推断。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是分别采 HH 和 RR，再共同训练。作者改的是数据采集：让一个人做一侧、一个机器人做另一侧，在同一次执行里同时得到两类行为。这样 mixed data 既有人类腕部轨迹，又有机器人末端轨迹和该机器人侧的 joint action，人机对应是在采数据阶段绑定的。",
+        "block_ids": [
+          "b000009",
+          "b000025",
+          "b000027",
+          "b000086"
+        ]
+      },
+      {
+        "text": "作者把这种 mixed demonstration 当作 bridge data，不把它转换成合成 robot data，而是和 HH、RR 一起训练一个策略，用来降低从人类预训练到机器人控制微调的成本。",
+        "block_ids": [
+          "b000019",
+          "b000048",
+          "b000086"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "数据按左右操作者是 H 还是 R 分成 HH、HR/RH，后者合并为 M，以及 RR。所有演示在同一工作区以 15 Hz 采集并同步在 50 ms 内；固定俯视 RGB 供所有侧使用，机器人侧还记 joint states 和腕部相机，人类侧记俯视 depth。为了让人和机器人共用目标，作者把两侧都统一到 workspace frame：机器人侧用 forward kinematics 得到 end-effector position，并对 gripper signal 阈值化得到 grasp；人类侧用 WiLoR 找 wrist，用附近像素 median depth 和相机内参恢复 3D position，再经标定 rigid transform 到同一 frame，grasp 由指尖到指关节距离比例阈值化。",
+        "block_ids": [
+          "b000025",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "策略沿用 ACT，输入相机观测和机器人侧 joint states；embodiment mask 决定哪一侧是机器人，从而控制 joint-state input 和 joint-action supervision。输出两部分：机器人侧的 K-step joint action chunks 用于控制，以及左右两侧相对当前位置的 Δpose 和 grasp 辅助目标。这里的 Δpose 不是输入，而是所有数据都能监督的跨具身目标；人类侧没有 joint action 标签，所以动作损失只落在机器人侧。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000039"
+        ]
+      },
+      {
+        "text": "每个 step 从活跃数据源各抽一个 batch，总损失是各源 pose L1、action L1 和 ACT CVAE KL 的加权和，作者设 1、1、10。HH batch 的动作损失为 0；RR batch 两侧都有动作监督；mixed batch 只有一侧有动作监督，但两侧都有 pose/grasp 监督。短加载器会循环补齐；mixed batch 的权重按其 batch 数相对最大 batch 数缩放，使一个 epoch 内循环产生的总权重约等于单遍 mixed 数据。部署时策略输出机器人关节动作；同一 checkpoint 也能先训 HH，再 reset optimizer，用 RR 或 M+RR 微调。",
+        "block_ids": [
+          "b000040",
+          "b000043",
+          "b000045",
+          "b000046",
+          "b000048"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 ACT，并沿用 EgoMimic 的 human-robot co-training 思路；实验平台是 Galaxea A1 双臂机器人。训练数据来自 Pick and Place、Fold、Insertion 三个真实双臂任务，分为 HH、M、RR 三类。matched-budget 实验用 20 条 M 替换 10 条 HH 和 10 条 RR；降低人类数据实验固定 RR，并减少 HH、加入 M；微调实验先用 200 条 HH 预训练，再分别用 RR 或 M+RR 继续训练。",
+        "block_ids": [
+          "b000015",
+          "b000033",
+          "b000040",
+          "b000043",
+          "b000048",
+          "b000056",
+          "b000058",
+          "b000064",
+          "b000070",
+          "b000074"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 matched-budget 实验里，保持人类轨迹预算、机器人轨迹预算和 episode 总数基本不变，把 10 条 HH 和 10 条 RR 替换为 20 条 M；三个真机双臂任务成功率都上升，提升幅度为 15–55 个百分点，平均提升 35 个百分点。",
+        "block_ids": [
+          "b000064",
+          "b000067",
+          "b000012"
+        ],
+        "task": "Pick and Place / Fold / Insertion 平均",
+        "benchmark": null,
+        "metric": "平均成功率提升",
+        "method": "加入 20 条 mixed-embodiment 演示",
+        "baseline": "独立采集 HH/RR 组合",
+        "value": 35,
+        "baseline_value": null,
+        "unit": "百分点",
+        "condition": "每策略 20 次真机试次，轨迹预算基本匹配"
+      },
+      {
+        "text": "Fold 任务中，固定 30 条 RR 时，200 条 HH 加 30 条 RR 的成功率是 5%；换成 150 条 HH、20 条 M 和 30 条 RR 后为 60%。",
+        "block_ids": [
+          "b000071"
+        ],
+        "task": "Fold",
+        "benchmark": null,
+        "metric": "成功率",
+        "method": "150 HH + 20 M + 30 RR",
+        "baseline": "200 HH + 30 RR",
+        "value": 60,
+        "baseline_value": 5,
+        "unit": "%",
+        "condition": "每策略 20 次真机试次"
+      },
+      {
+        "text": "Insertion 任务中，固定 40 条 RR 时，200 条 HH 的成功率是 25%；换成 150 条 HH 和 20 条 M 后达到 65%，100 条 HH 和 30 条 M 也达到 65%。",
+        "block_ids": [
+          "b000072"
+        ],
+        "task": "Insertion",
+        "benchmark": null,
+        "metric": "成功率",
+        "method": "150 HH + 20 M + 40 RR",
+        "baseline": "200 HH + 40 RR",
+        "value": 65,
+        "baseline_value": 25,
+        "unit": "%",
+        "condition": "每策略 20 次真机试次"
+      },
+      {
+        "text": "从 200 条 HH 预训练开始，Fold 微调若只用 30 条 RR 的成功率是 25%；改用 15 条 RR 和 14 条 M 后成功率为 50%。",
+        "block_ids": [
+          "b000074"
+        ],
+        "task": "Fold",
+        "benchmark": null,
+        "metric": "成功率",
+        "method": "15 RR + 14 M 微调",
+        "baseline": "30 RR 微调",
+        "value": 50,
+        "baseline_value": 25,
+        "unit": "%",
+        "condition": "先 200 HH 预训练，每策略 20 次真机试次"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个机制对具身基础模型的数据配比有参考价值：不是简单堆人类视频或遥操作数据，而是采一小批 mixed embodiment 来直接绑定人机动作。可迁移到 VLA、跨本体操作策略或 human-pretrained robot policy 的微调阶段，前提是任务允许多人机协同执行，并且模型需要一个从人类视觉动作到机器人关节动作的桥接信号。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000064",
+          "b000086"
+        ]
+      },
+      {
+        "text": "relative pose 和 grasp 辅助目标也可以借用：让人类侧只监督低维空间目标，机器人侧同时监督关节动作，避免把人类手轨迹强行 retarget 到机器人 action space。对动作 chunk、latent action 或世界模型式动作预测来说，这提供了一个更轻量的跨具身监督接口，但需要可靠的 wrist/EEF 3D 定位和抓握估计。",
+        "block_ids": [
+          "b000028",
+          "b000035",
+          "b000037",
+          "b000038",
+          "b000039"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者在局限中说明实验在相对受控的视觉环境中完成，尚未证明来自任意真实世界人类视频的迁移。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084"
+      ]
+    },
+    {
+      "text": "实验使用同一机器人本体和平台，混合具身监督能否跨机器人形态工作仍未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084"
+      ]
+    },
+    {
+      "text": "共享 Cartesian 表示较轻量，缺少 orientation、contact、force 等信号，可能限制更灵巧或强接触任务。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084"
+      ]
+    },
+    {
+      "text": "混合执行部署只是初步尝试，若要证明可用于 human-robot collaboration，需要专门的人因实验。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084",
+        "b000081"
+      ]
+    },
+    {
+      "text": "从证据看，结论主要基于 3 个真实任务、每策略 20 次试次，PCA 表征分析也明确是定性观察；这能支持配对混合数据有收益，但还不足以支撑跨任务类别、跨平台或大规模互联网人类视频的通用迁移。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000058",
+        "b000078",
+        "b000084"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究机器人模仿学习中的数据来源、跨具身动作监督和样本效率，是具身操作策略学习与数据评估的核心问题；它不是纯运动控制或底层平衡，因此不在排除范围。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000007",
+        "b000009",
+        "b000010",
+        "b000012",
+        "b000025",
+        "b000056",
+        "b000058"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出了 mixed-embodiment data collection、relative pose/grasp auxiliary supervision 和 source-wise batch co-training；这些机制可能迁移到 VLA 或机器人基础模型的跨具身数据配比、人类预训练到机器人动作空间的桥接、以及动作 chunk 训练中的辅助空间预测。迁移合理是因为它提供了采集时绑定的人机配对监督，而非仅依赖学习阶段推断，但论文只验证了单一双臂平台上的少量真机任务。",
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000028",
+        "b000035",
+        "b000037",
+        "b000040",
+        "b000048",
+        "b000064",
+        "b000086"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.21253",
+    "version": 1,
+    "input_sha256": "d3129364833f90af935fa87457fa9149fca8463cf89ca3ffd879eaa30f309e47"
+  },
+  "schema_version": "ohana-v61"
+}
