@@ -21,14 +21,39 @@ for path,pid,v,ah,th in json.load(open('fixed.json')):
  stats=dict(chars=len(text),blocks=len(ids),refs=sum(x['type']=='reference' for x in doc['blocks']),other_excluded=sum(x['type']!='reference' and x['block_id'] not in ids for x in doc['blocks']),sha=hashlib.sha256(text.encode()).hexdigest())
  assert stats["sha"]=="01e8f8a4a467187382b4eed1e6a9f462ad1250b017dd878d5bd24f4e1623b3db"
  import re
- stats["checks"]=[]
- for x in doc["blocks"]:
-  if x["block_id"] not in ids:continue
-  if x["type"]=="table":
-   rows=[[c["content"][:36] for c in row] for row in x["rows"]]
-   hits=[r for r in rows if any("38.61" in c or "20.85" in c for c in r)]
-   if hits:stats["checks"].append([x.get("source_anchor"),x["content"][:140],rows[:2],hits])
-  else:
-   for line in re.split(r"(?<=[.!?]) +",x["content"]):
-    if "38.61" in line or "20.85" in line:stats["checks"].append(line[:230])
- json.dump(stats,open("results.json","w"))
+ assert len(text)>5000 and len(text.encode())<95000 and stats['refs']
+ jobs.append((pid,p['title']+'\n'+text))
+assert len(dict(jobs))==len(jobs)==1
+if os.getenv('CHECK'): quit()
+out=[]
+for pid,data in jobs:
+ start=time.monotonic()
+ row=dict(id=pid,stats=stats)
+ try:
+  body=dict(model='qwen3.8-flash',enable_thinking=True,max_completion_tokens=8192,stream=True,stream_options=dict(include_usage=True),response_format=dict(type='json_object'),messages=[dict(role='system',content=prompt),dict(role='user',content=data)])
+  request=urllib.request.Request('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',json.dumps(body).encode(),{'Authorization':'Bearer '+os.environ['DASHSCOPE_API_KEY'],'Content-Type':'application/json'})
+  row.update(enable_thinking=True,max_completion_tokens=8192,prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
+  answer=[]
+  with urllib.request.urlopen(request,timeout=150) as r:
+   for line in r:
+    if not line.startswith(b'data:'):continue
+    raw=line[5:].strip()
+    if raw==b'[DONE]':break
+    chunk=json.loads(raw)
+    if chunk.get('model'):row['model']=chunk['model']
+    if chunk.get('usage'):row['usage']=chunk['usage']
+    for c in chunk.get('choices',[]):
+     delta=c.get('delta',{})
+     if delta.get('reasoning_content'):row['thinking_observed']=True
+     if delta.get('content'):answer.append(delta['content'])
+     if c.get('finish_reason'):row['finish_reason']=c['finish_reason']
+  assert row['finish_reason']=='stop'
+  j=json.loads(''.join(answer))
+  assert all(isinstance(j[k],str) and j[k].strip() for k in ('title_zh','brief'))
+  row.update(title=j['title_zh'],brief=j['brief'])
+ except Exception as e:
+  row['error']=type(e).__name__+str(getattr(e,'code',''))
+ row['seconds']=round(time.monotonic()-start,2)
+ out.append(row)
+ json.dump(out,open('results.json','w'),ensure_ascii=False)
+ if 'error' in row and 'usage' not in row: break
