@@ -21,33 +21,14 @@ for path,pid,v,ah,th in json.load(open('fixed.json')):
  stats=dict(chars=len(text),blocks=len(ids),refs=sum(x['type']=='reference' for x in doc['blocks']),other_excluded=sum(x['type']!='reference' and x['block_id'] not in ids for x in doc['blocks']),sha=hashlib.sha256(text.encode()).hexdigest())
  assert stats["sha"]=="01e8f8a4a467187382b4eed1e6a9f462ad1250b017dd878d5bd24f4e1623b3db"
  import re
- stats['audit']=[]
- for x in doc['blocks']:
-  if x['block_id'] not in ids or x['type']!='paragraph':continue
-  for sentence in re.split(r'(?<=[.!?]) +',x['content']):
-   if re.search(r'RGB|intrinsics|HOT3D|camera.space',sentence,re.I) and re.search(r'only|without|input|protocol|standalone|Table 1|depth|provided|use ',sentence,re.I):
-    stats['audit'].append((x['block_id'],sentence[:260]))
- assert len(text)>5000 and len(text.encode())<95000 and stats['refs']
- jobs.append((pid,p['title']+'\n'+text))
-assert len(dict(jobs))==len(jobs)==1
-if os.getenv('CHECK'): quit()
-out=[]
-for pid,data in jobs:
- start=time.monotonic()
- row=dict(id=pid,stats=stats)
- try:
-  body=dict(model='qwen3.8-flash',enable_thinking=False,max_completion_tokens=1024,response_format=dict(type='json_object'),messages=[dict(role='system',content=prompt),dict(role='user',content=data)])
-  request=urllib.request.Request('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',json.dumps(body).encode(),{'Authorization':'Bearer '+os.environ['DASHSCOPE_API_KEY'],'Content-Type':'application/json'})
-  with urllib.request.urlopen(request,timeout=65) as r: reply=json.load(r)
-  row.update(usage=reply.get('usage'),model=reply.get('model'))
-  c=reply['choices'][0]
-  assert c['finish_reason']=='stop'
-  j=json.loads(c['message']['content'])
-  assert all(isinstance(j[k],str) and j[k].strip() for k in ('title_zh','brief'))
-  row.update(title=j['title_zh'],brief=j['brief'])
- except Exception as e:
-  row['error']=type(e).__name__+str(getattr(e,'code',''))
- row['seconds']=round(time.monotonic()-start,2)
- out.append(row)
- json.dump(out,open('results.json','w'),ensure_ascii=False)
- if 'error' in row and 'usage' not in row: break
+ stats["checks"]=[]
+ for x in doc["blocks"]:
+  if x["block_id"] not in ids:continue
+  if x["type"]=="table":
+   rows=[[c["content"][:36] for c in row] for row in x["rows"]]
+   hits=[r for r in rows if any("38.61" in c or "20.85" in c for c in r)]
+   if hits:stats["checks"].append([x.get("source_anchor"),x["content"][:140],rows[:2],hits])
+  else:
+   for line in re.split(r"(?<=[.!?]) +",x["content"]):
+    if "38.61" in line or "20.85" in line:stats["checks"].append(line[:230])
+ json.dump(stats,open("results.json","w"))
