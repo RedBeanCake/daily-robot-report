@@ -1,0 +1,237 @@
+{
+  "research_types": [
+    "流式空间智能",
+    "具身视频问答",
+    "多模态智能体记忆",
+    "空间推理",
+    "在线感知记忆",
+    "免训练检索增强生成"
+  ],
+  "abstract_zh": "可穿戴助手和具身机器人必须从连续视频流中回答空间问题，包括已不在视野中的物体和地点。处理整段观察历史对每个问题都不实用，而均匀抽帧可能漏掉相关观察。此外，只检索视觉证据可能无法提供跨越时间和视角变化进行推理所必需的持久空间信息。我们提出 LiveSpace，一个免训练框架，把在线空间记忆构建与查询感知推理结合起来。视频到达时，LiveSpace 利用单目几何和目标检测增量构建空间记忆，包含持久 3D 物体实例、它们的空间历史和相机轨迹，以及场景观察的时间索引。提问时，plan–retrieve–answer 流程识别每个问题所需证据，检索相关时间窗口和空间记忆读出，并在有界 answering-input budget 下把它们组装成紧凑上下文，交给冻结的 MLLM 回答。在 UCS-Bench 和 OVO-S-Bench 上，LiveSpace 使用同一冻结 MLLM 时比均匀抽帧提高准确率，同时以流到达速率支持在线记忆构建并低延迟响应。进一步分析显示，时间证据检索和持久空间记忆对空间推理有互补收益。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "可穿戴助手或机器人要在不断变长的 egocentric 视频流里回答空间问题，常涉及已离开视野的杯子、门或房间。把整段历史都喂给模型不现实，均匀抽帧又会漏掉短线索；作者报告同样冻结 MLLM 下，UCS-Bench 从 32 帧到 64 帧只从 41.3% 升到 41.8%，输入却接近预算上限。",
+        "block_ids": [
+          "b000008",
+          "b000058"
+        ]
+      },
+      {
+        "text": "仅检索看过什么画面不够。物体相对用户现在在哪里、之前是否移动过、走了多远、回到哪里，这类问题需要把不同时刻的物体位置、相机轨迹和场景历史持久保存下来，否则查询时要从少量帧里临时恢复几何和视角关系，成本高且不可靠。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "系统还要同时满足在线和交互两个约束：记忆构建要跟上视频流到达速率，回答要包含规划、检索和渲染，并把最终给 MLLM 的输入限制在固定 token 预算内。",
+        "block_ids": [
+          "b000027",
+          "b000028"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是流式 MLLM 做视觉 token 压缩或选择相关帧，空间记忆系统维护场景图和物体位置。LiveSpace 的具体改动是把两者解耦：视频到来时先持续维护一套显式空间记忆；提问时不再统一塞帧，而是让 MLLM 根据问题决定需要时间证据还是空间记忆读出，再在固定输入预算内组装答案。这样既让离屏物体有稳定表示，又让每个问题只取相关证据，避免全量历史进入回答模型。",
+        "block_ids": [
+          "b000011",
+          "b000024",
+          "b000035"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "视频到达时，多个模块并行按秒更新记忆：DA3 估计深度和相机位姿，并用相邻窗口对齐；YOLOE 按固定词表检测物体，CLIP 提取检测框外观特征；Qwen3.5-2B 生成秒级场景描述，Qwen3-VL-Embedding 编码画面和文本供检索。检测框通过深度和相机位姿投到以首个相机为原点的 3D 坐标，再用水平面估计竖直方向。物体按空间邻近、外观相似和语义标签匹配成持久实例，保存出现时间、最近位置、停留段和移动事件；离屏后条目仍保留。",
+        "block_ids": [
+          "b000031",
+          "b000033"
+        ]
+      },
+      {
+        "text": "查询到来时，冻结 Qwen3.5-9B 只看问题、选项和时间戳，输出要判断什么、相关时间段、涉及物体以及需要哪些证据源。证据源分两路：时间路有 recent、spread、search；空间路有 objects、boxes、motion、depth、places、revisit、map。时间路先用问题和选项与已存画面、caption 的 embedding 相似度找候选时间窗，再让 MLLM 看候选窗代表帧和 caption 选最多三个窗，最多抽 32 帧。",
+        "block_ids": [
+          "b000038",
+          "b000042"
+        ]
+      },
+      {
+        "text": "空间路直接从记忆中渲染文本或俯视图。objects 用查询时刻相机位姿把持久 3D 物体换成用户中心的相对描述；motion、places、revisit 提供轨迹、地点和重访；depth、boxes 给当前画面物体的距离、方向和检测框；map 画相机路径、已访问地点和相关物体。",
+        "block_ids": [
+          "b000043"
+        ]
+      },
+      {
+        "text": "最后把选中帧、caption、空间读出和规划目标拼成回答上下文。若估计超过 12k token 预算，就减少每个窗口的帧数，但尽量保留已选窗口和空间信息。回答仍由同一个冻结 MLLM 完成；系统只使用 tq 之前已到达的观测。",
+        "block_ids": [
+          "b000045",
+          "b000026"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "LiveSpace 不做训练或微调。系统调用现成的 DA3、YOLOE、CLIP、Qwen3.5-2B、Qwen3-VL-Embedding 和冻结 Qwen3.5-9B；记忆模块在一块 H200 上并行处理约 2 fps 流，查询时最多三次 MLLM 调用。评估直接在 UCS-Bench 和 OVO-S-Bench 上进行，没有额外训练数据来源。",
+        "block_ids": [
+          "b000053",
+          "b000054",
+          "b000055",
+          "b000051"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 UCS-Bench 上，同一 Qwen3.5-9B 下 32 帧均匀采样基线为 41.3%，64 帧只升到 41.8%；LiveSpace 为 46.8%，平均回答输入 7.1k token，而 64 帧为 11.8k token。",
+        "block_ids": [
+          "b000058",
+          "b000050",
+          "b000053"
+        ],
+        "benchmark": "UCS-Bench",
+        "task": "流式用户中心空间问答",
+        "metric": "accuracy",
+        "method": "LiveSpace",
+        "baseline": "Qwen3.5-9B-online 32 frames",
+        "value": 46.8,
+        "baseline_value": 41.3,
+        "unit": "%",
+        "condition": "8,114 题；固定 answering-input budget B=12k"
+      },
+      {
+        "text": "在 OVO-S-Bench 上，32 帧均匀采样为 46.00%，128 帧为 45.91% 但平均 20.0k token；LiveSpace 为 53.88%，平均回答输入 3.8k token。",
+        "block_ids": [
+          "b000060",
+          "b000051"
+        ],
+        "benchmark": "OVO-S-Bench",
+        "task": "流式空间推理问答",
+        "metric": "accuracy",
+        "method": "LiveSpace",
+        "baseline": "Qwen3.5-9B-online 32 frames",
+        "value": 53.88,
+        "baseline_value": 46.0,
+        "unit": "%",
+        "condition": "1,722 题，按 12 个子任务平均；B=12k"
+      },
+      {
+        "text": "在固定 1,199 题池上，UCS-Bench 完整响应时间从均匀 32 帧的 0.47 秒升到 LiveSpace 的 1.25 秒，但换来约 5.5 个百分点准确率；OVO-S-Bench 为 0.35 秒到 0.98 秒。",
+        "block_ids": [
+          "b000063",
+          "b000051"
+        ],
+        "benchmark": "UCS-Bench and OVO-S-Bench",
+        "task": "完整响应延迟",
+        "metric": "complete-response latency",
+        "method": "LiveSpace",
+        "baseline": "Qwen3.5-9B-online 32 frames",
+        "value": 1.25,
+        "baseline_value": 0.47,
+        "unit": "s",
+        "condition": "一块 H200，batch size 1，包含规划、检索、渲染和回答"
+      },
+      {
+        "text": "LiveSpace 能在视频到达速率上维护记忆：四个总长 5,608 秒的视频流上，单个感知模块每秒视频耗时 0.02–0.64 秒；问题到达后，到 tq 记忆可用中位数为 0.56 秒，最大 1.5 秒，且不随流增长持续拖延。",
+        "block_ids": [
+          "b000076"
+        ],
+        "benchmark": null,
+        "task": "在线空间记忆构建",
+        "metric": "memory availability latency",
+        "method": "LiveSpace",
+        "baseline": null,
+        "baseline_value": null,
+        "value": 0.56,
+        "unit": "s",
+        "condition": "四个视频流按原速率处理，H200"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借用的不是端到端大模型，而是把空间记忆做成可查询的结构：持久 3D 实例、停留和移动事件、相机轨迹，再按问题翻译成用户中心文本或俯视图。若机器人操作、VLA 或具身助手需要跨视角找物体、判断可达性、回忆已离开视野的物体状态，这套显式记忆可能给策略提供稳定空间先验，减少只靠近期图像猜几何。",
+        "block_ids": [
+          "b000033",
+          "b000043"
+        ]
+      },
+      {
+        "text": "另一个机制是先用轻量规划选择证据类型，再用 embedding 候选、MLLM 窗口筛选和固定 token 预算组装上下文。对工具调用 agent 或长视频 memory system，它能避免把整段历史或很多帧一次塞给模型，尤其适合响应延迟敏感、上下文成本受限、但仍要检索过去证据的任务。",
+        "block_ids": [
+          "b000038",
+          "b000042",
+          "b000045"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出系统依赖现成检测、深度和位姿模型，感知误差会传到空间记忆和推理；同时记忆不剪枝导致查询导出成本增长，规划器选择的证据源也不总是有益。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000340"
+      ]
+    },
+    {
+      "text": "从附录结果看，OVO-S-Bench 上空间记忆收益较大比例来自 map 或 label 问题；去掉这 300 个 map 问题后，retrieved frames 的记忆增益明显缩小，说明持久空间记忆仍有帮助，但部分显著提升可能与评测设置相关。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000311"
+      ]
+    },
+    {
+      "text": "作者补充实验显示，若并发进行记忆构建和问答，平均完整响应变为 1.73 秒，且长流记忆导出开销上升；论文主表的响应时间假设 tq 前记忆已备好。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000329",
+        "b000340"
+      ]
+    },
+    {
+      "text": "作者发现对部分被规划器选中的 general map，去掉后准确率略升且延迟降低，说明证据选择与回答输入预算的匹配仍不稳健。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000325",
+        "b000340"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "方法为免训练框架，论文未报告训练集或训练阶段。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心是 egocentric 视频流上的空间记忆、检索和 MLLM 推理，与空间智能、agent memory 和具身助手直接相关。",
+      "block_ids": [
+        "b000007",
+        "b000011",
+        "b000050"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出持久 3D object memory、用户中心空间读出和固定预算 plan-retrieve-answer。该机制可能迁移到机器人或 VLA 的跨视角空间记忆，以及长视频 agent 的受限上下文证据检索；迁移合理性在于它把感知误差、空间状态和查询证据显式解耦，但论文未直接验证到操作策略或世界模型。",
+      "block_ids": [
+        "b000033",
+        "b000043",
+        "b000045"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18693",
+    "version": 1,
+    "input_sha256": "79a051c39f591aa0fa53be3819231a5a9f1013aca499c7c50dd1c9ce0d79bd47"
+  },
+  "schema_version": "ohana-v61"
+}
