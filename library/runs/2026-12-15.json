@@ -10,7 +10,36 @@
     "2612.18276v1",
     "2612.18192v1",
     "2612.18007v1",
-    "2612.17870v1"
+    "2612.17870v1",
+    "2612.17745v1",
+    "2612.18985v1",
+    "2612.17132v2",
+    "2612.17522v1",
+    "2612.18550v1",
+    "2612.18243v1",
+    "2612.18131v1",
+    "2612.18079v1",
+    "2612.17896v1",
+    "2612.17848v1",
+    "2612.17748v1",
+    "2612.17733v1",
+    "2607.26579v3",
+    "2612.17955v1",
+    "2612.17072v2",
+    "2612.16912v2",
+    "2612.19034v1",
+    "2612.17766v1",
+    "2612.18396v1",
+    "2612.18819v1",
+    "2612.18798v1",
+    "2612.18632v1",
+    "2612.18240v1",
+    "2612.18077v1",
+    "2612.18062v1",
+    "2612.18040v1",
+    "2612.17806v1",
+    "2612.17691v1",
+    "2612.17541v1"
   ],
   "sent": true,
   "new": [
@@ -129,17 +158,18 @@
       "retries": 1
     },
     "acquisition": {
-      "partial": 9,
-      "available": 1
+      "partial": 32,
+      "available": 5,
+      "not_available": 2
     },
     "parse": {
-      "parsed": 10
+      "parsed": 37
     },
     "stage1": {
-      "requests": 10,
-      "api_ms": 2076752,
-      "complete": 9,
-      "partial": 1
+      "requests": 22,
+      "api_ms": 3841365,
+      "complete": 15,
+      "partial": 7
     },
     "stage2": {
       "requests": 10,
@@ -159,28 +189,18 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 29,
-  "readable": 10,
+  "pending": 17,
+  "readable": 22,
   "signals": "partial",
   "stage1_config": {
-    "prompt_version": "paper-l2-analysis-v3",
-    "prompt_sha256": "1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca",
-    "model_output_schema_version": "paper-l2-analysis-v3",
-    "schema_version": "paper-l2-analysis-normalized-v3",
-    "adapter_version": "paper-l2-v3-normalizer-v1",
+    "prompt_version": "ohana-v61",
+    "prompt_sha256": "03d6006099a0adee60195330cd107e87ac9b429796e4eb5e8b375dcf814c712a",
     "parser": "html-parser-v1",
-    "adapter": "paper-l2-stage1-resilience-v1",
     "model": "qwen3.8-flash",
     "cap": 32768,
     "thinking": "default"
   },
-  "stage2_config": {
-    "prompt": "paper-l2-editor-v4",
-    "sha256": "e9c087f40edca5cba4951abb93fa571c07b98874ad721e89e7e16a10ff37b73f",
-    "model": "qwen3.8-flash",
-    "cap": 8192,
-    "thinking": "off"
-  },
+  "stage2_config": null,
   "acquisition": [
     {
       "http_requests": 11,
@@ -190,14 +210,23 @@
       "exhausted": null,
       "stop_reason": null,
       "restricted": false
+    },
+    {
+      "http_requests": 30,
+      "retries": 0,
+      "downloaded_bytes": 12294835,
+      "elapsed_seconds": 437.067408,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
     }
   ],
   "l2": {
-    "paid_requests_attempted": 20,
+    "paid_requests_attempted": 32,
     "retry_requests": 0,
-    "outputs_charged_or_reserved": 225248,
-    "cost_charged_or_reserved_cny": "0.8755368",
-    "known_estimated_cost_cny": "0.8755368",
+    "outputs_charged_or_reserved": 393280,
+    "cost_charged_or_reserved_cny": "1.5745800",
+    "known_estimated_cost_cny": "1.5745800",
     "requests_in_flight": 0,
     "peak_requests_in_flight": 6,
     "stop_reason": null
@@ -208,5 +237,7 @@
     "partial": 8,
     "complete": 2
   },
-  "notification": "confirmed"
+  "notification": "confirmed",
+  "l2_limit": 100,
+  "daily_cny": "15"
 }

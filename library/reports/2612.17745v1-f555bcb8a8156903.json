@@ -1,0 +1,261 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "跨具身学习",
+    "世界模型",
+    "策略学习",
+    "数据与评估"
+  ],
+  "abstract_zh": "在来自不同动作空间的机器人数据和完全没有动作的人类视频上训练一个统一的机器人策略是困难的。以往工作要么为每个机器人保留单独的动作头，要么从视频学习 latent actions，但仍需要为每个机器人训练一个 decoder。本文改为为所有具身学习一个跨具身 latent action space：训练一个 latent action encoder，并把 world action model (WAM) 改造成它的 decoder。encoder 将任意具身的视频帧压缩成 latents，WAM 把 latents 解码成视频和具身专属动作。学到的 latents 比此前 latent action models 更能表示动作，并能跨相机视角和具身迁移，从一个机器人迁移到另一个机器人，甚至从我们在家里录制的手部视频迁移到机器人。一个只预测这些 latents 的 latent policy 在 RoboLab-120 上超过了开源 SOTA。我们还展示，一个共享 latent head 可以扩展到多具身预训练，并且比每个具身一个动作头表现更好。这些结果指向一种简单的机器人学习配方：先学习 latent action space，然后用来自任意机器人或人类的数据在其中训练 latent policies，再让通用 decoder 把 latents 转成任意机器人的动作。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "要把不同机器人的动作空间和没有动作的人类视频放进同一个策略里，难点是动作语言不统一：单臂、双臂、人形和手部视频在维度、坐标系、相机上差异很大。已有跨具身策略大多共享 backbone 但保留每个具身的动作头，或把动作 padding 进一个大向量；latent action 方法虽然能从视频推动作样 latent，但 decoder 往往只输出像素，或需要给每个机器人再训练动作头，导致 latent 不直接对应可执行控制，也换不到新场景。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000017",
+          "b000021",
+          "b000023"
+        ]
+      },
+      {
+        "text": "作者希望得到一个统一空间：视频只描述要发生的运动，而由一个能同时生成视频和机器人动作的 decoder 把它落到具体机器人上。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000031"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把 latent action 当预训练目标，推理时换回每个机器人自己的动作头；或把 WAM 直接当 policy 输出动作。作者改成了 VLM encoder 加 WAM decoder：encoder 只输出一个短片段 motion latent，WAM 根据当前帧、状态和具身类型解码视频与原生动作；训练时同一个 decoder 塑造 latent，推理时也执行 latent。这样 latent policy 只需预测跨具身 motion latent，不需要子任务标签或每个机器人动作头。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000017",
+          "b000031",
+          "b000044",
+          "b000046"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "数据流是：取一段视频，按时间和相机名采样关键帧，送 Qwen3-VL-8B encoder；一个 query 输出一个 4096 维 latent。decoder 用 Cosmos3-Nano WAM，原来靠文本、首帧和状态生成视频与动作，这里把文本换成 latent。训练用 flow matching 同时重建后续视频和动作，缺动作通道的样本用 mask 屏蔽；动作统一写进 80 通道布局，前 48 通道放末端位姿、夹爪和双臂相对运动，后续放各机器人原生通道。",
+        "block_ids": [
+          "b000027",
+          "b000033",
+          "b000035",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000216",
+          "b000217"
+        ]
+      },
+      {
+        "text": "因为 decoder 已经拿到首帧、状态和具身类型，latent 不需要复现场景，只编码运动变化。人类视频通过视频重建参与训练；EgoDex 还监督腕部和捏合通道，使人手动作能落进同一动作布局。encoder 和 decoder 联合训练，所以 latent 不只解释外观变化，也被控制目标拉向动作。",
+        "block_ids": [
+          "b000029",
+          "b000040",
+          "b000031"
+        ]
+      },
+      {
+        "text": "部署 latent policy 时，先用冻结 encoder 给机器人数据打 latent 标签，再让 4B VLA 根据指令、最近图像和上一段 latent 预测下一段 latent。推理时 policy 每 T 步输出一个 latent，WAM decoder 看当前帧和状态展开成 T 步动作；机器人执行后把新观测反馈给 policy。新机器人可滑窗编码源视频并解码动作，无需 tracking 或 retargeting；若动作接口不匹配，可微调 decoder 的具身动作层。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000050",
+          "b000196",
+          "b000197",
+          "b000201"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 Qwen3-VL-8B 和 Cosmos3-Nano；encoder 和 decoder 在 19 个机器人或人类数据集上联合训练 200k steps，128 GPUs，每 step 2048 个片段，LoRA rank 64，视频与动作损失等权。latent policy 从 Xiaomi-Robotics-1 的 Qwen3-VL-4B 开始，用 DROID 的冻结 latent 标签训练；多具身预训练则用 vanilla Qwen3-VL-4B，在 17 个机器人数据集上比较共享 latent head 和 per-embodiment action heads。",
+        "block_ids": [
+          "b000056",
+          "b000210",
+          "b000218",
+          "b000220",
+          "b000221",
+          "b000222"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboLab-120 上，不接收 RoboLab 训练数据的 latent policy 成功率为 49.7%，高于最强开源 policy FLUX 3 Action 的 42.9%；同样从 DROID 训练的 Xiaomi-Robotics-1 为 40.3%，Cosmos3-Nano-Policy 为 36.8%。",
+        "benchmark": "RoboLab-120",
+        "task": "120 simulated tabletop tasks for a DROID-style Franka",
+        "metric": "SR",
+        "value": 49.7,
+        "unit": "%",
+        "baseline": "FLUX 3 Action",
+        "baseline_value": 42.9,
+        "condition": "mean task progress 64.7; 5B latent policy plus 16B decoder, decoder not used in policy training",
+        "block_ids": [
+          "b000036",
+          "b000059",
+          "b000060",
+          "b000061"
+        ]
+      },
+      {
+        "text": "多具身预训练中，共享 latent head 比 per-embodiment action heads 更有效：RoboLab-120 成功率为 29.3% 对 16.1%；在未见过的 RoboTwin 7 个任务上为 24.3% 对 7.1%。",
+        "benchmark": "multi-embodiment pretraining",
+        "task": "RoboLab-120 and held-out RoboTwin tasks",
+        "metric": "SR",
+        "value": 29.3,
+        "unit": "%",
+        "baseline": "per-embodiment action heads",
+        "baseline_value": 16.1,
+        "condition": "same Qwen3-VL-4B backbone and 17 robot datasets; RoboTwin unseen tasks 24.3% vs 7.1%",
+        "block_ids": [
+          "b000062",
+          "b000065",
+          "b000066"
+        ]
+      },
+      {
+        "text": "视频到动作迁移更跨本体：四台训练机器人之间 motion direction cosine median 达到 0.82，远高于 UniSkill 的 0.08；从从未训练的 RT-1 片段迁移到已有机器人也为 0.88。",
+        "benchmark": "video-to-action transfer",
+        "task": "robot-to-robot and unseen-source robot video transfer",
+        "metric": "direction cosine median",
+        "value": 0.82,
+        "unit": null,
+        "baseline": "UniSkill",
+        "baseline_value": 0.08,
+        "condition": "held-out clips; RT-1 to seen robots 0.88; 30-degree rotated camera 0.90 vs 0.47",
+        "block_ids": [
+          "b000054",
+          "b000079",
+          "b000081",
+          "b000083"
+        ]
+      },
+      {
+        "text": "用 LARY probe 从冻结表示回归相对动作时，our latents 在 unseen CALVIN 上 normalized MSE 为 0.320，低于 V-JEPA 2 的 0.415，也低于 LAPA、UniSkill 等 latent action 模型。",
+        "benchmark": "LARY",
+        "task": "relative action regression from frozen representations",
+        "metric": "normalized MSE",
+        "value": 0.32,
+        "unit": null,
+        "baseline": "V-JEPA 2",
+        "baseline_value": 0.415,
+        "condition": "unseen CALVIN split; lower is better",
+        "block_ids": [
+          "b000068",
+          "b000072"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 WAM 当作共享动作 decoder，而让 policy 输出短时长 latent action，是一个可迁移的接口设计：上层学要做什么运动，下层用当前本体和观测把它编译成动作。若要建跨本体 VLA 或 WAM，可先用有动作数据训练这种 latent motion interface，再让人类视频、文本或 planner 输出 latent，由具体具身 decoder 执行。",
+        "block_ids": [
+          "b000011",
+          "b000046",
+          "b000050",
+          "b000060"
+        ]
+      },
+      {
+        "text": "联合视频和动作重建来塑造 latent，比只用像素重建更能保留语义运动。这可用于评估或训练世界模型：用 latent action 作为中间表示，同时检查视频预测和动作控制预测，尤其适合把无动作视频纳入策略预训练。使用时需限定在已有可执行动作接口的具身上，否则仍需微调 decoder。",
+        "block_ids": [
+          "b000040",
+          "b000068",
+          "b000072",
+          "b000085",
+          "b000197"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者只说未来会发布代码，当前可见文本没有给出已可下载的代码或权重。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000248"
+      ]
+    },
+    {
+      "text": "论文自己指出不同 clip 时长与 latent token 数如何影响动作抽象和控制精度尚未实验，列为未来方向。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000246"
+      ]
+    },
+    {
+      "text": "主要闭环结果集中在 RoboLab-120、RoboCasa365、RoboTwin、LIBERO 和 SimplerEnv 等仿真环境；训练包含真实数据，但全文没有给出充分的真实机器人任务成功率。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000036",
+        "b000065",
+        "b000226",
+        "b000229",
+        "b000231"
+      ]
+    },
+    {
+      "text": "人类视频到机器人动作的定量比较主要在 EgoDex 片段的方向和姿态相似度上，家中录制的手视频任务成功是单个堆叠任务的 case；因此人类示范的可复现泛化证据仍有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000085",
+        "b000193",
+        "b000194",
+        "b000208"
+      ]
+    },
+    {
+      "text": "跨具身 transfer 使用方向余弦、姿态余弦和夹爪一致率衡量，未完全等同于闭环任务成功；RT-1 等新机器人还需要 fine-tune decoder 动作层才能显著降低位置误差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000075",
+        "b000196",
+        "b000201",
+        "b000203"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是跨具身 latent action space、WAM decoder 和 latent policy，正对应具身基础模型、世界模型和策略学习；RoboLab-120、多具身预训练和跨本体视频迁移结果直接服务于这些研究问题。",
+      "block_ids": [
+        "b000010",
+        "b000011",
+        "b000036",
+        "b000062"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出把 WAM 改造成共享动作 decoder，并用单个 motion latent 连接 VLA policy 与具体本体；这一机制有 RoboLab、共享 latent head 对比和跨本体视频迁移证据，可迁移到跨具身 VLA、人类视频预训练和动作条件世界模型。迁移到更多真实机器人仍属未充分验证。",
+      "block_ids": [
+        "b000011",
+        "b000046",
+        "b000060",
+        "b000062",
+        "b000083"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "missing_information": {},
+  "paper": {
+    "id": "2612.17745",
+    "version": 1,
+    "input_sha256": "d4e639061aa166011e88c0560477244804f94588209649073fd5ffb42d01300a"
+  },
+  "schema_version": "ohana-v61"
+}

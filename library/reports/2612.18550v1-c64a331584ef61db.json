@@ -1,0 +1,306 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "仿真与数据生成",
+    "世界模型",
+    "策略学习",
+    "可微物理渲染"
+  ],
+  "abstract_zh": "物理智能需要同时学习物理世界如何演化，以及具身代理如何在其内部行动。扩大这些能力需要多样化、基于物理的经验，以及支持预测、交互和决策的计算模型。我们提出 EmbodiChain，一个把生成式仿真与神经策略和动力学模型学习连接起来的统一平台。EmbodiChain 统一 Real2Sim 与 Gen2Sim，构建仿真就绪世界，并通过资产、场景和机器人动作的结构化变化扩大仿真交互范围。DexSim 提供高性能多物理仿真和高保真、高吞吐多模态批量渲染，包括可微 3D Gaussian Splatting 和可重光照 Gaussian–mesh 渲染。DexUni Solver 通过组合式和耦合式隐式后端支持刚体、铰接、可变形和流体动力学。共享任务执行层将声明式机器人任务规范绑定到机器人和场景，组合可复用技能，并评估物理结果。所生成的经验支持模仿学习、强化学习和监督动力学建模。通过把数值仿真与学习动力学结合，EmbodiChain 实现了基于模型的预测、规划和可微策略优化。基准与应用研究考察仿真性能与保真度、跨本体任务执行、经验生成，以及面向操作和运动学习的模型学习。我们设想一种范式：仿真世界与具身智能共同演化，使 Physical AI 系统通过仿真、学习和真实世界交互的整合，持续获得物理知识并发展可迁移技能。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "Physical AI 需要同时学会世界如何随动作变化，以及机器人怎样行动；真机采集受机器人数量、执行时间、复位和场景控制限制，记录下来的轨迹又只覆盖已执行命令，难以主动探索接触、形变、流体和扰动。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "已有并行仿真能扩大交互，但多物理、高保真视觉、跨本体任务复用和训练闭环通常分散在不同工具中；生成出来的场景和动作若没有物理结果校验，换机器人或换场景后任务条件就会失效。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000012",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是机器人仿真器批量采数据，或 Real2Sim/Gen2Sim 重建与生成场景。作者把场景构建、声明式任务、多物理求解、批量渲染、经验记录和策略/动力学学习接到同一接口：一次交互可同时给模仿学习提供专家动作，也给动力学模型提供状态转移。",
+        "block_ids": [
+          "b000013",
+          "b000020",
+          "b000024"
+        ]
+      },
+      {
+        "text": "核心改动是用 Task Program 固定目标、对象角色和成功条件，让机器人本体、场景布局和轨迹可变；数值仿真负责执行与可微求解，学习模型负责预测与规划，两者通过共享环境索引和时间戳对齐。",
+        "block_ids": [
+          "b000014",
+          "b000142",
+          "b000224"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "DexSim 导入 USD/URDF/网格资产，以共同环境索引批量推进物理、控制和相机/传感器，保留状态—观测时间对应；渲染支持光栅、路径追踪、混合 Gaussian–mesh 和可微 3DGS，输出对齐 RGB、深度、法线、instance 标签和像素位置。",
+        "block_ids": [
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000041",
+          "b000066",
+          "b000074",
+          "b000079",
+          "b000084"
+        ]
+      },
+      {
+        "text": "DexUni 用 Composed 后端组合 MuJoCo 铰接、VBD/AVBD 软体布料、MPM/DFSPH 颗粒流体，并通过代理交换接触力；CHA 后端把刚体、变形体和粒子放进耦合隐式求解，支持跨域接触和约束。",
+        "block_ids": [
+          "b000044",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000054",
+          "b000060"
+        ]
+      },
+      {
+        "text": "生成仿真把任务说明和实例分开：TaskSpec 描述目标、对象角色和里程碑，Task Program 调用 Atomic Skills；Real2Sim 从演示恢复事件和相对约束，Gen2Sim 从指令/图像生成资产、场景和程序；再按资产、affordance、动作、外观、物理参数扩展，只有通过执行检查和物理结果评估的变体才成为经验。",
+        "block_ids": [
+          "b000156",
+          "b000168",
+          "b000182",
+          "b000183",
+          "b000187",
+          "b000190",
+          "b000193",
+          "b000195",
+          "b000197",
+          "b000199",
+          "b000204"
+        ]
+      },
+      {
+        "text": "学习侧复用同一记录：演示喂 ACT/DAgger，状态—控制—后继状态喂 NeRD/RWM，轨迹喂 PPO/GRPO；APG 可对运动学、不同物理求解或学习模型反向求策略梯度，LeWM/NMG/可微渲染可支持图像目标规划和控制优化。",
+        "block_ids": [
+          "b000210",
+          "b000217",
+          "b000220",
+          "b000222",
+          "b000224",
+          "b000228",
+          "b000237",
+          "b000240",
+          "b000245",
+          "b000246",
+          "b000248"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文不是单一基座模型，而是提供可组合训练基础设施。实验中的策略模型包括 ACT、PPO、GRPO、APG actor-critic 和 NMG，动力学模型包括 NeRD、RWM、LeWM、RigidFormer、WorldParticle。训练数据来自 DexSim 并行仿真，以及 ALOHA、DROID、Unitree G1、RoboDojo、RoboSynChallenge 等基准或真实演示；典型规模从百条演示、1024/4096 并行环境、24,000 actor updates 到 500M 有效交互，外部 LeRobot/RLinf 接口支持 VLA/WAM 和分布式 RL。",
+        "block_ids": [
+          "b000211",
+          "b000220",
+          "b000239",
+          "b000248",
+          "b000337",
+          "b000341",
+          "b000351",
+          "b000357",
+          "b000371",
+          "b000377",
+          "b000383"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RTX PRO 5000、256 相机、加入玻璃和纹理物体的静态 Franka 工作台设置下，DexSim FastRT 的平均 RGB-D 批量渲染吞吐为 2,842±41 帧/秒，Isaac Lab OVRTX Real-Time 为 1,275±4 帧/秒。",
+        "block_ids": [
+          "b000259",
+          "b000260",
+          "b000261",
+          "b000262"
+        ],
+        "benchmark": "256-camera static Franka workcell with glass and textured objects",
+        "task": "RGB-D batch rendering",
+        "metric": "throughput",
+        "method": "DexSim FastRT",
+        "baseline": "Isaac Lab OVRTX Real-Time",
+        "value": 2842,
+        "baseline_value": 1275,
+        "unit": "RGB-D frames/s",
+        "condition": "RTX PRO 5000，640×480，256 cameras，balanced RR"
+      },
+      {
+        "text": "在四层布料放置任务中，DexSim DexUni 的无相机物理步时间为 14.653±0.317 ms/step，Isaac Lab Newton 为 53.748±1.419 ms/step，论文报告相对加速约 72.7%。",
+        "block_ids": [
+          "b000282",
+          "b000294"
+        ],
+        "benchmark": "Four-layer cloth placement",
+        "task": "Deformable cloth simulation",
+        "metric": "physics step time",
+        "method": "EmbodiChain DexUni",
+        "baseline": "Isaac Lab Newton",
+        "value": 14.653,
+        "baseline_value": 53.748,
+        "unit": "ms/step",
+        "condition": "RTX 5090 D v2，五轮独立运行，共享材料与规定运动"
+      },
+      {
+        "text": "在 RoboTwin 2.0 的 50 个单臂和双臂任务上，EmbodiChain Gen2Sim 编译的 Task Program 通过执行检查的数量为 50/50；作者说明这不等同于首次成功或无人工干预。",
+        "block_ids": [
+          "b000327",
+          "b000328"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "Gen2Sim executable task construction",
+        "metric": "passed tasks",
+        "method": "EmbodiChain Gen2Sim Task Programs",
+        "baseline": null,
+        "value": 50,
+        "baseline_value": null,
+        "unit": "tasks",
+        "condition": "50 个已评估任务，bound Task Programs 执行检查"
+      },
+      {
+        "text": "在 G1 全身运动跟踪实验中，EmbodiChain + DexSim 使用 RWM 做 APG Actor-Critic，seed 0 的对齐身体位置 RMSE 为 3.539 cm；直接 MuJoCo Warp 为 3.698 cm，两者均完成 40/40 训练片段。",
+        "block_ids": [
+          "b000381",
+          "b000383",
+          "b000387"
+        ],
+        "benchmark": "SuperMimic-style G1 tracking with LAFAN1 clips",
+        "task": "Whole-body humanoid motion tracking",
+        "metric": "aligned body position RMSE",
+        "method": "EmbodiChain + DexSim with RWM APG Actor-Critic",
+        "baseline": "Direct MuJoCo Warp",
+        "value": 3.539,
+        "baseline_value": 3.698,
+        "unit": "cm",
+        "condition": "seed 0，4096 environments，60,000 vector steps，训练片段"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "声明式 Task Program 加物理结果检查，可为具身基础模型的数据引擎提供可复用机制：当需要跨本体、跨场景扩展 VLA/WAM 训练数据时，可以把任务目标、对象角色和成功标准从具体运动规划中拆出来，再用传感器状态验证抓取、放置、倾倒等事件是否真实发生。这样生成经验时，不只是换图片或换机器人，而是保证语义条件仍在仿真中成立。",
+        "block_ids": [
+          "b000142",
+          "b000151",
+          "b000154",
+          "b000157",
+          "b000180"
+        ]
+      },
+      {
+        "text": "可微 3DGS、学习动力学和 APG 的组合，可迁移到世界模型驱动的策略优化：如果图像观测、状态转移和动作参数都能保持梯度通路，策略更新就可以穿过预测模型而不是只依赖采样 rollout。论文在 bank shot 和 cloth toss 中把图像损失经可微渲染器、NDM 和 NMG 反向传到动作参数，这为从目标图像学习控制提供了可借用路径。",
+        "block_ids": [
+          "b000100",
+          "b000102",
+          "b000224",
+          "b000228",
+          "b000396",
+          "b000400"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，G1 跟踪实验中的策略和模型泛化到未见动作仍未测试，结论主要建立在训练片段上。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000385"
+      ]
+    },
+    {
+      "text": "在 Real2Sim 端到端耗时对比中，作者承认硬件、准备过程和交付终点不同，因此时间差异存在混杂，不能单独解释为 EmbodiChain 的效率优势。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000336"
+      ]
+    },
+    {
+      "text": "作者说明失败恢复实验每个条件只有一次 rollout，不能估计重复试验中的恢复可靠性。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000324"
+      ]
+    },
+    {
+      "text": "结构化扩展结果给出通过检查和样本数量，但论文指出接受率、每条 rollout 成本等仍需要尝试次数和耗时才能计算。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000341"
+      ]
+    },
+    {
+      "text": "平台覆盖物理、渲染、任务、生成、学习很多子系统，部分关键模块如 NDM 标注为未发表，若干对比使用不同 GPU、不同渲染路径或不同外部实现，端到端集成的稳定收益仍需要更严格的控制实验。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000104",
+        "b000265",
+        "b000335",
+        "b000347"
+      ]
+    },
+    {
+      "text": "Sim-to-real 和 DemoFoundry 结果来自已发表工作，任务、机器人、数据量和训练细节不完全一致，因此它们更适合作为平台应用证据，而不是 EmbodiChain 闭环本身的统一验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000404",
+        "b000405",
+        "b000406"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文主要研究问题正是 Physical AI 所需的世界演化建模、策略学习和可规模化物理经验生成，并把仿真、生成式场景、多模态数据、神经策略和动力学模型放在同一个具身智能基础设施中。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000013",
+        "b000206",
+        "b000240"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "它具体提出三类可迁移机制：第一，Task Program 把任务语义与运动实现解耦，并用物理结果验证，可用于构建可复用的具身基础模型数据引擎；第二，DexUni 与可微 3DGS 支持多物理轨迹和图像梯度，可用于世界模型训练、图像条件控制和可微策略优化；第三，Real2Sim/Gen2Sim 结构化扩展能系统制造接触、形变、流体和跨本体变化，缓解真机数据稀缺和策略评估覆盖不足。",
+      "block_ids": [
+        "b000020",
+        "b000026",
+        "b000043",
+        "b000078",
+        "b000104",
+        "b000142",
+        "b000154",
+        "b000224",
+        "b000245",
+        "b000396"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18550",
+    "version": 1,
+    "input_sha256": "a823b051cca54af6ceffe47dfdd101fb271018861c1277459112713a3eafcc62"
+  },
+  "schema_version": "ohana-v61"
+}

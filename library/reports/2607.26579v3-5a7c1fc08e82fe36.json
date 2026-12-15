@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "视频世界模型",
+    "动作条件视频生成",
+    "跨具身操作",
+    "Sim-to-real",
+    "机器人策略评估"
+  ],
+  "abstract_zh": "本文提出 ContactFlow，一种面向视频世界模型的具身无关动作表示，它通过 actor 与环境之间三维接触点的时空轨迹来编码操作。本文提出 ContactFlow-335K 数据集和一个跨具身 benchmark，其中由 ContactFlow 条件的视频世界模型在 zero-shot 设置下优于已发表世界模型。现有方法以具身特定动作、姿态或运动学作为条件，把学到的动态绑定到特定 actor 或控制空间。ContactFlow 捕捉接触发生的位置及其随时间的运动方式，这决定动作如何影响环境，因此为不同具身提供公共接口。本文用 ContactFlow 条件化一个视频世界模型，从初始观测预测未来场景演化。仅使用人类和仿真数据，该模型迁移到未见机器人的效果优于使用真实机器人数据训练的 actor-centric conditioning。ContactFlow 也可以在推理时获得，作者用其验证了 sim-to-real transfer 和 action selection。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "动作条件视频世界模型需要帮助机器人判断某个动作会造成什么视觉后果，以便执行前比较和验证动作计划；但现有模型通常用某具身动作、姿态或运动学作为条件，使模型学到的动态被绑定到该身体或控制空间，难以同时利用人类视频、仿真视频和不同机器人数据。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "交互动态可分成 actor-specific active dynamics 和环境响应的 passive dynamics；难点是找到一种接口，只描述影响物体的接触位置及运动，而不暴露手形、夹爪形或机器人本体几何，并能从异构视频中稳定估计。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是输入 robot action trajectory、pose、skeleton/pointmap 或 object flow。作者把条件换成 actor-object 3D contact point trajectory，即 ContactFlow；接触点在物体表面表达，所以人手和夹爪可以写成同一格式。",
+        "block_ids": [
+          "b000012",
+          "b000022"
+        ]
+      },
+      {
+        "text": "这样模型主要负责从接触推演环境被动动力学；训练时可用人类和仿真数据，部署时再从机器人命令反推出 ContactFlow，用于预测视频、判断失败和比较候选动作。",
+        "block_ids": [
+          "b000013",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型把操作表示成物体表面上的三维接触点轨迹，每点带位置、到下一帧位移和置信度；这些点可用相机内参投回图像，也可从机器人规划动作中构造。训练数据先恢复度量深度，分割并重建被操作物体，用距离阈值估接触区，再用 Hough voting 和局部 ICP 关联同一接触点，得到 ContactFlow-335K。",
+        "block_ids": [
+          "b000022",
+          "b000026"
+        ]
+      },
+      {
+        "text": "生成模型以 Wan latent DiT 为底座，冻结 VAE 编码视频，在初始 latent、深度/有效性、每帧接触 state 条件下用 flow matching 预测未来 latent。state 告诉模型采样间隔、接触阶段、接触后时间和接触密度；训练时降低 actor、提高 object 权重，并只计算首次接触后的损失。",
+        "block_ids": [
+          "b000024"
+        ]
+      },
+      {
+        "text": "接触注入有三种：默认 contact tokens 把每帧占用 cell 池化为 token，保留位置、位移、子 cell 偏移、置信度和深度特征，并带 3D RoPE，在前 10 层进入 attention；pointmap video 画成 disc 再拼接 latent；latent transport 沿轨迹搬运首帧特征。LoRA 放在 attention 和 MLP。",
+        "block_ids": [
+          "b000024"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "底座为 Wan latent DiT，VAE 冻结，主训练用 LoRA 微调 attention 和 feed-forward；训练集共 334,436 个片段，其中 328,407 个用于训练、6,029 个仅评测，覆盖人类、真实机器人和仿真交互。比较不同条件时保持训练 clip 数一致；评测片段重采样到 49 帧并 resize 到 832x480。标准训练目标为 flow matching，z0 保持干净，只对未来 latent 加噪。",
+        "block_ids": [
+          "b000024",
+          "b000026",
+          "b000031"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 8 个未参与训练的 human 和 robot datasets 上，ContactFlow 条件模型在 PSNR、DreamSim、object-mask IoU、End IoU 和 normalized 2D object-position error 上均优于 TesserAct、Ctrl-World、OSCAR、Kinema4D、ATI 和 Wan-Move 的 zero-shot 权重结果，但可见正文未列出 Table 1 数值。",
+        "benchmark": "ContactFlow-335K cross-embodiment benchmark",
+        "task": "零样本视频预测",
+        "metric": null,
+        "baseline": "TesserAct, Ctrl-World, OSCAR, Kinema4D, ATI, Wan-Move",
+        "baseline_value": null,
+        "method": "ContactFlow conditioned Wan world model",
+        "value": null,
+        "unit": null,
+        "condition": "8 个完全 held-out 的人类/机器人数据集",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000034"
+        ]
+      },
+      {
+        "text": "在相同训练 clip 数下，仅使用 human + simulated 数据的 ContactFlow 在 unseen robot 上优于使用 real-robot 数据的 actor-centric conditioning，且混入 simulated 数据接近 real-robot 训练；正文未列出 Table 2 数值。",
+        "benchmark": "ContactFlow-335K cross-embodiment benchmark",
+        "task": "跨数据组成训练",
+        "metric": null,
+        "baseline": "actor-centric conditioning trained with robot data",
+        "baseline_value": null,
+        "method": "ContactFlow conditioning trained on human and simulated data",
+        "value": null,
+        "unit": null,
+        "condition": "相同训练 clip 预算",
+        "block_ids": [
+          "b000035",
+          "b000036"
+        ]
+      },
+      {
+        "text": "在真实桌面机器人 sim-to-real 试验中，π0.5 模拟轨迹开放回放十次，七次成功；模型为每条轨迹生成十个视频，由 Gemini 判成功时识别出全部 70 个成功结果，并识别出 30 个失败结果中的 20 个。",
+        "benchmark": "real tabletop robot sim-to-real",
+        "task": "预测模拟轨迹在真实场景中的失败",
+        "metric": "被成功识别的失败结果数",
+        "baseline": "none",
+        "baseline_value": null,
+        "method": "ContactFlow-conditioned video model plus Gemini judgment",
+        "value": 20,
+        "unit": "个失败结果",
+        "condition": "10 条 π0.5 模拟轨迹、真实场景不同物体布局和障碍",
+        "block_ids": [
+          "b000043"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Contact tokens 把稀疏三维接触轨迹作为共享动作接口，并配合物体/actor 区域 loss 权重，可能用于跨具身 VLA 或 WAM 预训练，前提是该任务存在可估计的物体表面接触点，且动作语义主要在接触几何与运动。",
+        "block_ids": [
+          "b000024",
+          "b000036"
+        ]
+      },
+      {
+        "text": "推理时把候选动作先转成 ContactFlow，再用视频模型生成结果并由 VLM 判断成功，这条 test-time action selection 路线可能借给策略评估或失败预警；但依赖可靠 contact estimation、静态相机和模型对力、摩擦、质量等因素的泛化。",
+        "block_ids": [
+          "b000041",
+          "b000043",
+          "b000047"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是动作条件视频世界模型的跨具身动作表示与迁移，直接对应世界模型、具身操作和生成式视频预测等重点方向。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000013",
+        "b000031"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "ContactFlow、contact tokens、区域 loss 权重和推理时动作选择机制具有明确迁移价值，可用于跨具身世界模型训练和候选动作评估；但其有效性主要验证于桌面操作，且依赖接触估计和视频模型物理泛化。",
+      "block_ids": [
+        "b000012",
+        "b000024",
+        "b000036",
+        "b000043"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出，ContactFlow 只编码接触点运动，不包含力、摩擦和质量，物理一致性依赖视频 backbone 自身对被动动力学的学习。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000047"
+      ]
+    },
+    {
+      "text": "作者指出，方法假设静态相机，并观察到小物体、精确空间约束、手部或夹爪渲染错误，以及物体悬停不掉落等失败。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000039",
+        "b000047"
+      ]
+    },
+    {
+      "text": "从可见正文看，Table 1、Table 2 和 Table 3 的逐项数值未展示，比较强度主要依据文字结论，难以直接判断提升幅度。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000032",
+        "b000035",
+        "b000038"
+      ]
+    },
+    {
+      "text": "实验主要集中在操作类视频和桌面机器人，尚未验证该接口是否适合没有清晰物体表面接触、长时程或全身动态较强的任务。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000026",
+        "b000031",
+        "b000040"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "可见正文提供了表格标题和比较结论，但未列出 Table 1/2/3 的具体数值。"
+    },
+    "training": {
+      "status": "not_reported",
+      "reason": "正文说明了模型、数据规模和训练目标，但未报告学习率、优化器、训练步数等常规优化细节。"
+    }
+  },
+  "paper": {
+    "id": "2607.26579",
+    "version": 3,
+    "input_sha256": "8977aab49a243db91c9be4cef128faad5e9ab31c7d96ef0b9f447cc24def09f7"
+  },
+  "schema_version": "ohana-v61"
+}

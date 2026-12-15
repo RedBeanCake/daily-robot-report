@@ -1,0 +1,241 @@
+{
+  "research_types": [
+    "具身智能评测",
+    "Agent Harness",
+    "仿真基准",
+    "机器人策略评估",
+    "通用智能体"
+  ],
+  "abstract_zh": "当通用模型在仿真中控制机器人时，其分数可能同时反映模型决策、harness 提供的工具，以及物理机器人必须从传感器推断的仿真器状态访问权限。我们构建了 starRoboEval，让每个基准作为独立主机上的服务运行。智能体接收任务指令、相机图像和机器人状态。服务执行智能体动作并评估成功。我们使用这一接口测试了 Native GPT-6-Astra Policy，涵盖桌面操作、家庭任务、全身控制与导航的 14 个仿真基准。该策略全程使用同一个 prompt 和 decision loop，没有 demonstrations 或 benchmark-specific tuning。在 12 个有已发表参考结果的基准中，它在 11 个上低于参考结果，包括 LIBERO 上的 34.5% 对比 99.9%，以及 RoboDojo 上的 20.0% 对比 68.9%。导航是例外。在 VLN-CE 上，策略在 373 条 routes 中到达 314 条（84.2%），而发表结果是固定 100-route subset 上三次运行平均 83.0%。这些结果为在相同 benchmark 条件下衡量 agent harness 的变化如何影响性能提供了基线。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "通用模型控制机器人仿真时，分数会混合模型决策、harness 工具和对仿真器状态的访问；很多评测让 agent 与 simulator 同机或同权限运行，模型可能借工具读到真机必须推断的信息，靠 prompt 禁止不可靠。",
+        "block_ids": [
+          "b000005",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "另一个问题是迁移性：针对某 benchmark 调过的 prompt、工具或 fallback 可能依赖其 robot、scene 和 action space。作者想测同一 prompt 和 decision loop 在无 demonstrations、无 benchmark-specific tuning 时跨 14 个仿真基准的表现。",
+        "block_ids": [
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 agent 直接跑在 benchmark 环境里；作者改为把每个 benchmark 变成独立主机上的服务，只暴露 instruction、camera images、robot state 和 native action contract，把 ground-truth poses、layout 和 evaluator 留在服务侧。这样成绩更像 agent 闭环本身，也更便于比较 harness 修改。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000012",
+          "b000015"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "agent 侧的 driver 读取服务描述、打开 episode、取首帧观测、调用模型并逐条回发动作；benchmark 侧 service 校验动作、运行原 benchmark 的低层 controller 和 evaluator，再返回下一帧观测。动作维度、单位、坐标系和关节顺序保持原 benchmark 合同。",
+        "block_ids": [
+          "b000012",
+          "b000015",
+          "b000017"
+        ]
+      },
+      {
+        "text": "模型只拿指令、相机图、公开 robot state 和上一动作反馈，拿不到 scene layout、object pose、reset state、success predicate 或 simulator files。driver 和模型权限分离：只有 driver 可开 episode，模型可本地计算写笔记，但无 web search、shell 网络和 MCP server。",
+        "block_ids": [
+          "b000015",
+          "b000016",
+          "b000024"
+        ]
+      },
+      {
+        "text": "Native GPT-6-Astra Policy 全程一个 prompt 和一个 decision loop，不接 demonstrations、任务提示或 benchmark 调优，模型自己给 native numeric actions，不插 MPC。每次最多返回五个 controls，driver 逐条发送；若新 public instruction 出现，未发送的 controls 丢弃并重新决策。每个 episode 记录 outcome、case、config、调用数、controls、steps、tokens、time 和错误。",
+        "block_ids": [
+          "b000020",
+          "b000024",
+          "b000021"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有训练过程，只评测现成 Native GPT-6-Astra Policy；14 个仿真基准用各自 episode 选择，例如 LIBERO 200 cases、RoboDojo 210 cases、VLN-CE 373 routes，成功由原生 evaluator 判断。",
+        "block_ids": [
+          "b000024",
+          "b000044"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO 40 tasks × 5 initial states（200 cases）上，policy 成功 69 次，SR 34.5%，低于发表参考 99.9%；参考使用 demonstration-derived skills 和 persistent memory，不是严格同条件。",
+        "benchmark": "LIBERO",
+        "task": "4 suites, 10 tasks each, 5 initial states",
+        "condition": "200 cases",
+        "metric": "SR",
+        "unit": "%",
+        "value": 34.5,
+        "baseline": "Published reference",
+        "baseline_value": 99.9,
+        "method": "Native GPT-6-Astra Policy",
+        "block_ids": [
+          "b000027",
+          "b000045"
+        ]
+      },
+      {
+        "text": "RoboDojo 42 tasks × 5 layouts（210 cases）上，policy SR 20.0%，低于 leaderboard 参考 68.9%；policy 平均 native score 26.4/100。",
+        "benchmark": "RoboDojo",
+        "task": "42 tasks, 5 layouts each",
+        "condition": "210 cases",
+        "metric": "SR",
+        "unit": "%",
+        "value": 20.0,
+        "baseline": "Published reference",
+        "baseline_value": 68.9,
+        "method": "Native GPT-6-Astra Policy",
+        "block_ids": [
+          "b000027",
+          "b000045",
+          "b000048"
+        ]
+      },
+      {
+        "text": "VLN-CE R2R unseen 373 routes（11 unseen scenes）上，policy 到达 314 routes，SR 84.2%；发表参考为固定 100-route subset 三次运行均值 83.0%，路线集不同。",
+        "benchmark": "VLN-CE",
+        "task": "R2R unseen validation",
+        "condition": "373 routes, 11 unseen scenes",
+        "metric": "SR",
+        "unit": "%",
+        "value": 84.2,
+        "baseline": "Published reference",
+        "baseline_value": 83.0,
+        "method": "Native GPT-6-Astra Policy",
+        "block_ids": [
+          "b000030",
+          "b000045",
+          "b000100"
+        ]
+      },
+      {
+        "text": "按固定 API 价格从记录 episode 投射，250 cases 的 RoboCasa365 约 3924 USD、258.3 h，RoboTwin 约 1105 USD、56.1 h。",
+        "benchmark": "RoboCasa365",
+        "task": "Projected 250 episodes",
+        "condition": "Recorded episode usage plus fixed API rates",
+        "metric": "Estimated API cost",
+        "unit": "USD",
+        "value": 3924,
+        "baseline": "RoboTwin projected 250 episodes",
+        "baseline_value": 1105,
+        "method": "Native GPT-6-Astra Policy",
+        "block_ids": [
+          "b000038",
+          "b000110"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种服务化边界可迁移到具身基础模型和 Agent harness 评测：在同一 agent 上开关 memory、tool call 或 self-repair，但把 privileged simulator state 留在 benchmark host，才能区分增益来自闭环能力还是状态泄漏。",
+        "block_ids": [
+          "b000009",
+          "b000015",
+          "b000017",
+          "b000041"
+        ]
+      },
+      {
+        "text": "episode-level token/time 记录也可用于评估 action chunking、MPC wrapper 等 harness 修改的成本-成功率权衡，避免只报少量精选 episode。",
+        "block_ids": [
+          "b000021",
+          "b000036",
+          "b000038"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "比较不是严格同条件：参考方法在 observations、demonstrations、action interfaces 和 task selection 上不同。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000027"
+      ]
+    },
+    {
+      "text": "论文承认还无法把差距归因到 agent 还是评测 setup；且全部是仿真，真机需要新的 sensor/safety adapter。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000040",
+        "b000042"
+      ]
+    },
+    {
+      "text": "现有记录没有拆开 perception、spatial reasoning 和 control error，因此不能定位失败原因。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000030"
+      ]
+    },
+    {
+      "text": "论文没有给出对 harness 模块的受控消融，只证明同一策略跨基准运行，未实证不同 agent 修改在同一 cases 上的可测性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000041"
+      ]
+    },
+    {
+      "text": "成本估算基于固定 API 价和完成 episode，排除了 infrastructure attempts/retries。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000109",
+        "b000110"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文未训练策略，只评测现成 Native GPT-6-Astra Policy；训练阶段和基座训练数据缺失不影响其评测定位。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究通用模型作为机器人 policy 时的评测边界、agent harness 跨 14 个仿真基准的迁移结果和评测成本，匹配具身基础模型、Agent 系统和数据/评估中的评测问题。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000010",
+        "b000025",
+        "b000045"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制是把 benchmark 放到独立主机服务中，仅暴露公开 observation 和 native action contract，并用 driver/service 权限隔离防止 simulator state 泄漏。该机制可能迁移到 VLA/世界模型/Agent harness 的消融评测，用于判断 memory、tool call 或 self-repair 是否真正提升闭环动作成功率，而不是依赖 simulator ground truth；这一迁移合理，因为重点正在于公平评测 agent 侧可观测信息和动作接口。",
+      "block_ids": [
+        "b000009",
+        "b000015",
+        "b000016",
+        "b000021",
+        "b000041",
+        "b000038"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.17522",
+    "version": 1,
+    "input_sha256": "2ebfdac680ec05d143f587d56fd90af7aad483ddd7f11f0a92aa12db7806daca"
+  },
+  "schema_version": "ohana-v61"
+}

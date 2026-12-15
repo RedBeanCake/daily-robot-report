@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "具身世界模型",
+    "动作条件视频生成",
+    "机器人合成数据",
+    "世界-动作预训练",
+    "VLA策略微调数据平台"
+  ],
+  "abstract_zh": "一段真实的机器人视频并不会告诉学习者哪些动作是被下发的，也没有说明任务是否被确认成功。我们构建 Echo-RoboWorld，一个机器人数据平台：它将动作条件视频世界模型适配到头相机视角，并把同步的末端执行器目标投影到每个视角中，从而引导两只手臂。每个经过审计的 H-pack 将完整生成片段与原始指令动作及来源信息配对，但不给出任务成功标签。在共享 WorldArena 场景上，Echo-RoboWorld 获得高于以文本和初始帧为条件的开放基线的审美质量（AQ），以及更低的 FID 和 FVD。在 ERWBench 偏重运动的评估中，它超过 DreamDojo，Overall 为 75.32 对 58.79。为了探测动作跟随能力，我们在同一初始帧上保持或反转指令轨迹，生成反事实未来。在固定更新次数下的继续 world-action 预训练中，将 Mixture-H 从 10k 个不同窗口扩展到 982k 个不同窗口，held-out action loss 从 0.02561 单调降到 0.00781。在 RoboTwin 微调试点中，替换 20% 的模拟器头相机视图相比仅模拟器训练使 clean Elo 提升 +52，而更大的替换配额虽然提升了 randomization 下的表现，却损害 clean 性能。这些结果共同指向同一个世界模型可以同时作为预训练和任务微调的数据平台。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "动作条件视频世界模型可以把已录制的指令动作渲染成新的头相机视频，但如果这些生成片段要当训练数据，麻烦在于视频本身没有动作标签，也没有任务成功标签；已有方法常从合成视频反推动作，或只把模型当策略模拟器，难以保证生成数据仍带着可追溯的 source commands。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是让世界模型生成 action-aligned video，再给 policy 或 WAM 使用。这里改成把已有 demo/controller commands 保留为真值：从初始帧、场景文字和双臂 EEF 轨迹生成未来视频，每段 H-pack 只审计来源、完整性和视频-动作对齐，不伪造成功标签；随后把它同时用于 world-action pretraining 和替换 simulator 头视图做任务微调。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000047",
+          "b000075"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型把任务定义成 p(v1:T | v0,a1:T,c)，在 MiniMax H3 的 DiT 和 video VAE 上做头相机适配。输入包括初始帧、场景描述和同步双臂轨迹；训练窗口把 RGB 和每条手臂的 3D position、6D rotation、夹爪 aperture、joint angles 按原始时间戳对齐，缺通道就掩掉，而不是当成静止动作。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000026"
+        ]
+      },
+      {
+        "text": "动作不是只作为全局向量喂进去，而是投影成空间图：每条手臂在 latent patch grid 上生成位置热图、深度图和 aperture 图，再减去第一帧的图作为 residual 注入 video patch tokens。零初始化投影和 early-block LoRA 让模型先保留视频先验，再学习手部和夹爪如何响应轨迹；场景文字只描述机器人、工作区和目标，不写手臂运动，避免文字和动作互相抢控制。",
+        "block_ids": [
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040"
+        ]
+      },
+      {
+        "text": "生成阶段用 teacher 做高保真条件生成，再用稀疏注意力、少步蒸馏和近似解码扩大 batch；上线前用保持、静止、反转轨迹等干预检查动作是否真的改变视频。数据侧把通过 G0/G1 的片段打成 H-pack，保留 generated video、source actions、空间图和来源 episode；Mixture-H 用于继续 OpenWAM α 预训练，RoboTwin 配对则保留 wrist views、EEF targets 和 simulator normalization，只替换头相机 RGB。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000237",
+          "b000046",
+          "b000047",
+          "b000050",
+          "b000051",
+          "b000075"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "预训练先适配 MiniMax H3：243 帧动作条件版本用 176,553 个训练窗口、来自 68,245 个源 episode。继续 world-action pretraining 从 OpenWAM α 开始，使用 Mixture-H 的 982,430 个训练窗口和 4,096 个按 source episode 隔离的 holdout，固定 32,768 updates；RoboTwin 微调另起一个三视图 pilot，32k windows、2k updates、seed 42，按 0/20/40/60/80% 替换头 RGB。",
+        "block_ids": [
+          "b000027",
+          "b000050",
+          "b000065",
+          "b000075"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 ERWBench 的 5 秒运动优先评估里，Echo-RoboWorld Overall 75.32，高于 DreamDojo 的 58.79；该集是作者本地构造并与训练有重叠的诊断集。",
+        "block_ids": [
+          "b000058",
+          "b000060",
+          "b000233"
+        ],
+        "benchmark": "ERWBench",
+        "task": "头相机动作条件视频世界模型的运动一致性评估",
+        "metric": "Overall",
+        "method": "Echo-RoboWorld",
+        "baseline": "DreamDojo",
+        "value": 75.32,
+        "baseline_value": 58.79,
+        "unit": "score",
+        "condition": "matched 5s rsi5；50 个本地 clips；motion-first，detail sharpness 不计入 Overall"
+      },
+      {
+        "text": "在固定更新预算下，把 Mixture-H 训练窗口从 10,000 扩到 982,430，held-out action loss 从 0.02561 降到 0.00781，且 AgiBot、RoboCOIN、Galaxea、RoboTwin 四个源家族都同向改善。",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000254"
+        ],
+        "benchmark": "Mixture-H continuation",
+        "task": "OpenWAM α 继续 world-action 预训练",
+        "metric": "held-out action flow-matching loss",
+        "method": "Mixture-H 982,430 windows",
+        "baseline": "Mixture-H 10,000 windows",
+        "value": 0.00781,
+        "baseline_value": 0.02561,
+        "unit": "loss",
+        "condition": "C=32,768 updates；seed 42；训练与 holdout 的 source episodes 不相交"
+      },
+      {
+        "text": "在 RoboTwin 三视图微调中，只替换 20% 的头相机 RGB 时，clean Elo 比纯模拟器 arm 高 52；但更大配额会把 clean Elo 压到负数，说明生成头视图有剂量限制。",
+        "block_ids": [
+          "b000076",
+          "b000077"
+        ],
+        "benchmark": "RoboTwin",
+        "task": "closed-loop 机器人策略微调",
+        "metric": "clean Elo change vs 0% H",
+        "method": "20% head substitution",
+        "baseline": "0% simulator-only",
+        "value": 52,
+        "baseline_value": 0,
+        "unit": "Elo points",
+        "condition": "3-view SFT；32k windows；2k updates；seed 42；只替换 head RGB，保留 wrist views 和 controller targets"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "空间残差条件值得迁移到 VLA/WAM：不是把 action token 广播给所有 patch，而是把 EEF target 投影成低维空间图并减去初始位姿，给固定头相机模型指出手在哪里、夹爪开多少。对需要精确接触时序的生成式动作模型，这可能比纯文本或全局动作向量更合适，前提是有可信相机内外参。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038"
+        ]
+      },
+      {
+        "text": "H-pack 的审计边界也可以作为机器人数据平台模板：保留 commanded actions 和 source provenance，但明确不写 success；适合把现有 teleop/simulator logs 扩成更多视角 observation-action pairs，尤其当动作控制接口不统一、成功标签昂贵时。迁移时需要额外验证执行结果或偏好证据，否则它只是预训练数据，不是奖励监督。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000273"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "H-pack 只审计视频、来源和动作对齐，明确不判定任务成功；生成的动作标签来自 controller targets，而不是机器人实际执行结果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000047",
+        "b000273"
+      ]
+    },
+    {
+      "text": "Mixture-H continuation 和 scratch sweeps 只用单 seed，且优化的是 H-domain held-out action loss；作者没有证明这些降低会直接变成真机闭环成功率。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000068",
+        "b000080"
+      ]
+    },
+    {
+      "text": "RoboTwin 结果来自单 seed、任务子集和混合训练；大配额会伤害 clean，randomized 下增益也可能来自视图随机化本身，而不是生成 H-pack 单独贡献。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000076",
+        "b000080"
+      ]
+    },
+    {
+      "text": "WorldArena、EWMBench、WorldOracle 和 ERWBench 的多数分数来自作者本地协议，部分评测集与训练 episode 重叠，不能当作独立泛化成绩。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000227",
+        "b000229",
+        "b000232",
+        "b000235"
+      ]
+    },
+    {
+      "text": "单头相机视角会遮挡夹爪或接触面，整帧相似度也可能奖励静止背景；跨机器人还依赖标定质量和 absolute EEF 可得性。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079"
+      ]
+    },
+    {
+      "text": "少步蒸馏学生模型在 true-versus-stationary 动作响应上未达到 0.5 dB 阈值，说明快速生成可能削弱动作跟随能力。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000260",
+        "b000262"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处在具身世界模型、动作条件视频生成、机器人合成数据和 WAM/VLA 预训练/微调的交叉点，不是只把视频模型当展示，而是明确设计为下游策略和 world-action model 的数据平台。",
+      "block_ids": [
+        "b000005",
+        "b000009",
+        "b000018",
+        "b000020",
+        "b000050",
+        "b000075"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "EEF 空间残差注入和 H-pack 数据审计机制具体可借鉴：前者可用于固定视角动作条件视频模型中缺少空间动作响应的训练问题，后者可用于把已有机器人动作日志扩成可追溯 observation-action 数据而不伪造成功标签；但跨机器人、闭环政策和真实泛化仍缺少多 seed 和全任务证据。",
+      "block_ids": [
+        "b000036",
+        "b000037",
+        "b000038",
+        "b000046",
+        "b000047",
+        "b000075"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18985",
+    "version": 1,
+    "input_sha256": "e5748e336f76f56050a5791ea42082c93f8f587449670a283554145b1bbb285e"
+  },
+  "schema_version": "ohana-v61"
+}

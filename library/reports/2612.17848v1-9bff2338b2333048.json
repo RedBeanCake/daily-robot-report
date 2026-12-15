@@ -1,0 +1,243 @@
+{
+  "research_types": [
+    "具身智能",
+    "Agent 系统",
+    "机器人操作",
+    "LLM 控制策略",
+    "Benchmark 与评估"
+  ],
+  "abstract_zh": "当前机器人操作范式存在一个根本性的 scaling 瓶颈：把大语言模型（LLM）直接嵌入控制循环能提供很强的故障韧性，却把推理成本与常规步骤和任务重复次数线性绑定；而编译好的 Code-as-Policy（CaP）消除了运行时推理开销，却在 episode 中途的意外扰动下变得脆弱。我们提出 ReCaP（Resumable Code as Policy），一种混合控制架构，从根本上改变了 agentic robot control 的 scaling law，使运行时推理从随任务重复次数线性增长，转变为随环境的故障动态变化而增长。ReCaP 在一个零 token 的编码 monitor（CaM）下执行编译好的 CaP，并且只有在一次 upset 威胁执行时才召唤按需的 LLM recovery agent。可靠、无需修改代码的恢复由三个互补机制实现：(i) ReCaP Coding Standard（RCS），它外置程序状态并定义用于 episode 中途恢复的阶段契约；(ii) 扩展 ASPIRE 的多级专门技能发现，覆盖执行、监测与恢复；(iii) 一条显式的 hand-back 指令，防止 agent 接管整个 episode。我们在 roboSEUBench 上评估 ReCaP，这是一个包含 38 个物理合理单事件 upsets 的多仿真器 benchmark，并在真实 7-DoF xArm7 testbed 上验证现实世界恢复。在单事件 upsets 下，ReCaP Hybrid 将任务成功率提升到 62%，显著超过编译 CaP baseline，同时相对 Direct Agent 将标称运行时输出 token 消耗降低 11.5×，并在 upset 率上升时保持成本增长平缓，从而通过重复部署快速摊销前期合成成本。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人操作里，把 LLM 直接放进控制循环（Direct Agent）能处理很多常规程序没有编码的情况，但每一步正常动作都要调用模型，推理成本随任务次数线性增加；相反，把策略编译成 Code-as-Policy（CaP）后常规执行几乎不花 LLM token，却很难从 episode 中途的感知、执行或场景扰动里恢复。作者要解决的是：在重复部署机器人任务时，如何保留 LLM 对意外故障的恢复能力，又只在环境真的出现可恢复故障时才付出推理成本。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000003"
+        ]
+      },
+      {
+        "text": "难点不只是“什么时候叫 LLM”，还包括叫来之后如何可靠交还：如果让 agent 直接接管整段任务，就退化成昂贵的在线控制；如果让它现场改写代码，又难以保证恢复后仍能安全执行。论文因此把问题收束成可暂停、可局部修复、可继续的 hybrid control 架构。",
+        "block_ids": [
+          "b000008",
+          "b000012",
+          "b000016"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 CaP 负责常规执行、LLM 负责规划或兜底。作者改动的关键一步是把“LLM 介入”从每次动作规划降为单次故障修复：正常路径和监测路径都编译成零 token 代码，只有 Code-as-Monitor（CaM）判断出现威胁执行的 upset 时才召唤 LLM recovery agent；修复完成后由确定性的阶段重对账把控制交回代码，而不是让 agent 改写策略或接管全任务。",
+        "block_ids": [
+          "b000009",
+          "b000016",
+          "b000017",
+          "b000025"
+        ]
+      },
+      {
+        "text": "这个设计的核心收益是把 agentic robot control 的推理成本从“随任务重复次数线性增长”改成“随需要干预的故障频率增长”。作者主张通过 RCS、多级技能发现和 hand-back 指令三者共同实现：RCS 提供可恢复的接口，技能发现提供执行、监测和修复工具，hand-back 指令限制 agent 只做必要修复。",
+        "block_ids": [
+          "b000017",
+          "b000031",
+          "b000042"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时 ReCaP 分三块：编译好的 CaP 程序执行主任务，编译好的 CaM 程序观察工具调用和场景反馈，只有报警时才启动 LLM recovery agent。CaP 被拆成原子 phase，每个 phase 有 precondition 和 postcondition；执行前检查条件，执行后确认物理效果。若 precondition 失败、工具报错或 postcondition 不满足，程序在工具调用边界立即停下并输出结构化遥测，而不是隐藏重试。",
+        "block_ids": [
+          "b000016",
+          "b000020",
+          "b000024"
+        ]
+      },
+      {
+        "text": "程序状态不藏在脚本局部变量里，而是由 runtime 维护外部状态 O_t = (I, B_t, Θ_t)，包括任务意图、当前场景绑定和相机/抓取偏移等策略参数。recovery agent 只能通过受检接口修改 B_t 或 Θ_t，例如重新识别物体或调整抓取偏移，不能直接改代码。交还后，runtime 刷新 O_t 并从最后一个 phase 往前检查 postcondition，找到第一个 precondition 已满足但 postcondition 未完成的位置继续，已完成的物理进度不会被重复执行。",
+        "block_ids": [
+          "b000021",
+          "b000023",
+          "b000042",
+          "b000025",
+          "b000027"
+        ]
+      },
+      {
+        "text": "开发阶段把 ASPIRE 的 actor–verifier 离线循环扩展到三层：第一层在干净任务中发现执行技能，供 CaP 组合成 RCS phase；第二层在干净/扰动配对日志中发现 MonSkills，用于判断是否真需要召唤，目标是提高 true summons、减少 missed failure 和 false alarm；第三层在 Repair world 中发现 IntvSkills，用于局部修复和交还，目标是提高 rescue、降低 harm。CaM 只使用只读监测能力，recovery agent 可使用感知、运动和干预技能，但仍受同一状态接口约束。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000035",
+          "b000037",
+          "b000040",
+          "b000042"
+        ]
+      },
+      {
+        "text": "评估用 roboSEUBench，在 LIBERO-PRO、SimplerENV、ManiSkill3、RoboCasa365 和 BEHAVIOR-1K 中注入 38 类单次事件扰动，并让同一任务的 clean 与 upset 配对运行。这样能区分未干预也会成功、未干预失败所以需要救援、以及被错误召唤但本来会自恢复的情况。在线部署时，Direct Agent 和 recovery agent 使用 Qwen3.8-27B；单次召唤最多 10 次工具调用，超预算就自动交回代码。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000050",
+          "b000051"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有训练模型参数，而是离线合成代码和技能。开发阶段使用 DeepSeek V4.1-Flash 生成 CaP 和 CaM，并作为 ASPIRE skill discovery 的 actor 与 verifier；初始 CaP 每任务约 150 分钟，平均约 30 轮调试。基础任务技能和工具调优覆盖五个仿真器中的 32 个 ID 任务；MonSkills 和 IntvSkills 在 8 种 ID upset 上按对应角色目标发现。在线部署时恢复 agent 使用 Qwen3.8-27B。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000051"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在单次扰动条件下，ReCaP Hybrid 的任务成功率为 62%，高于 CaP (notice) 的 47% 和 CaP (task tuned) 的 30%，但仍低于 Direct Agent 的 83%。",
+        "block_ids": [
+          "b000056",
+          "b000057"
+        ],
+        "benchmark": "roboSEUBench",
+        "task": "single-event upsets",
+        "metric": "task success rate",
+        "value": 62,
+        "unit": "%",
+        "method": "ReCaP Hybrid",
+        "baseline": "CaP (notice)",
+        "baseline_value": 47,
+        "condition": "单次扰动试验"
+      },
+      {
+        "text": "在扰动到达率 λ=30% 时，ReCaP Hybrid 每回合平均输出 token 为 0.49k，Direct Agent 为 2.49k；在 λ=0 的标称运行中，ReCaP Hybrid 相对 Direct Agent 少用 11.5× 输出 token 和 15.7× 输入 token。",
+        "block_ids": [
+          "b000070"
+        ],
+        "benchmark": "roboSEUBench",
+        "task": "runtime token scaling",
+        "metric": "mean output tokens per episode",
+        "value": 0.49,
+        "unit": "thousand output tokens/episode",
+        "method": "ReCaP Hybrid",
+        "baseline": "Direct Agent",
+        "baseline_value": 2.49,
+        "condition": "λ=30%"
+      },
+      {
+        "text": "在召唤交还方面，ReCaP Hybrid 有 80% 的召唤能交还给命名的中途阶段；按 clean/upset 配对指标，它挽救了 45% 未干预会失败的回合，只损害 3% 本来能自恢复的回合，而 Naive Hybrid 在 83% 的召唤中直接接管整段任务。",
+        "block_ids": [
+          "b000059",
+          "b000060",
+          "b000061"
+        ],
+        "benchmark": "roboSEUBench",
+        "task": "summons behavior",
+        "metric": "mid-episode hand-back rate",
+        "value": 80,
+        "unit": "%",
+        "method": "ReCaP Hybrid",
+        "condition": "summoned episodes"
+      },
+      {
+        "text": "监测器对比中，stateless Watcher 把混合后的 outcome-based FNR 从 median CaM 的 14.3% 降到 3%，但每回合即使在 clean run 也要消耗 1.0k–2.4k 输出 token；CaM 常规运行不消耗 token，因此作者最终采用 CaM。",
+        "block_ids": [
+          "b000066",
+          "b000067"
+        ],
+        "benchmark": "roboSEUBench",
+        "task": "monitoring trade-off",
+        "metric": "outcome-based FNR",
+        "value": 3,
+        "unit": "%",
+        "method": "Watcher (stateless, low)",
+        "baseline": "median CaM",
+        "baseline_value": 14.3,
+        "condition": "pooled ID/near-OOD/far-OOD"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对具身 agent 最值得借用的不是具体 xArm 接口，而是把策略写成带 precondition/postcondition 的可恢复 phase，并用共享外部状态和 level-triggered reconciliation 作为控制边界。这样 LLM 只在修复场景或校准参数时短暂介入，可以迁移到 VLA、机器人操作策略的测试时安全回退，以及长任务 agent harness 的按需升级；前提是任务可重复执行，且故障能够局部修复而不是需要持续重规划。",
+        "block_ids": [
+          "b000020",
+          "b000025",
+          "b000042"
+        ]
+      },
+      {
+        "text": "roboSEUBench 的配对评估思路也可用于世界模型或策略评估：同时跑 unassisted 和 assisted episode，才能把真正的救援价值从误报警损害中分开。这个指标设计适合评估机器人操作里的升级触发器、故障恢复模块，以及什么时候应该把控制权交给在线 LLM 而不是编译策略。",
+        "block_ids": [
+          "b000032",
+          "b000037",
+          "b000046"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "CaM 代码生成方差较大，部署前难以判断单套 CaM 强弱；并行 Multi-CaM 虽把 FNR 降到 2.9%，却把 FPR 升到 54.5%，需要额外代价换取更高故障覆盖。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000067"
+      ]
+    },
+    {
+      "text": "如果故障需要反复诊断、持续重规划，或超出暴露给 LLM 的 policy parameters，短暂局部修复可能不够，作者认为此时持续使用 Direct Agent 可能更合适。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000078"
+      ]
+    },
+    {
+      "text": "系统收益高度依赖监测器和恢复策略：频繁 false summons 会侵蚀零 token 监测带来的节省，LLM monitor 即使 clean episode 也要消耗 token。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079"
+      ]
+    },
+    {
+      "text": "真实机器人部分主要展示闭环 grasp-loss 恢复并复现了 12 个 SEU，但全文未给出足够的物理成功率、成本或跨任务定量统计，因此实机验证更像能力演示而非完整评估。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000076"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究机器人操作中的 agentic control、LLM recovery agent、Code-as-Policy 故障恢复，以及面向重复部署的成本 scaling，属于 Agent 系统与具身机器人操作策略的核心方向。",
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000045"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "ReCaP 提出的阶段契约、外部化程序状态、受检 policy seams、Level-triggered Reconciliation 和 paired clean/upset 评估机制都很具体；这些机制可迁移到 VLA/机器人操作/Agent harness 的按需推理、升级控制和策略评估，用来在保持常规代码执行效率的同时限制 LLM 介入范围。",
+      "block_ids": [
+        "b000018",
+        "b000025",
+        "b000032",
+        "b000046"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.17848",
+    "version": 1,
+    "input_sha256": "ddf73fa8dfb51063f7d35c01c37ef21f7b9f44fbee5a811dab410a96d9f92dd2"
+  },
+  "schema_version": "ohana-v61"
+}
