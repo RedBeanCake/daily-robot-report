@@ -1019,19 +1019,19 @@
     "signals": {
       "hf_upvotes": {
         "value": 24,
-        "observed_at": "2026-12-14T16:54:17.742846+00:00"
+        "observed_at": "2026-12-15T21:14:47.915103+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:17.169537+00:00"
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       }
     },
     "code": false,
@@ -1490,20 +1490,20 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 64,
-        "observed_at": "2026-12-14T16:54:17.335954+00:00"
+        "value": 74,
+        "observed_at": "2026-12-15T21:14:47.899318+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:17.169537+00:00"
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       }
     },
     "code": false,
@@ -1834,7 +1834,20 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": null
   },
   {
     "id": "2612.17052",
@@ -2813,15 +2826,15 @@
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:17.169537+00:00"
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       }
     },
     "code": false,
@@ -2830,7 +2843,7 @@
       4,
       2,
       0,
-      3,
+      4,
       "2612.16912"
     ],
     "reason": "double_four",
@@ -3151,9 +3164,13 @@
     ],
     "heat": 1,
     "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:47.682832+00:00"
+      },
       "github_stars": {
-        "value": 1,
-        "observed_at": "2026-12-14T16:55:17.075683+00:00"
+        "value": 2,
+        "observed_at": "2026-12-15T21:15:35.631320+00:00"
       }
     },
     "code": true,
@@ -7313,7 +7330,7 @@
     "tags": [
       "Agent系统"
     ],
-    "status": "l1",
+    "status": "parsed",
     "l1": {
       "id": "2612.16041",
       "title": "BodyHarness: An Efficient Path Toward General-Purpose Humanoid Autonomy",
@@ -7337,6 +7354,49 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          1,
+          0
+        ]
+      }
+    ],
+    "heat": 1,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      }
+    },
+    "code": false,
+    "rank": [
+      5,
+      4,
+      1,
+      0,
+      7,
+      "2612.16041"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-16",
+    "triggers": [
+      "radar_curated"
+    ],
+    "first_key": "b3ecb22fb9de2ce0b8ace1520f6e878c84c895dca1184d43b1542909755c2319",
+    "last_attempt": "2026-12-16",
+    "attempt_days": 1,
+    "input_sha256": "bc40d9d28ce0aada96c8c89d1ef54cefbfe37a8dfeb745c2cef14bcaf4b21e72",
+    "parse_hashes": {
+      "body_sha256": "a22b8e46d0fe3b10b396e558f36174581f323e6844cae667fe14eafd444907e2",
+      "paper_document_sha256": "7c3ce4c3aa3f19b2b153c4a6f0379780f04d64270b0476e42ae09f60d21e2a8b",
+      "markdown_sha256": "c928c1707a124d02f7c0d6ebee76be1f6955dd8a066d7d2d601839d467ebd208"
     }
   },
   {
@@ -7648,7 +7708,29 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          1,
+          0
+        ]
+      }
+    ],
+    "heat": 1,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      }
+    },
+    "code": false,
+    "rank": null
   },
   {
     "id": "2612.15864",
@@ -7919,20 +8001,16 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 12,
-        "observed_at": "2026-12-14T16:54:17.742846+00:00"
+        "value": 17,
+        "observed_at": "2026-12-15T21:14:46.707447+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-14T16:54:17.169537+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-14T16:54:16.794913+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       }
     },
     "code": false,
@@ -7942,7 +8020,7 @@
       3,
       2,
       0,
-      6,
+      9,
       "2612.15683"
     ]
   },
@@ -8215,13 +8293,28 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
-      "hf_upvotes": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-13T07:12:46.520635+00:00"
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "github_stars": {
         "value": 2,
@@ -8232,9 +8325,9 @@
     "rank": [
       4,
       5,
+      2,
       1,
-      1,
-      7,
+      10,
       "2607.26579"
     ],
     "reason": "max_score",

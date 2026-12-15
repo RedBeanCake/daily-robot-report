@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "机器人操作策略",
+    "Agent 自我改进",
+    "In-context 学习",
+    "测试时自适应"
+  ],
+  "abstract_zh": "通用基础模型可以作为 robot-use agent，通过 in-context demonstration 控制机器人，而不需要任务专属训练。但是每个任务和机器人平台都需要收集专家演示，当这些数据不可用时，其使用受到限制。我们提出 self-shot in-context learning，其中 robot-use agent 在部署期间从经验中构建自己的演示。我们引入 Self-Shot，它一开始没有演示，并在执行和回顾之间交替。每个 episode 结束后，它将轨迹分割成夹爪交互，并使用前后图像识别已完成的步骤。然后，它把这些交互和已执行动作组合成演示，并根据后续经验更新或退休该演示。通过这种方式，即使失败的 episode 也能为后续尝试提供有用示例，而无需专家数据、reward、环境提供的成功信号、simulator state 或权重更新。我们在 streaming setting 中评估 Self-Shot，其中每个 episode（包括演示尚未可用时的 episode）都计入报告分数。使用 GPT-6.2 Astra (medium)，在全部 42 个 RoboDojo tasks 上，Self-Shot 将 zero-shot RoboICL 的平均 progress score 从 40.9 提高到 53.8，并提升每个任务类别，其中 Memory tasks 提升最大（44.4 到 71.8）。在有专家演示的 34 个 tasks 上，它在不使用专家数据时达到 51.0，介于 zero-shot RoboICL（36.0）和 one-shot RoboICL（56.4）之间。使用 GPT-6 Astra (xhigh)，它在六个没有专家演示的 tasks 上将 zero-shot RoboICL 从 73.0 提高到 85.4，并在 17 个有演示的 tasks 上接近 one-shot RoboICL（62.8 对 63.6）。项目页面位于 https://ai-nuts.github.io/self-shot/",
+  "analysis": {
+    "problem": [
+      {
+        "text": "通用大模型做 robot-use agent 时，RoboICL 这类方法靠把专家演示放进上下文来稳定动作，但每个任务和机器人平台都要另采演示；没有演示时只能 zero-shot，控制质量会明显掉下来。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "作者要解决的部署时难题是：一次失败 episode 里也有有用步骤，环境不给 reward、success signal 或 simulator state，旧自演示还可能误导后续，所以需要自己筛选、判断、组装和修订演示。",
+        "block_ids": [
+          "b000008",
+          "b000033"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法仍是 RoboICL：模型权重不动，上下文里放一段 one-shot 专家演示。作者把这段专家演示换成 Self-Shot，让 agent 边执行边回看自己的图像、状态和动作日志，从成功片段和失败片段中拼出下次能读的演示。",
+        "block_ids": [
+          "b000009",
+          "b000035"
+        ]
+      },
+      {
+        "text": "这个设定不是先攒好演示再评测，而是 stream 中每个 episode 都计分，第一个 episode 从空上下文开始；因此报告的成绩包含了 agent 还在自我学习的阶段。",
+        "block_ids": [
+          "b000007",
+          "b000033"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行接口和 RoboICL 一样：模型读任务指令、当前 episode memory 和 self-shot，输出 end-effector increments 给机器人执行；builder 只用日志里的相机图、机器人状态和已发动作，不用 simulator success 或 reset。",
+        "block_ids": [
+          "b000029",
+          "b000033",
+          "b000060"
+        ]
+      },
+      {
+        "text": "episode 结束后，先按夹爪闭合到张开切成若干交互，并用本体感觉找出夹住且抬起的片段；再让模型看交互前后图像判断它是否完成一个子步骤，只保留 done。对整集结果，模型按任务说明列要求，并对照最终场景判定 complete，不清的算未完成。",
+        "block_ids": [
+          "b000037",
+          "b000041",
+          "b000043"
+        ]
+      },
+      {
+        "text": "组装候选时优先取最早完成的整集 episode 里的完成交互和少量结尾；没有整集成功就跨 episode 拼完成交互；若没有 done 就放夹住但失败的片段并标为未完成。修订时比较 complete、完成交互数和收尾快慢，替换当前 self-shot；若后续 episode 连续 miss，则剔除旧 self-shot 的来源 episode。",
+        "block_ids": [
+          "b000047",
+          "b000049",
+          "b000051",
+          "b000052"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "方法没有训练或 fine-tuning；评测用 GPT-6.2 Astra medium 跑 RoboDojo 42 tasks，用 GPT-6 Astra xhigh 对齐 RoboICL published、跑 RoboDojo 23 tasks、RoboTwin 2.0 10 tasks domain-randomized 和 Franka Panda 3 tasks；simulator 结果仅用于最终 scoring。",
+        "block_ids": [
+          "b000064",
+          "b000068",
+          "b000070",
+          "b000065",
+          "b000112"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboDojo 42 tasks、GPT-6.2 Astra medium 的流式平均 progress score 从 RoboICL zero-shot 的 40.91 提升到 Self-Shot 的 53.82，Self-Shot 在 31 个任务上更高、4 个更低，Memory 类别从 44.42 到 71.79。",
+        "block_ids": [
+          "b000074",
+          "b000072"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "All 42 tasks",
+        "metric": "mean progress score",
+        "value": 53.82,
+        "unit": "0–100",
+        "method": "Self-Shot",
+        "baseline": "RoboICL zero-shot",
+        "baseline_value": 40.91,
+        "condition": "GPT-6.2 Astra medium reasoning effort; streaming over all episodes"
+      },
+      {
+        "text": "在 34 个有专家演示的 RoboDojo tasks 上，Self-Shot 不用专家数据得到 51.00，高于 zero-shot RoboICL 的 36.04，低于 one-shot 的 56.44，差距主要在 Precision。",
+        "block_ids": [
+          "b000076"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "34 tasks with expert demonstrations",
+        "metric": "mean progress score",
+        "value": 51.0,
+        "unit": "0–100",
+        "method": "Self-Shot without expert demonstration",
+        "baseline": "RoboICL zero-shot",
+        "baseline_value": 36.04,
+        "condition": "GPT-6.2 Astra medium reasoning effort"
+      },
+      {
+        "text": "GPT-6 Astra xhigh 下六个 RoboDojo Open tasks 的平均 progress score 从 73.00 到 85.37，Pick from Conveyor by Image 从 22.00 到 66.00。",
+        "block_ids": [
+          "b000079",
+          "b000077"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "Six Open tasks",
+        "metric": "mean progress score",
+        "value": 85.37,
+        "unit": "0–100",
+        "method": "Self-Shot",
+        "baseline": "RoboICL zero-shot",
+        "baseline_value": 73.0,
+        "condition": "GPT-6 Astra xhigh reasoning effort; published RoboICL protocol layouts"
+      },
+      {
+        "text": "RoboTwin 2.0 十个 domain-randomized tasks 上，GPT-6 Astra xhigh 的成功率从 41.5% 到 52.0%。",
+        "block_ids": [
+          "b000092"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "Ten domain-randomized tasks",
+        "metric": "success rate",
+        "value": 52.0,
+        "unit": "%",
+        "method": "Self-Shot",
+        "baseline": "RoboICL zero-shot",
+        "baseline_value": 41.5,
+        "condition": "GPT-6 Astra xhigh reasoning effort; 20 randomized scenes per task"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种把失败轨迹按夹爪动作切成最小可验证交互、再用 before/after 图像自判结果的机制，可能迁移到 VLA 或 WAM 的测试时 demo 生成：在没有 reward model 时，先用低成本视觉判断挑出值得放进 context 的动作片段。",
+        "block_ids": [
+          "b000037",
+          "b000041"
+        ]
+      },
+      {
+        "text": "连续 miss 后退休来源 episode 的做法，给 agent 经验库或 skill context 的在线信用分配提供思路：不是只看生成时是否成功，而是看它后续是否真的帮助动作执行。",
+        "block_ids": [
+          "b000051",
+          "b000053"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "Self-Shot 依赖至少出现一个完成交互；在 Precision 和 Build Tower 这类很少整集完成的任务上，自演示只能展示开头，明显落后专家 one-shot。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000118",
+        "b000076"
+      ]
+    },
+    {
+      "text": "如果流式实验从专家演示开始，Self-Shot 暂时没有超过 one-shot；真实机器人也需要人工 reset 场景，不能完全自主续流。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000118"
+      ]
+    },
+    {
+      "text": "Judge 的 accuracy 主要在 RoboDojo 模拟里统计；真实实验每任务 20 layouts，三个任务平均提升 11.7 points，作者也把它当作可行性证据，增益测量精度有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000106",
+        "b000113"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "Self-Shot 不训练、不更新权重；论文给出的是部署与评测设置，没有模型训练数据来源或训练阶段。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 robot-use foundation agent 在部署中利用自身 episode 构造 in-context demonstration，并影响机器人操作策略，涉及具身基础模型、策略学习、测试时自适应和 agent 自我改进。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000011",
+        "b000033"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "Self-Shot 的具体机制可能迁移到 VLA/WAM 的失败轨迹利用、视觉自判进度、无 reward 场景下的 context demo 生成，以及 agent 经验库在线退休；但其效果强依赖大模型视觉判断和 RoboICL 的 action-row 接口，真实机器人规模仍较小。",
+      "block_ids": [
+        "b000037",
+        "b000041",
+        "b000047",
+        "b000051",
+        "b000113"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20074",
+    "version": 1,
+    "input_sha256": "d2ed3d7f1e267d1204c2c76142a0ec460289273cfd64f7071dfff57e21ee4659"
+  },
+  "schema_version": "ohana-v61"
+}

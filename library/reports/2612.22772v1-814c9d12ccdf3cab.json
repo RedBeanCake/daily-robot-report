@@ -1,0 +1,213 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "扩散策略",
+    "文本驱动全身控制",
+    "可微世界模型",
+    "运动表征学习",
+    "Sim-to-Real"
+  ],
+  "abstract_zh": "文本驱动的人形控制要么把运动学生成器和单独跟踪策略接起来，要么通过教师模仿在动作空间直接训练策略。两种范式仍依赖单独训练的跟踪器：前者训练成本沉重，且计划在物理上无法跟踪时出现语义退化；后者的动作模仿误差既不保证物理稳定性，也不保证文本对齐。我们通过 DIRECT 消除单独跟踪策略，在运动空间中把文本驱动的人形控制器训练成运动扩散模型。组合 denoising Transformer、闭环本体感觉动作头和 SuperMimic 风格可微世界模型形成一个复合去噪器，使闭环动作能在没有跟踪教师或动作演示的情况下被隐式学习。在运动空间中工作还解锁了预训练运动表征空间中的训练和后训练：冻结的 text-to-motion retrieval (TMR) 感知和文本对齐监督使运动质量（FID）收敛加速 3 倍、文本对齐加速超过 5 倍；同时首次将 Representation Distribution Matching (RDM) 扩展到运动域，使无需教师的后训练能从文本直接一步生成。实践中，DIRECT 相对两阶段流水线将训练计算削减超过 1,000 倍，同时支持快速生成和零样本跟踪。在 BONES-SEED 上，一步 DIRECT 显著优于 UniPhys，并在 train-only 指标（156.6 vs. 205.4 FID；72.7% vs. 58.5% whole-set R@3）和留出评估器（92.0% vs. 88.3% full-data 以及 87.3% vs. 86.2% test-only R@3）上超过 KIMODO + SONIC。DIRECT 还零样本部署到真实 Unitree G1，并扩展到基于物理的 SOMA 角色；同时零噪声基础模型实现 99.3% 零样本跟踪成功率，局部姿态误差低于 SONIC（21.0 vs. 28.7 mm MPJPE）。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "文本驱动人形控制不是只输出关节角：机器人要在接触、重力和驱动限制下保持平衡，并把语言指定变成闭环动作。先生成运动再跟踪的两阶段流程很贵，且计划不可跟踪时语义退化；动作空间直接策略常模仿 tracker teacher，动作监督既不保证稳定也不保证文本对齐。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "作者要问的是：能否在 motion space 里训练一个直接文本控制器，统一一步生成、闭环执行和参考跟踪，且不依赖单独 tracker 或动作演示。",
+        "block_ids": [
+          "b000005",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是在动作空间模仿跟踪教师。DIRECT 把 denoising Transformer、本体感觉 action head 和可微世界模型合成一个 x0-prediction motion diffusion：高层监督物理运动，底层动作通过动力学反传隐式学会。",
+        "block_ids": [
+          "b000010"
+        ]
+      },
+      {
+        "text": "因为预测对象变成真实物理运动，模型可在 frozen TMR motion representation space 里加感知和文本对齐 loss；再用 Motion RDM 后训练一步生成，部署时去掉世界模型。",
+        "block_ids": [
+          "b000011",
+          "b000014"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "50 Hz 运动用线性插值加噪。Transformer 读 x_tau、噪声水平和文本，输出 per-frame features。Action head 用这些 features 和本体感觉历史输出 joint PD targets；world model 从参考初态闭环 rollout，得到物理可执行的 x0_hat。梯度穿过 frozen world model 反传到 action head 和 Transformer，所以没有 tracker teacher 或 action demonstrations 也能学。",
+        "block_ids": [
+          "b000024",
+          "b000027",
+          "b000028",
+          "b000030",
+          "b000031",
+          "b000032"
+        ]
+      },
+      {
+        "text": "Loss 分两层：raw motion 用 survival-weighted tracking reward，给误差奖励、剧烈动作惩罚，并用软终止压低摔倒后梯度；motion representation 用 frozen TMR 的 layerwise feature 加 global cosine perceptual loss，以及 symmetric InfoNCE text-alignment loss。训练交替采 simulator transitions 更新 world model，再冻结 world model 用 truncated BPTT 更新控制器；tau=0 时同一权重变成 tracker。",
+        "block_ids": [
+          "b000035",
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000043",
+          "b000045",
+          "b000048",
+          "b000049"
+        ]
+      },
+      {
+        "text": "Motion RDM 只跑 tau=1 一次 rollout，在 TMR embeddings 上用 Gaussian MMD 匹配生成和真实运动分布，同时保留 text alignment，约 1k 步。部署时删掉 world model 和 CFG：Transformer 每个 window 跑一次，action head 用真实 proprio 做 50 Hz 控制。",
+        "block_ids": [
+          "b000052",
+          "b000056",
+          "b000057",
+          "b000059"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "数据用 BONES-SEED：G1 过滤后 train 116,931、test 6,587；SOMA 有 66 个 actuated joints。仿真用 Isaac Lab/Newton + MuJoCo-Warp，4096 envs，PD 50 Hz 且每步四个物理子步，随机化 friction、PD offset 和 COM。Text 用 LLM2Vec；Transformer 12 层 hidden 768，action head 四层 MLP；单 GPU base 50k、post 1k，约 1.7 EFLOPs。",
+        "block_ids": [
+          "b000063",
+          "b000064",
+          "b000072"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "BONES-SEED G1 的 held-out full-data TMR 评测下，one-step DIRECT + Motion RDM 的 whole-set R@3 为 92.0%，KIMODO + SONIC 为 88.3%。",
+        "benchmark": "BONES-SEED",
+        "task": "text-driven Unitree G1 control",
+        "metric": "R@3",
+        "method": "one-step DIRECT + Motion RDM",
+        "baseline": "KIMODO + SONIC",
+        "value": 92.0,
+        "baseline_value": 88.3,
+        "unit": "%",
+        "condition": "full-data TMR evaluator",
+        "block_ids": [
+          "b000066"
+        ]
+      },
+      {
+        "text": "train-only evaluator 上，同一模型 FID 为 156.6，KIMODO + SONIC 为 205.4，越低越好。",
+        "benchmark": "BONES-SEED",
+        "task": "text-driven Unitree G1 control",
+        "metric": "FID",
+        "method": "one-step DIRECT + Motion RDM",
+        "baseline": "KIMODO + SONIC",
+        "value": 156.6,
+        "baseline_value": 205.4,
+        "condition": "train-only TMR evaluator",
+        "block_ids": [
+          "b000066"
+        ]
+      },
+      {
+        "text": "zero-noise base 无需 tracker fine-tuning：tracking success 99.3%，MPJPE 21.0 mm，低于 SONIC 28.7 mm。",
+        "benchmark": "Unitree G1 reference tracking",
+        "task": "zero-shot motion tracking",
+        "metric": "MPJPE",
+        "method": "DIRECT zero-noise base",
+        "baseline": "SONIC",
+        "value": 21.0,
+        "baseline_value": 28.7,
+        "unit": "mm",
+        "condition": "tau=0, no tracking-specific fine-tuning",
+        "block_ids": [
+          "b000080"
+        ]
+      },
+      {
+        "text": "完整 one-step 训练约 1.7 EFLOPs，论文估计 KIMODO + SONIC 约 2,000 EFLOPs。",
+        "benchmark": "Unitree G1 / BONES-SEED",
+        "task": "training compute",
+        "metric": "EFLOPs",
+        "method": "DIRECT full pipeline",
+        "baseline": "KIMODO + SONIC",
+        "value": 1.7,
+        "baseline_value": 2000,
+        "unit": "EFLOPs",
+        "condition": "single GPU base 50k + post 1k vs published setup",
+        "block_ids": [
+          "b000072"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把可微世界模型嵌进 diffusion denoiser，对物理 rollout 直接反传运动/语义 loss，这个接口可迁移到 world-model-driven policy learning：当已有 learned dynamics 和 action head 时，可不用动作演示 teacher，直接从目标行为分布优化执行。",
+        "block_ids": [
+          "b000010",
+          "b000031",
+          "b000032"
+        ]
+      },
+      {
+        "text": "Motion RDM 在 frozen representation space 里用 MMD 加 text alignment 做 one-step post-training，可能帮 VLA 或视频生成策略去掉多步采样和蒸馏教师；前提是部署需要实时闭环，且存在稳定的表征或世界模型接口。",
+        "block_ids": [
+          "b000052",
+          "b000057"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：纯 proprioceptive 观察会积累 global root drift；当前实验主要是平地，不涉及场景几何和物体交互。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "真实 G1 rollout 主要靠图 11 定性展示，正文未报长时成功率或漂移量；SOMA 是物理角色而非实体机器人。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000098",
+        "b000099"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心是直接文本驱动人形控制器，涉及文本条件、扩散策略、可微世界模型和运动表征对齐；虽然主要任务仍是全身运动与跟踪，不是机器人操作，但已直接落在具身生成控制的关注问题内。",
+      "block_ids": [
+        "b000008",
+        "b000010",
+        "b000011"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "两个机制可迁移：一是把闭环 action head 和 differentiable world model 合成 x0 denoiser，用高层运动/语义目标反传学动作；二是在 frozen TMR representation space 用 RDM 做 teacher-free one-step post-training。它们可用于世界模型驱动策略学习、VLA 或视频生成控制中需要避免动作教师和多步采样的场景，但该迁移尚未在操作或复杂场景验证。",
+      "block_ids": [
+        "b000010",
+        "b000031",
+        "b000052",
+        "b000057"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.22772",
+    "version": 1,
+    "input_sha256": "61e226ae52a0ed8ef608257d1adcffea6fb4d174eacacbf7eb8f1d2dbb59d9e3"
+  },
+  "schema_version": "ohana-v61"
+}

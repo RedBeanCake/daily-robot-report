@@ -52,9 +52,13 @@
     ],
     "heat": 1,
     "signals": {
-      "github_stars": {
+      "hf_upvotes": {
         "value": 1,
-        "observed_at": "2026-12-14T16:54:56.184172+00:00"
+        "observed_at": "2026-12-15T21:14:49.471896+00:00"
+      },
+      "github_stars": {
+        "value": 3,
+        "observed_at": "2026-12-15T21:15:23.874114+00:00"
       }
     },
     "code": true,
@@ -63,7 +67,7 @@
       4,
       1,
       1,
-      8,
+      11,
       "2612.19034"
     ],
     "reason": "double_four",
@@ -355,7 +359,7 @@
       5,
       0,
       0,
-      9,
+      12,
       "2612.19032"
     ],
     "reason": "max_score",
@@ -830,12 +834,24 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 36,
-        "observed_at": "2026-12-14T16:54:17.335954+00:00"
+        "value": 39,
+        "observed_at": "2026-12-15T21:14:49.417750+00:00"
+      },
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 1,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "github_stars": {
-        "value": 10,
-        "observed_at": "2026-12-14T16:55:10.147895+00:00"
+        "value": 11,
+        "observed_at": "2026-12-15T21:15:32.775589+00:00"
       }
     },
     "code": true,
@@ -844,7 +860,7 @@
       4,
       2,
       1,
-      11,
+      14,
       "2612.18985"
     ],
     "reason": "max_score",
@@ -1187,7 +1203,7 @@
       3,
       0,
       0,
-      12,
+      15,
       "2612.18951"
     ]
   },
@@ -1400,7 +1416,7 @@
       4,
       0,
       0,
-      16,
+      19,
       "2612.18819"
     ],
     "reason": "double_four",
@@ -1704,7 +1720,7 @@
       4,
       0,
       0,
-      19,
+      22,
       "2612.18798"
     ],
     "reason": "double_four",
@@ -1879,7 +1895,7 @@
     "tags": [
       "空间智能"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.18693",
       "title": "LiveSpace: Online Spatial Memory and Real-Time Reasoning for Streaming Spatial Intelligence",
@@ -1911,24 +1927,42 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
+      "hf_upvotes": {
+        "value": 17,
+        "observed_at": "2026-12-15T21:14:49.265593+00:00"
+      },
       "github_stars": {
-        "value": 4,
-        "observed_at": "2026-12-14T16:55:21.094226+00:00"
+        "value": 7,
+        "observed_at": "2026-12-15T21:15:37.864595+00:00"
       }
     },
     "code": true,
     "rank": [
       4,
       3,
+      2,
       1,
-      1,
-      22,
+      25,
       "2612.18693"
-    ]
+    ],
+    "reason": "strong_signal",
+    "waiting_since": "2026-12-16",
+    "triggers": [
+      "hf_upvotes",
+      "github_stars"
+    ],
+    "first_key": "7295a0db9c94839eb75fc0f13af2f879a335073648bb555dab3a71b130316155"
   },
   {
     "id": "2612.18679",
@@ -1993,7 +2027,7 @@
     "tags": [
       "Agent系统"
     ],
-    "status": "l1",
+    "status": "parsed",
     "l1": {
       "id": "2612.18668",
       "title": "Thinker-RSI: A Self-Improving Agentic Harness for Humanoid Robot",
@@ -2017,6 +2051,38 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      27,
+      "2612.18668"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-16",
+    "triggers": [],
+    "first_key": "39a1efb8376cacda370a1e836f16bb097c330f429560fffb036b097f4495aa54",
+    "last_attempt": "2026-12-16",
+    "attempt_days": 1,
+    "input_sha256": "631f54f01112cb83adb2b416b52ad9a364f1f0ae39141980eecf41251548da10",
+    "parse_hashes": {
+      "body_sha256": "c6a0a35e7a62960063d4452c0fa8b13263ba90e5a52e6fc4399cc824ceb36351",
+      "paper_document_sha256": "65f9e52796608895ce891a16bcaf013ef0317523aa9c5dc7f31db166d786d0fc",
+      "markdown_sha256": "72da7a088b97cf028a4de82dcfb4da2fbc2001e16cc1690c6d1471ec90f4a9c9"
     }
   },
   {
@@ -2179,7 +2245,7 @@
       4,
       0,
       0,
-      27,
+      30,
       "2612.18632"
     ],
     "reason": "double_four",
@@ -2335,12 +2401,24 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 51,
-        "observed_at": "2026-12-14T16:54:17.335954+00:00"
+        "value": 56,
+        "observed_at": "2026-12-15T21:14:49.166872+00:00"
+      },
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 1,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
       },
       "github_stars": {
-        "value": 1909,
-        "observed_at": "2026-12-14T16:54:51.444021+00:00"
+        "value": 1937,
+        "observed_at": "2026-12-15T21:15:17.381112+00:00"
       }
     },
     "code": true,
@@ -2349,7 +2427,7 @@
       5,
       2,
       1,
-      28,
+      31,
       "2612.18627"
     ],
     "reason": "max_score",
@@ -2727,7 +2805,7 @@
       4,
       0,
       0,
-      30,
+      33,
       "2612.18550"
     ],
     "reason": "max_score",
@@ -3259,7 +3337,7 @@
       3,
       0,
       0,
-      31,
+      34,
       "2612.18506"
     ]
   },
@@ -3382,9 +3460,14 @@
     "date": "2026-12-14",
     "archive": "2026-12-15",
     "tags": [
-      "世界模型"
+      "世界动作模型",
+      "机器人操作策略",
+      "长时记忆",
+      "扩散Transformer",
+      "视频预测",
+      "策略学习"
     ],
-    "status": "l1",
+    "status": "partial",
     "l1": {
       "id": "2612.18403",
       "title": "WorldMemory: Unifying Recall and Prediction in World Action Models",
@@ -3408,7 +3491,214 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      5,
+      0,
+      0,
+      37,
+      "2612.18403"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-16",
+    "triggers": [],
+    "first_key": "963d0b14d24d599ca69556801c9e2cecdc3073a5679ad04c5e1f65c6541a7b07",
+    "last_attempt": "2026-12-16",
+    "attempt_days": 1,
+    "input_sha256": "f0f7347acfa354fd7f47516ccf55ae79b5a421e5b89d74189a8a627ab1697194",
+    "parse_hashes": {
+      "body_sha256": "cefdc892d3f32c532a2a5bc0811bee1858c3d990ed5f08c15dfae8174aed4587",
+      "paper_document_sha256": "02285ca699897ecd98e851b8b6a8b7fc7c6c9de7ea446264992f499e523e4ef2",
+      "markdown_sha256": "9b2f596c42147d2d0e6f6767823ba3ab17e768c4df463d265c34e1a96356bf26"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "5174ce338d79b1e6b5b9c9c27feabbed60d59381601a2b30d4ff4ce6b1e118f2",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {
+      "b000003": "abstract1.1",
+      "b000007": "p1.1",
+      "b000009": "S1.p1.1",
+      "b000010": "S1.F1",
+      "b000011": "S1.p2.1",
+      "b000012": "S1.p3.1",
+      "b000013": "S1.p4.1",
+      "b000014": "S1.p5.1",
+      "b000015": "S1.p6.1",
+      "b000016": "S1.p7.1",
+      "b000017": "S1.I1",
+      "b000020": "S2.SS1.p1.1",
+      "b000021": "S2.SS1.p2.1",
+      "b000022": "S2.SS1.p3.1",
+      "b000024": "S2.SS2.p1.1",
+      "b000025": "S2.SS2.p2.1",
+      "b000026": "S2.SS2.p3.1",
+      "b000028": "S3.p1.1",
+      "b000029": "S3.F2",
+      "b000031": "S3.SS1.p1.1",
+      "b000032": "S3.SS1.p2.1",
+      "b000034": "S3.SS1.SSS0.Px1.p1.1",
+      "b000035": "S3.E1",
+      "b000036": "S3.SS1.SSS0.Px1.p1.2",
+      "b000037": "S3.E2",
+      "b000038": "S3.SS1.SSS0.Px1.p1.3",
+      "b000039": "S3.SS1.SSS0.Px1.p2.1",
+      "b000042": "S3.SS2.SSS0.Px1.p1.1",
+      "b000043": "S3.E3",
+      "b000044": "S3.SS2.SSS0.Px1.p1.2",
+      "b000045": "S3.E4",
+      "b000046": "S3.SS2.SSS0.Px1.p1.3",
+      "b000048": "S3.SS2.SSS0.Px2.p1.2",
+      "b000049": "S3.E5X",
+      "b000050": "S3.E5Xa",
+      "b000051": "S3.SS2.SSS0.Px2.p1.3",
+      "b000053": "S3.SS2.SSS0.Px3.p1.1",
+      "b000054": "S3.SS2.SSS0.Px3.p2.1",
+      "b000055": "S3.SS2.SSS0.Px3.p3.1",
+      "b000057": "S3.SS2.SSS0.Px4.p1.1",
+      "b000059": "S3.SS3.p1.1",
+      "b000060": "S3.E6",
+      "b000061": "S3.SS3.p1.2",
+      "b000062": "S3.E7",
+      "b000063": "S3.SS3.p1.3",
+      "b000064": "S3.E8",
+      "b000066": "S3.SS3.SSS0.Px1.p1.1",
+      "b000068": "S3.SS3.SSS0.Px2.p1.1",
+      "b000070": "S3.SS3.SSS0.Px3.p1.1",
+      "b000074": "S4.SS1.SSS0.Px1.p1.1",
+      "b000075": "S4.SS1.SSS0.Px1.p2.1",
+      "b000077": "S4.SS2.p1.1",
+      "b000078": "S4.SS2.p2.1",
+      "b000079": "S4.T1.2",
+      "b000080": "S4.SS2.p3.1",
+      "b000081": "S4.T2.2",
+      "b000082": "S4.SS2.p4.1",
+      "b000084": "S4.SS3.p1.1",
+      "b000085": "S4.SS3.p2.1",
+      "b000086": "S4.SS3.p3.1",
+      "b000087": "S4.F3",
+      "b000088": "S4.F4",
+      "b000089": "S4.SS3.p4.1",
+      "b000090": "S4.SS3.p5.1",
+      "b000091": "S4.T3.2",
+      "b000092": "S4.SS3.p6.1",
+      "b000094": "S4.SS3.SSS0.Px1.p1.1",
+      "b000095": "S4.T4.2",
+      "b000096": "S4.SS3.SSS0.Px1.p2.1",
+      "b000098": "S4.SS4.p1.1",
+      "b000099": "S4.SS4.p2.1",
+      "b000101": "S4.SS4.SSS0.Px1.p1.1",
+      "b000102": "S4.SS4.SSS0.Px1.p2.1",
+      "b000104": "S4.SS4.SSS0.Px2.p1.1",
+      "b000105": "S4.SS4.SSS0.Px2.p2.1",
+      "b000106": "S4.T5.2",
+      "b000107": "S4.SS4.SSS0.Px2.p3.1",
+      "b000108": "S4.F6",
+      "b000109": "S4.SS4.SSS0.Px2.p4.1",
+      "b000110": "S4.SS4.SSS0.Px2.p5.1",
+      "b000111": "S4.SS4.SSS0.Px2.p6.1",
+      "b000112": "S4.SS4.SSS0.Px2.p7.1",
+      "b000113": "S4.SS4.SSS0.Px2.fig1",
+      "b000114": "S4.F5",
+      "b000115": "S4.SS4.SSS0.Px2.p9.1",
+      "b000117": "S4.SS5.p1.1",
+      "b000118": "S4.SS5.p2.1",
+      "b000119": "S4.T6.2",
+      "b000120": "S4.SS5.p3.1",
+      "b000122": "S5.p1.1",
+      "b000124": "Sx1.p1.1",
+      "b000126": "Sx2.p1.1",
+      "b000128": "bib.bib21",
+      "b000129": "bib.bib34",
+      "b000130": "bib.bib1",
+      "b000131": "bib.bib2",
+      "b000132": "bib.bib15",
+      "b000133": "bib.bib3",
+      "b000134": "bib.bib4",
+      "b000135": "bib.bib5",
+      "b000136": "bib.bib23",
+      "b000137": "bib.bib7",
+      "b000138": "bib.bib20",
+      "b000139": "bib.bib14",
+      "b000140": "bib.bib8",
+      "b000141": "bib.bib9",
+      "b000142": "bib.bib10",
+      "b000143": "bib.bib36",
+      "b000144": "bib.bib11",
+      "b000145": "bib.bib12",
+      "b000146": "bib.bib37",
+      "b000147": "bib.bib13",
+      "b000148": "bib.bib16",
+      "b000149": "bib.bib22",
+      "b000150": "bib.bib24",
+      "b000151": "bib.bib25",
+      "b000152": "bib.bib26",
+      "b000153": "bib.bib19",
+      "b000154": "bib.bib27",
+      "b000155": "bib.bib35",
+      "b000156": "bib.bib28",
+      "b000157": "bib.bib6",
+      "b000158": "bib.bib29",
+      "b000159": "bib.bib30",
+      "b000160": "bib.bib31",
+      "b000161": "bib.bib33",
+      "b000162": "bib.bib32",
+      "b000163": "bib.bib18",
+      "b000164": "bib.bib17",
+      "b000166": "A1.p1.1",
+      "b000167": "A1.T7.2",
+      "b000168": "A1.T8.2",
+      "b000171": "A2.SS1.p1.1",
+      "b000172": "A2.T9.2",
+      "b000174": "A2.SS1.SSS0.Px1.p1.1",
+      "b000176": "A2.SS1.SSS0.Px2.p1.1",
+      "b000178": "A2.SS1.SSS0.Px3.p1.1",
+      "b000181": "A2.SS2.SSS0.Px1.p1.1",
+      "b000183": "A2.SS2.SSS0.Px2.p1.1",
+      "b000184": "A2.T10.2",
+      "b000186": "A2.SS2.SSS0.Px3.p1.1",
+      "b000187": "A2.E9",
+      "b000188": "A2.SS2.SSS0.Px3.p1.2",
+      "b000190": "A2.SS2.SSS0.Px4.p1.1"
+    },
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "results",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [
+      "conflicting_limitations_gap"
+    ],
+    "binding": "60423f1221655b60aea6a2abb27ee7844374c719ab2e22d518dfa221f0e1cd17",
+    "report": "2612.18403v2-dabec5f34eb2f798.md",
+    "report_sha256": "dabec5f34eb2f798e8768fc18369b1c16e458a9570bb4bdaed05a6d30d8e9406",
+    "report_binding": "4daf8a1dc326e5c6d5ae2f7b7b97b59b9965acdc2cba7498aa561e830d3a70ff"
   },
   {
     "id": "2612.18396",
@@ -3458,22 +3748,29 @@
           1,
           0
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 3,
-        "observed_at": "2026-12-14T16:54:17.335954+00:00"
+        "value": 5,
+        "observed_at": "2026-12-15T21:14:49.093106+00:00"
       }
     },
     "code": false,
     "rank": [
       4,
       4,
-      1,
+      2,
       0,
-      35,
+      38,
       "2612.18396"
     ],
     "reason": "double_four",
@@ -3656,17 +3953,44 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
       "github_stars": {
         "value": 1,
-        "observed_at": "2026-12-14T16:54:58.925612+00:00"
+        "observed_at": "2026-12-15T21:15:26.094752+00:00"
       }
     },
     "code": true,
-    "rank": null
+    "rank": [
+      2,
+      2,
+      2,
+      2,
+      1,
+      39,
+      "2612.18391"
+    ]
   },
   {
     "id": "2612.18388",
@@ -3781,7 +4105,7 @@
       5,
       0,
       0,
-      38,
+      41,
       "2612.18383"
     ],
     "reason": "max_score",
@@ -3973,7 +4297,7 @@
     "tags": [
       "数据与评估"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.18343",
       "title": "RISC-3D: Reconstructing Interactive 3D Scenes from Real-World Captures",
@@ -4005,19 +4329,46 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      }
+    },
     "code": false,
     "rank": [
       4,
       3,
+      2,
       0,
-      0,
-      40,
+      43,
       "2612.18343"
-    ]
+    ],
+    "reason": "strong_signal",
+    "waiting_since": "2026-12-16",
+    "triggers": [
+      "radar_curated",
+      "radar_picks"
+    ],
+    "first_key": "f8e570a6d6a64344d924d9726dc964efe6fe2909bf2327949b0d9575171c2ae6"
   },
   {
     "id": "2612.18313",
@@ -4182,7 +4533,7 @@
       3,
       0,
       0,
-      43,
+      46,
       "2612.18284"
     ]
   },
@@ -4245,7 +4596,7 @@
       5,
       0,
       0,
-      44,
+      47,
       "2612.18276"
     ],
     "reason": "max_score",
@@ -4423,7 +4774,7 @@
       4,
       0,
       0,
-      45,
+      48,
       "2612.18243"
     ],
     "reason": "max_score",
@@ -4666,7 +5017,7 @@
     "tags": [
       "Agent系统"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.18240",
       "title": "One More Look and It'll Explode: LLM-Controlled Robots Lose Reachable Goals Before They Look Again",
@@ -4690,7 +5041,31 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      4,
+      4,
+      0,
+      0,
+      50,
+      "2612.18240"
+    ],
+    "reason": "double_four",
+    "waiting_since": "2026-12-16",
+    "triggers": [],
+    "first_key": "d6ca2a172dd4ac9de06a164fd1fe6a431b11342865509bf7fdfe257c95516f0b"
   },
   {
     "id": "2612.18237",
@@ -4737,12 +5112,40 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      }
+    },
     "code": false,
-    "rank": null
+    "rank": [
+      2,
+      3,
+      3,
+      2,
+      0,
+      51,
+      "2612.18237"
+    ]
   },
   {
     "id": "2612.18229",
@@ -4833,7 +5236,20 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": null
   },
   {
     "id": "2612.18219",
@@ -4992,9 +5408,13 @@
     ],
     "heat": 2,
     "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:48.802390+00:00"
+      },
       "github_stars": {
-        "value": 19,
-        "observed_at": "2026-12-14T16:54:45.890784+00:00"
+        "value": 38,
+        "observed_at": "2026-12-15T21:15:07.491254+00:00"
       }
     },
     "code": true,
@@ -5004,7 +5424,7 @@
       3,
       3,
       1,
-      53,
+      56,
       "2612.18207"
     ]
   },
@@ -5021,7 +5441,7 @@
     "tags": [
       "Agent系统"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.18192",
       "title": "CoGrow: Agentic Co-Evolution for Mastering Long-Horizon Tasks",
@@ -5045,7 +5465,42 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          1
+        ]
+      }
+    ],
+    "heat": 2,
+    "signals": {
+      "hf_upvotes": {
+        "value": 24,
+        "observed_at": "2026-12-15T21:14:48.783443+00:00"
+      },
+      "github_stars": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:15:10.886297+00:00"
+      }
+    },
+    "code": true,
+    "rank": [
+      4,
+      4,
+      2,
+      1,
+      57,
+      "2612.18192"
+    ],
+    "reason": "double_four",
+    "waiting_since": "2026-12-16",
+    "triggers": [
+      "hf_upvotes"
+    ],
+    "first_key": "a294bb6213472a5eee091beb7effc7bcd1f36ee0d9036940f69e7372d82a0c4c"
   },
   {
     "id": "2612.18174",
@@ -5263,7 +5718,7 @@
       4,
       0,
       0,
-      58,
+      61,
       "2612.18131"
     ],
     "reason": "max_score",
@@ -5538,7 +5993,7 @@
       3,
       0,
       0,
-      60,
+      63,
       "2612.18100"
     ]
   },
@@ -5602,7 +6057,7 @@
       4,
       0,
       0,
-      61,
+      64,
       "2612.18079"
     ],
     "reason": "max_score",
@@ -5964,7 +6419,7 @@
       4,
       0,
       0,
-      63,
+      66,
       "2612.18077"
     ],
     "reason": "double_four",
@@ -6025,17 +6480,37 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      }
+    },
     "code": false,
     "rank": [
       4,
       4,
+      2,
       0,
-      0,
-      64,
+      67,
       "2612.18062"
     ],
     "reason": "double_four",
@@ -6226,8 +6701,8 @@
     "heat": 1,
     "signals": {
       "hf_upvotes": {
-        "value": 2,
-        "observed_at": "2026-12-14T16:54:17.335954+00:00"
+        "value": 3,
+        "observed_at": "2026-12-15T21:14:48.619814+00:00"
       }
     },
     "code": false,
@@ -6236,7 +6711,7 @@
       5,
       1,
       0,
-      65,
+      68,
       "2612.18043"
     ],
     "reason": "max_score",
@@ -6420,7 +6895,7 @@
     "tags": [
       "生成式模型"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.18040",
       "title": "Learning Stable Visual Tokens for Predictive Robot Control",
@@ -6444,7 +6919,31 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      4,
+      4,
+      0,
+      0,
+      69,
+      "2612.18040"
+    ],
+    "reason": "double_four",
+    "waiting_since": "2026-12-16",
+    "triggers": [],
+    "first_key": "031e35cf1fd6668f347e003de30ba7f2bbd4de4bd2847c6dd89464cf3986e104"
   },
   {
     "id": "2612.18017",
@@ -6560,7 +7059,7 @@
       5,
       0,
       0,
-      68,
+      71,
       "2612.18007"
     ],
     "reason": "max_score",
@@ -6863,7 +7362,7 @@
       5,
       0,
       0,
-      71,
+      74,
       "2612.17955"
     ],
     "reason": "max_score",
@@ -7171,7 +7670,7 @@
       4,
       0,
       0,
-      74,
+      77,
       "2612.17896"
     ],
     "reason": "max_score",
@@ -7343,7 +7842,7 @@
       3,
       0,
       0,
-      77,
+      80,
       "2612.17873"
     ]
   },
@@ -7401,14 +7900,19 @@
       }
     ],
     "heat": 0,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:48.489314+00:00"
+      }
+    },
     "code": false,
     "rank": [
       5,
       5,
       0,
       0,
-      78,
+      81,
       "2612.17870"
     ],
     "reason": "max_score",
@@ -7700,7 +8204,7 @@
       4,
       0,
       0,
-      80,
+      83,
       "2612.17848"
     ],
     "reason": "max_score",
@@ -7892,7 +8396,7 @@
       4,
       0,
       0,
-      81,
+      84,
       "2612.17806"
     ],
     "reason": "double_four",
@@ -8182,8 +8686,8 @@
     "heat": 1,
     "signals": {
       "github_stars": {
-        "value": 5,
-        "observed_at": "2026-12-14T16:55:21.785389+00:00"
+        "value": 6,
+        "observed_at": "2026-12-15T21:15:38.450660+00:00"
       }
     },
     "code": true,
@@ -8192,7 +8696,7 @@
       4,
       1,
       1,
-      84,
+      87,
       "2612.17766"
     ],
     "reason": "double_four",
@@ -8593,7 +9097,7 @@
       4,
       0,
       0,
-      87,
+      90,
       "2612.17748"
     ],
     "reason": "max_score",
@@ -8845,14 +9349,19 @@
       }
     ],
     "heat": 0,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-15T21:14:48.273372+00:00"
+      }
+    },
     "code": false,
     "rank": [
       5,
       5,
       0,
       0,
-      88,
+      91,
       "2612.17745"
     ],
     "reason": "max_score",
@@ -9121,7 +9630,7 @@
     "signals": {
       "github_stars": {
         "value": 0,
-        "observed_at": "2026-12-14T16:54:36.749894+00:00"
+        "observed_at": "2026-12-15T21:14:52.757975+00:00"
       }
     },
     "code": true,
@@ -9242,7 +9751,7 @@
       4,
       0,
       0,
-      91,
+      94,
       "2612.17733"
     ],
     "reason": "max_score",
@@ -9498,7 +10007,7 @@
       3,
       0,
       0,
-      93,
+      96,
       "2612.17692"
     ]
   },
@@ -9561,7 +10070,7 @@
       4,
       0,
       0,
-      94,
+      97,
       "2612.17691"
     ],
     "reason": "double_four",
@@ -10111,7 +10620,49 @@
       "screened_at": "2026-12-15T21:14:07.389415+00:00",
       "announcement_date": "2026-12-15",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-16",
+        "levels": [
+          2,
+          1
+        ]
+      }
+    ],
+    "heat": 2,
+    "signals": {
+      "hf_upvotes": {
+        "value": 45,
+        "observed_at": "2026-12-15T21:14:48.092821+00:00"
+      },
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-15T21:14:43.680762+00:00"
+      },
+      "radar_rating": {
+        "value": 1,
+        "observed_at": "2026-12-15T21:14:43.585318+00:00"
+      },
+      "github_stars": {
+        "value": 4,
+        "observed_at": "2026-12-15T21:15:35.114213+00:00"
+      }
+    },
+    "code": true,
+    "rank": [
+      2,
+      3,
+      3,
+      3,
+      1,
+      103,
+      "2612.17541"
+    ]
   },
   {
     "id": "2612.17522",
@@ -10168,7 +10719,7 @@
     "signals": {
       "github_stars": {
         "value": 5,
-        "observed_at": "2026-12-14T16:54:59.630074+00:00"
+        "observed_at": "2026-12-15T21:15:26.730794+00:00"
       }
     },
     "code": true,
@@ -10177,7 +10728,7 @@
       4,
       1,
       1,
-      101,
+      104,
       "2612.17522"
     ],
     "reason": "max_score",

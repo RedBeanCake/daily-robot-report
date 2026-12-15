@@ -1,0 +1,255 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "机器人操作策略",
+    "视频生成与动作建模",
+    "Scaling Law"
+  ],
+  "abstract_zh": "世界动作模型常常在合成冗余像素上耗费能力，而不是建模物体的物理动态。为此，我们提出 ScaleMore，一个新框架，把重点从像素生成转向时空的、以物体为中心的运动生成。该方法包含三个关键组件：1）一个与具身形态无关的时空运动表示，利用 3D 基础模型提取物体动态，且不需要跨具身对齐；2）一种在未标注、多源视频上进行的大规模运动预训练范式，并表现出可预测的经验 scaling law；3）一种联合运动–动作后训练，通过双向注意力把运动先验整合到下游机器人策略中。通过让被预测的物体动态指导动作生成，ScaleMore 显著改善了物理推理与控制。大量实验覆盖多种仿真和真实世界操作基准，表明将机器人策略建立在可扩展的物体运动表示上，能够带来更好的泛化和执行表现。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "World action models 往往把大量模型容量用在合成视频像素上，真正的物体如何被推动、旋转、堆叠反而没有被显式建模；这让策略容易停留在外观预测，而不是可迁移的物理动态推理。",
+        "block_ids": [
+          "b000003",
+          "b000006"
+        ]
+      },
+      {
+        "text": "已有 motion-centric world models 用 3D point trajectories、2D/3D flow 或 6D pose 描述运动，但显式坐标和轨迹对 tracking noise、快速几何变化和本体形态差异敏感，难以直接作为大规模生成预训练的稳定目标。",
+        "block_ids": [
+          "b000007",
+          "b000018",
+          "b000030"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是让 WAM 预测未来像素，或让 motion model 直接生成显式 3D 轨迹。ScaleMore 把目标改成物体中心、时空 latent motion：先从冻结的 3D foundation features 里提取与机械臂或人手无关的对象运动 token，再在大规模无动作标签视频上预训练运动专家。",
+        "block_ids": [
+          "b000006",
+          "b000009",
+          "b000010",
+          "b000018"
+        ]
+      },
+      {
+        "text": "作者主张，这样既能避开像素冗余，又比显式坐标更平滑、更易 scale；下游则通过 motion–action 联合后训练，把预测的物体动态作为策略生成的参考，而不是只用 action supervision。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000046"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "先训练 motion tokenizer：把 11 帧操作视频喂给冻结的 3D foundation backbone，得到时间对齐的稠密特征；再用物体中心查询只聚合被操作对象的动态，输出每帧 4 个 1024 维 motion tokens。辅助解码器以初始 3D point coordinates 查询这些 tokens，重建现成 3D point tracker 生成的伪真值轨迹，并用轨迹误差监督；训完后丢掉解码器、冻结编码器。这样运动表示被压到 3D feature space 里，避免直接建模高频显式坐标。",
+        "block_ids": [
+          "b000023",
+          "b000025",
+          "b000028",
+          "b000030",
+          "b000031",
+          "b000035"
+        ]
+      },
+      {
+        "text": "预训练时，motion expert 在超过 548.6K 条多源操作视频上按 flow matching 预测未来 motion tokens；条件只是初始图像和语言指令，所以 human demos、real robot trajectories、simulation rollouts 能混训，而不需要 action labels 或 cross-embodiment alignment。论文还扫描了 0.2B 到 5.8B 的运动专家，并报告训练损失随 compute 和参数量呈近似 log-linear 下降。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000077"
+        ]
+      },
+      {
+        "text": "部署前先和 π0.5 动作专家联合后训练：两者共享 vision-language context，各自保持独立 Transformer 参数，但在每个 block 里对 motion tokens 和 action chunks 做双向 attention；总损失是 action flow loss 加 0.1 倍 motion flow loss。推理时两个专家同步去噪，motion tokens 作为物体动态预测供 action 生成参考，最终只执行机器人动作。",
+        "block_ids": [
+          "b000046",
+          "b000048",
+          "b000051"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座包括冻结的 3D foundation backbone（附录为 DVLT patch features）和来自 π0.5 的 PaliGemma VLM context encoder。运动 tokenizer 与 motion expert 主要在 14 个来源、总计约 356.37 小时/548.57K clips 的操作语料上训练，语料覆盖 EgoDex、Xperience、HOI4D、AgiBot、Bridge、DROID、RoboCasa、LIBERO、RoboTwin 等；无标签片段由 SAM、SpatialTrackerV2 和 TAPIP3D 自动补齐伪 3D 轨迹。预训练阶段 VLM 与 motion tokenizer 冻结；后训练阶段则联合优化 VLM、motion expert 和 action expert。后训练按 benchmark 使用少量 action-labeled demos：RoboTwin/LIBERO/RoboCasa 用 30K updates，真实任务每任务 400 demos、10 epochs。",
+        "block_ids": [
+          "b000043",
+          "b000189",
+          "b000198",
+          "b000202",
+          "b000205",
+          "b000214",
+          "b000221",
+          "b000260",
+          "b000262"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 的 out-of-domain 随机扰动设置下，ScaleMore 的 50 个双臂任务平均成功率为 61.24%，π0.5 为 46.00%。",
+        "block_ids": [
+          "b000056",
+          "b000059"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "bimanual manipulation under randomized environmental perturbations",
+        "metric": "success rate",
+        "method": "ScaleMore",
+        "value": 61.24,
+        "baseline": "π0.5",
+        "baseline_value": 46.0,
+        "unit": "%",
+        "condition": "100 trials per task"
+      },
+      {
+        "text": "在 LIBERO 标准训练后直接迁移到 LIBERO-Plus 的 10,030 次扰动评估中，ScaleMore 成功率为 90.0%，π0.5 为 84.4%。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "task": "LIBERO policies under environmental and instruction perturbations",
+        "metric": "success rate",
+        "method": "ScaleMore",
+        "value": 90.0,
+        "baseline": "π0.5",
+        "baseline_value": 84.4,
+        "unit": "%",
+        "condition": "no further fine-tuning; seven perturbation types"
+      },
+      {
+        "text": "在 RoboCasa24 的 24 个厨房任务、共 3,600 次评估中，ScaleMore 平均成功率为 70.7%，Cosmos Policy 为 67.1%。",
+        "block_ids": [
+          "b000065",
+          "b000067"
+        ],
+        "benchmark": "RoboCasa24",
+        "task": "kitchen manipulation",
+        "metric": "success rate",
+        "method": "ScaleMore",
+        "value": 70.7,
+        "baseline": "Cosmos Policy",
+        "baseline_value": 67.1,
+        "unit": "%",
+        "condition": "50 demos per task post-training, 50 trials per task, three random seeds"
+      },
+      {
+        "text": "在 Astribot S1 的四个真实操作任务上，每任务 24 次评估的平均成功率为 ScaleMore 62.50%，π0.5 45.83%。",
+        "block_ids": [
+          "b000070",
+          "b000072",
+          "b000073"
+        ],
+        "benchmark": "real-world manipulation",
+        "task": "pick and place, stack cups, make a bouquet, hammer pegs",
+        "metric": "success rate",
+        "method": "ScaleMore",
+        "value": 62.5,
+        "baseline": "π0.5",
+        "baseline_value": 45.83,
+        "unit": "%",
+        "condition": "400 demonstrations per task, 24 evaluation trials per task"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个 object-centric latent motion token 机制可以迁移给需要跨具身视频预训练的 WAM/VLA：先用 3D foundation features 把物体动态压成低维连续 token，再让 policy 或 world model 预测这些 token，可能比直接生成像素或显式坐标更适合缺少 action labels 的人手、仿真、机器人混合数据。前提是有足够稳定的 3D feature backbone 和能自动抽取物体轨迹的数据管线。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000030",
+          "b000043"
+        ]
+      },
+      {
+        "text": "Joint motion-action post-training 中“预测物体运动 latent 与动作 chunk 双向交换”的做法，也可作为机器人策略训练或推理时的世界模型耦合方式；它不要求输出可执行运动规划，而是把未来对象动态作为动作生成的条件。消融显示去掉 motion expert 或切断双向 attention 会明显降低 OOD 成功率，说明该机制值得在长程操作或 sim-to-real 策略中进一步验证，但迁移仍需具体场景证据。",
+        "block_ids": [
+          "b000046",
+          "b000051",
+          "b000093",
+          "b000096"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明主实验采用 2.8B motion expert 是受资源限制，更大规模模型只用于 scaling 分析，完整下游控制未在更大运动专家上验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000077"
+      ]
+    },
+    {
+      "text": "作者将更广泛 open-world environments 和 long-horizon manipulation 列为未来工作，当前实验主要覆盖操作基准和四个真实任务。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000098"
+      ]
+    },
+    {
+      "text": "在 RoboTwin 2.0 全量数据训练设置下，ScaleMore 平均成功率 91.10% 低于 LingBot-VA 92.24%、Fast-WAM 91.83% 等基线，说明其优势更像少演示和域外泛化，而非在所有数据量下都领先。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000229"
+      ]
+    },
+    {
+      "text": "真实世界实验只有单一 Astribot S1 平台、四个任务、每任务 400 demos 和 24 次评估，跨机器人形态和开放场景部署证据仍有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000260"
+      ]
+    },
+    {
+      "text": "Motion pretraining 的 per-task 收益并非一致：RoboTwin 2.0 有任务域外成功率下降，如 click_alarmclock 下降 20 个百分点，说明运动先验有时可能干扰动作策略。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000225"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是 WAM 和 embodied manipulation policy，围绕 object-centric motion representation 与 VLA post-training 提升物理推理和泛化，直接命中具身基础模型、世界模型和策略学习。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000009",
+        "b000012",
+        "b000053"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出的机制包括：从冻结 3D foundation features 构造 embodiment-agnostic object motion tokens，并用 action-free flow matching 在 548.6K 多源视频上预训练；再与 π0.5 动作专家通过双向 attention 联合后训练。它可迁移到跨具身 WAM/VLA 或世界模型预训练中，因为显式像素和显式 3D 轨迹难以稳定 scale 的问题与论文目标相同，但迁移有效性仍需不同具身和开放场景验证。",
+      "block_ids": [
+        "b000010",
+        "b000011",
+        "b000043",
+        "b000046",
+        "b000093"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22658",
+    "version": 1,
+    "input_sha256": "dd40904bf2c73e555d5d77da2dd117fc9aa22355285525cc24f37c3e075caffb"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,209 @@
+{
+  "research_types": [
+    "动作条件潜空间世界模型",
+    "自回归误差累积",
+    "视觉规划",
+    "机器人操作与导航模拟"
+  ],
+  "abstract_zh": "动作条件潜空间世界模型能够在不重建像素的情况下进行视觉规划，但它们的长时预测会受训练和自回归推理之间不匹配的影响。预测器在干净的 encoder 特征上训练，随后却要在规划中消费自己越来越漂移的预测。这种不匹配导致误差在整个自回归 rollout 中累积，妨碍准确预测较远的未来状态。为此，本文提出 Drift-JEPA，一个面向长时稳健预测的漂移感知潜空间世界模型。Drift-JEPA 结合一个捕获模型特有自条件漂移的漂移经验池，以及一个从当前 context 和 actions 中识别状态相关脆弱性的漂移风险估计器。建立在这两个组件上的恢复训练进一步教会预测器从受自回归漂移影响的观测中预测未来状态，从而减少长时自回归推理期间的累积误差，并提高未来预测准确度。结果是，Drift-JEPA 在六个 goal-conditioned navigation 和 manipulation 任务中大幅提升推理时规划成功率，同时保留同一 planner，并不在推理时增加模块。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "JEPA/DINO-WM 这类潜空间世界模型在离线轨迹上以干净 encoder 特征训练 one-step predictor，但部署时用 CEM 做多步 self-rollout，只有初始帧是 encoder 特征。第一步的小误差会改变第二步输入分布，导致自条件漂移沿 horizon 累积。由于 CEM 依据想象终态排序候选动作序列，候选依赖的漂移可能改变排名；正文还描述漂移并非均匀，集中在机器人、物体和障碍等 token，并随 horizon 和动作改变。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000032",
+          "b000043"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把问题从泛泛加噪声改为测量当前模型自身的结构化漂移，然后只在训练阶段加组件。做法是先用已训练 predictor 跑无梯度 AR/TF 对照，提取正超额误差和带符号漂移；再用风险估计器从当前 context/action 选出高风险 token，对这些 token 按经验漂移扰动，并训练同一个 predictor 从坏输入恢复干净未来状态。推理时丢掉所有新增模块。",
+        "block_ids": [
+          "b000011",
+          "b000033",
+          "b000035",
+          "b000045",
+          "b000069",
+          "b000076"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "基线是一个 frozen encoder 把图像变成 patch tokens，一个 action-conditioned predictor 预测下一 latent state；规划时用 CEM 采样动作序列，自回归 rollout 到 horizon，以终态和视觉 goal latent 的 L2 距离排序。Drift-JEPA 不改 encoder、planner 或 one-step predictor 形式，只在其上做 post-training。",
+        "block_ids": [
+          "b000026",
+          "b000028",
+          "b000032",
+          "b000088"
+        ]
+      },
+      {
+        "text": "漂移经验库用同一 context/action 下的 AR rollout 和 TF rollout 对照，逐 token 计算 RMS error，取 AR 减 TF 的正值作为 excess drift，同时保留 signed residual。多个 horizon 的 token-level risk map、signed vector、context/action descriptor 被固定存库。post-training 时，一个小型 estimator 输入当前 rollout token、clean prefix context 和 action，预测每个 token 在多个 horizon 的风险；监督来自最近邻检索的同类经验，再用 top-k 硬 mask 选出最脆弱 token。",
+        "block_ids": [
+          "b000044",
+          "b000045",
+          "b000051",
+          "b000053",
+          "b000057",
+          "b000061",
+          "b000067"
+        ]
+      },
+      {
+        "text": "对被选中的 token，按概率回放库里带 signed drift，或叠加 Gaussian、token dropout、learned mask token 等扰动；未选 token 保留 rollout 状态。同一个 predictor 被训练从这些 off-manifold state 预测下一 clean latent，并加 context consistency 和本体感觉预测。损失与 clean prediction、短 rollout、risk supervision 联合优化；stop-gradient 构造自 rollout，Gumbel-softmax straight-through 保留 mask 梯度，gradient reversal 鼓励 estimator 挑难恢复 token。推理只使用 post-trained predictor 和 CEM。",
+        "block_ids": [
+          "b000068",
+          "b000069",
+          "b000071",
+          "b000076"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主文训练基于 offline trajectories，先用同一套轨迹训练 stage-one predictor，再在相同环境和数据上做 drift-aware post-training。实验统一使用 frozen DINOv2 ViT-S/14 encoder；Drift-JEPA 的 Phase 1 和 Phase 2 在 Meta-World 上合计约两个 epoch，而两个 baseline 都训练 50 epoch。具体经验池大小、horizon 集合、扰动比例和损失权重在正文未完整给出。",
+        "block_ids": [
+          "b000027",
+          "b000053",
+          "b000081",
+          "b000088",
+          "b000093"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Door-Close 任务上，Drift-JEPA 的三 seed 平均规划成功率为 55.7±4.2%，高于 JEPA-WM 的 14.3±4.7%。",
+        "block_ids": [
+          "b000078",
+          "b000088"
+        ],
+        "benchmark": "Metaworld",
+        "task": "Door-Close",
+        "metric": "mean planning success rate",
+        "method": "Drift-JEPA",
+        "value": 55.7,
+        "baseline": "JEPA-WM",
+        "baseline_value": 14.3,
+        "unit": "%",
+        "condition": "三 seed 的 seed-level success rates；同一 encoder 和 CEM 参数"
+      },
+      {
+        "text": "在四个 Metaworld manipulation 任务上，Drift-JEPA 的平均规划成功率为 65.2%，高于 JEPA-WM 的 34.4%，也高于 DINO-WM 的 28.6%。",
+        "block_ids": [
+          "b000091",
+          "b000088"
+        ],
+        "benchmark": "Metaworld",
+        "task": "Reach, Reach-Wall, Button-Press-Wall, Door-Close",
+        "metric": "mean planning success rate",
+        "method": "Drift-JEPA",
+        "value": 65.2,
+        "baseline": "JEPA-WM（DINO-WM 为 28.6）",
+        "baseline_value": 34.4,
+        "unit": "%",
+        "condition": "三 eval seeds；方法间统一使用 DINOv2 ViT-S/14 与相同 CEM 排序"
+      },
+      {
+        "text": "在 Button-Press-Wall 留出 rollout 上，H=12 latent prediction distance 从 baseline 的 4.906 降到 Drift-JEPA 的 3.743；256 个窗口中 216 个降低，paired reduction 均值为 0.320。",
+        "block_ids": [
+          "b000101",
+          "b000104"
+        ],
+        "benchmark": "Metaworld",
+        "task": "Button-Press-Wall",
+        "metric": "latent Euclidean prediction distance",
+        "method": "Drift-JEPA",
+        "value": 3.743,
+        "baseline": "phase-1 baseline",
+        "baseline_value": 4.906,
+        "unit": "latent distance",
+        "condition": "same clean context and logged actions；H=12 held-out windows"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个机制最有迁移价值的地方是把 rollout 误差拆成“模型自己长跑才会多出来的部分”并按 token 定位，而不是只加均匀噪声。对于动作条件视频世界模型、VLA 的 latent action rollout，或基于想象轨迹的 policy evaluation，如果训练只用 clean/teacher-forced latent，部署却必须 self-rollout，可先用无梯度 AR/TF 对照建一个当前模型漂移库，再训练 predictor 恢复 clean future；前提是推理接口可自回归、特征空间 token-level error 可检索，且能接受 post-training。",
+        "block_ids": [
+          "b000010",
+          "b000032",
+          "b000044",
+          "b000069",
+          "b000076"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：漂移风险估计器虽然推理时移除，但训练阶段会显著增加 GPU memory，尤其大 batch 下需要跨设备切分 batch 和其他多卡训练策略，限制有限显存使用。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000107"
+      ]
+    },
+    {
+      "text": "从可见结果看，主要证据集中在 Metaworld、Push-T、Wall 的模拟 goal-conditioned 任务，未给出真实机器人或跨 embodiment 结果；三个 seed 和单一 planner 参数下成功率的普适性需要更多环境验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000078",
+        "b000081",
+        "b000088"
+      ]
+    },
+    {
+      "text": "方法依赖一个已经训练好的 stage-one predictor 来测量当前模型漂移，如果部署条件、数据分布或 encoder/预测器更新很大，经验池和 risk estimator 可能需要重新构建；正文未报告这种在线更新成本。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000053",
+        "b000055",
+        "b000076"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是动作条件潜空间世界模型在长时自回归预测中的 train/inference mismatch，以及用它做 goal-conditioned visual planning，直接落在世界模型、策略评估与具身规划的重点问题。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000033",
+        "b000015"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出测量当前模型 AR 相对 TF 的 token-level excess drift，构造经验池，再用风险估计器选脆弱 token、按经验扰动并训练 predictor 恢复 clean future；该机制可迁移到 VLA latent rollout、video world model 长期生成和基于想象的 policy evaluation，因为这些问题同样面临 teacher-forced training 与 self-rollout deployment 不匹配。原文只在模拟 goal-conditioned 操作/导航中验证，因此跨具身迁移仍是合理但未验证的方向。",
+      "block_ids": [
+        "b000010",
+        "b000015",
+        "b000044",
+        "b000051",
+        "b000069",
+        "b000076",
+        "b000081"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "主文未完整给出经验池大小、horizon 集合、扰动混合比例、损失权重和全部训练超参；这些细节被引到 supplementary material，但当前输入没有包含。"
+    }
+  },
+  "paper": {
+    "id": "2612.22331",
+    "version": 1,
+    "input_sha256": "f5e81f412111982f787820687ed1b46a35661f34eb472b391ea480839ada88a5"
+  },
+  "schema_version": "ohana-v61"
+}
