@@ -677,19 +677,36 @@ async function init(){
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));
 
 const wallKey='ohana.reader.wall.v1';
+const wideReader=matchMedia('screen and (min-width:901px)');
+let wallChoice=null;
+try{wallChoice=localStorage.getItem(wallKey);}catch{}
 function showWall(src){
+  wallChoice=src;
   const reader=$('#reader');
-  const active=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
-  reader.classList.toggle('has-wall',active);
-  reader.style.setProperty('--wall',active?'url('+src+')':'none');
-  $('#wall').textContent=active?'移除背景':'背景';
+  const local=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
+  reader.querySelector('.peek')?.remove();
+  reader.classList.toggle('has-wall',local);
+  reader.style.setProperty('--wall',local?'url('+src+')':'none');
+  const button=$('#wall');
+  button.textContent=local?'移除背景':src==='off'?'显示背景':'隐藏背景';
+  if(local || src==='off' || !wideReader.matches)return;
+  const img=el('img','peek');
+  img.alt='';
+  img.fetchPriority='low';
+  img.onerror=()=>img.remove();
+  reader.prepend(img);
+  img.src='reader.webp';
 }
-try{showWall(localStorage.getItem(wallKey));}catch{showWall(null);}
+showWall(wallChoice);
+wideReader.onchange=()=>showWall(wallChoice);
 $('#wall').onclick=()=>{
-  if(!$('#reader').classList.contains('has-wall'))return $('#wallFile').click();
-  showWall(null);
-  try{localStorage.removeItem(wallKey);}catch{toast('仅在本次访问中移除');}
+  showWall(wallChoice===null?'off':null);
+  try{
+    if(wallChoice===null)localStorage.removeItem(wallKey);
+    else localStorage.setItem(wallKey,wallChoice);
+  }catch{toast('仅在本次访问中生效');}
 };
+$('#chooseWall').onclick=()=>$('#wallFile').click();
 $('#wallFile').onchange=async e=>{
   const file=e.target.files[0];
   e.target.value='';

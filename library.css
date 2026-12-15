@@ -172,13 +172,19 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 
 /* Keep the local decoration stationary behind the scrolling article. */
 #reader {position:relative;isolation:isolate}
-#reader.has-wall::before {
+#reader.has-wall::before,#reader>.peek {
   content:"";position:absolute;z-index:-1;pointer-events:none;
   inset:calc(61px + (100% - 61px)*.06) 0 auto auto;
   height:calc((100% - 61px)*.88);width:78%;
   mask-image:linear-gradient(transparent,#000 10% 90%,transparent);
-  background:var(--wall) right center/contain no-repeat;opacity:.085;
+  opacity:.085;
+}
+#reader.has-wall::before {background:var(--wall) right center/contain no-repeat}
+#reader>.peek {
+  /* Crop 804 x 1152 from x=688 on the 2048-wide source, then mirror. */
+  width:auto;max-width:95%;aspect-ratio:804/1152;object-fit:cover;object-position:55.3% center;
+  transform:scaleX(-1);
 }
 @media(max-width:900px),print {
-  #wall,#reader.has-wall::before {display:none}
+  #wall,#chooseWall,#reader.has-wall::before,#reader>.peek {display:none}
 }
