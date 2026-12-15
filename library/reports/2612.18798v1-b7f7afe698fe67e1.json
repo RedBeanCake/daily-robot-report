@@ -1,0 +1,199 @@
+{
+  "research_types": [
+    "强化学习",
+    "机器人操作策略",
+    "人类干预",
+    "在线微调",
+    "价值估计"
+  ],
+  "abstract_zh": "在从示范中学习强化学习（RL）中，训练真机策略经常涉及状态空间中低效探索。缓解这一问题的一种方式是人工干预。操作员可以在 episode 中途接管，帮助机器人取得进展，然后交还控制权给策略完成任务。这类干预可以是人工门控（human-gated），由操作员决定何时介入；也可以是机器人门控（robot-gated），由机器人决定何时求助。人工门控要求操作员观察整个训练过程，而机器人门控只在需要干预时才需要关注。大多数现有机器人门控方法是为模仿学习（IL）开发的，或使用单独模型来决定何时干预。我们提出 SLEEVE（SLopE-based Evaluation of Value Estimates），一种机器人门控方法，它通过线性回归估计策略动作 Q 值在滑动窗口上的时间趋势。非正斜率会触发人工求助。该干预判据使用已有的 RL critic，不需要单独模型或额外训练数据。在四个模拟 robosuite 任务和两个真实世界装配任务中，SLEEVE 在除一个任务外的所有任务上匹配或超过人工门控微调的成功率。我们对干预时机、持续时间与必要性进行消融，展示每一项如何影响学习。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "从示教出发微调真机策略时，在线强化学习常会在没有明显进展的状态空间里持续探索，浪费真机时间。人工介入能纠正坏动作，但 human-gated 要求人盯着整个训练过程，注意力成本高；已有的 robot-gated 方法又大多面向模仿学习，或需要训练额外模型来判断何时求助。",
+        "block_ids": [
+          "b000003"
+        ]
+      },
+      {
+        "text": "作者要解决的是：能否只用 RL 训练中已有的 critic，在不增加模型和训练数据的情况下，让机器人自己判断当前策略是否停滞，并及时请求专家接管。",
+        "block_ids": [
+          "b000003",
+          "b000004"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是人工门控在线微调：人看到机器人没进展时按切换键，让专家接管。SLEEVE 把“什么时候求助”从人判断改成策略自己判断：把每步策略动作的 Q 值放进滑动窗口，用线性回归看它是升还是降；Q 值没有上升就认为任务没进展，自动求助。这样复用 Critic 的信号，不训练额外 classifier，也让操作员只在求助请求出现时才介入。",
+        "block_ids": [
+          "b000003",
+          "b000004"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "SLEEVE 建立在 ConRFT 上。先用 20 到 30 条示教离线预训练 actor-critic，再进入在线微调。在线阶段，机器人按策略动作执行，同时把策略动作的 Q 值写入当前 episode 的长度为 M 的滑动窗口。只有窗口满了才开始判断。",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "对窗口内的 Q 值与时间步做最小二乘线性回归，用斜率表示任务进展。斜率为正说明估计价值在上升，斜率为零或负说明策略可能陷入停滞，于是触发专家接管。为了减少单个 Q 估计噪声，作者看的是窗口整体趋势，而不是单点下降。",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "专家接管后，SLEEVE 会在 Q 值恢复到本 episode 历史最高、接管至少持续若干步、并且斜率重新转正后交还控制。该触发只依赖斜率符号，因此 Q 值整体缩放或平移不会改变决策；超参主要只有一个窗口长度 M。",
+        "block_ids": [
+          "b000004"
+        ]
+      },
+      {
+        "text": "这个信号假设成功轨迹上 critic 的 Q 值随任务接近目标而上升；ConRFT 用完成得 +10、否则 -0.05 的稀疏奖励，满足这个趋势。",
+        "block_ids": [
+          "b000004"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验基座是 ConRFT，off-policy actor-critic；离线阶段用 20 到 30 条示教预训练，在线阶段在环境中微调并允许专家接管。模拟使用 robosuite 的 Pick-Place、Nut Assembly、Door、Wipe 四个任务，真机使用 NIST Task Board 1 的 USB Insertion 和 Waterproof Connector 两个插入装配任务；奖励在完成时为 +10，其余为 -0.05。主要新增超参是 SLEEVE 窗口大小 M。",
+        "block_ids": [
+          "b000003",
+          "b000004",
+          "b000006"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在四个 robosuite 模拟任务上，SLEEVE 的无专家干预评估成功率在除 Wipe 外的任务上不低于 human-gated fine-tuning；相对 human gating，Pick-Place 少用 17%–53% 专家步数，Nut Assembly 少用 35%–58% 专家步数。",
+        "block_ids": [
+          "b000006"
+        ],
+        "benchmark": "robosuite",
+        "task": "Pick-Place, Nut Assembly, Door, Wipe",
+        "metric": "success rate and expert steps",
+        "baseline": "human-gated fine-tuning",
+        "baseline_value": null,
+        "value": null,
+        "unit": null,
+        "condition": "scripted expert interventions; evaluated every 2000 environment steps without interventions"
+      },
+      {
+        "text": "在真实 USB Insertion 任务上，SLEEVE 达到与 human-gated fine-tuning 相近的成功率，并使用少 31% 的专家步数。",
+        "block_ids": [
+          "b000006"
+        ],
+        "benchmark": "NIST Task Board 1",
+        "task": "USB Insertion",
+        "metric": "expert steps relative to human-gated fine-tuning",
+        "baseline": "human-gated fine-tuning",
+        "baseline_value": null,
+        "value": -31,
+        "unit": "%",
+        "condition": "single-seed real-robot comparison"
+      },
+      {
+        "text": "在真实 Waterproof Connector 任务上，SLEEVE 成功率接近 human-gated fine-tuning，但多使用 10% 专家步数；允许操作员提前释放控制后，SLEEVE 少使用 5% 专家步数。",
+        "block_ids": [
+          "b000006"
+        ],
+        "benchmark": "NIST Task Board 1",
+        "task": "Waterproof Connector",
+        "metric": "expert steps relative to human-gated fine-tuning",
+        "baseline": "human-gated fine-tuning",
+        "baseline_value": null,
+        "value": 10,
+        "unit": "%",
+        "condition": "SLEEVE with automatic release; human-release variant reduces expert steps by 5%"
+      },
+      {
+        "text": "模拟消融显示，SLEEVE 触发后让专家跑完全集的 CASI 比 SLEEVE 学得慢且最终成功率更低；在 Pick-Place 上 CASI 使用 2.3 倍于 SLEEVE 的专家步数，却仍未匹配 SLEEVE 的成功率。",
+        "block_ids": [
+          "b000007"
+        ],
+        "benchmark": "robosuite",
+        "task": "Pick-Place",
+        "metric": "CASI expert steps relative to SLEEVE",
+        "baseline": "SLEEVE",
+        "baseline_value": 1,
+        "value": 2.3,
+        "unit": "x expert steps",
+        "condition": "intervention starts by SLEEVE trigger, then expert finishes episode"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种趋势式求助信号可以迁移到在线 VLA/agent 策略微调中：如果训练里已有 learned reward、critic 或 world-model value，且成功轨迹上该价值大致单调上升，就可以用滑动窗口回归代替额外 classifier 来决定何时请求工具反馈、人工标注或自我修正。它适合稀疏奖励、真机成本高的操作任务，但前提是价值趋势能可靠对应物理进展；对 Wipe 这类来回动作或需要重抓的动作，SLEEVE 的失败提示不能盲信。",
+        "block_ids": [
+          "b000004",
+          "b000006"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者报告 Wipe 任务上 human-gated Operator 1 成功更高且专家步数更少，并认为反复擦拭动作让 Q 值趋势难以反映任务进展。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000006"
+      ]
+    },
+    {
+      "text": "在 Waterproof Connector 中，连接件打滑后专家需要重抓，Q 值低于历史峰值会延迟交还控制，使 SLEEVE 比 human gating 多用专家步数。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000006"
+      ]
+    },
+    {
+      "text": "SLEEVE 的触发条件假设成功轨迹上 Q 值呈上升趋势；这依赖奖励设计或 critic 学习出的 value 与任务进展一致。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000004"
+      ]
+    },
+    {
+      "text": "正文没有给出每个方法成功率的精确数值，主要用范围、相对百分比和定性趋势描述；真机图 1c 仅显示单一 seed，且模拟 human-gated 结果受操作员差异影响较大。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000005",
+        "b000006"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "主要研究机器人在线 RL/从示教微调中的策略干预时机，直接属于策略学习、在线学习和机器人操作策略这一关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000004",
+        "b000006"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的滑窗 Q 值线性回归求助/交还控制机制很具体，可迁移到已有 critic 或 progress model 的在线策略、agent 训练中，用来低成本决定何时请求人工或工具反馈。",
+      "block_ids": [
+        "b000004",
+        "b000006"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18798",
+    "version": 1,
+    "input_sha256": "c41dd635de208dfa2a9d0a292bd443263331da32f48f053d5a8c95921715dd38"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "具身操作策略",
+    "强化学习",
+    "模仿学习",
+    "智能体程序合成",
+    "Sim-to-Real 迁移"
+  ],
+  "abstract_zh": "编码智能体可以为机器人操作写程序，但这些程序常依赖精确的物体位姿，并在抓取打滑或物体意外移动时难以恢复。我们提出 CodeScaff，一个把智能体所写程序作为强化学习临时脚手架的框架。教师策略从成功程序执行的中间状态开始；只有当 critic 预测程序动作的回报高于教师自身动作时，它才模仿该程序动作。随后，我们在教师示范以及学生访问状态上的纠偏动作上训练视觉运动学生策略。在十个受物理随机化影响的仿真任务中，学得的教师策略平均成功率达到 95.9%，而原始程序为 21.9%。我们将学生策略零训练部署到移动双臂机器人上。机器人能够拔出销子、挂上圆环、插入销钉、翻转箱子，也能双手持杆并插入槽位，还用挂钩把方块从架子上拉出。在六个真实任务中，相比仅行为克隆，教师纠偏提升了真实世界成功率。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "编码智能体能写出机器人操作程序，但程序常依赖精确物体位姿；抓取打滑、物体移动或位姿估不准时，难以现场恢复。从头做强化学习又需要大量交互，长任务里早期失败会挡住后期探索。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "把特权教师蒸馏成只用 RGB 图像和机器人状态的学生策略，难点是教师若依赖不可见物体位姿就难模仿，而学生犯错后会访问成功示范里很少出现的状态。",
+        "block_ids": [
+          "b000008",
+          "b000061",
+          "b000073"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近做法是直接用 GaP 程序执行任务。作者改成把程序轨迹当作强化学习的临时脚手架：从成功轨迹中间状态重启，短程引导后由教师接管；critic 决定何时还值得模仿程序。最后把教师蒸馏为视觉学生，并在学生实际访问状态上收集纠偏动作。",
+        "block_ids": [
+          "b000003",
+          "b000008",
+          "b000029",
+          "b000053",
+          "b000073"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "先把真实工作台重建到仿真，并用真实机器人轨迹校准执行器、头部、夹爪和底盘等响应。智能体在仿真中利用精确 6-DoF 位姿写 GaP 程序，收集成功轨迹；按初始位姿网格补齐覆盖，从中间状态重启，并保留随后 H 步短引导。教师用 FlashSAC 类 actor-critic 训练，采用从任务末端向前扩步的课程；程序前缀只引导部分 rollout。actor 只在 critic 认为程序动作优于自身均值动作时模仿程序，否则由教师接管。",
+        "block_ids": [
+          "b000021",
+          "b000023",
+          "b000025",
+          "b000029",
+          "b000030",
+          "b000037",
+          "b000038",
+          "b000053"
+        ]
+      },
+      {
+        "text": "针对仿真残差，随机化物体尺寸、质量、摩擦、延迟和外力，并按边界处成功率自适应扩大范围。教师 actor 只看到机器人状态和相机可见物体的带噪位姿；短暂遮挡沿用最后位姿，久未见则丢弃。成功奖励按头部相机朝向缩放，鼓励目标留在视野内，使教师动作更易被视觉学生模仿。",
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000061",
+          "b000062",
+          "b000063"
+        ]
+      },
+      {
+        "text": "学生只用机头和腕部 RGB 图像、机器人状态预测接下来 L 步教师动作，先由成功教师轨迹做 BC。之后进入 chunk-level DAgger：学生自己执行任务，教师在其实际访问状态上重新给出 L 步动作，并沿学生轨迹维护位姿记忆处理遮挡；纠偏样本加入数据集，再从原 BC 权重重新训练。",
+        "block_ids": [
+          "b000067",
+          "b000068",
+          "b000070",
+          "b000073",
+          "b000074",
+          "b000076"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练在 MuJoCo/MuJoCo Warp 仿真、Isaac Sim 渲染的十个移动双臂任务上进行，数据来自 GaP 程序成功轨迹和教师 rollout。教师每任务约 6000 次迭代，Carry 为 15000；学生先做 30000 次 BC 更新，再按任务做 1 到 5 轮 DAgger。真实机器人只做零训练部署。",
+        "block_ids": [
+          "b000079",
+          "b000081",
+          "b000086",
+          "b000105",
+          "b000109"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在十个仿真任务的物理随机化测试中，CodeScaff 教师平均成功率 95.9%，GaP 程序即便获得精确仿真位姿也仅 21.9%。",
+        "block_ids": [
+          "b000092",
+          "b000093"
+        ],
+        "benchmark": "Ten simulated manipulation tasks",
+        "task": "Robot manipulation",
+        "method": "CodeScaff teacher",
+        "baseline": "GaP programs",
+        "metric": "Success rate",
+        "value": 95.9,
+        "baseline_value": 21.9,
+        "unit": "%",
+        "condition": "Physical randomization; 1,024 held-out initial configurations"
+      },
+      {
+        "text": "Tool Hook 的物理随机化测试中，CodeScaff 教师成功率 97.9%；从零 RL 未能在超过 786M 模拟步内达到 80% 成功，随机化成功率为 0.0%。",
+        "block_ids": [
+          "b000087"
+        ],
+        "benchmark": "Tool Hook",
+        "task": "Tool hook manipulation",
+        "method": "CodeScaff teacher",
+        "baseline": "RL from Scratch",
+        "metric": "Success rate under physical randomization",
+        "value": 97.9,
+        "baseline_value": 0.0,
+        "unit": "%",
+        "condition": "Physical randomization; learning speed threshold above 786M steps"
+      },
+      {
+        "text": "十个任务的随机化测试中，仅 BC 学生平均成功率 60.7%，加入教师纠偏 DAgger 后为 84.2%，提升 23.5 个百分点。",
+        "block_ids": [
+          "b000103"
+        ],
+        "benchmark": "Ten simulated manipulation tasks",
+        "task": "Visuomotor policy",
+        "method": "BC + teacher-correction DAgger",
+        "baseline": "BC student",
+        "metric": "Mean success rate",
+        "value": 84.2,
+        "baseline_value": 60.7,
+        "unit": "%",
+        "condition": "Randomized trials"
+      },
+      {
+        "text": "在六个真实任务、每方法 30 次匹配初始位姿测试中，带教师纠偏的学生成功率均高于仅 BC 学生；可见正文没有给出每个任务的具体数值。",
+        "block_ids": [
+          "b000109",
+          "b000110"
+        ],
+        "benchmark": "Real mobile bimanual robot",
+        "task": "Zero-shot transfer",
+        "method": "Teacher-correction student",
+        "baseline": "BC student",
+        "metric": "Real-world success rate",
+        "condition": "Six real tasks; 30 trials per method",
+        "unit": null,
+        "value": null,
+        "baseline_value": null
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Q-filtered 临时脚手架适合智能体程序控制机器人：程序提供可执行骨架和探索起点，critic 在动力学变化时决定何时放弃程序动作，避免把脚本硬编码进最终控制器。",
+        "block_ids": [
+          "b000003",
+          "b000053",
+          "b000088"
+        ]
+      },
+      {
+        "text": "带可见性约束的教师、朝向奖励和位姿记忆 DAgger，可用于特权控制器蒸馏为视觉策略的 sim-to-real；前提是仿真状态可靠、遮挡可恢复，教师能在学生犯错状态上给出动作。",
+        "block_ids": [
+          "b000061",
+          "b000074",
+          "b000101"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "方法依赖仿真中的特权 6-DoF 位姿和明确成功标准；正文没有说明真实开放场景里如何稳定获得这些位姿，或如何扩展到缺少精确物理模型的物体。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000025",
+        "b000079"
+      ]
+    },
+    {
+      "text": "教师和学生按任务分别训练，真实部署只覆盖六个任务；未展示跨任务、新物体或自然语言指令直接驱动学生策略。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000018",
+        "b000109"
+      ]
+    },
+    {
+      "text": "真实实验规模有限，可见正文只说明六个任务全部优于 BC，没有给出每个任务的成功率数值表。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000109",
+        "b000110"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文没有报告学生视觉策略的网络架构、预训练基座和动作头细节。"
+    },
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "真实机器人结果只给出方法相对排序，未提供每个任务的具体成功率数值。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "工作直接面向机器人操作策略、强化学习、模仿学习、智能体程序生成和 sim-to-real，匹配重点研究方向；但不是通用 VLA 或世界模型本身。",
+      "block_ids": [
+        "b000005",
+        "b000008",
+        "b000018",
+        "b000079"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出 Q-filtered selective imitation、reverse-forward curriculum、camera-aware privileged teacher 和 chunk-level DAgger；这些机制可用于智能体脚本到 RL 策略的引导，以及特权控制器向视觉策略蒸馏。迁移路径较清晰，但尚未在更开放的基础模型或跨具身任务上验证。",
+      "block_ids": [
+        "b000003",
+        "b000053",
+        "b000061",
+        "b000074",
+        "b000101"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.16912",
+    "version": 2,
+    "input_sha256": "59d97dfe92902f74a7f22ddca60c8a6c70716bbfd705f78925464d004f0c9083"
+  },
+  "schema_version": "ohana-v61"
+}
