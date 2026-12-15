@@ -1797,28 +1797,27 @@
   },
   {
     "id": "2612.17071",
-    "version": 1,
+    "version": 2,
     "title": "DriveVerse: Agentic Driving World Modeling for Generation, Simulation and Evaluation",
     "content_hashes": {
       "title_sha256": "bebc1030831a10ff8990f7cdd6e9b6ee86f1901f33592bfaf58ad6fb6573b809",
       "abstract_sha256": "16d8ead5db6c040444b34e3ba639ff96f568df3c373120429d867536c8e272ae"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-15",
     "tags": [],
     "status": "l1",
-    "backfill_only": true,
     "l1": {
       "id": "2612.17071",
       "title": "DriveVerse: Agentic Driving World Modeling for Generation, Simulation and Evaluation",
-      "uncertainty_reason": "",
-      "relevance": null,
       "excluded": true,
-      "index": 7,
-      "exclude_reason": "核心贡献为自动驾驶领域的具身世界模型与交通场景生成。",
       "uncertain": false,
-      "inspiration_reason": "",
+      "index": 1,
       "inspiration": null,
+      "exclude_reason": "主要贡献为自动驾驶场景生成与策略评估。",
+      "inspiration_reason": "",
+      "relevance": null,
+      "uncertainty_reason": "",
       "normalized_fields": [
         "relevance",
         "inspiration"
@@ -1832,23 +1831,10 @@
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:27.906246+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-15T21:14:07.389415+00:00",
+      "announcement_date": "2026-12-15",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": null
+    }
   },
   {
     "id": "2612.17052",
@@ -7316,84 +7302,42 @@
   },
   {
     "id": "2612.16041",
-    "version": 1,
+    "version": 2,
     "title": "BodyHarness: An Efficient Path Toward General-Purpose Humanoid Autonomy",
     "content_hashes": {
       "title_sha256": "d5897f5a624075b509fd38f8079cd92cbf8858b2ba487c4cc4ab4eed0730d3d7",
       "abstract_sha256": "b33187896bbba650e0b8af3f0ded7c73c4f499ef4a56868699407e8a56861f2b"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-15",
     "tags": [
-      "具身基础模型"
+      "Agent系统"
     ],
-    "status": "pending",
-    "backfill_only": true,
+    "status": "l1",
     "l1": {
       "id": "2612.16041",
       "title": "BodyHarness: An Efficient Path Toward General-Purpose Humanoid Autonomy",
-      "uncertainty_reason": "",
-      "relevance": 5,
       "excluded": false,
-      "index": 3,
-      "exclude_reason": "",
       "uncertain": false,
-      "inspiration_reason": "世界模型预览机制允许VLM在动作执行前修正motor tokens，可为Agent系统的反思与自我修正提供具体技术路径。",
+      "index": 2,
       "inspiration": 4,
-      "title_zh": "BodyHarness：通用人形自主高效路径",
-      "topic": "具身基础模型",
-      "contribution": "提出统一的双层框架，将预训练VLM与通过可微世界模型轻量微调的运动专家结合，并利用世界模型预览进行动作修正。",
+      "exclude_reason": "",
+      "inspiration_reason": "提出VLM规划与轻量级Motor Expert解耦架构，利用可微世界模型进行动作预览与修正，该范式可有效降低具身基础模型训练成本并提升长程任务执行精度。",
+      "relevance": 5,
+      "uncertainty_reason": "",
+      "title_zh": "BodyHarness：通用人形机器人自主性的高效路径",
+      "topic": "Agent系统",
+      "contribution": "提出两级框架，将预训练VLM用于任务分解与目标识别，调用共享生成式控制器骨干的轻量化适配器专家执行具体动作，并利用可微世界模型进行动作预览与修正。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:39.374365+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-15T21:14:07.389415+00:00",
+      "announcement_date": "2026-12-15",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      5,
-      4,
-      2,
-      0,
-      82,
-      "2612.16041"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-13",
-    "triggers": [
-      "radar_curated",
-      "radar_picks"
-    ],
-    "first_key": "8f6fc2917a2ade9ba75f9b198f0b2d556da574240c39e26a4d0476a7407c2512",
-    "display_title_zh": "BodyHarness：迈向通用人形机器人自主能力的高效路径"
+    }
   },
   {
     "id": "2612.16040",
@@ -7671,75 +7615,40 @@
   },
   {
     "id": "2612.15873",
-    "version": 1,
+    "version": 2,
     "title": "Showing Its Hand: Gradient Inversion Attacks Against Vision-Language-Action Models",
     "content_hashes": {
       "title_sha256": "4fe72139420f250783941249c495863a926ac52101f7836a9b482b9387407e46",
       "abstract_sha256": "e4799fe807fed66bcc2654b21cdf7b4e78fa38e83ea77a662810c93ecd5e115d"
     },
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-15",
     "tags": [],
     "status": "l1",
-    "backfill_only": true,
     "l1": {
       "id": "2612.15873",
       "title": "Showing Its Hand: Gradient Inversion Attacks Against Vision-Language-Action Models",
-      "uncertainty_reason": "",
-      "relevance": 2,
       "excluded": false,
-      "index": 9,
-      "exclude_reason": "",
       "uncertain": false,
+      "index": 3,
+      "inspiration": 1,
+      "exclude_reason": "",
       "inspiration_reason": "",
-      "inspiration": 2,
+      "relevance": 2,
+      "uncertainty_reason": "",
       "title_zh": null,
       "topic": null,
-      "contribution": "系统性研究针对VLA模型的梯度反转攻击，发现即使模型庞大且冻结，状态与动作仍可通过少量训练层被逆向还原。",
+      "contribution": "针对VLA模型提出梯度反演攻击，揭示联邦微调中隐私泄露风险，指出小层参数易受攻击。",
       "field_warnings": [],
       "category": "D",
       "decision": "low_priority",
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-13T07:39:39.374365+00:00",
-      "announcement_date": "2026-12-11",
+      "screened_at": "2026-12-15T21:14:07.389415+00:00",
+      "announcement_date": "2026-12-15",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-13",
-        "levels": [
-          2,
-          0
-        ]
-      }
-    ],
-    "heat": 2,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "code": false,
-    "rank": [
-      2,
-      2,
-      2,
-      2,
-      0,
-      88,
-      "2612.15873"
-    ]
+    }
   },
   {
     "id": "2612.15864",
