@@ -476,7 +476,7 @@ def load_backfill(lib, day):
     return lib.backfill(day, archive["papers"], sha(raw))
 
 
-def update_signals(lib, private, day, candidates):
+def update_signals(lib, private, day, candidates, archive=None):
     previous_state = empty_state()
     signal_path = private / "signals.json"
     if not day and signal_path.exists():
@@ -494,7 +494,7 @@ def update_signals(lib, private, day, candidates):
                 state, summary = refresh(Path(directory), date.fromisoformat(day),
                                          RefreshConfig(active_window_days=1), github_token=token)
         else:
-            state, summary = refresh(ARCHIVE, date.fromisoformat(lib.today), state=previous_state, github_token=token)
+            state, summary = refresh(archive or ARCHIVE, date.fromisoformat(lib.today), state=previous_state, github_token=token)
             atomic_json(signal_path, state)
     except Exception:
         state = previous_state
@@ -504,7 +504,8 @@ def update_signals(lib, private, day, candidates):
     lib.save()
 
 
-def daily(lib, private, backfill_date=""):
+def daily(lib, private, backfill_date="", *, replay_archive=None):
+    archive = replay_archive or ARCHIVE
     if not Path("library.js").exists() or lib.run.get("preview_only"):
         raise RuntimeError("Production requires the library reader and a non-preview directory")
     cost = Decimal(os.getenv("DAILY_CNY") or "30")
@@ -517,7 +518,13 @@ def daily(lib, private, backfill_date=""):
     if not secret:
         raise ValueError("Missing credentials")
     candidates = None
-    if backfill_date:
+    if replay_archive is not None:
+        if (backfill_date or os.getenv("LIBRARY_PERSIST") == "true" or archive.resolve() == ARCHIVE.resolve()
+                or lib.root.resolve() == Path("library").resolve()):
+            raise ValueError("Replay requires isolated storage")
+        lib.ingest(read_json(archive / f"{lib.today}.json", None), {"first_date": lib.today, "ids": []})
+        lib.save()
+    elif backfill_date:
         cost, limit = min(cost, Decimal("15")), min(limit, 10)
         candidates = load_backfill(lib, backfill_date)
         lib.batch.update(l2_limit=limit, daily_cny=str(cost))
@@ -536,15 +543,15 @@ def daily(lib, private, backfill_date=""):
             lib.note("collection", "failed")
     with model_client(region, secret) as client:
         previous = Decimal(lib.run.get("l2", {}).get("cost_charged_or_reserved_cny", "0"))
-        screen(lib, client, ARCHIVE, cost - previous, rates)
-        update_signals(lib, private, backfill_date, candidates)
+        screen(lib, client, archive, cost - previous, rates)
+        update_signals(lib, private, backfill_date, candidates, archive)
         spent = Decimal(lib.run.get("l1", {}).get("cost_charged_or_reserved_cny", "0"))
         if spent < cost and not verify_model_catalog(client, [MODEL])["missing_models"]:
-            run_l2(lib, client, profiles[MODEL], secret, ARCHIVE, private, limit, cost - spent)
+            run_l2(lib, client, profiles[MODEL], secret, archive, private, limit, cost - spent)
         else:
             lib.note("l2", "budget_deferred" if spent >= cost else "model_unavailable")
             lib.select(0)
-        supplement_titles(lib, client, cost, rates, ARCHIVE.parent)
+        supplement_titles(lib, client, cost, rates, archive.parent)
     lib.batch["states"] = dict(Counter(r["status"] for r in lib.working_rows()))
 
 

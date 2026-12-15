@@ -10,7 +10,7 @@ def fields(row, names):
     return {name: row[name] for name in names if name in row}
 
 
-def prepare(root, output):
+def prepare(root, output, *, require_history=True):
     root = root.resolve()
     output.mkdir()  # Never publish stale files from an existing directory.
 
@@ -44,7 +44,7 @@ def prepare(root, output):
         copy(name)
     history = source("history.html").read_text(encoding="utf-8")
     archives = re.findall(r"\((archive/[\w-]+\.html)\)", history)
-    if not archives or len(archives) != history.count("(archive/"):
+    if (require_history and not archives) or len(archives) != history.count("(archive/"):
         raise ValueError("Missing or unsupported history links")
     for name in archives:
         copy(name)

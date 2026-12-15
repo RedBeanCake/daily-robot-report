@@ -129,6 +129,60 @@ class BackfillTests(TestCase):
                 self.assertNotIn(SECRET, text)
         self.assertFalse((site / "data/arxiv/delivery.json").exists())
 
+    def test_clean_daily_replay_uses_real_versions_and_does_not_publish_to_production(self):
+        from scripts.ohana_three_days import replay
+        from paper_signal_refresh import RefreshConfig
+        self.signals.side_effect = lambda folder, as_of, **kw: self.refresh(folder, as_of, RefreshConfig())
+        root = self.root / "trial"
+        with patch.dict("os.environ", L2_LIMIT="11"), patch.object(daily, "notify") as notify:
+            replay(root)
+        self.collect.assert_not_called()
+        notify.assert_not_called()
+        data = json.loads((root / "public/metrics.json").read_bytes())
+        days = list(data["days"].values())
+        self.assertEqual([d["new_ids"] for d in days], [126, 112, 99])
+        self.assertEqual([len(d["revisions"]) for d in days], [0, 4, 12])
+        self.assertEqual([d["screen_success"] for d in days], [126, 116, 111])
+        self.assertEqual([d["ledger"]["l1"]["paid_requests_attempted"] for d in days], [13, 12, 12])
+        self.assertEqual(days[-1]["bilingual"]["all"][1], 337)
+        self.assertEqual(len(days[-1]["ledger"]["selected"]), 11)
+        self.assertNotIn("backfills", days[-1]["ledger"])
+        self.assertNotIn(SECRET, json.dumps(data))
+        self.assertFalse((root / "public/data/arxiv/delivery.json").exists())
+        self.assertFalse((root / "public/private").exists())
+        self.assertTrue((root / "private/signals.json").exists())
+        with self.assertRaises(FileExistsError):
+            replay(root)
+
+    def test_resume_only_unfinished_under_same_daily_ledger(self):
+        from scripts.ohana_three_days import replay
+        from scripts.ohana_finish import BASE, finish
+        from paper_signal_refresh import RefreshConfig
+        self.signals.side_effect = lambda folder, as_of, **kw: self.refresh(folder, as_of, RefreshConfig())
+        root, extra = self.root / "first", self.root / "extra"
+        with patch.dict("os.environ", GITHUB_SHA=BASE, L2_LIMIT="2"):
+            replay(root)
+            previous = root / "public"
+            first = json.loads((previous / "metrics.json").read_bytes())["days"][DAY]["ledger"]
+            self.assertEqual(len(first["selected"]), 2)
+            n = len(self.client.requests)
+            finish(extra, previous)
+        self.assertEqual(len(self.client.requests) - n, 20)
+        self.assertEqual(self.signals.call_count, 3)
+        self.collect.assert_not_called()
+        final = extra / "public"
+        for path in (previous / "library/reports").glob("*.md"):
+            self.assertEqual(path.read_bytes(), (final / "library/reports" / path.name).read_bytes())
+        self.assertEqual(len(list((final / "library/reports").glob("*.md"))), 12)
+        data = json.loads((final / "metrics.json").read_bytes())
+        day = data["continuation"]["days"][DAY]
+        self.assertEqual(day["added_to_queue"], 10)
+        self.assertEqual(day["ledger_including_first_run"]["l2"]["paid_requests_attempted"], 24)
+        self.assertEqual(day["ledger_including_first_run"]["l1"], first["l1"])
+        self.assertFalse((final / "private").exists())
+        with self.assertRaises(ValueError):
+            finish(self.root / "repeat", final)
+
     def test_invalid_dates_and_archives_fail_before_network(self):
         for day in ("../delivery", "20261211", "2026-12-12", "2026-12-14", "2026-11-31"):
             with self.subTest(day=day), self.assertRaises(ValueError):
