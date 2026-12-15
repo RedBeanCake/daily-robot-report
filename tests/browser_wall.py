@@ -28,8 +28,17 @@ def check(browser, url, out, diagnose):
         i.offsetWidth,i.offsetHeight,getComputedStyle(i).maskImage]"""))
     p.screenshot(path=out/f"{name}.png")
     on = snap("on")
+    # The mirrored ear extends beyond the former portrait crop.
+    ear = dict(x=1180, y=700, width=180, height=170)
+    def ear_pixels():
+        return Image.open(BytesIO(p.screenshot(clip=ear))).convert("RGB")
+    ear_on = ear_pixels()
     p.click("#wall")
     off = snap("off")
+    visible_ear = changed(ear_on, ear_pixels())
+    print(name, "ear", visible_ear)
+    if not diagnose:
+        assert visible_ear > 4000
     pixels = changed(on, off)
     print(name, "changed", pixels, flush=True)
     p.click("#wall")
