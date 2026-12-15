@@ -675,3 +675,43 @@ async function init(){
   await navigate();
 }
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));
+
+const wallKey='ohana.reader.wall.v1';
+function showWall(src){
+  const reader=$('#reader');
+  const active=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
+  reader.classList.toggle('has-wall',active);
+  reader.style.setProperty('--wall',active?'url('+src+')':'none');
+  $('#wall').textContent=active?'移除背景':'背景';
+}
+try{showWall(localStorage.getItem(wallKey));}catch{showWall(null);}
+$('#wall').onclick=()=>{
+  if(!$('#reader').classList.contains('has-wall'))return $('#wallFile').click();
+  showWall(null);
+  try{localStorage.removeItem(wallKey);}catch{toast('仅在本次访问中移除');}
+};
+$('#wallFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){
+    toast('请选择 5 MiB 以内的 PNG、JPEG 或 WebP 图片');
+    return;
+  }
+  try{
+    const img=await createImageBitmap(file);
+    // The supplied pair is two square portraits side by side.
+    const pair=Math.abs(img.width/img.height-2)<.02;
+    const width=pair?img.width/2:img.width;
+    const scale=Math.min(1,600/Math.max(width,img.height));
+    const canvas=el('canvas');
+    canvas.width=Math.max(1,Math.round(width*scale));
+    canvas.height=Math.max(1,Math.round(img.height*scale));
+    canvas.getContext('2d').drawImage(img,img.width-width,0,width,img.height,0,0,canvas.width,canvas.height);
+    img.close();
+    const src=canvas.toDataURL('image/png');
+    showWall(src);
+    try{localStorage.setItem(wallKey,src);toast('阅读背景仅保存在此浏览器');}
+    catch{toast('背景仅在本次访问中生效');}
+  }catch{toast('无法读取背景图片');}
+};

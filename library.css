@@ -169,3 +169,17 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
   .brand strong {font-size:14px}
   #bookmark span {display:none}
 }
+
+/* Keep the local decoration stationary behind the scrolling article. */
+#reader {position:relative;isolation:isolate;container-type:inline-size}
+#reader.has-wall::before {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  right:2%;bottom:4%;width:min(23%,320px);aspect-ratio:1;
+  background:var(--wall) center/contain no-repeat;opacity:.055;
+}
+@container (min-width:1100px) {
+  #reader.has-wall::before {width:min(320px,calc(46cqw - 430px));opacity:.14}
+}
+@media(max-width:900px),print {
+  #wall,#reader.has-wall::before {display:none}
+}
