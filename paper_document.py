@@ -79,13 +79,30 @@ def markdown_table(block):
     return "\n\n".join(filter(None, (safe_text(block["content"]), rendered)))
 
 
-def to_markdown(document, *, include_references=False):
+BACK_HEADING = re.compile(
+    r"^\s*(?:(?:[0-9]+|[IVX]+|[A-Z])[.:]?\s+)?"
+    r"(?:appendix|appendices|supplementary (?:material[s]?|information)|supplemental material[s]?"
+    r"|references|bibliography)\b|^\s*(?:附录|参考文献|补充材料)", re.I)
+
+
+def back_matter(item):
+    return (item.get("type") == "reference" or item.get("back_matter")
+            or any(BACK_HEADING.match(title) for title in item.get("section_path", [])))
+
+
+def body_ids(document):
+    return [b["block_id"] for b in document["blocks"] if not back_matter(b)]
+
+
+def to_markdown(document, *, include_references=False, include_appendix=False):
     """Project untrusted extracted text to Markdown without loading linked resources."""
     validate_document(document)
     blocks = []
     for block in document["blocks"]:
         kind = block["type"]
         if kind == "reference" and not include_references:
+            continue
+        if kind != "reference" and not include_appendix and back_matter(block):
             continue
         text = safe_text(block["content"])
         if kind == "heading":
