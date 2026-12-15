@@ -62,7 +62,7 @@ def fetch_paper_info(pid, http):
         return pid, {"paper_status": status, "error": error.status, "collected_at": utc_now()}
 
 
-def collect(papers, http, *, days, paper_limit, workers, today=None, retain_daily_observations=False):
+def collect(papers, http, *, days, paper_limit, workers, today=None, retain_daily_observations=False, on_daily=None):
     today = today or datetime.now(timezone.utc).date()
     dates = []
     daily, appearances = {}, {}
@@ -73,6 +73,7 @@ def collect(papers, http, *, days, paper_limit, workers, today=None, retain_dail
         page_status = "success"
         end_reason = "empty_page"
         pages = 0
+        position = 0
         for page in range(5):
             try:
                 items = http.json(f"{BASE}/api/daily_papers", params={"date": day, "limit": 100, "p": page},
@@ -85,6 +86,7 @@ def collect(papers, http, *, days, paper_limit, workers, today=None, retain_dail
                 new = 0
                 at = utc_now()
                 for item in items:
+                    position += 1
                     row = unpack(item)
                     identity = arxiv_identity(row.get("id"))
                     if not identity:
@@ -95,6 +97,8 @@ def collect(papers, http, *, days, paper_limit, workers, today=None, retain_dail
                     new += 1
                     seen.add(pid)
                     observation = {**metadata(row, pid, version, at), "hf_daily_date": day}
+                    if on_daily is not None:
+                        on_daily(pid, observation, position)
                     daily.setdefault(pid, observation)
                     appearances.setdefault(pid, []).append(day)
                     if retain_daily_observations:
