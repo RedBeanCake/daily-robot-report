@@ -1,0 +1,238 @@
+{
+  "research_types": [
+    "机器人强化学习",
+    "自适应课程",
+    "策略学习",
+    "数据采样与任务池",
+    "任务难度估计"
+  ],
+  "abstract_zh": "以成功率为引导的课程通常把训练集中到接近目标成功率的任务附近，是扩展机器人强化学习到大规模任务池的一种简单而有效的方法。我们发现，随着任务池变大，逐任务统计可能失效：在固定交互预算下，螺母螺纹任务池从32K配置扩大到4M配置时，一个逐任务成功率采样器的held-out成功率从34%降到2%。逐任务估计会让课程的能力图在未访问任务上空缺，并在早期失败上过期；后者可能导致自我强化的过期零锁定。我们提出GIST（面向成功追踪的交互反馈泛化），一种基于任务描述子的估计器，它从已结束episode的结果中学习成功率作为任务空间上的函数。在737K次冻结策略rollout中，GIST在32K到4M配置范围内保持低误差，并使用逐任务采样器的计数和任务描述子，对锁定任务按可解性排序。在四足运动、灵巧手内操作和螺母螺纹上，GIST都提高了held-out成功率，并且在更大的螺母螺纹任务池上平均提升更大。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在大规模机器人强化学习中，success-guided curriculum 希望把采样放在接近目标成功率的任务附近。问题在于任务池变大而交互预算固定时，逐任务计数很快变稀：四足运动池里约32%的任务被估成零且长期不再访问，但冻结策略评测显示它们其实已经能完成。",
+        "block_ids": [
+          "b000005",
+          "b000009"
+        ]
+      },
+      {
+        "text": "螺母螺纹上的直接后果是，池子从32K扩到4M时，逐任务 SGS 的held-out success从34%掉到2%，接近 uniform sampling。这说明瓶颈不只是采样规则，而是课程缺少一张能随策略更新、覆盖未访问任务的 competence map。",
+        "block_ids": [
+          "b000005",
+          "b000008",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "SGS 的做法是给每个任务独立维护近期成功数，未访问任务没有估计，早期失败也容易留下零值。GIST 改成在线学习一个从任务描述子到成功率的共享函数：一个任务的成败可以影响相似任务的预测，再把这个全池估计交给原来的 SGS 采样核。",
+        "block_ids": [
+          "b000010"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "GIST 先把任务配置编码成向量：连续量标准化，类别量 one-hot，角度拆成 sin/cos，并按基准可选加入 Fourier 特征；多个 MLP 组成 ensemble，用均值预测整个池子的成功率，因此从未采样过的配置也有估计。",
+        "block_ids": [
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "监督信号只来自训练 episode：环境 reset 时按课程抽任务，episode 终止后才记录成功或失败；仍在跑的轨迹先不算失败。估计器维护近期样本，每几轮更新用按年龄指数衰减的二元交叉熵学习，让旧策略留下的过期失败逐渐失去权重。",
+        "block_ids": [
+          "b000050",
+          "b000053",
+          "b000054",
+          "b000056",
+          "b000057"
+        ]
+      },
+      {
+        "text": "刷新时，估计器给全池打分，再经 SGS 的 Beta kernel 转成采样分布：权重在目标成功率 q 附近最大，再经过 offset、温度和归一化。warm-up 阶段先保留初始分布采样，但估计器已经在学习；PPO 策略更新和估计器分离，不需要额外评测 rollout。",
+        "block_ids": [
+          "b000059",
+          "b000060",
+          "b000062",
+          "b000063",
+          "b000067"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验在 Isaac Lab 和 PPO 中完成，覆盖 ANYmal-D 四足运动 104K 配置、SharpaWave 灵巧手 1M 配置、Franka 螺母螺纹 32K/1M/4M 配置池；同一随机种子内各方法共享策略初始化和 PPO 设置。GIST 用 5 个 MLP ensemble、最近 10^6 条终止 episode 在线更新，基线包括 Uniform、PLR、SGS、Grid-SGS 和 kNN-SGS。",
+        "block_ids": [
+          "b000072",
+          "b000074",
+          "b000141"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在4M螺母螺纹池、5,000更新、三种子下，GIST平均held-out成功率为54.6%，SGS为2.0%；同条件Grid-SGS为31.1%。",
+        "block_ids": [
+          "b000080",
+          "b000082"
+        ],
+        "benchmark": "nut threading",
+        "baseline": "SGS",
+        "baseline_value": 2.0,
+        "condition": "4M configurations, 5,000 updates, three seeds",
+        "metric": "held-out success",
+        "method": "GIST",
+        "task": "contact-rich nut threading",
+        "unit": "%",
+        "value": 54.6
+      },
+      {
+        "text": "在104K四足运动池、5,000更新、四种子下，GIST held-out成功率为75.2%，高于SGS的63.3%。",
+        "block_ids": [
+          "b000075",
+          "b000079"
+        ],
+        "benchmark": "quadruped locomotion",
+        "baseline": "SGS",
+        "baseline_value": 63.3,
+        "condition": "104K configurations, 5,000 updates, four seeds",
+        "metric": "held-out success",
+        "method": "GIST",
+        "task": "ANYmal-D locomotion",
+        "unit": "%",
+        "value": 75.2
+      },
+      {
+        "text": "在四足运动 own-run competence-map audit 中，GIST false lock-in 为0.04%，SGS为34.4%，说明共享估计能大幅减少被错误锁住的已完成任务。",
+        "block_ids": [
+          "b000087",
+          "b000089"
+        ],
+        "benchmark": "quadruped locomotion",
+        "baseline": "SGS",
+        "baseline_value": 34.4,
+        "condition": "own-run audit against frozen-policy ground truth, 5,000 updates",
+        "metric": "false lock-in",
+        "method": "GIST",
+        "task": "competence map audit",
+        "unit": "%",
+        "value": 0.04
+      },
+      {
+        "text": "只使用SGS留下的任务描述子、尝试数和成功数而不使用时间戳时，GIST对四足锁定任务的 rollout AUROC 为0.923，SGS自身为0.500，说明原始交互反馈中已经包含可恢复的难度信息。",
+        "block_ids": [
+          "b000087",
+          "b000091"
+        ],
+        "benchmark": "quadruped locomotion",
+        "baseline": "SGS",
+        "baseline_value": 0.5,
+        "condition": "SGS counts without timestamps, locked tasks, frozen-policy rollouts",
+        "metric": "rollout AUROC on locked tasks",
+        "method": "GIST",
+        "task": "task ranking audit",
+        "unit": "AUROC",
+        "value": 0.923
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个共享成功函数可能迁移到任务或提示很多的机器人操作、VLA 和 agent 系统：只要任务有描述子、结局可二值化，就能用有限 rollout 外推未试任务的难度，并在策略进化后重算学习前沿，减少 stale-zero 锁死。",
+        "block_ids": [
+          "b000010",
+          "b000041",
+          "b000053"
+        ]
+      },
+      {
+        "text": "它的 audit 方式也值得借：用冻结策略 rollout 建立 ground truth，再分别看误差、校准、false lock-in 和锁定任务 AUROC，可以判断难度估计器是排序失败还是绝对值失配，适合奖励模型、任务生成器和自我改进流程的诊断。",
+        "block_ids": [
+          "b000086",
+          "b000091",
+          "b000095"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "basis": "author_claim",
+      "block_ids": [
+        "b000097",
+        "b000100",
+        "b000102",
+        "b000108"
+      ],
+      "text": "共享估计只能传播已有证据，不能凭空创造证据：如果某个任务区域几乎没有成功样本，GIST 可能预测整个区域低成功率，sharp kernel 会继续少采该区域；作者尝试更平 kernel 和静态均匀 floor 也未在观测预算内完全解决。"
+    },
+    {
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079",
+        "b000108"
+      ],
+      "text": "当可解性依赖描述子没有表达好的离散结构时，共享估计器可能落后，例如四足运动中的 maze terrain，SGS 仍更占优。"
+    },
+    {
+      "basis": "author_claim",
+      "block_ids": [
+        "b000150"
+      ],
+      "text": "四足运动基准是作者按 SGS 设定重实现，奖励、观察和 PPO 细节未与原实现一致，因此绝对成功率不能直接对标原论文，主要证据是同实现内的横向比较。"
+    },
+    {
+      "basis": "analysis",
+      "block_ids": [
+        "b000080",
+        "b000083"
+      ],
+      "text": "螺母螺纹在1M池上的GIST方差很大，三seed标准差为24.7个百分点，且单个seed贡献了相对Grid-SGS的大部分增益，说明优势随种子和探索阶段波动明显。"
+    },
+    {
+      "basis": "author_claim",
+      "block_ids": [
+        "b000173"
+      ],
+      "text": "GIST-Opt 相对 GIST 同时改了 ensemble optimism、recency scale、epsilon 和 buffer 大小等设置，因此不能把它相对 GIST 的变化单独解释为乐观项的效果。"
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题是大规模任务池中的强化学习课程采样与策略能力估计，属于机器人策略学习和数据分配的直接问题，并覆盖四足运动、灵巧操作和接触丰富操作三类具身任务。",
+      "block_ids": [
+        "b000005",
+        "b000009",
+        "b000012",
+        "b000072"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "GIST 的 descriptor-conditioned online success function、recency-weighted BCE 更新，以及用冻结策略 rollout 审计 competence map 的做法，可能迁移到 VLA/agent 的大任务池课程和难度估计器评估中，以处理未访问任务外推和策略变化后的校准问题。",
+      "block_ids": [
+        "b000010",
+        "b000041",
+        "b000053",
+        "b000086",
+        "b000091"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22333",
+    "version": 1,
+    "input_sha256": "e8bc412142a69280f5edeceafdf37a538e22370261281b800276779fb8c8c77f"
+  },
+  "schema_version": "ohana-v61"
+}

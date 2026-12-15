@@ -1,0 +1,238 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA推理效率",
+    "视觉token剪枝",
+    "长时序机器人操作",
+    "动态计算预算"
+  ],
+  "abstract_zh": "视觉语言动作（VLA）模型在具身智能中显示出很大潜力，但机器人执行期间反复处理数百个视觉 token 会带来可观计算开销。现有剪枝方法通过保留任务相关视觉 token、丢弃无关 token 来降低成本。然而，任务相关证据的保留优先级会随执行进度变化，尤其在包含多个子任务的长时序操作中。为解决这个问题，作者提出 ProgPrune，一种无需训练、使视觉 token 剪枝适应执行进度的方法。具体而言，ProgPrune 先把指令解析成有序子任务，并利用执行反馈跟踪 active subtask 及其执行阶段。在这一进度引导下，ProgPrune 动态优先保留与 active subtask 相关的视觉 token，而不是与已完成或未来子任务相关的 token。这样可以剪去任务相关但当前不需要的 token，同时通过完整指令引导保留全局上下文。随着 decoder 表示变化，作者引入 Fresh-QK，在后续剪枝层重算进度感知的 token 相关性，使后续剪枝决策不再依赖过期的相关性估计，且不需要额外前向传播。在 LIBERO、SimplerEnv 和 CALVIN 上，跨多个 VLA 架构的实验显示，相比 dense 推理有稳定 1.20–1.44× 加速，同时保持有竞争力的任务成功率。值得注意的是，ProgPrune 在长时序任务（如 LIBERO-Long 和 CALVIN）上尤其高效，说明进度建模在视觉 token 剪枝中的有效性。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 在闭环操作里反复把几百个视觉 token 送进语言主干，计算和显存开销很高。已有训练无关的 visual-token pruning 通常按整条指令的相关性保留 token，但长时序多子任务里，当前该看哪里会随执行进度变化：已完成动作仍然可能占据 token 预算，真正需要的当前目标物证据反而被挤掉。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 VLA-ADP：用机器人运动反馈控制剪枝多少，但相关性仍按完整指令计算。ProgPrune 改的是“按什么上下文保留”：先把指令拆成有序子任务，用夹爪、末端和动作反馈在线判断当前子任务及执行阶段，再在固定预算里优先给当前子任务相关 token，同时保留一小部分全指令 token 以维持全局上下文。",
+        "block_ids": [
+          "b000010",
+          "b000019",
+          "b000022",
+          "b000054"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "ProgPrune 先把自然语言指令解析成有序子任务，记录操作类型、周期数和 source/target/context；解析失败就退回整条指令。跟踪器维护当前子任务、执行阶段和已完成周期，只依赖可见的夹爪命令、夹爪宽度和运动反馈，不使用奖励或物体真值。对抓取放置，稳定 grasp 从 Source 进入 Target，稳定 release 增加周期；完成要求周期后才切换下一子任务。动作类子任务用运动—静止事件推进，状态在每个前向传播内固定。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000034",
+          "b000164",
+          "b000165"
+        ]
+      },
+      {
+        "text": "进度状态选出 active 文本 span，默认还保留上一个子任务作为上下文缓冲；随后分别计算 active-context 和 full-instruction 的 QK relevance。Fresh-QK 不增加前向传播，而是在后续每个剪枝点使用当前 decoder 层的 query/key 重新打分，防止入口层算出的相关度随着表示演化而过时。",
+        "block_ids": [
+          "b000035",
+          "b000040",
+          "b000043",
+          "b000046"
+        ]
+      },
+      {
+        "text": "推理时不改冻结 VLA 权重，只按动作变化路由 token 预算：coarse 分支在 L0 按指令可靠度保留 60/75/90% 视觉 token，并在 L12 再剪一次；coverage 分支保留完整视觉序列到 L8，先保护空间 core，再按相关性补齐。每个预算默认 90% 给 active-context、10% 给全指令 reserve；多相机按固定视图配额分配，非视觉 token 全部保留。",
+        "block_ids": [
+          "b000047",
+          "b000048",
+          "b000052",
+          "b000054",
+          "b000063",
+          "b000169",
+          "b000171",
+          "b000172"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "作者不训练 VLA 主干，方法在冻结模型推理时插入。评测直接加载既有 checkpoint：LIBERO 用 suite-specific OpenVLA-OFT，Bridge 用 OpenVLA-OFT Bridge，Google Robot 用 CogACT-Base，CALVIN 用 RLinf OpenVLA-OFT SFT，并保留各策略的 processor、动作头、动作 chunk 和视觉输入。",
+        "block_ids": [
+          "b000070",
+          "b000132"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO-Long 每套 500 回合：ProgPrune 成功率 94.2%，与 Dense 的 94.2% 持平，高于 VLA-ADP 的 91.2%。",
+        "benchmark": "LIBERO",
+        "task": "LIBERO-Long",
+        "metric": "Success Rate",
+        "method": "OpenVLA-OFT + ProgPrune",
+        "baseline": "OpenVLA-OFT (Dense)",
+        "value": 94.2,
+        "baseline_value": 94.2,
+        "unit": "%",
+        "condition": "四套件中的 Long suite；对照 VLA-ADP 为 91.2%",
+        "block_ids": [
+          "b000076",
+          "b000080"
+        ]
+      },
+      {
+        "text": "LIBERO 四套件汇总：ProgPrune 解析 LLM 加速 1.39 倍，剩余 FLOPs 71.8%，平均成功率 97.2%；Dense 加速 1.00 倍，平均成功率 97.1%。",
+        "benchmark": "LIBERO",
+        "task": "Spatial/Object/Goal/Long 汇总",
+        "metric": "Speedup",
+        "method": "OpenVLA-OFT + ProgPrune",
+        "baseline": "OpenVLA-OFT (Dense)",
+        "value": 1.39,
+        "baseline_value": 1.0,
+        "unit": "倍",
+        "condition": "每套 500 回合；平均成功率 97.2% 对 Dense 97.1%",
+        "block_ids": [
+          "b000076",
+          "b000078"
+        ]
+      },
+      {
+        "text": "CALVIN 1000 条五任务链：ProgPrune 平均完成长度 3.660，略低于 Dense 的 3.678，但高于 ADP 的 3.576，同时解析加速 1.20 倍。",
+        "benchmark": "CALVIN",
+        "task": "Five-task chains",
+        "metric": "Avg. Len.",
+        "method": "OpenVLA-OFT + ProgPrune",
+        "baseline": "OpenVLA-OFT (Dense)",
+        "value": 3.66,
+        "baseline_value": 3.678,
+        "unit": "任务",
+        "condition": "ADP 为 3.576；ProgPrune speedup 1.20x，remaining FLOPs 83.1%",
+        "block_ids": [
+          "b000076",
+          "b000192"
+        ]
+      },
+      {
+        "text": "RoboCasa365 2500 回合：ProgPrune 整体成功率 51.16%，低于 Dense 的 57.72%，但略高于 ADP 的 50.44%；完整动作调用实测延迟仅 1.00 倍加速。",
+        "benchmark": "RoboCasa365",
+        "task": "Atomic/Compositional 汇总",
+        "metric": "Overall Success",
+        "method": "ProgPrune",
+        "baseline": "Dense",
+        "value": 51.16,
+        "baseline_value": 57.72,
+        "unit": "%",
+        "condition": "解析加速 1.35x，但 Table 5 完整动作调用 measured speedup 为 1.00x",
+        "block_ids": [
+          "b000138",
+          "b000188",
+          "b000189"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把执行进度作为 token 保留预算的条件，而不是只用于高层规划，值得借用到 VLA 或世界模型的推理调度：只要系统能稳定估计当前子阶段，就能把固定计算预算从已完成的子任务转移走。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000019"
+        ]
+      },
+      {
+        "text": "Fresh-QK 对逐层剪枝的多模态 Transformer 也有借鉴价值，前提是在同一次前向传播中拿到当前层 Q/K；相比学习 scorer，它更适合冻结模型的低成本部署。",
+        "block_ids": [
+          "b000040",
+          "b000046",
+          "b000092"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明硬件访问有限，当前实验只在仿真中完成，物理机器人上的有效性尚未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000098"
+      ]
+    },
+    {
+      "text": "作者说明 parser 和 progress tracker 基于规则，面对多样语言输入和噪声真实反馈时可能需要额外适应。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000098"
+      ]
+    },
+    {
+      "text": "主表大量使用解析 FLOPs 和 decoder-prefill latency；附录完整动作调用延迟显示实测加速较低，RoboCasa365 甚至只有 1.00 倍，因此端到端收益没有解析指标看起来那么大。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000074",
+        "b000137",
+        "b000138"
+      ]
+    },
+    {
+      "text": "进度建模并非在所有协议里同等覆盖：LIBERO 只有 35/40 条指令启用进度，CALVIN 所有查询按当前原子指令的 whole 文本处理，RoboCasa365 也只有约 48% 查询启用进度。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000180",
+        "b000181"
+      ]
+    },
+    {
+      "text": "部分关键优势是小幅差异：LIBERO 平均成功率只比 Dense 高约 0.1 点；附录干预实验中，延迟焦点或 whole 文本的 p 值并不一致，bootstrap 区间包含零，也未建立相对基线的非劣性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000076",
+        "b000145",
+        "b000146",
+        "b000157"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理 VLA 在长时序机器人操作中的推理效率和视觉 token 预算选择，属于具身基础模型与高效多模态策略部署的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000011",
+        "b000070"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制包括指令拆分后的执行进度状态、progress-conditioned QK relevance、Fresh-QK 层内重算和 routed token budgets。这些机制可迁移到 VLA 或世界模型推理中，用于根据当前子阶段动态分配计算；但迁移需要可靠执行反馈，且论文实验主要在仿真中验证，端到端延迟收益有限。",
+      "block_ids": [
+        "b000010",
+        "b000040",
+        "b000046",
+        "b000137",
+        "b000138"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22290",
+    "version": 1,
+    "input_sha256": "a44e99ea158e3be8a6064143d1ce2818d9c931b589bb2696f2b0ee82f9108965"
+  },
+  "schema_version": "ohana-v61"
+}

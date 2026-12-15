@@ -1,0 +1,232 @@
+{
+  "research_types": [
+    "具身场景理解",
+    "数据集与基准",
+    "视觉指令定位",
+    "可供性预测",
+    "机器人交互"
+  ],
+  "abstract_zh": "功能性场景理解对具身机器人遵循任务指令并识别完成预期交互所需的物理部件至关重要。然而，现有物体级可供性标注和成对功能关系无法刻画全部参与者及其不同功能角色。因此，它们难以定位那些提到一个物体、却要求操作另一个部件的指令。为弥合这一差距，我们提出 FunFrame，一个面向 3D 场景具身交互的功能中心基准，建立在一种新型多角色帧表示之上，将参与实体定位到功能特定的语义角色。可选的 State 和 Context 进一步刻画参与者状态和空间关系。为构建该基准，我们扩展已有功能场景资源，通过多智能体辅助标注与人在回路审阅，最终得到覆盖 535 个室内场景的 3,326 个 role frames，包含 31 个功能模板和 9 个语义角色。为全面评测，我们建立涵盖 2D 与 3D 指令定位、功能预测和可供性预测的四类基准任务，并在有监督微调、强化学习和冻结模型推理中比较物体级、成对关系和 role frame 标注。真机实验进一步验证了 FunFrame 用于指令引导的功能部件定位。我们认为 FunFrame 为功能中心的场景理解和更精确的具身交互铺平道路。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "现有功能场景理解多停在单物体可供性或成对关系上：标出 plug 可 unplug，或 outlet 与 kettle 有供能关系，却不说插头、线缆在拔电源中各自扮演什么角色，导致 unplug the kettle 这类指令可能找错要操作的部件。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "3D 指令定位通常找被说出的物体，而具身操作要找到真正要接触的部件；缺少把多个参与者按功能角色绑定，并用于 2D/3D grounding、function/affordance prediction 的基准。",
+        "block_ids": [
+          "b000016",
+          "b000050"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把 SceneFun3D/OpenFunGraph 式标注改成 function-centric role frame：给 31 类功能定义模板，把场景实体填成 item、source、connector、path 等 9 类角色，并绑定图像框和可用 3D 掩码；再加可选 State/Context 记录当前状态和空间关系，使指令中的设备名能映射到实际控件。",
+        "block_ids": [
+          "b000010",
+          "b000026",
+          "b000028",
+          "b000032"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "数据来自 OpenFunGraph 的 425 条关系、SceneFun3D 和其它室内扫描，最终有 3,326 个 role frames、535 个场景。构造是人在回路加多 agent：人做角色分配和视觉定位，Role Agent 用 Grounding DINO/SAM 补漏，Grounding Agent 用 Qwen3-VL 检查框是否套到邻近物体，State/Context Agent 生成状态和空间关系，Verification Agent 校验角色、框和跨视图一致性。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000047"
+        ]
+      },
+      {
+        "text": "评测把注释序列化成不同 annotation layer，包括 OpenFunGraph 格式关系、FunFrame* 和 full FunFrame，并设 2D/3D instruction grounding、function prediction、affordance prediction 四个任务。in-context 使用冻结 Qwen3-VL-8B/32B，给注释但不标答案；训练使用 Qwen3-VL-8B-Instruct 的 LoRA SFT，先生成中间注释再生成答案，再用 GRPO 以任务分和格式分为 reward。",
+        "block_ids": [
+          "b000050",
+          "b000053",
+          "b000055",
+          "b000057",
+          "b000059",
+          "b000065",
+          "b000067",
+          "b000069"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练基座为 Qwen3-VL-8B-Instruct，FunFrame recipe 用 879 条 2D 和 1,029 条 3D training queries，按场景切分；SFT 两 epoch、LoRA rank-16，只监督 assistant 输出；GRPO 从 SFT adapter 继续 300 steps，每 prompt 采 8 个补全，重复三个 seed。",
+        "block_ids": [
+          "b000182",
+          "b000183",
+          "b000187",
+          "b000047"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "冻结 Qwen3-VL-32B-Instruct 四示例、完整 FunFrame 注释层在 pooled Test 的 3D instruction grounding 上取得 60.7% 节点准确率，OpenFunGraph 格式注释层为 35.1%。",
+        "benchmark": "FunFrame",
+        "task": "3D instruction grounding",
+        "metric": "node accuracy",
+        "method": "Qwen3-VL-32B-Instruct four-shot full FunFrame",
+        "baseline": "OpenFunGraph-format relations four-shot",
+        "value": 60.7,
+        "baseline_value": 35.1,
+        "unit": "%",
+        "condition": "pooled Test, four demonstrations",
+        "block_ids": [
+          "b000075",
+          "b000216"
+        ]
+      },
+      {
+        "text": "Qwen3-VL-8B-Instruct 经过 SFT 后，用完整 FunFrame 作监督目标时 3D instruction grounding 为 57.5% 节点准确率，OpenFunGraph 格式对照为 32.1%。",
+        "benchmark": "FunFrame",
+        "task": "3D instruction grounding after SFT",
+        "metric": "node accuracy",
+        "method": "Qwen3-VL-8B-Instruct SFT full FunFrame",
+        "baseline": "OpenFunGraph-format relations SFT",
+        "value": 57.5,
+        "baseline_value": 32.1,
+        "unit": "%",
+        "condition": "pooled Test, three seeds",
+        "block_ids": [
+          "b000082",
+          "b000209",
+          "b000224"
+        ]
+      },
+      {
+        "text": "冻结 Qwen3-VL-8B-Instruct 四示例做 3D function prediction 时，FunFrame* 语义角色层的 macro-F1 为 46.3%，OpenFunGraph† 关系层为 11.5%。",
+        "benchmark": "FunFrame",
+        "task": "3D function prediction",
+        "metric": "macro-F1",
+        "method": "Qwen3-VL-8B-Instruct four-shot FunFrame*",
+        "baseline": "OpenFunGraph† four-shot",
+        "value": 46.3,
+        "baseline_value": 11.5,
+        "unit": "%",
+        "condition": "pooled Test, single run for FunFrame*",
+        "block_ids": [
+          "b000051",
+          "b000089"
+        ]
+      },
+      {
+        "text": "真机三项指令各 20 次中，使用 FunFrame role frames 成功触碰目标部件 48/60 次，使用 OpenFunGraph 格式关系为 24/60 次。",
+        "benchmark": "real-robot component localization",
+        "task": "instruction-guided functional component localization",
+        "metric": "successful touches",
+        "method": "FunFrame role frames",
+        "baseline": "OpenFunGraph-format relations",
+        "value": 48,
+        "baseline_value": 24,
+        "unit": "count out of 60",
+        "condition": "3 instructions × 20 trials",
+        "block_ids": [
+          "b000096",
+          "b000233"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA 或机器人操作策略来说，role frame 可以作为动作前的结构化中间表示：把设备名映射到 connector、path、part 等可操作角色，并保留每个角色的视觉 grounding，有助于指令接地和失败归因。",
+        "block_ids": [
+          "b000010",
+          "b000069",
+          "b000098"
+        ]
+      },
+      {
+        "text": "对现有室内 3D 资产标注，这套多 agent 扩展 SceneFun3D/OpenFunGraph 成角色帧的流程可借用；State/Context 的 sibling controls、位置、当前状态字段也适合设计更难的交互 grounding 测试。",
+        "block_ids": [
+          "b000032",
+          "b000036",
+          "b000077",
+          "b000178"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题是面向具身交互的功能性 3D 场景理解和指令定位，直接属于机器人数据、基准、空间智能和 VLA 式指令接地方向，不涉及底层控制或机械结构。",
+      "block_ids": [
+        "b000007",
+        "b000012",
+        "b000050"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出的机制是 function-centric role frames、可选 State/Context，以及用 annotation layer 做冻结推理和 SFT/GRPO 的评测协议。它可以迁移到机器人操作策略中作为动作前的结构化中间表示，也可用于扩展 SceneFun3D/OpenFunGraph 等已有场景资产；迁移合理性来自 3D grounding 和真机触碰实验对角色到可操作部件映射的支持，但完整操作策略闭环尚未验证。",
+      "block_ids": [
+        "b000010",
+        "b000032",
+        "b000082",
+        "b000098"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "论文没有单独列出 limitations 段落，以下局限主要依据实验规模、方法边界和结果条件分析得出。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000096",
+        "b000232"
+      ]
+    },
+    {
+      "text": "真机验证只有三项指令、每项 20 次，指标是成功触碰目标部件，没有报告抓取、插拔、开门等完整任务成功率，也不足以证明长期部署鲁棒性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000095",
+        "b000233"
+      ]
+    },
+    {
+      "text": "实验主要围绕 Qwen3-VL 在注释输入和中间输出上的表现，没有训练或评估 VLA/action policy，因此对更精确 embodied interaction 的支持更多停留在组件定位和可供性预测。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000063",
+        "b000069",
+        "b000100"
+      ]
+    },
+    {
+      "text": "数据来自 SceneFun3D、OpenFunGraph 等已有室内场景资源，功能分布长尾，且多数结果依赖人工审阅的多智能体标注，扩展到新环境或新物体类别的成本仍可能较高。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000048",
+        "b000036",
+        "b000037"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.21997",
+    "version": 1,
+    "input_sha256": "d6ea773e8f76edd433b7b3a8b382e0ae29b6985528e9d568184ad71000a41f4e"
+  },
+  "schema_version": "ohana-v61"
+}
