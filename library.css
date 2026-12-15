@@ -174,8 +174,10 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 #reader {position:relative;isolation:isolate}
 #reader.has-wall::before {
   content:"";position:absolute;z-index:-1;pointer-events:none;
-  inset:61px 0 0;
-  background:var(--wall) center/contain no-repeat;opacity:.07;
+  inset:calc(61px + (100% - 61px)*.06) 0 auto auto;
+  height:calc((100% - 61px)*.88);width:78%;
+  mask-image:linear-gradient(transparent,#000 10% 90%,transparent);
+  background:var(--wall) right center/contain no-repeat;opacity:.085;
 }
 @media(max-width:900px),print {
   #wall,#reader.has-wall::before {display:none}

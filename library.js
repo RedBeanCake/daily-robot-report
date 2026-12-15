@@ -702,12 +702,17 @@ $('#wallFile').onchange=async e=>{
     const img=await createImageBitmap(file);
     // The supplied pair is two square portraits side by side.
     const pair=Math.abs(img.width/img.height-2)<.02;
-    const width=pair?img.width/2:img.width;
-    const scale=Math.min(1,600/Math.max(width,img.height));
+    // Match the portrait crop in the supplied 2048 × 1152 landscape.
+    const peek=Math.abs(img.width/img.height-16/9)<.005;
+    const width=peek?img.width*804/2048:pair?img.width/2:img.width;
+    const left=peek?img.width*688/2048:img.width-width;
+    const scale=Math.min(1,960/Math.max(width,img.height));
     const canvas=el('canvas');
     canvas.width=Math.max(1,Math.round(width*scale));
     canvas.height=Math.max(1,Math.round(img.height*scale));
-    canvas.getContext('2d').drawImage(img,img.width-width,0,width,img.height,0,0,canvas.width,canvas.height);
+    const ctx=canvas.getContext('2d');
+    if(peek)ctx.setTransform(-1,0,0,1,canvas.width,0);
+    ctx.drawImage(img,left,0,width,img.height,0,0,canvas.width,canvas.height);
     img.close();
     const src=canvas.toDataURL('image/png');
     showWall(src);
