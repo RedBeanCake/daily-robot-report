@@ -1,0 +1,251 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "参数高效适应",
+    "机器人操作",
+    "视觉 MPC"
+  ],
+  "abstract_zh": "通用预训练机器人世界模型在新的相机视角、光照条件或视觉设置下部署时，可能无法 zero-shot 成功。现有补救措施大多是加法式的，Full Fine-Tuning（FFT）和 Low-Rank Adaptation（LoRA）直接扰动模型权重，有时会无意破坏对源域任务性能有价值的物理先验。我们追问，大型世界模型是否真的缺少完成下游任务所需的表征，还是可复用的动力学仅仅被相互干扰的电路遮蔽。我们将 Deletion Tuning 应用于预训练的 RoboJEPA predictors（300M–4B），只学习 MLP up-projection 上的逐元素二值掩码 {0,1}；不改变任何预训练权重。纯减法适应表现出清晰的 scaling law：随着模型规模增大，held-out adaptation 性能收敛到 FFT，而删除的 MLP up-projection 权重比例单调下降。在 4B 规模，删除少于 1% 的总权重可在 held-out LIBERO test splits 上取得 FFT 改进量的 96.7%–98.5%，推理时仅需 29.1–41.2 MiB 压缩二值掩码，并在 closed-loop MuJoCo rollouts 中与 FFT 相差在 ±1.0 cm 以内。在 4B 规模，仅使用 Deletion Tuning 相比 FFT 造成 5.5× 更少的源域（DROID-100）遗忘，相比参数量匹配的 LoRA（r=16，single-seed）造成 3.3× 更少的遗忘，同时将 3.75 s（15-step）target-domain rollout error 相对 4B FFT 降低 14.0%。我们注意到删除集中在 predictor blocks 的最后三分之一，且独立 seeds 收敛到重叠的 deleted subnetworks（为随机水平的 12.2–12.7×）。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 RoboJEPA 世界模型在 DROID 等数据上学到通用物理先验后，放到 LIBERO 这类新视角、新光照和新 workspace 环境时，zero-shot latent rollout 会明显退化，难以为视觉 MPC 提供稳定预测。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "FFT 或 LoRA 通常通过加法权重更新适应新任务，但这会扰动世界模型里的 latent dynamics。由于机器人控制需要多步自回归 rollout，微小扰动可能同时造成源域遗忘和目标域误差累积。",
+        "block_ids": [
+          "b000007",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "相比 FFT/LoRA 直接加权重更新，作者改为冻结全部预训练权重，只在 MLP up-projections 上学习逐元素二值 mask。其主张是：世界模型并不一定缺少可迁移动力学，而是部分可复用电路被任务特定干扰遮住；关闭这些干扰，就能适配新域同时保住旧域。",
+        "block_ids": [
+          "b000009",
+          "b000020",
+          "b000085"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "RoboJEPA 用冻结 V-JEPA 2.1 encoder 把 RGB frame 编码成 latent tokens；predictor 以当前 latent state、7 维 proprioception 和相对 action 预测下一 latent。作者冻结 predictor 全部参数，只在每个 Transformer block 的 MLP up-projection 上设 mask，attention、bias、norm 和 down-projection 不参与改动。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000020"
+        ]
+      },
+      {
+        "text": "训练时对 T=8 clip 同时优化 teacher-forced 单步误差和 K=2 自回归 rollout 误差，以惩罚自身预测误差累积。mask 不直接学二值，而是用退火 sigmoid soft gate 训练；推理时按 logit>0 转成硬 mask，并把 mask 折回权重，不增加 FLOPs。",
+        "block_ids": [
+          "b000015",
+          "b000016",
+          "b000017",
+          "b000018",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000032"
+        ]
+      },
+      {
+        "text": "初始化用 Wanda saliency 优先把低显著性权重标为待删，再配一个随训练衰减的 energy prior，让模型早期保留权重、后期只留下必要删除。主方法采用较缓慢的 hardening schedule α:100→300；较快 α:100→1000 用作更高稀疏度消融。4B 模型通过反向重算 gate activation 可在单张 40GB A100 上训练。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000029",
+          "b000030",
+          "b000031",
+          "b000032"
+        ]
+      },
+      {
+        "text": "闭环评估在 MuJoCo LIBERO 中做 latent-space CEM visual MPC：当前观测和子目标分别编码为 latent，CEM 采样 delta xyz 和夹爪动作，预测下一 latent 并选择离目标最近的动作；执行一段后重新规划。",
+        "block_ids": [
+          "b000033",
+          "b000034"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 RoboJEPA 300M/1B/2B/4B predictor，已在 DROID 等多具身数据上预训练。适配使用 LIBERO-Spatial/Goal/10，每个 suite 的 10×50 demonstrations 按任务严格分成 40/5/5 的 train/dev/test，帧率从 20Hz 采到 4Hz。源域保持测试使用 DROID-100，从 40 条 public DROID trajectories 取固定 primary left exterior camera 片段，降到 1.25Hz。所有适配用 AdamW 2000 steps、effective batch size 4；学习率由 dev 400-step sweep 确定，Spatial 主要结果报 3 seed 均值，多数跨 suite 和消融为 single seed。",
+        "block_ids": [
+          "b000007",
+          "b000013",
+          "b000039",
+          "b000043"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO-Spatial held-out 2步测试：RoboJEPA-4B Deletion（α≤300，3 seed 均值）L1 为 5.57×10^-2，接近 Full Fine-Tuning 的 5.46×10^-2，而 Random Delete 为 12.81×10^-2。",
+        "block_ids": [
+          "b000044",
+          "b000010"
+        ],
+        "benchmark": "LIBERO-Spatial",
+        "task": "2步 held-out latent rollout",
+        "method": "RoboJEPA-4B Deletion (α≤300)",
+        "metric": "测试 L1（×10^-2）",
+        "value": 5.57,
+        "baseline": "RoboJEPA-4B Full Fine-Tuning",
+        "baseline_value": 5.46,
+        "unit": "×10^-2",
+        "condition": "3-seed mean, α≤300"
+      },
+      {
+        "text": "DROID-100 源域保持：4B Deletion（α≤300，3 seed 均值）相对 Zero-Shot 的 L1 增量为 0.74×10^-2，低于 Full Fine-Tuning 的 4.06×10^-2，也低于 parameter-matched LoRA r=16 single-seed 的 2.41×10^-2。",
+        "block_ids": [
+          "b000044",
+          "b000010",
+          "b000043"
+        ],
+        "benchmark": "DROID-100",
+        "task": "源域 2步 latent rollout L1 增量",
+        "method": "RoboJEPA-4B Deletion (α≤300)",
+        "metric": "相对 Zero-Shot 的 L1 增量（×10^-2）",
+        "value": 0.74,
+        "baseline": "RoboJEPA-4B Full Fine-Tuning",
+        "baseline_value": 4.06,
+        "unit": "×10^-2",
+        "condition": "3-seed mean; LoRA r=16 single-seed"
+      },
+      {
+        "text": "LIBERO-Spatial 15步（3.75s）自回归 rollout：4B Deletion（α≤300，3 seed 均值）L1 为 10.29×10^-2，低于 Full Fine-Tuning 的 11.96×10^-2，作者称相对 FFT 降低 14.0%。",
+        "block_ids": [
+          "b000044",
+          "b000010",
+          "b000062"
+        ],
+        "benchmark": "LIBERO-Spatial",
+        "task": "15步 autoregressive rollout",
+        "method": "RoboJEPA-4B Deletion (α≤300)",
+        "metric": "15-step rollout L1（×10^-2）",
+        "value": 10.29,
+        "baseline": "RoboJEPA-4B Full Fine-Tuning",
+        "baseline_value": 11.96,
+        "unit": "×10^-2",
+        "condition": "3-seed mean, α≤300"
+      },
+      {
+        "text": "MuJoCo CEM 闭环 reach：4B Deletion（α≤1000）误差为 5.13 cm（±0.95 SE），Full Fine-Tuning 为 4.96 cm（±0.95 SE），在 30 条 paired episodes 上通过 ±1.0 cm 等价检验（TOST p=0.0025）。",
+        "block_ids": [
+          "b000074",
+          "b000010"
+        ],
+        "benchmark": "MuJoCo LIBERO CEM reach",
+        "task": "1.0s horizon-1 CEM reach",
+        "method": "RoboJEPA-4B Deletion (α≤1000)",
+        "metric": "reach error",
+        "value": 5.13,
+        "baseline": "RoboJEPA-4B Full Fine-Tuning",
+        "baseline_value": 4.96,
+        "unit": "cm",
+        "condition": "n=30 paired episodes, single seed"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "论文里可借用的核心机制是“冻结预训练权重、只学逐元素二值 mask 的减法适应”。它适合已有机器人世界模型或 VLA backbone 在新相机、新物体或新 embodiment 上适配，尤其当任务需要多步 latent rollout、加法更新容易破坏预训练动力学时，可考虑用 mask 关闭部分 MLP 电路而非直接改权重。",
+        "block_ids": [
+          "b000020",
+          "b000032",
+          "b000062"
+        ]
+      },
+      {
+        "text": "删除集中在 predictor 后三分之一且多 seed 有重叠，这提示后续可把 mask 位置当作诊断干扰电路的信号，用于设计 task-specific gate、subnetwork selection 或 continual adaptation 的安全开关。",
+        "block_ids": [
+          "b000067",
+          "b000069",
+          "b000020"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出实验没有完全把二值删除效果与限制在 MLP up-projections、稀疏先验等设计解耦；训练 dense FP32 gate logits 比 LoRA 更占显存。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000083"
+      ]
+    },
+    {
+      "text": "闭环 pick-and-place 完成率受固定夹爪 cadence、缺少 wrist camera 和 jaw feedback 影响，任务 success 低；需要 H>1 longer-horizon CEM MPC 才能把 15-step rollout gain 转化为成功。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000083",
+        "b000073"
+      ]
+    },
+    {
+      "text": "评估主要在 LIBERO 仿真，DROID 源域保留只在 40 条 public DROID RLDS trajectories 离线测试，且 camera embedding/pretraining 有重叠，缺少 held-out DROID 和物理 Franka 实验。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000083",
+        "b000039"
+      ]
+    },
+    {
+      "text": "从可见实验看，许多结果依赖 single seed，尤其 Goal/LIBERO-10 和 LoRA rank ablations，稳健性还需更多 seeds；closed-loop reach 中 LoRA r=16 误差最低（4.53 cm），Deletion 的优势主要体现在源域保持、长时 rollout 和存储开销，而不是所有指标领先。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000043",
+        "b000074",
+        "b000044"
+      ]
+    },
+    {
+      "text": "Scaling law 的解释部分依赖 Zero-Shot baseline 的行为；作者也提到 4B 的 Zero-Shot 基线异常，因此“恢复 FFT gain 比例”这一指标本身受基线质量影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000048"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 action-conditioned latent world models 的跨域适配，并把 RoboJEPA 用于机器人操作闭环 MPC，属于世界模型、具身基础模型和机器人策略学习的交叉核心问题。",
+      "block_ids": [
+        "b000006",
+        "b000013",
+        "b000034",
+        "b000039"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的冻结权重、只在 MLP up-projections 学二值 mask 的减法适应机制，可能迁移到 VLA 或世界模型在新相机/具身分布下的持续适应问题，以减轻加法更新造成的多步 rollout 漂移和源域遗忘。其依据是 LIBERO held-out 测试、DROID-100 源域保持、15-step rollout 和 MuJoCo 闭环等价结果。",
+      "block_ids": [
+        "b000020",
+        "b000032",
+        "b000044",
+        "b000062",
+        "b000072"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20225",
+    "version": 1,
+    "input_sha256": "0d232d8200c548fbec4c24e411a89b9e22514153bffd5183e5b5555231983028"
+  },
+  "schema_version": "ohana-v61"
+}

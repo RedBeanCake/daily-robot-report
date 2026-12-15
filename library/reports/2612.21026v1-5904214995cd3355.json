@@ -1,0 +1,213 @@
+{
+  "research_types": [
+    "具身智能",
+    "视觉-语言-动作模型",
+    "推理加速",
+    "视觉Token剪枝",
+    "机器人操作"
+  ],
+  "abstract_zh": "Action-chunk vision-language-action（VLA）模型每次推理会预测多个未来动作，但在闭环控制中，稠密视觉 token 仍然计算昂贵。现有剪枝方法通常基于全局或聚合相关性选择一组共享 token，忽略了各个未来动作步骤。作者的分析显示，近邻步骤的视觉相关性非常相似，但随着步骤间隔增大相似度下降；同时全局排序会漏掉一些步骤特异性高相关 token。为解决这一缺口，作者提出 HorizonPrune，一种训练无关的 horizon-resolved 视觉 token 剪枝框架，结合未来步骤覆盖选择与视觉证据维护。具体而言，Future-Action Coverage Selection（FAC）保留全局重要核心，并在固定预算下贪心选择互补 token 来减小 step-wise coverage deficits。为支持这一选择，Risk-Guided Candidate Refresh（RGCR）通过风险触发的密集 keyframe 传播缓解候选过早丢失，同时在稳定低风险阶段允许更早剪枝。Cross-Frame Evidence Revalidation（CFER）进一步把历史补偿证据匹配到当前帧 token，临时保护匹配候选以便 FAC 重新验证。在 LIBERO 上，HorizonPrune 引入 5.44 ms 的剪枝开销，同时把 LLM 与控制部分延迟降低 40.90 ms。跨 LIBERO 和 SimplerEnv，HorizonPrune 分别以 1.47× 和 1.45× 的推理加速提升平均成功率，同时把 Transformer backbone FLOPs 降到未剪枝模型的 30%。真实世界评估还显示，策略推理速度提升 1.62×，任务成功率可比。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "Action-chunk VLA 一次推理要输出多个未来动作，闭环控制时这些动作共享同一批视觉 token。若为了省算力做视觉 token 剪枝，常见做法是按全局或聚合相关性选一组共享 token，但这未必保住每个未来动作真正需要的视觉证据。作者观察到近邻步骤的注意力相关性高度相似，步骤间隔变大后相关性下降，而全局 Top-k 会漏掉只在某一步重要的 token；同时分层剪枝还可能让候选 token 在深层评估前就被丢弃。",
+        "block_ids": [
+          "b000005",
+          "b000007",
+          "b000009",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 SpecPrune-VLA 这类 action-aware 分层剪枝，把全局重要性、当前层注意力和动作线索合起来选 token。HorizonPrune 不改模型训练，只把“选一组共享 token”改成“先留全局核心，再按未来每个动作步的覆盖缺口补 slot”：FAC 负责补步骤间证据，RGCR 负责在浅层风险高时暂时不激进剪枝，CFER 负责把上一帧有用的补偿证据安全地续到当前帧。",
+        "block_ids": [
+          "b000003",
+          "b000009",
+          "b000011",
+          "b000017",
+          "b000020",
+          "b000024",
+          "b000046",
+          "b000052"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理到某一层时，HorizonPrune 把每个未来动作步对应的查询 token 到视觉 token 的注意力求平均，得到 H×视觉 token 的相关性矩阵。它先按平均相关性和上一层累计重要性选出全局核心，再用每个未来步自己的 Top-K 作为该步参考覆盖量。对仍没覆盖够的步骤，FAC 在固定预算剩余 M 个 slot 里贪心挑 token，每轮选择同时看全局得分和它能减少多少步骤覆盖缺口；所以补进来的 token 偏向那些全局分数不高、但能救某个未来步的证据。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000028",
+          "b000034",
+          "b000035",
+          "b000037",
+          "b000043",
+          "b000045"
+        ]
+      },
+      {
+        "text": "RGCR 处理还没到 FAC 诊断层就先被剪掉的问题。浅层先让视觉 token 完整过一遍，模拟早期剪枝后的保留集合，把被丢掉的未来步注意力质量取各步最大值作为风险；风险超过阈值就把这一帧当作密集 keyframe，不剪枝，只虚拟运行 FAC 来更新补偿证据，否则正常早剪。连续低风险后，如果相邻观测的投影视觉特征足够像，就进入 Stable Fast Path，允许更早剪枝，但会定期回到浅层重新评估。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000050",
+          "b000051"
+        ]
+      },
+      {
+        "text": "CFER 不直接照抄上一帧的 token，而是记录 FAC 里实际缓解覆盖缺口的补偿证据，存下视角、位置、pre-pruning feature 和来源诊断层。当前帧同视角 token 做 MNN 匹配，高匹配分数暂时保护对应 token，但保护到来源层到期就放开，让 FAC 按当前帧相关性重新判断。这样历史证据能降低漏掉稳定有用 token 的风险，又不把旧证据锁死。",
+        "block_ids": [
+          "b000052",
+          "b000054",
+          "b000056",
+          "b000057",
+          "b000058"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "方法本身 training-free，不新增参数或训练；实验直接接在 pretrained OpenVLA-OFT 和 DB-OFT 的推理管线上。LIBERO 和 SimplerEnv 的仿真评估分别用这两种 VLA，LIBERO 有四个 suite、每 suite 10 tasks、每 task 50 rollouts，共 2,000 episodes；SimplerEnv 用 WidowX Visual Matching 四个任务。真实机器人评估中，OpenVLA-OFT 先在三个任务上用每任务 100 条专家演示微调，推理时再套 HorizonPrune。",
+        "block_ids": [
+          "b000020",
+          "b000063",
+          "b000064",
+          "b000065",
+          "b000092"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO 上用 OpenVLA-OFT，四个 suite 平均成功率从 SpecPrune-VLA 的 96.1% 提升到 97.5%，同时推理加速 1.47×，Transformer backbone FLOPs 降到未剪枝模型的 30%。",
+        "benchmark": "LIBERO",
+        "task": "Spatial/Object/Goal/Long average",
+        "metric": "Avg. Success Rate",
+        "value": 97.5,
+        "unit": "%",
+        "method": "HorizonPrune",
+        "baseline": "SpecPrune-VLA",
+        "baseline_value": 96.1,
+        "condition": "OpenVLA-OFT, 2,000 episodes",
+        "block_ids": [
+          "b000061",
+          "b000067"
+        ]
+      },
+      {
+        "text": "SimplerEnv 上用 DB-OFT，四个任务平均成功率从 SpecPrune-VLA 的 70.1% 提高到 72.9%，推理加速 1.45×，FLOPs 同样降到未剪枝模型的 30%。",
+        "benchmark": "SimplerEnv",
+        "task": "Put Carrot/Put Spoon/Stack Cube/Put Eggplant average",
+        "metric": "Avg. Success Rate",
+        "value": 72.9,
+        "unit": "%",
+        "method": "HorizonPrune",
+        "baseline": "SpecPrune-VLA",
+        "baseline_value": 70.1,
+        "condition": "DB-OFT, WidowX Visual Matching",
+        "block_ids": [
+          "b000062",
+          "b000068"
+        ]
+      },
+      {
+        "text": "真实机器人三项任务上，policy inference 平均延迟从 OpenVLA-OFT 的 172.0 ms 降到 106.1 ms（1.62× 加速），成功率基本持平或略有提升：Bottle Uprighting +4.0 pp、Bowl-on-Plate +2.0 pp、Fruit-in-Basket 持平。",
+        "benchmark": "Real-world evaluation",
+        "task": "Bottle Uprighting / Bowl-on-Plate / Fruit-in-Basket average",
+        "metric": "policy inference speedup",
+        "value": 1.62,
+        "unit": "×",
+        "method": "HorizonPrune",
+        "baseline": "OpenVLA-OFT",
+        "baseline_value": 1.0,
+        "condition": "AgileX Piper, 50 trials/task",
+        "block_ids": [
+          "b000091",
+          "b000093"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "HorizonPrune 里最值得借用的不是某个新 VLA 头，而是把“一次输入要覆盖多个未来时间单位”的选择目标显式建模：FAC 的全局核心加未来步覆盖缺口贪心补偿，可以迁移到 action-conditioned video generation、世界模型 rollout 或视频生成里共享 token 预算服务多个未来帧的场景；这些任务也面临相邻帧证据相似、远帧证据不同、全局 Top-k 漏掉局部关键区域的问题。RGCR 的风险触发密集保留也可用于长时序策略推理或流式记忆，在低风险时省算力、出现未来步相关性损失时临时恢复，降低过早丢弃证据的风险。这只是机制迁移可能，论文没有在视频生成或世界模型上验证。",
+        "block_ids": [
+          "b000009",
+          "b000024",
+          "b000035",
+          "b000037",
+          "b000046",
+          "b000050"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文评估主要集中在 LIBERO 和 SimplerEnv 两个仿真 benchmark，以及三项真实操作任务；虽然证明了 action-chunk VLA 上的推理加速，但跨更大任务集、更多机器人本体和更长 action chunk 的泛化还没有充分说明。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000063",
+        "b000092"
+      ]
+    },
+    {
+      "text": "HorizonPrune 依赖预设诊断层、阈值、slot 数和比例，例如 OpenVLA-OFT 的 Layer 14/19/24、M=8、S/D、风险阈值和 alpha；敏感性实验显示这些设置会影响成功率与加速，但不同 VLA 架构或 action horizon 下是否能自动适配并不清楚。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000065",
+        "b000077",
+        "b000078",
+        "b000079",
+        "b000080",
+        "b000082"
+      ]
+    },
+    {
+      "text": "CFER 用视角、空间位置和特征做跨帧匹配，在遮挡、视角剧烈变化、新物体或动作需求改变时，历史补偿证据可能失效；论文只在有限仿真和真实任务中验证了这一保护机制。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000052",
+        "b000054",
+        "b000092"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接处理 action-chunk VLA 的闭环推理成本问题，围绕视觉 token 剪枝、多未来动作共享 token 预算和机器人策略加速，属于具身基础模型部署效率的核心问题。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000017",
+        "b000067"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出 FAC 的 horizon-resolved 覆盖补偿、RGCR 的风险触发密集保留和 CFER 的跨帧证据再验证；这些机制可能迁移到动作条件视频生成、世界模型 rollout 或长时序策略推理，因为这些任务同样需要在共享 token 预算下平衡多个未来时间单位的视觉证据，且全局相关性排序容易漏掉远时间步特异证据。",
+      "block_ids": [
+        "b000009",
+        "b000024",
+        "b000046",
+        "b000050",
+        "b000052"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.21026",
+    "version": 1,
+    "input_sha256": "b4b8067625a0200cc265031d4b4afe3b017cdf6c175ba293c0aa16270471e371"
+  },
+  "schema_version": "ohana-v61"
+}
