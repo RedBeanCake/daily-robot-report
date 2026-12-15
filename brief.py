@@ -29,26 +29,17 @@ for path,pid,v,ah,th in json.load(open('fixed.json')):
     stats['audit'].append(dict(anchor=x.get('source_anchor'),headers=rows[:2],hit=row,previous=rows[idx-1] if idx else [],caption=x['content'][:100]))
  stats['mentions']=text.count('26.9')
  assert len(text)>5000 and len(text.encode())<95000 and stats['refs']
- jobs.append((pid,p['title']+'\n'+text))
-assert len(dict(jobs))==len(jobs)==1
-if os.getenv('CHECK'): quit()
-out=[]
-for pid,data in jobs:
- start=time.monotonic()
- row=dict(id=pid,stats=stats)
- try:
-  body=dict(model='qwen3.8-flash',enable_thinking=False,max_completion_tokens=1024,response_format=dict(type='json_object'),messages=[dict(role='system',content=prompt),dict(role='user',content=data)])
-  request=urllib.request.Request('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',json.dumps(body).encode(),{'Authorization':'Bearer '+os.environ['DASHSCOPE_API_KEY'],'Content-Type':'application/json'})
-  with urllib.request.urlopen(request,timeout=65) as r: reply=json.load(r)
-  row.update(usage=reply.get('usage'),model=reply.get('model'))
-  c=reply['choices'][0]
-  assert c['finish_reason']=='stop'
-  j=json.loads(c['message']['content'])
-  assert all(isinstance(j[k],str) and j[k].strip() for k in ('title_zh','brief'))
-  row.update(title=j['title_zh'],brief=j['brief'])
- except Exception as e:
-  row['error']=type(e).__name__+str(getattr(e,'code',''))
- row['seconds']=round(time.monotonic()-start,2)
- out.append(row)
- json.dump(out,open('results.json','w'),ensure_ascii=False)
- if 'error' in row and 'usage' not in row: break
+ import re
+ stats["matches"]=[text[m.start()-75:m.end()+75] for m in re.finditer(r"(?<![0-9])26[.]9(?![0-9])",text)]
+ stats["audit"]=[]
+ for x in doc["blocks"]:
+  if x["block_id"] not in ids or x["type"]!="table": continue
+  ds=""
+  for row in x["rows"]:
+   cells=[c["content"] for c in row]
+   if len(cells)!=12:continue
+   ds=cells[0] or ds
+   if "HOT3D" in ds or cells[2] in ["30.53","33.48"] or "MiroHand" in cells[1]:
+    stats["audit"].append([ds,cells[1],cells[2]])
+    stats["caption"]=x["content"][:460]
+ json.dump(stats,open("results.json","w"))
