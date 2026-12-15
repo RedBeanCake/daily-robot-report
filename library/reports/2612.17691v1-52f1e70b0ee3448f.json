@@ -1,0 +1,261 @@
+{
+  "research_types": [
+    "第一人称手部运动预测",
+    "VLM 条件生成",
+    "图像定位的目标手姿",
+    "flow matching",
+    "具身数据构建"
+  ],
+  "abstract_zh": "从一张第一人称帧和一句 caption 预测 5 s 双手 MANO 运动，可支持混合现实辅助与机器人学习。然而，VLM-based forecasters 将 motion 条件化在 VLM features 或 plan tokens 上，使目标位置和 scene geometry 保持隐含。多数还端到端训练，允许 motion gradients 扰动 pretrained VLM。我们提出 HArMo，把每只手引导到 image-grounded goal keyposes。Step Tuning 先训练 VLM Step Writer 生成 hand steps。Goal-Motion Training 随后冻结 writer，在其 Full-Token Memory 上训练两个模块，该 memory 保留全部 final-layer tokens。利用这个 memory，Keypose Head 将 goal keyposes 定位到 image patches，抬升到 3D 并预测 interaction states。flow-matching Motion Decoder 随后让双手朝这些 goals 移动。我们还从 EgoDex 整理 417,288 个 bimanual manipulation windows（580 h），每个带有 hand-specific caption、hand steps、goal keyposes 和 interaction states。HArMo 在全部四个 in-domain metrics 上领先，best-of-8 MPJPE 达到 62.56 mm，比 15.4B 参数 Being-H0 低 23%，比 EMPIRE 低 28%。它也在 HOT3D 和 HoloAssist 上 zero-shot 泛化，相比 EMPIRE 误差分别低 34% 和 31%。消融进一步表明冻结 Step Writer 最重要，且 Keypose Head 的增益随双手移动距离增大。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "从一张第一人称帧、一句 caption 和当前双手姿态预测未来 5 s 双手 MANO 运动，难点是头动造成的视角变化、手部出视场、手物互遮，以及同一画面可有多种后续交互。",
+        "block_ids": [
+          "b000006",
+          "b000019",
+          "b000021"
+        ]
+      },
+      {
+        "text": "现有 VLM 方法多用 VLM features、离散动作 token 或计划 token 的隐式状态来表示目标，没有显式给出每只手该落在图像哪里、距离多远；而 VLM 本身不擅长精确定点和度量 3D 距离。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000014"
+        ]
+      },
+      {
+        "text": "多数端到端训练还会让运动梯度更新 VLM，条件表示随动作损失漂移，既可能破坏预训练知识，也让运动模块追着变化的表示去生成。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "EMPIRE 一类做法会先让 VLM 写手部计划，再冻结 VLM 生成运动，但运动模块主要读计划 token 状态。HArMo 保留冻结思路，但让模型额外写出图像可定位的目标手姿。",
+        "block_ids": [
+          "b000009",
+          "b000013",
+          "b000014"
+        ]
+      },
+      {
+        "text": "两阶段先训 Step Writer 生成 hand steps，再冻结它，只在全 token memory 上训目标定位头和 flow-matching 运动解码器：前者预测每只手在中点/终点的 patch、深度、3D 偏移和交互状态，后者据此生成双手 5 s 全关节运动。",
+        "block_ids": [
+          "b000027",
+          "b000036",
+          "b000038",
+          "b000052"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Stage 1 用 RynnBrain-4B，基于 Qwen3-VL-4B，读 512×512 帧、每 patch 的 DA3 depth token、caption 和 FoV，用 next-token loss 学写带左右手、动词和物体的 hand steps；视觉编码器和 Depth Anything 3 冻结。",
+        "block_ids": [
+          "b000022",
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000223"
+        ]
+      },
+      {
+        "text": "Stage 2 保留 Step Writer 全部 final-layer states 作 Full-Token Memory。一个两层 transformer 为左右手 mid/end 各生成目标：对 256 个 patch 和一个 out-of-view 类打分；若选中 patch，预测 sub-patch 点和 depth，用中心针孔模型抬成 3D 手腕偏移；若 out-of-view，则预测当前手腕偏移的高斯。交互状态 free、grasp、hold、release 由指尖是否接近掌心推导，不是真实接触标签。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000042",
+          "b000044",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "运动解码器是约 550M DiT，输入 50 帧相对当前姿态的 102 维 MANO 噪声序列、当前姿态、4 个 goal token 和标注 mask。运动 token 因果自注意力看条件，同时 cross-attend 整个 memory。训练先用带噪 GT goals，再切到 Keypose Head 采样 goals，并保留 goal-free 输入支持 CFG。推理时 Step Writer 和 Keypose Head 各跑一次，每个候选从 goal 分布采样后做 8 步 Euler。",
+        "block_ids": [
+          "b000051",
+          "b000052",
+          "b000060",
+          "b000062",
+          "b000064",
+          "b000211",
+          "b000227",
+          "b000235"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练数据来自 EgoDex Parts 1–4 的 417,288 个 5 s windows，约 580 h、62.6M 帧，统一成 mean-shape MANO，并配 caption、hand steps、由手姿推导的 goal keyposes 和 interaction states；HOT3D 和 HoloAssist 仅 zero-shot test。Stage1 训语言模型和 depth/FoV MLP；Stage2 冻结 Step Writer，只训 Keypose Head 与 Motion Decoder。",
+        "block_ids": [
+          "b000066",
+          "b000069",
+          "b000075",
+          "b000082",
+          "b000230",
+          "b000243"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "EgoDex best-of-8 MPJPE 上，HArMo 5.5B 为 62.56 mm，低于 Being-H0-14B 的 81.05 mm 和 EMPIRE 的 86.35 mm；其余三项为 Final 78.54、Wrist 49.68、Finger-relative 28.84 mm。",
+        "block_ids": [
+          "b000090",
+          "b000093"
+        ],
+        "benchmark": "EgoDex test set",
+        "method": "HArMo",
+        "task": "bimanual 5 s egocentric hand motion forecasting",
+        "metric": "MPJPE",
+        "value": 62.56,
+        "unit": "mm",
+        "baseline": "Being-H0-14B",
+        "baseline_value": 81.05,
+        "condition": "best-of-8"
+      },
+      {
+        "text": "在 HOT3D 上不做微调，HArMo 的 best-of-8 MPJPE 为 75.44 mm，比 EMPIRE 的 114.79 mm 低 34.3%。",
+        "block_ids": [
+          "b000099",
+          "b000107"
+        ],
+        "benchmark": "HOT3D",
+        "method": "HArMo",
+        "task": "zero-shot bimanual 5 s egocentric hand motion forecasting",
+        "metric": "MPJPE",
+        "value": 75.44,
+        "unit": "mm",
+        "baseline": "EMPIRE",
+        "baseline_value": 114.79,
+        "condition": "zero-shot, best-of-8"
+      },
+      {
+        "text": "在 HoloAssist 上不做微调，HArMo 的 best-of-8 MPJPE 为 76.81 mm，比 EMPIRE 的 112.06 mm 低 31.5%。",
+        "block_ids": [
+          "b000099",
+          "b000107"
+        ],
+        "benchmark": "HoloAssist",
+        "method": "HArMo",
+        "task": "zero-shot bimanual 5 s egocentric hand motion forecasting",
+        "metric": "MPJPE",
+        "value": 76.81,
+        "unit": "mm",
+        "baseline": "EMPIRE",
+        "baseline_value": 112.06,
+        "condition": "zero-shot, best-of-8"
+      },
+      {
+        "text": "在 EgoDex 的单次 forecast 上，HArMo K=1 MPJPE 为 67.00 mm，低于 EMPIRE K=1 的 106.71 mm，说明优势不完全依赖 best-of-8 oracle 选择。",
+        "block_ids": [
+          "b000095",
+          "b000099"
+        ],
+        "benchmark": "EgoDex test set",
+        "method": "HArMo",
+        "task": "bimanual 5 s egocentric hand motion forecasting",
+        "metric": "MPJPE",
+        "value": 67.0,
+        "unit": "mm",
+        "baseline": "EMPIRE",
+        "baseline_value": 106.71,
+        "condition": "single forecast, K=1"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最有迁移价值的是显式 goal keypose：让 VLM 负责语义步骤，再由独立 head 在图像网格中选目标 patch，结合 depth 和 FoV 抬成 3D 子目标，并给出 grasp/release 状态，供 flow action decoder 生成轨迹。若用到 VLA 或长程机器人操作，这种分解可把“做什么”和“手或末端执行器去哪里、何时接触”拆开，降低模型从 VLM hidden states 里隐式猜空间目标的负担；Full-Token Memory 也提示可以把 VLM 的图像和深度 token 直接暴露给动作模块。迁移前提是相机几何和 depth 可用，且弱标签能近似交互状态。",
+        "block_ids": [
+          "b000011",
+          "b000036",
+          "b000042",
+          "b000046",
+          "b000052",
+          "b000107"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，长链日常活动难以仅靠一帧和 caption 展开：后续子动作依赖前一步结果，同一画面也有多个合理未来。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000325",
+        "b000326"
+      ]
+    },
+    {
+      "text": "作者指出，严重手物或手手遮挡、双手离开视场时，单帧很难读出当前 grasp 和下一步接触目标。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000327",
+        "b000328",
+        "b000329"
+      ]
+    },
+    {
+      "text": "作者说明 interaction states 由手闭合规则得到，只是抓取状态的粗代理，不能覆盖擦、推等开掌接触，也没有物体真实接触。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000189"
+      ]
+    },
+    {
+      "text": "从审计结果看，caption 和 hand steps 仍有左右手互换、物体误分类、release 漏检等错误，尤其在遮挡下更明显；这些 VLM 标签误差可能继续影响 Step Writer 和 goal keypose 监督。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000285"
+      ]
+    },
+    {
+      "text": "Being-H0 使用其 released checkpoints，且论文提到其预训练数据可能包含部分 EgoDex test windows；同时各基线按本文协议被适配或重采样，某些对比并非完全同构。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000086",
+        "b000296"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心问题是第一人称双手操作的未来运动预测，涉及 VLM 条件生成、图像空间 grounding、depth 抬升、flow-matching 动作表示和具身数据构建，与具身基础模型、生成式动作表示、空间智能直接相关；它不是机器人策略部署，但属于支撑机器人学习的同一技术链路。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000011",
+        "b000036"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的可迁移机制很具体：冻结 VLM 后保留全 token memory，让独立 Keypose Head 在 image patches 中预测目标位置、depth、3D offset 和 interaction state，再由 flow-matching decoder 条件生成动作。该机制可迁移到 VLA 或长程操作策略中的子目标规划，用显式图像定位目标替代只从 VLM hidden states 猜空间落点，尤其适用于目标可被相机几何和 depth 可靠恢复、交互状态可弱标注的任务。",
+      "block_ids": [
+        "b000011",
+        "b000036",
+        "b000042",
+        "b000046",
+        "b000052"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.17691",
+    "version": 1,
+    "input_sha256": "e3906a9ca94bac767c28042733f13f4691b9f623df0a67094d70d08044130956"
+  },
+  "schema_version": "ohana-v61"
+}

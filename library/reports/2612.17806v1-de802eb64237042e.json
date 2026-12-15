@@ -1,0 +1,225 @@
+{
+  "research_types": [
+    "Sim-to-real transfer",
+    "RL policy repair",
+    "Weight-Space Programming",
+    "LLM agent harness",
+    "Robot manipulation",
+    "Interpretable failure localization"
+  ],
+  "abstract_zh": "仿真到真实迁移仍然是机器人强化学习中的关键挑战。当在仿真中表现可靠的策略在真实世界中失效时，从业者通常必须用修改后的仿真物理重新训练，或者直接在机器人上微调。这两条路都需要大量工程投入，而真实世界微调往往不切实际或不安全。我们的假设是，这些部署失败并非随机：sim-to-real 差距会系统性地改变策略的观测和动作效果，导致网络以结构化、局部化的方式失败。在只有少量已记录的训练和部署 rollout 的情况下，我们提示大语言模型（LLMs）推断发生了什么变化，并直接编辑策略权重而不进行梯度更新，从而修复策略，这一范式称为 Weight-Space Programming（WSP）。除了恢复任务成功率之外，所得到的编辑还能定位在动态偏移下哪些策略权重和输入—输出通路被破坏，为调试已部署策略提供了可解释工具。在相同 rollout 预算下，LLM 编辑后的策略在所有 16 个模拟操作 shift 设置中均优于微调策略，并在 Boston Dynamics Spot 上将真实世界任务成功率提高了最多 79%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "训练好的机器人 RL 策略在仿真里稳定，部署到真实机器人后因执行延迟、关节刚度变化、传感器噪声或偏置、物体尺寸/质量/摩擦变化、夹爪能力退化而失败。现有补救方式要么重新校准仿真物理，要么扩大 domain randomization 再训练，要么直接 finetune，工程量大、慢且可能不安全。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000020"
+        ]
+      },
+      {
+        "text": "作者问的是：只给 100 条训练环境和 20 条部署环境的已有 rollout，不再采数据、不做梯度更新，LLM 能否推断动态差异并编辑原策略权重恢复部署表现，同时指出哪些输入输出通路出了问题。",
+        "block_ids": [
+          "b000025",
+          "b000008",
+          "b000003"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是 Weight-Space Programming：LLM 直接读取和修改神经权重，而不是生成代码策略或触发重训练。本文把它用于 sim-to-real 失败修复，假设部署失败不是随机坏点，而是某条观测—动作通路被动态偏移改变，因此少量 rollout 足够定位局部权重问题。",
+        "block_ids": [
+          "b000014",
+          "b000007"
+        ]
+      },
+      {
+        "text": "关键约束是只改已有 MLP 权重，不能加层、不能梯度优化；修复必须从配对 rollout 和物理控制假设推出分析式编辑，避免把少量轨迹直接过拟合进策略。",
+        "block_ids": [
+          "b000021",
+          "b000024",
+          "b000029"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "仿真中先用 PPO 训练两层 MLP，控制 Franka 完成 Lift、Door、PickPlace、TwoArmLift；部署环境再叠加 Actuation、Perception、Object、Grasp 四类扰动。LLM 输入包括任务说明、MDP 规格、原权重、100 条训练 rollout 和 20 条部署 rollout，但不被告知具体扰动。",
+        "block_ids": [
+          "b000032",
+          "b000025",
+          "b000022",
+          "b000100"
+        ]
+      },
+      {
+        "text": "Harness 强制每一轮先写假设，再只执行一个 Python 动作，例如检查 rollout、分析权重或修改权重，并拒绝包含梯度更新等禁止操作，然后在无网、无 GPU 沙箱执行。最多 120 次代码执行和 150 轮，可审计复现。",
+        "block_ids": [
+          "b000029"
+        ]
+      },
+      {
+        "text": "真实机器人中，Spot 策略在 Isaac Lab 用三层 MLP PPO 训练并 zero-shot 部署；采集 20 条真实 rollout 与 100 条仿真 rollout 后，LLM 只缩放输入或输出权重、零掉错误反馈、重对齐上一动作，来补偿延迟、限幅和执行器变化。评估使用未给 LLM 的 held-out rollout 或目标。",
+        "block_ids": [
+          "b000046",
+          "b000104",
+          "b000051",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Sim 策略为 Robosuite + PPO + 256 隐藏单元两层 MLP；real 策略为 Isaac Lab + PPO + 512/256/128 隐藏单元三层 MLP。LLM 通过 API 访问，reasoning effort 设为 xhigh，并禁用内置 client tools；每个代码块被记录并可回放复现最终权重。",
+        "block_ids": [
+          "b000094",
+          "b000097",
+          "b000091",
+          "b000106"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "Robosuite 的 16 个 task-shift 组合中，LLM 编辑策略优于 20-episode PPO finetune 16/16，优于 200-episode finetune 15/16，12/16 达到或超过 1000-episode finetune；部署成功率中位提升 15 个百分点，最高 96 个百分点。",
+        "benchmark": "16 simulated manipulation shift settings (Robosuite)",
+        "task": "Lift、Door、PickPlace、TwoArmLift 的四类动态 shift",
+        "metric": "deployment success-rate improvement",
+        "method": "LLM-edited policies",
+        "baseline": "20-episode PPO finetune",
+        "value": 15,
+        "baseline_value": null,
+        "unit": "percentage points",
+        "condition": "same rollout budget",
+        "block_ids": [
+          "b000028",
+          "b000034"
+        ]
+      },
+      {
+        "text": "Spot 全身末端位姿跟踪：20 个目标的成功率从未编辑的 21.0% 提升到 Opus 5.5 的 100.0%；四个 LLM 平均提升 52.6 个百分点，末端振荡降低超过 92%。",
+        "benchmark": "Boston Dynamics Spot whole-body end-effector pose tracking",
+        "task": "将指尖移到目标并保持 1 秒",
+        "metric": "success within 2 cm",
+        "method": "Opus 5.5 edited policy",
+        "baseline": "unedited policy",
+        "value": 100,
+        "baseline_value": 21,
+        "unit": "% over 20 goals",
+        "condition": "mean across 3 repair runs; held-out goals",
+        "block_ids": [
+          "b000048",
+          "b000049"
+        ]
+      },
+      {
+        "text": "Spot 推箱子：20 个目标的成功率从未编辑的 85.0% 提升到 Sonnet 5.5 和两种 Fable 的 100.0%，Opus 为 93.3%；不过冲 episode 比例从 21.1% 升到最高 60.0%。",
+        "benchmark": "Boston Dynamics Spot box pushing",
+        "task": "用机械臂和机身把箱子推到目标位姿",
+        "metric": "success rate",
+        "method": "Sonnet 5.5, Fable 5.1, Fable 5.2 edited policies",
+        "baseline": "unedited policy",
+        "value": 100,
+        "baseline_value": 85,
+        "unit": "% over 20 goals",
+        "condition": "mean across 3 repair runs",
+        "block_ids": [
+          "b000050",
+          "b000052"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套 offline weight repair 可能迁移到小型 RL/VLA 策略的部署 debug：当策略能拿到权重且有正常/退化 rollout 日志，又不能在线重采或重训时，LLM 可诊断是输入缩放、动作输出还是上一动作通路被真实动态破坏。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000051",
+          "b000059"
+        ]
+      },
+      {
+        "text": "Harness 的每轮单假设、单动作、可复现审计，也可用于 agent 自我修正或世界模型诊断，把随机改权重约束成可检验的因果定位流程。",
+        "block_ids": [
+          "b000029",
+          "b000043",
+          "b000055"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "诊断到的网络区域较稳定，但编辑幅度可能过修或欠修，因为 LLM 依据 rollout 拟合的 surrogate model 不捕捉物体接触和夹爪动力学。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000043"
+      ]
+    },
+    {
+      "text": "真实推箱任务动力学更复杂，作者建议加入闭环测试，并计划让 harness 支持安全真实机器人 rollout。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000052"
+      ]
+    },
+    {
+      "text": "Door 对象扰动下，某些编辑虽提升成功率但过拟合扰动几何，不是真正学到通用修复。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000040"
+      ]
+    },
+    {
+      "text": "主定量证据集中在四个 Robosuite 任务和两个 Spot 任务；Sim 表中每个 LLM 通常一次修复 run，真实每策略三次 run，大规模 VLA 或长轨迹策略未直接验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000032",
+        "b000034",
+        "b000046",
+        "b000059"
+      ]
+    },
+    {
+      "text": "WSP 依赖可访问权重、完整 rollout 遥测和成功标签；对闭源 VLA、黑盒部署或没有配对日志的场景不直接适用。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000025",
+        "b000104"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 RL policy 在 sim-to-real shift 下的部署失败、离线修复和可解释定位，属于策略学习、机器人操作、agent 式修复和数据评估交叉的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其配对 rollout 加约束式权重编辑、局部化 input-output 通路诊断机制，可迁移到 VLA/RL 策略的测试时修复和 agent 式 debug；但实验主要在小型 MLP 上，尚不足以证明对大型多模态策略的通用性。",
+      "block_ids": [
+        "b000007",
+        "b000043",
+        "b000059"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.17806",
+    "version": 1,
+    "input_sha256": "11b626c9c1ba14fa7f4bbda37d9153b1f830ff4b9675292f2d1a9fd7b679ef76"
+  },
+  "schema_version": "ohana-v61"
+}
