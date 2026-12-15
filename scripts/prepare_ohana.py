@@ -1,4 +1,5 @@
 """Build the static reader's public files from a clean checkout, without running the pipeline."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -8,6 +9,64 @@ import sys
 
 def fields(row, names):
     return {name: row[name] for name in names if name in row}
+
+
+SUMMARY_FIELDS = ("id", "version", "date", "archive", "title", "title_zh", "topic", "tags", "heat", "code",
+                  "signals", "status", "report", "stage1", "stage2", "reason", "r", "t", "category", "core_incomplete")
+
+
+SIGNALS = ("signals", "heat", "code")
+REPORT = ("report", "stage1", "stage2", "status", "core_incomplete", "tags")
+REVIEW = ("r", "t", "category", "topic", "reason", *REPORT)
+
+
+def summary_hash(row):
+    return sha256(json.dumps(row, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def merge_edition(item, current, detail):
+    """Resolve a single public row. A reading report is independent of mutable signals."""
+    saved = fields(item["summary"], SUMMARY_FIELDS)
+    saved_detail = {**fields(saved, ("id", "version")), "l1": item["l1"]}
+    if current is None:
+        return saved, saved_detail
+
+    # Never attach a historical analysis to another version or changed input.
+    hashes = detail.get("content_hashes", {})
+    if (not saved.get("title") or not saved.get("version")
+            or fields(current, ("id", "version", "title")) != fields(saved, ("id", "version", "title"))
+            or detail.get("version") != saved["version"]
+            or hashes.get("title_sha256") != sha256(saved["title"].encode()).hexdigest()
+            or hashes.get("abstract_sha256") != item.get("abstract_sha256")
+            or not hashes.get("abstract_sha256")):
+        return current, detail
+
+    # A newer official report wins. Its absence alone must not erase the historical one.
+    row = dict(current)
+    if not row.get("title_zh"):
+        row["title_zh"] = saved.get("title_zh")
+    if row.get("report") and row["report"] != item.get("base_report"):
+        return row, detail
+
+    if item.get("base_review_sha256") == summary_hash(fields(current, REVIEW)):
+        # The replay supersedes the initial review, but not later production changes.
+        row = {**saved, **fields(row, ("title_zh", "l3"))}
+        detail = saved_detail
+        if item.get("base_signals_sha256") != summary_hash(fields(current, SIGNALS)):
+            for name in SIGNALS:
+                row.pop(name, None)
+            row.update(fields(current, SIGNALS))
+    elif saved.get("report"):
+        # A newly ingested L1 row can still display a matching historical report.
+        for name in REPORT:
+            row.pop(name, None)
+        row.update(fields(saved, REPORT))
+    return row, detail
+
+
+def public_records(rows):
+    keys = ("contribution", "inspiration_reason", "exclude_reason", "uncertainty_reason")
+    return [{**fields(p, ("id", "version")), "l1": fields(p.get("l1") or {}, keys)} for p in rows]
 
 
 def prepare(root, output):
@@ -61,11 +120,16 @@ def prepare(root, output):
         write(path, {"papers": [fields(p, keys) for p in read(path)["papers"]
                                 if p["status"] == "success"]})
 
-    for entry in read("library/index.json")["days"]:
+    manifest = read("library/index.json")
+    catalog = {entry["date"]: entry for entry in manifest["days"]}
+    published = {}
+    for entry in manifest["days"]:
         date = day(entry["date"])
         index = f"library/days/{date}.json"
         copy(index)  # Public summary rows produced by paper_library.write_index.
         for row in read(index):
+            if row.get("id"):
+                published[row["id"]] = date
             dates.add(day(row.get("archive") or date))
             for report in (row.get("report"), row.get("l3")):
                 if report:
@@ -74,9 +138,39 @@ def prepare(root, output):
                     copy(f"library/reports/{report}")
 
         records = f"library/records/{date}.json"
-        keys = ("contribution", "inspiration_reason", "exclude_reason", "uncertainty_reason")
-        write(records, [{**fields(p, ("id", "version")), "l1": fields(p.get("l1") or {}, keys)}
-                        for p in read(records)])
+        write(records, public_records(read(records)))
+
+    # Read-only historical editions never enter Library.rows, delivery, paid queues or caches.
+    # Merge at packaging time, retaining the original files and deferring to later production updates.
+    for snapshot in sorted((root / "library/editions").glob("*.json")):
+        date = day(snapshot.stem)
+        index = f"library/days/{date}.json"
+        records = f"library/records/{date}.json"
+        rows = {r["id"]: r for r in read(index)} if date in catalog else {}
+        details = {p["id"]: p for p in read(records)} if date in catalog else {}
+        for item in read(f"library/editions/{date}.json"):
+            row = item["summary"]
+            pid = row["id"]
+            if row["date"] != date or not re.fullmatch(r"[0-9]{4}\.[0-9]{4,5}", pid):
+                raise ValueError("Invalid reading edition")
+            # Preserve old direct Markdown links even after a new revision takes priority.
+            for report in {row.get("report"), item.get("base_report")} - {None}:
+                path = f"library/reports/{report}"
+                prefix = f'{pid}v{row["version"]}-'
+                if (not re.fullmatch(re.escape(prefix) + r"[0-9a-f]{16}\.md", report)
+                        or report != prefix + sha256(source(path).read_bytes()).hexdigest()[:16] + ".md"):
+                    raise ValueError("Invalid edition report")
+                copy(path)
+            if published.get(pid, date) != date:
+                continue
+            published[pid] = date
+            dates.add(day(row["archive"]))
+            rows[pid], details[pid] = merge_edition(item, rows.get(pid), details.get(pid, {}))
+        write(index, list(rows.values()))
+        write(records, public_records(details.values()))
+        catalog[date] = {"date": date, "count": len(rows)}
+    if (root / "library/editions").is_dir():
+        write("library/index.json", {**manifest, "days": [catalog[d] for d in sorted(catalog, reverse=True)]})
 
     for date in sorted(dates):
         path = f"data/arxiv/{date}.json"

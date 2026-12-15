@@ -1,0 +1,4110 @@
+[
+  {
+    "summary": {
+      "id": "2612.13645",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Controlling Robot Behavior at Inference Time: Weights-based SAE Steering in Vision Language Action Models",
+      "tags": [
+        "VLA",
+        "Interpretability",
+        "Concept Steering",
+        "Sparse Autoencoder",
+        "Robotics"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13645v1-b15adab8ea91e108.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 4,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "推理时的权重级稀疏自编码器干预"
+    },
+    "l1": {
+      "contribution": "提出基于稀疏自编码器的权重空间干预方法，通过解耦多义特征并直接调整权重向量来引导VLA模型行为，无需额外训练数据即可实现目标概念的精确放大与执行加速。",
+      "inspiration_reason": "提出基于SAE的权重空间（Weight-based）干预机制，而非传统的激活层干预。该机制直接修改VLA模型内部表示以引导行为，为在缺乏训练数据的情况下实现具身模型的零样本安全控制、概念解耦及推理时微调提供了全新的技术路径。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "48496ec9a2bd4a6e8fb9bfe6954ee9c8163caf319a6fa04b9b34dc14db2d302f"
+  },
+  {
+    "summary": {
+      "id": "2612.13621",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "SimNet++: From Real Captures to Physically Interactive Worlds",
+      "tags": [
+        "世界模型"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 4,
+      "category": "B",
+      "topic": "世界模型",
+      "title_zh": "SimNet++：从真实捕获到物理交互世界"
+    },
+    "l1": {
+      "contribution": "提出SimNet++数据集与重建框架，利用多模态LLM代理生成可编辑的部件级场景程序，结合几何对齐与物理细化技术，将真实场景转化为具备实例、材质和运动属性的物理交互仿真孪生体。",
+      "inspiration_reason": "利用多模态LLM代理自动构建包含关节、材质等物理属性的结构化场景程序，实现了从观测到可交互仿真环境的自动化重建。这种由大模型驱动的场景建模与物理对齐机制，可为具身智能提供高保真、细粒度的世界模型训练环境。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d723af9513bde96a93bd429f3efc353182d1036557f215077d920621d5f13815"
+  },
+  {
+    "summary": {
+      "id": "2612.13616",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "A Taxonomy of Remote Support Functions for Passenger Road Vehicle Fleets",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "乘客车队远程支持功能分类法"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶车辆远程支持功能的分类学分析。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "9c7e014959183e538ae40ef611759bdcddfbdd22b81dd87d4fe215edaabb3691"
+  },
+  {
+    "summary": {
+      "id": "2612.13613",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "VLA-HIL: Hardware-Aware Closed-Loop Evaluation of VLA Policies on Embedded Platforms",
+      "tags": [
+        "VLA",
+        "Embodied AI Evaluation",
+        "Simulation-based Benchmark",
+        "Hardware-in-the-Loop"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13613v1-2a48803f042bfae3.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "VLA-HIL：面向嵌入式平台的硬件感知闭环评估"
+    },
+    "l1": {
+      "contribution": "提出VLA-HIL闭环评估框架，整合嵌入式硬件与物理仿真，联合评估推理延迟、能耗与机器人任务表现，揭示硬件约束对VLA策略执行性能的影响，为具身模型部署提供关键评估指标。",
+      "inspiration_reason": "构建了集成嵌入式硬件与物理仿真的闭环评估框架（HIL），揭示了计算延迟、能耗对任务成功率和动作平滑度的具体影响。该机制为具身基础模型部署中的资源约束优化及测试时自适应提供了关键的工程基准与评估维度。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f315f39df6b16eb8d556a4cd04e8060ffa32b1b7b5f2453f72158ce474b8348f"
+  },
+  {
+    "summary": {
+      "id": "2612.13611",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "VAGA: Towards Scalable Subtask Supervision for Robot Foundation Models",
+      "tags": [
+        "Dataset",
+        "Benchmark",
+        "VLA",
+        "World Model",
+        "Policy Learning"
+      ],
+      "heat": 1,
+      "code": false,
+      "signals": {
+        "hf_upvotes": {
+          "value": 3,
+          "observed_at": "2026-12-13T09:51:03.883333+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13611v1-5b59afae6a96126e.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "VAGA：可扩展的子任务监督数据生成"
+    },
+    "l1": {
+      "contribution": "提出VAGA方法，通过检测机器人身体部位运动模式的视觉变化来定位动作事件边界，并利用视觉证据引导VLM聚合生成高质量的子任务标注，从而解决机器人基础模型高层规划监督数据稀缺问题。",
+      "inspiration_reason": "利用机器人身体部位运动模式的视觉突变来检测动作事件边界，进而指导VLM生成子任务标注。这种基于视觉-动作对齐的数据增强机制，解决了长视距任务中高层规划监督信号缺失的问题，可直接迁移至提升VLA或世界模型的时序理解能力。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "4b05b1b922b39195270a7c32aed20d98c00c2f3bb445a27464af5a7d28e738a5"
+  },
+  {
+    "summary": {
+      "id": "2612.13598",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "A Temporal Geometric-Information Coordination Framework for Smile Authenticity Recognition: Toward Socially Aware Robotics",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "用于微笑真实性识别的时间几何信息协调框架"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为社会机器人情感交互与面部表情识别研究。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a04e0ab9a39dd5ea978198f4d8cefd6a13b8dbbae3fcab0b38222ccc9d024701"
+  },
+  {
+    "summary": {
+      "id": "2612.13580",
+      "version": 3,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "FlashRUA: Slow-Early, Fast-Late Robot-Use Agents via Amortized Action Queues, Quick Preemption, and Queue-Level RL",
+      "tags": [
+        "Robot-Use Agent",
+        "Code-as-Policy",
+        "Reinforcement Learning",
+        "VLM",
+        "Agent Harness",
+        "Policy Learning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13580v3-496455850f6e4945.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent 系统",
+      "title_zh": "FlashRUA：基于 amortized 动作队列与快速抢占的机器人使用智能体"
+    },
+    "l1": {
+      "contribution": "提出FlashRUA框架，通过Quick Spotter实现0ms接触反射和盲视微动作，利用AST参数提升构建紧凑动作库，并结合PAP-GRPO和Hindsight Queue Stitching进行队列级强化学习训练。",
+      "inspiration_reason": "将动作执行拆解为盲视微动作并引入Quick Spotter进行快速抢占，结合队列级RL优化唤醒频率，该机制可迁移至WAM或VLA系统以解决长程任务中视觉反馈延迟导致的策略僵化问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "98a786cbf50d9d1a270b31b7015bd0c9642f2a965244e581531030cab9babe53"
+  },
+  {
+    "summary": {
+      "id": "2612.13548",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Is the Source Code There, and Does It Run? Availability and Reproducibility in Robotics",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "源代码是否存在且可运行？机器人领域的可用性与可复现性研究"
+    },
+    "l1": {
+      "contribution": "对ICRA、IROS等旗舰会议及期刊的论文进行大规模代码可用性调查，发现仅不到一半的承诺代码能成功复现，且多数需要修复，揭示了机器人领域开源代码的可复现性危机。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "4acfa1cda52286df3b1305b9093c82b51121a5a152595f137523dd43e1e0a344"
+  },
+  {
+    "summary": {
+      "id": "2612.13533",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "AERIS-SLAM: Active-Emitter Robust Infrared Structural SLAM for Extreme Low-Light Scenes",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "AERIS-SLAM：极端低光场景下的主动发射器鲁棒红外结构 SLAM"
+    },
+    "l1": {
+      "contribution": "提出AERIS-SLAM系统，通过形态学开运算抑制主动红外投影仪的点阵响应，并跟踪场景边界以实现极低光照环境下的鲁棒定位建图。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "571c7b02b30053b6d391f21fb3c690c9b02b23d53d68f9289910109a53c6011b"
+  },
+  {
+    "summary": {
+      "id": "2612.13532",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Touch in the Loop: Hierarchical Visuo-Tactile World Action Models for Contact-Rich Manipulation",
+      "tags": [
+        "VLA",
+        "World Model",
+        "WAM",
+        "Dataset",
+        "Policy Learning",
+        "Multimodal Representation"
+      ],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "hf_upvotes": {
+          "value": 1,
+          "observed_at": "2026-12-13T09:28:46.211269+00:00"
+        },
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 1,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "github_stars": {
+          "value": 1,
+          "observed_at": "2026-12-13T09:28:49.179329+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13532v1-f803204cc89620ba.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "Touch in the Loop：接触丰富操作的层次化视觉-触觉世界动作模型"
+    },
+    "l1": {
+      "contribution": "提出TouchCompass分层视觉-触觉世界动作模型，在预测、修正与调制三个时间尺度上整合触觉反馈，构建TouchAtlas大规模数据集，显著提升接触丰富操作任务中的策略鲁棒性与泛化能力。",
+      "inspiration_reason": "构建了分层视觉-触觉世界动作模型，在三个时间尺度上融合触觉反馈：慢速预测未来多模态状态、快速修正当前动作、中间层聚合触觉形成交互状态以调制去噪过程。这种细粒度触觉闭环建模机制为接触丰富操作中的世界模型精度与策略鲁棒性提供了重要参考。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a34edbd6a15a10e6b80308786bf78a9707d3bea32df49e6fb08ab09f5065a273"
+  },
+  {
+    "summary": {
+      "id": "2612.13518",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "OverDrive: Fast and Fresh Serving of Vision-Language Driving Programs on Camera Streams",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "OverDrive：面向摄像头视频流的快速、低时延视觉语言驾驶程序服务"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为自动驾驶场景下的视觉语言模型推理加速系统。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "1e13d5237048c6cc68bd0d8d29be8df6484dc17bd4f9d7d13c16b5351aeda7ae"
+  },
+  {
+    "summary": {
+      "id": "2612.13513",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Adaptive Behavioral Foundation Models: Continual Training from Reward-Free Experience",
+      "tags": [
+        "Behavioral Foundation Model",
+        "Test-time Adaptation",
+        "Reinforcement Learning",
+        "World Model Proxy",
+        "Continual Learning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13513v1-0e45572e316d33e4.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "自适应行为基础模型"
+    },
+    "l1": {
+      "contribution": "提出AdaBFM框架，通过奖励-free的持续微调适应未见动力学，利用因果记忆和信念更新引导任务兼容经验的收集，在多种配置下实现零样本及持续训练后的高性能。",
+      "inspiration_reason": "利用因果记忆和继承者信念分布实现零样本策略适应，可迁移至具身基础模型的测试时动态适应，通过预测不确定性指导在线经验收集以提升泛化能力。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "73419034a32f7fe5fcd5bf2263ee40091be96cf368a31fd50dc0ffd5f5a6f2d8"
+  },
+  {
+    "summary": {
+      "id": "2612.13510",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "Contact-Informed Visuomotor Interface: Learning Force-Vision Fusion in Image Space for Contact-Rich Manipulation",
+      "tags": [
+        "VLA",
+        "IL",
+        "Multimodal Fusion",
+        "Policy Learning",
+        "Contact-rich Manipulation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.13510v2-fb639dadaf85d9f5.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "CIVI：面向接触丰富操作的接触感知视觉运动接口"
+    },
+    "l1": {
+      "contribution": "提出CIVI接口，通过动作监督教师网络融合力矩历史与视觉Token，由学生渲染器蒸馏为图像残差，使下游策略无需修改架构即可共享接触敏感表示，显著提升成功率。",
+      "inspiration_reason": "在图像空间融合力觉信息生成残差图像，使视觉骨干网络能隐式感知接触状态。该机制可迁移至纯视觉VLA模型，增强其在接触丰富操作中对物理交互状态的表征能力。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "ef24aa9b23a18a8f319f5b53589879faee4a4aa604eab94ef2726fc8288ff528"
+  },
+  {
+    "summary": {
+      "id": "2612.13474",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "CoEvoDAgger: A Self-Improving Agentic DAgger Framework for Robot Manipulation",
+      "tags": [
+        "VLA",
+        "Agentic DAgger",
+        "Robot Manipulation",
+        "Self-Improving Agents",
+        "Policy Learning",
+        "Data Generation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13474v1-8f29cbb83c8b1a08.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "自进化代理DAgger框架"
+    },
+    "l1": {
+      "contribution": "提出CoEvoDAgger框架，构建可逆探索树使代理教师试错并回溯，将成功与失败分支对比转化为可复用技能，通过交替接管与归还机制实现无人类监督的师生协同进化。",
+      "inspiration_reason": "构建可逆探索树将失败轨迹转化为可复用技能，并通过交替接管与归还机制缓解分布偏移；该自我改进闭环及错误驱动的技能提取范式可直接迁移至Agent系统的递归自我改进（RSI）研究。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "6944242f43ef4a1eef64c2b92f418ef817bf38dcde099ffe7fa46ae58bc96bcd"
+  },
+  {
+    "summary": {
+      "id": "2612.13438",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "LeapBot-CE: Learning Cloud-Edge Interfaces for Asynchronous World Action Models",
+      "tags": [
+        "WAM",
+        "VLA",
+        "Policy Learning",
+        "Cloud-edge Interface",
+        "Representation Compression"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13438v1-d8c55983fc2307a3.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "异步世界动作模型的云边接口"
+    },
+    "l1": {
+      "contribution": "提出LeapBot-CE接口，通过压缩云端视频专家的状态令牌并在本地结合当前观测生成动作，利用配对年龄监督训练以抵抗云边通信延迟，保持高同步成功率。",
+      "inspiration_reason": "提出规划令牌编解码器压缩云端状态并配合年龄监督处理时序错位，该云边解耦接口与时空鲁棒性训练机制可迁移至远程部署的大规模具身基础模型服务，解决高延迟下的策略失效问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "cec616455466ca3cc64c35f034f5b50a520ab6e0ab5e62cc236545bbf0d98845"
+  },
+  {
+    "summary": {
+      "id": "2612.13415",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-10",
+      "title": "Division of labour in soft electrostatic muscles",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "柔性静电人工肌肉中的分工"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为软体肌肉机械结构与执行器硬件设计。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e3173684b3afd1264267956da73649770bfb02d02462cd058da827bf133e0e11"
+  },
+  {
+    "summary": {
+      "id": "2612.13404",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PrototypeBench: Real-World Robot Evaluation with Reproducible Scenes, Automated Scene Switching, and Process Understanding",
+      "tags": [
+        "Benchmark",
+        "VLA Evaluation",
+        "VLM Evaluation",
+        "Sim-to-Real",
+        "Robot Manipulation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {
+        "hf_upvotes": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:28:46.027974+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13404v1-0f7d7c81b2e038f1.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "原型基准：真实世界机器人评估"
+    },
+    "l1": {
+      "contribution": "提出PrototypeBench平台，集成模块化夹具与自动化场景切换机制，提供基于规则的流程评估，揭示仿真与真实性能的相关性及现有VLM在过程理解上的不足。",
+      "inspiration_reason": "建立包含自动化场景切换与程序化规则评估的真实世界基准，其过程理解评估机制可迁移至具身智能的Sim-to-Real验证体系，解决仿真与现实性能倒挂及评估标准缺失问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "1dc90b2b52e76fd7143ea59dc2bb2ecfee6421d39f0a7c944a2c8ba980b11dd0"
+  },
+  {
+    "summary": {
+      "id": "2612.13398",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Lifelong Geometric Optimization of Roadmap Networks Accounting for Multi-Robot Motion Interference and Varying OD Demand",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "考虑多机器人运动干扰与起讫点需求变化的路线图网络终身几何优化"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为多机器人系统的静态路径规划与路网几何优化。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "b7ad8e82d16139941e269e528f97fffbbd1bcb52fc26fa2e5208dbde1c7f8b65"
+  },
+  {
+    "summary": {
+      "id": "2612.13380",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Beyond the Executed Prefix: Risk-Aware Full-Chunk Optimization for Robotic Manipulation",
+      "tags": [
+        "VLA",
+        "WAM",
+        "World Model",
+        "Manipulation",
+        "Safety Layer"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13380v1-7a32e7f2dedf936b.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "策略学习",
+      "title_zh": "面向机器人操作的风险感知全块优化"
+    },
+    "l1": {
+      "contribution": "提出CRISP方法，利用策略输出的完整动作块后缀进行障碍物预测对齐，联合优化当前安全决策与后续运动风险，通过控制屏障函数过滤实现无碰撞操作。",
+      "inspiration_reason": "利用完整动作块的后缀进行风险预判并指导当前安全干预，该基于未来轨迹预测的安全过滤机制可迁移至具身Agent的安全约束执行，在不修改主策略前提下提升复杂环境下的安全性。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "3bac1d7f9440272245f6ca3f5d86289619e526c258c8c38d6136c0c024cc76ef"
+  },
+  {
+    "summary": {
+      "id": "2612.13376",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "A Non-Visual, Ego-Centric Predictive World Model for RoboCup Soccer Games",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 2,
+      "category": "C",
+      "topic": null,
+      "title_zh": "一个用于RoboCup足球比赛的非视觉、自预测世界模型"
+    },
+    "l1": {
+      "contribution": "构建基于笛卡尔坐标系的非视觉预测世界模型，应用于RoboCup足球比赛，在降低硬件要求的同时实现了亚米级的预测误差。",
+      "inspiration_reason": "在笛卡尔坐标系而非原始图像上构建预测世界模型，这种低维状态空间的建模方式可为具身智能中降低世界模型计算复杂度、提高局部推理速度提供简化建模范式参考。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "21b1b69281d478e88146111a0f8f5aab9dc437dae9fec730a624316e0911d1b3"
+  },
+  {
+    "summary": {
+      "id": "2612.13374",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Stable Deformation Flight of Multilinked Aerial Robots Near Ceilings Considering Ceiling Effect and Rotor-to-Rotor Interference",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "考虑天花板效应与旋翼间干扰的多连杆空中机器人近天花板稳定变形飞行"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为多旋翼无人机近天花板飞行的推力补偿与稳定控制。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "cf6cee0c506c7df383e7fcc0d1fc5afe8cc7c2668135b44c3ab86303c591d00e"
+  },
+  {
+    "summary": {
+      "id": "2612.13359",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "WholeDex: Hand Pose as an Interface for Whole-Body Dexterous Interaction Generation from Human Videos",
+      "tags": [
+        "具身基础模型"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "基于手部姿态接口的全身灵巧交互生成框架"
+    },
+    "l1": {
+      "contribution": "提出Hand-Pose-as-Interface机制，利用抓取几何作为双向接口，将单目视频中的全身动作先验与目标机器人抓握约束组合，实现跨对象和跨构型的灵巧操作数据生成与策略迁移。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "9b6590ebce52872076efdfafa5aca77d163ad84c14ba60ff10c5f584df9ad708"
+  },
+  {
+    "summary": {
+      "id": "2612.13357",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Scale2Act: Exploring Efficient Embodied Pretraining Recipe with Egocentric and Robot Experience",
+      "tags": [
+        "World-Action Model",
+        "Embodied Pretraining",
+        "Egocentric Data",
+        "Data Curation",
+        "Policy Learning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13357v1-3f3e1ef4111126ae.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "结合自我视角与机器人经验的高效具身预训练方法"
+    },
+    "l1": {
+      "contribution": "系统研究第一人称人类数据与机器人演示的整合策略，开发统一数据策展管道，构建涵盖多样化任务的细粒度标注数据集，并验证了高效可扩展的具身预训练配方。",
+      "inspiration_reason": "提出的统一数据策展管道（Scale2Act-Forge）及人形经验与机器人演示的融合策略，可为VLA/WAM的大规模具身预训练提供高质量、细粒度标注的数据构建范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "25e758d800ec74833918501940b8dfe44ffa1f03ae028e7a22ca09124b44293b"
+  },
+  {
+    "summary": {
+      "id": "2612.13298",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "What Do Continual World Action Models Actually Forget?",
+      "tags": [
+        "WAM",
+        "VLA",
+        "World Model",
+        "Continual Learning",
+        "Generative Replay",
+        "Policy Learning",
+        "Representation-Readout Stability"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.13298v1-1e739f01fed277fb.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "世界动作模型在持续学习中的遗忘机制分析与策略"
+    },
+    "l1": {
+      "contribution": "分析世界动作模型在持续学习中的表现不对称性，发现早期遗忘源于表征漂移导致的动作读取接口断裂，提出SPARK机制通过冻结主干网络和学习轻量级注意力前缀来稳定策略访问接口。",
+      "inspiration_reason": "揭示持续学习中世界模型的表征漂移导致动作读取接口失效而非知识遗忘，提出的SPARK机制通过冻结骨干网络学习注意力前缀及固定解码器恢复动作，为WAM的持续学习与技能保留提供了关键范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f40965e82752e489c8453af1328bb774d5d22688b752b42889e10e9602c62af2"
+  },
+  {
+    "summary": {
+      "id": "2612.13296",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Knowing Where It Matters: Branching Off Demonstrations for On-Policy and Corrective Preferences in VLA Post-Training",
+      "tags": [
+        "VLA",
+        "RL",
+        "IL"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.13296v1-0e84ae8eb6573a5d.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "面向VLA后训练的基于演示锚点的动作级偏好树"
+    },
+    "l1": {
+      "contribution": "提出ADAPT框架，以成功演示为基准构建树状结构，在策略偏离点采样替代动作并生成校正分支，利用策略 rollout 的成功率进行无人工干预的细粒度动作级偏好优化，提升策略在未知状态的鲁棒性。",
+      "inspiration_reason": "提出的ADAPT框架利用成功演示为树根，在策略偏离处采样替代动作并插值校正分支，通过 rollout 成功率进行细粒度动作级偏好监督，为解决VLA部署时的局部状态泛化与错误修正提供了具体机制。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "374ba9db6ea4fe391851abb6aae8d09e9aa9ed747c58425dd8490c43ef664c68"
+  },
+  {
+    "summary": {
+      "id": "2612.13258",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "WorldAA: A Unified Framework for World Model Evaluation and Capability Analysis",
+      "tags": [
+        "World Model",
+        "Benchmark",
+        "Evaluation",
+        "VLA",
+        "Video Generation",
+        "Agent Harness"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13258v1-c3647c829f3bc729.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "strong_signal",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "世界模型统一评估框架与能力分析"
+    },
+    "l1": {
+      "contribution": "建立WorldAA统一评估框架，针对通用世界模型、WAM、VLA等多种范式，从四个任务类别和八个能力维度进行系统化评测，提出WorldAA指数以解耦特定任务性能与覆盖度感知的全局性能。",
+      "inspiration_reason": "提供的WorldAA统一评估框架覆盖多种模型范式的能力维度，其解耦任务支持与整体性能的指数体系，可直接用于评估VLA/WAM等具身智能模型的真实物理执行能力与泛化性。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "304dfca36d43713001bbc359103e2fb48a0aaedcf803e37287d42a3805d0f5f6"
+  },
+  {
+    "summary": {
+      "id": "2612.13257",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "BATPriors: Learning Behavior-Aware Trajectory Priors for End-to-End Autonomous Driving",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "BATPriors：面向端到端自动驾驶的行为感知轨迹先验学习"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为端到端自动驾驶的行为感知轨迹先验生成与规划。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "219b0cc5d83b176c7ebe53479a7edea50842a73a718497adf6599b45f7c9ce9c"
+  },
+  {
+    "summary": {
+      "id": "2612.13253",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Learning to Act from Unified Visual Experience",
+      "tags": [
+        "Embodied Foundation Model",
+        "Visual Policy",
+        "Representation Transfer",
+        "Generative Action"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13253v1-d4b18839f8a7fa43.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "基于统一视觉体验流的具身行动学习"
+    },
+    "l1": {
+      "contribution": "提出视觉体验Transformer（VET），将当前视图与任务相关的历史、演示和未来帧序列化为统一的视觉体验流，通过共享DINO编码和因果时间聚合，实现跨信息源和不同本体结构的表示迁移与记忆检索。",
+      "inspiration_reason": "提出的视觉体验流（Visual Experience Stream）与VET架构，通过共享编码和因果时间聚合处理异构视觉上下文，为具身Agent解决长程记忆检索和多源信息融合提供了新的时空建模思路。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "6108e406fb2993cf8c4624ccf742ec11bfe7e905bc34cd57dd39349e3e3da0aa"
+  },
+  {
+    "summary": {
+      "id": "2612.13247",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Task-conditioned Generative Design of Robotic Hands with Simulation in the Loop",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "仿真在环的任务条件式机器人手生成设计"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为基于大语言模型和仿真反馈的机械手结构设计。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "7524a15617cdc0ae471a46bd6589e33d6434f23aeabaf9e3e855c2c387d206fd"
+  },
+  {
+    "summary": {
+      "id": "2612.13239",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PhysGuide: Steering Robotic Actions through Active Physical Perception",
+      "tags": [
+        "VLA",
+        "WAM",
+        "Agent System",
+        "Active Physical Perception",
+        "Physical Property Estimation",
+        "Benchmark",
+        "Visuo-tactile Learning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.13239v1-85f09b3a4fba7bd6.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "通过主动物理感知引导机器人动作的Agent框架"
+    },
+    "l1": {
+      "contribution": "提出PhysGuide框架，结合LLM Agent推理与受控视触交互的主动物理感知，利用全局Transformer估计器获取物体物理属性，指导VLA/WAM策略在具有物理依赖性的操作中做出准确决策。",
+      "inspiration_reason": "提出的PhysGuide框架将LLM Agent与主动物理感知工具耦合，利用全局Transformer估计器获取定量物理属性，为具身Agent在处理依赖物理属性的复杂操作任务时提供了具体的感知增强与决策闭环机制。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "772ae74d53f9e4f1992d6f6b3d66f68567d1ed3477dad2e77643c549af2deb09"
+  },
+  {
+    "summary": {
+      "id": "2612.13193",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Robota-RSI: Toward Unified Harness Pre-Training, Consolidation, and Post-Training for Robot-Use Agents",
+      "tags": [
+        "Agent Harness",
+        "Robot-use Agent",
+        "Recursive Self-Improvement",
+        "Tool Calling",
+        "Policy Adaptation",
+        "Cross-Backbone Transfer"
+      ],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "hf_upvotes": {
+          "value": 2,
+          "observed_at": "2026-12-13T09:28:45.721201+00:00"
+        },
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "github_stars": {
+          "value": 56,
+          "observed_at": "2026-12-13T09:28:53.137631+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.13193v1-c869ff54409fb480.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "Robota-RSI：具身Agent递归自我改进与统一Harness训练"
+    },
+    "l1": {
+      "contribution": "提出自动化递归自我改进框架，通过预训练共享策略、工具组合固化及后训练适应，提升多任务成功率并实现跨平台迁移。",
+      "inspiration_reason": "提出的工具组合打包与技能固化机制，可为VLA的长期记忆管理和复杂任务规划提供结构化技能表示，降低在线推理成本。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "0246c1390e8f26c1c784b0fb5f66e643954ba9bc7f82e2742f2787806c0ece3a"
+  },
+  {
+    "summary": {
+      "id": "2612.13192",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "GraphGit: A Robotic Manipulation System with Scene-Graph Memory and Checkable World Modeling",
+      "tags": [
+        "VLA",
+        "World Model",
+        "Agent",
+        "Memory"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13192v1-5eaa4f696e24a251.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 4,
+      "t": 5,
+      "category": "A",
+      "topic": "空间智能",
+      "title_zh": "GraphGit：基于场景图记忆与可检查世界模型的操纵系统"
+    },
+    "l1": {
+      "contribution": "利用带类型提交的历史场景图作为记忆，并通过世界模型预测下一步变更来生成子目标，实现对机器人自身动作的显式验证。",
+      "inspiration_reason": "基于版本化场景图的变更记录与可验证世界模型，为具身智能解决长程记忆和动作执行闭环验证提供了明确的结构化方案。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "58ffc9f838058bc3998f9fa24758e815bccc99e68870f68fa9c0f51c4b1009d9"
+  },
+  {
+    "summary": {
+      "id": "2612.13137",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Execution-Constrained Action-Chunk Learning for Few-Episode Quadruped Locomotion Adaptation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "用于四足机器人少回合运动适应的执行约束动作块学习"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为四足机器人的局部地形自适应步态控制算法。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "8259ee89d6edf683d5779107de116deaf8a305f20e3c421cb82bd1016aa31e2c"
+  },
+  {
+    "summary": {
+      "id": "2612.13120",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-10",
+      "title": "vla-hip: Real-Time Vision-Language-Action Inference on an AMD APU with HIP Kernels and Reference-Gated Numerics",
+      "tags": [
+        "VLA",
+        "World Model",
+        "WAM",
+        "推理加速",
+        "边缘部署",
+        "Benchmark"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.13120v2-f355697363533cff.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "基础模型架构",
+      "title_zh": "vla-hip: AMD APU上的实时视觉-语言-动作推理引擎"
+    },
+    "l1": {
+      "contribution": "开发单HIP推理引擎支持11个开源VLA策略，通过定制GEMM和注意力内核实现比CPU参考引擎7.9至22.7倍的加速及显著能效提升。",
+      "inspiration_reason": "针对AMD APU定制的HIP推理引擎及GEMM/Attention内核优化，为具身基础模型在低成本边缘设备上的高效部署提供关键技术路线。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "06893a521a9dea8b2bb703a70204030705d0dd4ecc2e7db1c916dbfb96e98ed6"
+  },
+  {
+    "summary": {
+      "id": "2612.13117",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "LOD-Grasp: Language-Aligned Diffusion with Part-Orientation Conditioning for Task-Oriented Grasping",
+      "tags": [
+        "Task-Oriented Grasping",
+        "VLA",
+        "Diffusion",
+        "Dataset",
+        "Sim-to-Real"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.13117v1-562939125202af28.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "生成式模型",
+      "title_zh": "LOD-Grasp：面向任务导向抓取的语言对齐扩散模型"
+    },
+    "l1": {
+      "contribution": "提出条件扩散框架学习可控抓取先验，利用LoRA适配器将自然语言指令映射至功能部件与方向条件空间，实现高精度Sim-to-Real抓取。",
+      "inspiration_reason": "将语言指令映射到功能部件与方向的条件扩散空间，可为生成式动作表示提供细粒度的语义对齐范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "83ce10e4ffbf2d49a7d0c9e53cdbac7d2b5bf00f35704c8a3b4d119e2e55ae15"
+  },
+  {
+    "summary": {
+      "id": "2612.13112",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "YoJo: Low-Cost Verification and Correction of Road Map Attributes from Driving Video",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "YoJo：利用行车视频低成本道路地图属性核验与纠错"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶环境中的道路属性检测与地图校正。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "b54f0ecc79d5c921b5095a26357a943c59c2f115f68254a08ddac884f7fcc382"
+  },
+  {
+    "summary": {
+      "id": "2612.13083",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "EnRoute3D: Active 3D Exploration in Occluded Spaces with Mobile Manipulators",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "EnRoute3D：使用移动机械臂主动探索存在遮挡的三维空间"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为移动操作器的三维主动探索路径规划与避障。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "76d6124e48fda9069fd122cfb922be2151f88b9d384a59d06cb2f8ab80bfb473"
+  },
+  {
+    "summary": {
+      "id": "2612.13074",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Detection of Moving Objects via an Event-based Camera and a Fast Steering Mirror",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "使用事件相机与快速转向反射镜检测运动物体"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为无人机或高速移动物体的事件相机感知与自运动补偿。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "1c68adbd141d9f11ba690ae183ea3743dd655b9177160a71af05cae15969481a"
+  },
+  {
+    "summary": {
+      "id": "2612.13060",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "Grounded, Automated, and Explainable: A Neurosymbolic Framework for Robot Affordance Reasoning",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "有现实依据、自动化且可解释的机器人可供性推理神经符号框架"
+    },
+    "l1": {
+      "contribution": "构建神经符号框架，通过LLM引导将硬件描述抽象为知识图谱，结合本体推理生成多智能体协同可用性解释。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "b5cb38ba2d9723c0e5ce876ffaa33412c5e24de648f2bf6c00a1e68cb39eb4d5"
+  },
+  {
+    "summary": {
+      "id": "2612.13021",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Retrospection, Inspection and Prospection: Holistic Temporal Modeling for Vision-and-Language Navigation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "回顾、审视与前瞻：视觉语言导航的整体时序建模"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶场景下的视觉语言导航与行为解释。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e6abe51a2a4c32f65ae903ea2ff7e27fdd31d7df9dd24bdbc0c0430c68e9d8af"
+  },
+  {
+    "summary": {
+      "id": "2612.13013",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Improving Human Traversal-Time Prediction by Learning Context-Dependent Walking Speed Dynamics",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "通过学习依赖于情境的步速动态改善人类通行时间预测"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a6d1a4aeee8df182bcdfb9bc09fa4104bc381cc0728b503c80b4676cf37dc835"
+  },
+  {
+    "summary": {
+      "id": "2612.13002",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PIVOT: Policy Improvement via Trust-Region Optimization from Deployment Experience",
+      "tags": [
+        "VLA",
+        "RL",
+        "IL",
+        "Post-training",
+        "Flow Matching",
+        "Bimanual Manipulation",
+        "Distributional TD Learning"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "partial",
+      "report": "2612.13002v1-064a4f9e79052020.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "策略学习",
+      "title_zh": "基于信任域流匹配的机器人策略迭代改进"
+    },
+    "l1": {
+      "contribution": "提出PIVOT系统，利用TRFO在信任域内统一处理异构部署经验，通过符号优势值吸引高价值转移并排斥低价值转移，实现单调的策略提升。",
+      "inspiration_reason": "TRFO利用符号优势值统一分布学习，解决异构部署数据（演示、修正、自主）的冲突更新问题。该机制可迁移至具身Agent的在线学习与策略优化，有效融合多源反馈信号。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "7ef8ce1efae8f7f767588de47c6758630d71ebf2f0ce8fd41c34220a977aac79"
+  },
+  {
+    "summary": {
+      "id": "2612.12981",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "AeroWAM: Progress-Aware World Action Model for Long-Horizon Aerial Vision-Language Navigation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "AeroWAM：面向长时程空中视觉语言导航的进度感知世界动作模型"
+    },
+    "l1": {
+      "contribution": "提出AeroWAM，将历史视觉记忆压缩为Token以生成历史感知的动作，联合预测终止信号与未来状态，实现长程指令下的可靠导航。",
+      "inspiration_reason": "动作条件视频生成中的进度感知与终止信号预测机制可用于长程任务规划。但核心对象为无人机，属于专用方法。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c1e97254b2a97682ac1f73d4e0c6f5a291568865d7a46459a289ea25278a4a3d"
+  },
+  {
+    "summary": {
+      "id": "2612.12970",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PokeVIO: 1-bit Deep Patch-based Fully Differentiable Visual-Inertial Odometry",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "PokeVIO：基于 1 比特深度图像块的全可微视觉惯性里程计"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "ccedbfd86143ccb12233fafcf67eec648902ccea303f49f7b3df4afd90c2ff92"
+  },
+  {
+    "summary": {
+      "id": "2612.12968",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "Motion Atlas: Zero-Shot Humanoid Control via Execution-Aware Graph Search",
+      "tags": [
+        "策略学习"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 3,
+      "category": "C",
+      "topic": "策略学习",
+      "title_zh": "Motion Atlas：基于执行感知图搜索的人形机器人零样本控制"
+    },
+    "l1": {
+      "contribution": "提出Motion Atlas，通过端到端训练的控制器预测一秒后的状态结果，利用图搜索根据风险校准选择指令，实现人形机器人的零样本控制和鲁棒恢复。",
+      "inspiration_reason": "基于执行感知的图搜索在测试时规划动作指令，而非直接预测结果。这种将预测与规划解耦、通过搜索可靠路径的方法可迁移至世界模型驱动的策略评估，提高复杂动态下的决策鲁棒性。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "7b71d4429e9513811a422d37cb556e72c763c86e3d055c31ec7729e4ac2f7d82"
+  },
+  {
+    "summary": {
+      "id": "2612.12930",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "VectorReLoc: Reliable Vectorized SD Map Visual Re-localization with Contrastive Feature Alignment",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "VectorReLoc：利用对比特征对齐实现可靠的矢量化标清地图视觉重定位"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f8973d2842f8697a3673036037c9dc5451005154badd0630e3d3e6f56295eceb"
+  },
+  {
+    "summary": {
+      "id": "2612.12927",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Structured Experience Distillation for VLA Self-Improvement",
+      "tags": [
+        "VLA",
+        "Recursive Self-Improvement",
+        "Policy Learning",
+        "IL",
+        "RL",
+        "Benchmark Evaluation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12927v1-7711328f52731949.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "面向VLA自我改进的结构化经验蒸馏"
+    },
+    "l1": {
+      "contribution": "提出StED，利用MCTS收集多样化成功行为和替代动作的相对价值，通过结构化蒸馏强化高价值动作，并结合Q评估器指导后续搜索，实现VLA模型的递归自我提升。",
+      "inspiration_reason": "StED利用蒙特卡洛树搜索提取结构化经验并通过Q评估器指导搜索，实现了VLA模型的递归自我改进。其结构化蒸馏与搜索引导机制直接对应具身智能中核心的自进化与持续学习范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "226b2190ebdf5148a6f67e9db5bd24cb6ac33a07503ed72c7dca490190973a77"
+  },
+  {
+    "summary": {
+      "id": "2612.12919",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PreFlight: Agent Review and Inference-Time Guidance for Frozen Vision-Language-Action Policies",
+      "tags": [
+        "VLA",
+        "Agent",
+        "推理时引导",
+        "空间智能",
+        "策略学习",
+        "Benchmark"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12919v1-32107fb1f6abec85.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "面向冻结VLA策略的代理审查与推理时引导"
+    },
+    "l1": {
+      "contribution": "提出PreFlight，将代理的空间推理转化为结构化参考约束，在推理时引导冻结的VLA策略进行采样，通过显式的执行轨迹连接高层选择与底层命令。",
+      "inspiration_reason": "PreFlight利用外部代理进行空间推理生成参考约束，无需微调即可引导冻结的VLA策略。这种测试时干预与推理时计算扩展机制为解决具身模型局部决策缺陷提供了明确思路。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "11dbdbd77a1dc4e9588a4f5e003c99d3018bd168936618498529d74e03a2dab1"
+  },
+  {
+    "summary": {
+      "id": "2612.12911",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Embodied Veto for Vision-Language-Action Policies: Training-Free Runtime Subtask Selection via Low-Level Trajectory Previews",
+      "tags": [
+        "VLA",
+        "具身智能",
+        "测试时规划",
+        "机器人操作"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12911v1-48335b150467a7c4.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "基于轨迹预览的具身否决机制"
+    },
+    "l1": {
+      "contribution": "提出Embodied Veto，在推理时预览冻结VLA策略生成的末端轨迹，当检测到碰撞风险时自动否决当前子任务并切换到成本最低的候选子任务。",
+      "inspiration_reason": "Embodied Veto通过预览冻结VLA策略生成的末端轨迹来实时否决不可行子任务。这种低成本、无需训练的运行时可行性检查机制，可有效增强具身Agent在多障碍环境中的鲁棒性。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "0058d32ce2804cf6e9425de5c9b9a5cfa0b9f6af645db0c05768c0282f032c20"
+  },
+  {
+    "summary": {
+      "id": "2612.12850",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "XR and AI for Sustainable Building Renovation: An Integrated Measure-Model-Make Approach",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "面向可持续建筑改造的扩展现实与人工智能：测量、建模与建造一体化方法"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "涉及XR与AI辅助的建筑翻新流程，包含部分空间规划和任务分配概念，但缺乏具身智能的核心技术细节，借鉴价值有限。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5f0c32dbae4916e1107c1c4376f52257a86f781a7d03408bb9f808bf368fb433"
+  },
+  {
+    "summary": {
+      "id": "2612.12818",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "RoboAct-WorldVLA: Reinforcing Action Generation with a Latent Action-Understanding World Model",
+      "tags": [
+        "VLA",
+        "World Model",
+        "RL",
+        "IL",
+        "Policy Evaluation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12818v1-0e27a96c8912b541.md",
+      "stage1": "partial",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "RoboAct-WorldVLA：基于潜在动作理解世界模型的动作生成强化"
+    },
+    "l1": {
+      "contribution": "提出RoboAct-WorldVLA框架，利用预训练解耦潜空间中的动作理解世界模型预测候选动作的未来表征，并通过语言对齐的价值评估器筛选任务一致的动作，结合离线演示与在线仿真奖励进行优化。",
+      "inspiration_reason": "利用解耦潜空间预测动作未来表征，并通过语言对齐的价值评估器抑制不一致动作，该机制可迁移至VLA策略优化，提供无需环境交互的动作质量评估信号。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "4b6a1a73e1615201bdc87276c0fbfb5cdba5a4a8e4e71f0a251421963ed0a7cd"
+  },
+  {
+    "summary": {
+      "id": "2612.12812",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Integrating Symbolic and World Model Planning via Learned Abstraction and Concretization",
+      "tags": [
+        "World Model",
+        "Embodied Planning",
+        "Symbolic Planning",
+        "Manipulation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12812v1-890552ab6eeee14e.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "SLING：通过学习与抽象实现符号与世界模型规划的集成"
+    },
+    "l1": {
+      "contribution": "提出SLING框架，通过两个学习映射将观察的潜表示转换为符号状态用于任务规划，并将计划的操作转换为潜子目标用于连续动作规划，实现了符号规划与世界模型的无缝集成。",
+      "inspiration_reason": "通过学习的抽象与具体化映射连接符号规划与世界模型，为长视域任务提供了显式的操作前置条件与效果建模，可迁移至复杂多阶段任务的层次化Agent规划系统。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c5beeafd693fed0f5cbd6a443e1d7415a1f6a6fc0c377050001e5b9e26cf253a"
+  },
+  {
+    "summary": {
+      "id": "2612.12780",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Nonlinear Model Order Reduction for Soft Robots: A Kernel-based Approach",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "软体机器人的非线性模型降阶：一种基于核的方法"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "39b144782fe95d1b7d76a40d02ef2dfdb7f868784fd0e41409f11bb53dd06204"
+  },
+  {
+    "summary": {
+      "id": "2612.12774",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Forget-Me-Not: Long-horizon Visual Memory for Humanoid Control with Large-Scale Reinforcement Learning",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "Forget-Me-Not：基于大规模强化学习的人形机器人长视程视觉记忆控制"
+    },
+    "l1": {
+      "contribution": "提出Forget-Me-Not架构，基于Transformer-XL构建长期视觉记忆，利用注意力分数管理记忆条目并结合里程计网络估计位姿，以支持人形机器人的长视域运动控制。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "958d864a5da674dc4cbab5d48dd722dbb7c4ed230175a57c6e8e1f18c3c7656b"
+  },
+  {
+    "summary": {
+      "id": "2612.12764",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Motion2Force: Motion-Conditioned Interaction-Force Augmentation for Humanoid Whole-Body Control",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "Motion2Force：用于人形机器人全身控制的运动条件交互力增强"
+    },
+    "l1": {
+      "contribution": "提出Motion2Force方法，结合质心动量平衡与接触约束构建双臂力的可行集，通过时间耦合采样生成多样化的力轨迹，为人形机器人提供无物体模型的交互力数据增强。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "b2e81b94d1c7ab99577d3a52122bc1b4a83b3511b0b3e3ea21a8bb070e2c1691"
+  },
+  {
+    "summary": {
+      "id": "2612.12760",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "ViTacDex: Visuo-Tactile Policy Learning for Dexterous In-hand Object Reorientation",
+      "tags": [],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "l1",
+      "r": 3,
+      "t": 2,
+      "category": "C",
+      "topic": null,
+      "title_zh": "ViTacDex：用于灵巧手中物体重定向的视触策略学习"
+    },
+    "l1": {
+      "contribution": "提出ViTacDex框架，结合点云、部分可观姿态与触觉特征构建视觉-触觉表示，采用教师-学生范式蒸馏灵巧手重定向策略，提升严重遮挡下的鲁棒性。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "345347b08b59a0341a73c215139c1083adc1b04b12436ce13b07a59dcdd8028b"
+  },
+  {
+    "summary": {
+      "id": "2612.12717",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "A Portable Data Collection System with Human Gaze toward Coarse-to-Fine Imitation Learning",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "面向粗到细模仿学习的人类注视便携式数据采集系统"
+    },
+    "l1": {
+      "contribution": "开发便携式数据采集系统，同步记录夹爪动作、操作员头部姿态与视线方向及RGB视频，旨在收集多粒度演示数据以支持粗到细的模仿学习。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c845562d28e80481c6aac38d3a8ce74042047b3e3415c14e98cbb6d940bdea21"
+  },
+  {
+    "summary": {
+      "id": "2612.12715",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "State-Aware Adaptive Task Synthesis for Goal-Oriented Multimodal Planning",
+      "tags": [
+        "Multimodal Planning",
+        "Task Synthesis",
+        "Agent",
+        "Embodied Planning",
+        "RL"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12715v1-8fa3819ecd1a0c48.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "STAMP：面向目标导向多模态规划的状态感知自适应任务合成"
+    },
+    "l1": {
+      "contribution": "提出STAMP两阶段协同进化框架，通过难度锚定和状态感知奖励优化提议者的任务分布，并交替训练规划器，实现针对规划器弱点的自适应任务合成与性能提升。",
+      "inspiration_reason": "利用难度锚定与状态感知奖励自适应合成训练任务，解决固定数据集无法适应规划器弱点的问题，该自我进化机制可直接迁移至具身智能体的持续学习与策略优化。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "2259786c9ee3ee7cb294b204ff4f74f733d7d1f01543deef82b9549b5b58982b"
+  },
+  {
+    "summary": {
+      "id": "2612.12694",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Goal2View: Planning Reachable Views for Object-Goal Navigation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "Goal2View：为物体目标导航规划可达视角"
+    },
+    "l1": {
+      "contribution": "提出Goal2View模块，链接实例标注3D网格与导航网格，在可达位置中权衡视野质量与路径长度，为对象目标导航提供几何规划辅助。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "996a3829d9e1209897470443d13904b4c2090cabce7505438bb01f8e6960f9ea"
+  },
+  {
+    "summary": {
+      "id": "2612.12688",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "osim2mujoco: Validated Conversion of Lower-Limb Musculoskeletal Models from OpenSim to MuJoCo",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "osim2mujoco：下肢肌肉骨骼模型从OpenSim到MuJoCo的有效转换"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5fb72bb1103505bd054fb6ea78c5c83b71ac3646a301bb33a5c09dd2d5c8a272"
+  },
+  {
+    "summary": {
+      "id": "2612.12671",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "A Lightweight, Low-power-cost Rotary Electroadhesive Clutch for Wearable Devices",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "用于可穿戴设备的轻量低功耗旋转式静电黏附离合器"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为可穿戴机器人执行器硬件设计与标定。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "91739400c07b5e2cacd66ba52767d9bbdb71dc78c828668d536bf043cf59eb20"
+  },
+  {
+    "summary": {
+      "id": "2612.12668",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "RAEM: Retrieval-Aware Episodic Memory with Hindsight Credit Assignment for Long-Horizon Robotic Manipulation",
+      "tags": [
+        "VLA",
+        "Agent Memory",
+        "RL",
+        "Embodied Long-Horizon Manipulation",
+        "Memory-Augmented Policy"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12668v1-b716fabee6acdaca.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "基于回溯信用分配的检索感知情景记忆"
+    },
+    "l1": {
+      "contribution": "提出RAEM，利用策略标签构建语义索引，并通过RL回溯奖励机制自动优化关键帧的写入与释放决策，提升长视距操作成功率。",
+      "inspiration_reason": "利用RL hindsight奖励自动评估关键帧价值，可为Agent记忆模块提供无需人工规则的动态存储与检索机制。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "337abfb8c5e7406e03be913c14fa3b0c5622e21cbfed2593b292de2165c7c60f"
+  },
+  {
+    "summary": {
+      "id": "2612.12638",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PhaseTex: Phase-Guided Multi-View Texture Attacks on Vision-Language-Action Models",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 2,
+      "category": "C",
+      "topic": null,
+      "title_zh": "PhaseTex：针对视觉-语言-动作模型的相位引导多视图纹理攻击"
+    },
+    "l1": {
+      "contribution": "通过相位引导的多视角纹理攻击，针对VLA模型的特定行为阶段进行扰动，揭示了视觉输入对动作输出的脆弱性。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "550721a50e1b21edd76a64e37a6a467e822127bd834e19db3a35261e33f1e66c"
+  },
+  {
+    "summary": {
+      "id": "2612.12636",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "DuoWAM: Dual-Level Predictive Representation Learning for Robot Manipulation",
+      "tags": [
+        "世界模型"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "双层预测表示学习用于机器人操作"
+    },
+    "l1": {
+      "contribution": "提出DuoWAM，在样本内学习多视角时空潜动态，在样本间利用未来动作序列组织表征空间，增强策略对场景变化的适应性。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "315bb4be343077df052935c7b47522fcedcdf5afed2d13ddcb407dc3350dfb5b"
+  },
+  {
+    "summary": {
+      "id": "2612.12633",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Observation-Guided Coordination of Geometry and Local VLA Policies for Long-Horizon Manipulation",
+      "tags": [
+        "VLA",
+        "Agent Harness",
+        "Long-horizon Manipulation",
+        "Benchmark",
+        "Multi-modal Execution"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12633v1-647322a5e83075f6.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "观察引导的几何与局部VLA策略协调"
+    },
+    "l1": {
+      "contribution": "构建状态型执行Harness，通过RGB观测和自本体觉实现几何准备、VLA接触提取及放置验证之间的无缝交接，显著提升长视距任务成功率。",
+      "inspiration_reason": "观察驱动的几何工具与VLA策略协调机制，结合视觉监控实现细粒度状态转移，为复杂任务中的多模态Agent编排提供了具体范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d2507fc5a5fbc5ef3337994cd6cda54736d0728544175b5563f70ad9510b6f36"
+  },
+  {
+    "summary": {
+      "id": "2612.12622",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "MimicPhys: Execution-Aware Video Motion Capture for Humanoids with a Differentiable World Model",
+      "tags": [
+        "Humanoid Motion Imitation",
+        "Video Motion Capture",
+        "World Model",
+        "Differentiable Simulation",
+        "Action Correction",
+        "Post-training"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12622v1-329266e7536d78d8.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "基于可微世界模型的执行感知视频动捕"
+    },
+    "l1": {
+      "contribution": "使用可微世界模型预测固定控制器的运动结果，并将姿态与平衡损失反向传播至视频生成器，显著降低人形机器人模仿演示时的执行误差。",
+      "inspiration_reason": "利用可微世界模型将视频生成器的输出映射到物理执行结果，通过反向传播姿态与平衡损失优化生成过程，为动作条件视频生成提供了闭环反馈训练思路。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e2a183c8784ff75aaf42a25f1823a406ea7858cc198746fae93460d40e42a71e"
+  },
+  {
+    "summary": {
+      "id": "2612.12609",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "HU2NUT: Human-Aware Humanoid Navigation Over Uneven Terrain via Hierarchical Deep Reinforcement Learning",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "HU2NUT：基于分层深度强化学习的非平坦地形人形机器人行人感知导航"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为人形机器人底层全身步态控制与导航算法。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "20034d22f298e70df14deba2291ad791c1b02d8b76cb720839d031ac5a7dc53b"
+  },
+  {
+    "summary": {
+      "id": "2612.12606",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Bridging the Near-Field Blind Spot: Phase-Selective Geometric Guidance for Dexterous VLAs",
+      "tags": [
+        "VLA",
+        "Dexterous Manipulation",
+        "World Model",
+        "Multimodal Fusion",
+        "Policy Learning",
+        "Depth Sensing"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12606v1-e89388aa96fa7108.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "面向灵巧操作的相位选择几何引导"
+    },
+    "l1": {
+      "contribution": "构建腕部dToF VLA框架，利用自遮挡感知几何效用门控，根据交互阶段动态融合深度信息并施加未来监督，大幅提升灵巧操作成功率。",
+      "inspiration_reason": "基于相位感知的几何效用门控机制，动态融合深度信息并指导训练时监督，为VLA模型处理近场遮挡与尺度模糊提供了有效的多模态融合策略。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c0c4709955e65119023caa0999c35e7dc26bf51c2b5fd5d35cd1599653e3abea"
+  },
+  {
+    "summary": {
+      "id": "2612.12589",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real",
+      "tags": [
+        "Sim-to-Real",
+        "Domain Randomization",
+        "Robot Calibration",
+        "Uncertainty Quantification",
+        "Robot Learning",
+        "Zero-Shot Transfer"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12589v2-c1ec09509bef2225.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "RoboRAS：面向零样本Sim-to-Real的统一校准与域随机化系统"
+    },
+    "l1": {
+      "contribution": "开发RoboRAS系统，通过流形上的MAP估计消除后验坍缩，提出SAEP方法将校准后验投影到仿真参数，实现无需外部测量的自动化域随机化，显著提升零样本操作成功率。",
+      "inspiration_reason": "提出Sim-Admissible Equivalent Projection (SAEP)将校准后的后验分布映射到仿真可调参数，建立校准误差与真实转移成功的理论界限。该方法为Sim-to-Real提供了自动化的域随机化生成机制，可迁移至其他具身模型的泛化训练。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e84c70661751a8d415aebb0f5217e88d0b6bf9f45ac112b20dda5acd3c0f05ce"
+  },
+  {
+    "summary": {
+      "id": "2612.12579",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Spatiotemporal Synchronisation of an Onboard Multisensor System for Railway Perception and Mapping",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "面向铁路感知与建图的车载多传感器系统时空同步"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶领域的多传感器同步与标定技术。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a0bdbc037446853aeb017d9ab701cdefd49f293feda3d1083f80d7e96ba017e6"
+  },
+  {
+    "summary": {
+      "id": "2612.12567",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Task-Level Compute Energy of Asynchronous VLA Execution: A Preregistered Real-Robot Study",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 2,
+      "category": "C",
+      "topic": null,
+      "title_zh": "异步VLA执行的计算能耗：一项预注册的真实机器人研究"
+    },
+    "l1": {
+      "contribution": "通过预注册实验对比阻塞与异步执行策略，量化VLA在真实机器人上的计算能耗差异。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "db0c45dded40610ea101297a62e43f3eeadd8d5b456d0a8a2b39e809ff45bfa6"
+  },
+  {
+    "summary": {
+      "id": "2612.12561",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "HanToken: Compact Visuomotor Policies for Bimanual Dexterous Imitation",
+      "tags": [
+        "VLA",
+        "Imitation Learning",
+        "Action Representation",
+        "Cross-Embodiment",
+        "Bimanual Dexterous Manipulation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12561v1-01bc8b28ed4c6a9b.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "双灵巧手模仿学习的紧凑视觉运动策略"
+    },
+    "l1": {
+      "contribution": "提出HanToken，通过镜像对齐、手指身份及运动学深度编码实现跨设计关节对应，用紧凑架构预测双臂手联合动作。",
+      "inspiration_reason": "提出利用手指身份和运动学深度对齐不同构型关节的紧凑动作解码器，可为跨形态灵巧手具身基础模型提供细粒度动作共享表征机制。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a73fd7e14a9fe7cacbcc1c0f34d18e48421d0784cc1fd5f0cea5e53de6f189b5"
+  },
+  {
+    "summary": {
+      "id": "2612.12560",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "MARCO: Mission-Aware Runtime Conflict Resolution for Task-Dependent Multi-Robot Systems",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "MARCO：面向任务依赖型多机器人系统的任务目标感知运行时冲突消解"
+    },
+    "l1": {
+      "contribution": "结合离线分配与在线图搜索评估冲突对任务工期影响，优化多机器人协作效率。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e1a7759344559f74b40b5463329df78a9dbf62fb8d6e82958b9840e8191ab36e"
+  },
+  {
+    "summary": {
+      "id": "2612.12536",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "CLORB: Augmenting ORB with Self-Generated Global Context",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "CLORB：利用自生成的全局上下文增强 ORB"
+    },
+    "l1": {
+      "contribution": "利用虚拟线特征增强ORB描述子以改善关键点匹配性能。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "cb2ddf117abc262a64d354dd4d06f7ebb06dba399e92d8cd487b41753bab0cb3"
+  },
+  {
+    "summary": {
+      "id": "2612.12528",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-10",
+      "title": "Exploring Visual Representations for World-Action Models",
+      "tags": [
+        "World-Action Model",
+        "World Model",
+        "VLA",
+        "Representation Learning",
+        "Benchmark",
+        "Robot Policy Pretraining"
+      ],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "hf_upvotes": {
+          "value": 18,
+          "observed_at": "2026-12-13T09:51:04.098255+00:00"
+        },
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "github_stars": {
+          "value": 15,
+          "observed_at": "2026-12-13T09:28:52.483032+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.12528v2-6e6bb1e3f3d564ba.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "探索世界-动作模型的视觉表示"
+    },
+    "l1": {
+      "contribution": "系统性研究视觉表示空间对世界-动作模型的影响，提出特征强制对齐方法，结合预训练表示与重建目标以提升模型性能。",
+      "inspiration_reason": "通过特征强制对齐预训练表示潜空间与重建潜空间，为WAM等世界模型提供兼顾域内精度与域外泛化能力的状态表示构建范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f7bebcf84c76f2b87db62bd9ebcf4eb5a834e43aaa724ff1685b43f4b55670e9"
+  },
+  {
+    "summary": {
+      "id": "2612.12483",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "CABO: Complexity-Aware Bayesian Optimization for Data-Driven Controller Structure Selection",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 0,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "CABO：面向数据驱动控制器结构选择的复杂度感知贝叶斯优化"
+    },
+    "l1": {
+      "contribution": "利用贝叶斯优化自动选择迭代学习控制的基础函数模型阶数。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d3a52a40b49fce66d7ed57a66b47dbafb4b9565578a51e33a4179e97eae2b514"
+  },
+  {
+    "summary": {
+      "id": "2612.12466",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Sync or Sink: Conversational Pace Matching for Human-Robot Collaboration",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "同步或失利：人机协作中的对话节奏匹配"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为社交机器人的对话节奏自适应与人机交互体验优化。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "14dfdee1fb9f18f8c88b3f2d0023fd89837a536a37cfbbad42a7ad5f6ee53ae3"
+  },
+  {
+    "summary": {
+      "id": "2612.12448",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Kinex: One Self-Improving Agent for Every Robot",
+      "tags": [
+        "Agent Harness",
+        "Robot-Use Agent",
+        "Self-Improving Agent",
+        "Sim-to-Real",
+        "Code-as-Policy",
+        "Code-as-Skill",
+        "ROS 2 Infrastructure"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12448v1-14fffb2ce5c37f39.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "面向任意机器人的自进化Agent系统"
+    },
+    "l1": {
+      "contribution": "提出Kinex框架，通过分层接口与异步运行时实现Sim-to-Real对齐，利用代码蒸馏支持Agent零样本控制与自我改进。",
+      "inspiration_reason": "提出Code-as-Skill机制将代码蒸馏为可复用技能库并跨模型迁移，为Agent Harness解决硬件适配与持续进化提供了具体技术路线。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f68d422b31c0cbbd808376e7f073553a1f18fe70fde20ffc2e8be84cdf0fa07c"
+  },
+  {
+    "summary": {
+      "id": "2612.12431",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Fast and Intersection-free Simulation by Minimal-Coordinate Preconditioning for Articulated Manipulation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 1,
+      "t": 0,
+      "category": "D",
+      "topic": null,
+      "title_zh": "利用最小坐标预条件实现关节式操作的快速无穿插仿真"
+    },
+    "l1": {
+      "contribution": "采用最小坐标预处理加速含接触刚体仿真的碰撞检测求解。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f870e1bcd95f627c6fe37a74052dd0bc70acdf4825a4524cd1fae5e3842dfeb5"
+  },
+  {
+    "summary": {
+      "id": "2612.12429",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Contact as a Unified World-Model Interface for Humanoid Whole-Body Interaction",
+      "tags": [
+        "World Model",
+        "Policy Learning",
+        "Humanoid Whole-Body Interaction",
+        "Differentiable Geometry",
+        "Sim-to-Real"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12429v1-3e9a25f3445bd0d0.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "基于接触标记的人形全身交互世界模型"
+    },
+    "l1": {
+      "contribution": "提出ContactWM，利用成对接触标记作为统一接口表征环境，实现人形机器人与地形及物体的交互预测。",
+      "inspiration_reason": "提出基于成对接触标记的统一环境表征机制，使世界模型能统一处理地形、静态场景与可动物体，极大简化了全身交互建模。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5ecdaf16955a7361c6cc1ba8fb4dbd577f9ff85bcc9c051c153fbe5f685c8d0c"
+  },
+  {
+    "summary": {
+      "id": "2612.12425",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Visuo-Functional Semantic Anchors for Cross-Category Grasp Region Transfer between Construction Hand Tools",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "用于建筑手工具跨类别抓取区域迁移的视觉功能语义锚点"
+    },
+    "l1": {
+      "contribution": "提出视觉-功能语义锚点，利用VLM提取工具部件的功能角色以建立跨类别抓取区域对应关系。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "710d1aec147bfbb4f53b07f0080ffce4d925425667928232062133447b6520bd"
+  },
+  {
+    "summary": {
+      "id": "2612.12375",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "ProxyPilot: Render-Aware Physical Adversarial Patches for Robot Policies",
+      "tags": [
+        "安全与鲁棒性"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "安全与鲁棒性",
+      "title_zh": "代理领航：渲染感知的物理对抗补丁"
+    },
+    "l1": {
+      "contribution": "构建场景条件可微观察模型优化共享纹理，通过期望变换暴露于外观变化，实现对VLA和WAM的联合攻击。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "bdffee3368aa103f7ae9b4a8919677ab9edc9b182f6022fd4d8184b889825c5a"
+  },
+  {
+    "summary": {
+      "id": "2612.12365",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Multimodal Visual Interaction for an Assistive Pan-Tilt Shower Control",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "辅助式俯仰旋转淋浴装置控制的多模态视觉交互"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为面向老年人的辅助淋浴控制系统及人机交互方法。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "50648b0d9753061da2e245a577f1429c9607eda19a96991c196902fb31c000d1"
+  },
+  {
+    "summary": {
+      "id": "2612.12329",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Enhancing Shower Independence Through Pseudo-Static Balancing and Accessible Tactile Controls",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "通过拟静态平衡与无障碍触觉控制提升独立淋浴能力"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为机械结构设计与静态平衡分析，属于机器人硬件与机构学范畴。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "9f058c202cba28f7a7aafc0d9aa91efabea414bde23aff4be65a3a3b5ffc1239"
+  },
+  {
+    "summary": {
+      "id": "2612.12324",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Seen2Map: Generative 3D Scene Priors for Active Mapping",
+      "tags": [
+        "Active 3D Mapping",
+        "Viewpoint Planning",
+        "Generative 3D Scene Completion",
+        "World Model",
+        "Spatial Intelligence",
+        "Flow Matching"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.12324v1-a58f0f7149c16134.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "Seen2Map：用于主动建图的生成式3D场景先验"
+    },
+    "l1": {
+      "contribution": "将部分3D地图编码为潜在表示并投影生成可见表面，利用生成式先验指导视点选择以提升主动建图效率。",
+      "inspiration_reason": "利用流匹配生成器构建3D潜在空间先验，按需生成可见表面评估覆盖率，该机制可迁移至具身智能中的高效探索与地图构建。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "a2128dca01d61a30f0f71ef77b4d583e2809da71402090d158f0484dfd81443c"
+  },
+  {
+    "summary": {
+      "id": "2612.12304",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Never Stop Learning: Test-Time Reinforcement Learning for Vision-Language-Action Models",
+      "tags": [
+        "VLA",
+        "Test-time Reinforcement Learning",
+        "Policy Optimization",
+        "Robot Manipulation",
+        "Reward Modeling",
+        "Diffusion Policy"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.12304v1-2e34b557839148cc.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "策略学习",
+      "title_zh": "持续学习：VLA模型的测试时强化学习"
+    },
+    "l1": {
+      "contribution": "通过协调开发与探索生成动作块，利用密集物理交互反馈推导过程奖励，实现在线策略优化而不依赖额外训练数据。",
+      "inspiration_reason": "提出基于模拟器测试时强化学习框架EXPLORE，利用物理接地过程奖励引导动作块生成，解决VLA在线优化探索不足问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d3ff9907731f9e55fc56e8f0d26bafb29a19e1d5234c8f28863158f64e5c8f3e"
+  },
+  {
+    "summary": {
+      "id": "2612.12293",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "RAPID: Route-Conditioned Diffusion for Controllable Motion Generation",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "RAPID：用于可控运动生成的路线条件扩散模型"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶系统的多车辆运动生成与拓扑一致性建模。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c06c73952b5ec9c19fddf87305a85a45611e964396e31f785ba46e203e9e16a5"
+  },
+  {
+    "summary": {
+      "id": "2612.12289",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "AgentMimic: Cross-Embodiment Transfer for Humanoid Whole-Body Control with Agentic Weight Editing",
+      "tags": [
+        "Agentic Weight Editing",
+        "Cross-Embodiment Policy Learning",
+        "Whole-Body Control",
+        "Policy Interpretability",
+        "Sim-to-Real"
+      ],
+      "heat": 2,
+      "code": false,
+      "signals": {
+        "hf_upvotes": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:28:44.570657+00:00"
+        },
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.12289v1-7f1d122596bb666d.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "跨具身学习",
+      "title_zh": "AgentMimic：基于代理权重编辑的人形机器人全身控制跨形态迁移"
+    },
+    "l1": {
+      "contribution": "利用网络、研究、编辑和仿真到真实智能体闭环，推理并执行结构化权重编辑，实现从G1到H2的零样本策略迁移。",
+      "inspiration_reason": "提出AgentMimic，利用LLM智能体闭环编辑预训练策略权重实现跨形态人形机器人全身控制迁移，无需梯度训练。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "27eee6a53b922859c794bb45639b2c167669fba715a10f6b3dc8008affb0641b"
+  },
+  {
+    "summary": {
+      "id": "2612.12269",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "ParticleNavigation: Sampling-based Active Inference for Range-based Mobile Robot Navigation on a Prior Map",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "ParticleNavigation：基于采样的主动推断在先验地图测距式移动机器人导航中的应用"
+    },
+    "l1": {
+      "contribution": "结合主动推断与大规模粒子采样，在复杂多模态后验分布上直接进行导航规划与控制。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5cdb5fd8ad5a9506aa9ba8b29a5eba5484b07ce52ac0f37f2aa440f7c9165f96"
+  },
+  {
+    "summary": {
+      "id": "2612.12266",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Adaptive Control of a Unicycle Tractor-Trailer with Unknown Hitch Length in Polar Coordinates",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "极坐标下连接杆长度未知的独轮车式牵引车挂车系统自适应控制"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为未知轴距拖挂车的自适应控制算法，属于传统运动学与动力学控制范畴。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "cae2102dfc37ffec36786745705fcc9a5535b5b5d5159e539a1e5d88ce1665c3"
+  },
+  {
+    "summary": {
+      "id": "2612.12263",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Global Exponential Stabilization of the Unicycle Tractor-Trailer in Polar Coordinates",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "极坐标下独轮车式牵引车挂车系统的全局指数镇定"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "纯机器人运动控制，研究无轨列车全局指数稳定与防折返底层控制。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "1064e4bb354994e0c328b96204485a2842016019448b4fae4ba5309c986636cb"
+  },
+  {
+    "summary": {
+      "id": "2612.12256",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Inferring GNSS Spoofing Parameters from Estimator Residual Sequences",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "根据估计器残差序列推断 GNSS 欺骗参数"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "自动驾驶领域，研究GNSS欺骗参数估计与完整性监测。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5651ead1b69b150956d67c9d6025bba0a514056753008fe0497d823ed320dcd3"
+  },
+  {
+    "summary": {
+      "id": "2612.12251",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "SuperDynamics: Learning Implicit Policies as Continuous-Time Action Functions",
+      "tags": [
+        "VLA",
+        "IL",
+        "Continuous-time Action Function",
+        "Hypernetwork",
+        "Slow-fast Control",
+        "Policy Learning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12251v1-4445a61a5619d9a9.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 4,
+      "t": 5,
+      "category": "A",
+      "topic": "策略学习",
+      "title_zh": "SuperDynamics：作为连续时间动作函数的隐式策略学习"
+    },
+    "l1": {
+      "contribution": "引入SuperDynamics框架，利用超网络将观测映射为时间ODE求解器权重，通过可微分ODE解实现端到端反向传播训练VLM。",
+      "inspiration_reason": "提出通过超网络生成时间ODE解的隐式策略，利用轨迹误差反向传播训练VLM，无需控制器权重标签。该机制可为WAM提供细粒度动作表示学习范式，解决长序列连续动作生成的梯度消失问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "2c913fda2046c34933211c6413b0aeaa24c170c2747ad104bd4da416f6405128"
+  },
+  {
+    "summary": {
+      "id": "2612.12245",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Safety-Aware Diffusion Policies via Denoising-Time CBF Filtering for Robotic Manipulation",
+      "tags": [
+        "Diffusion Policy",
+        "Safety Filtering",
+        "Control Barrier Function",
+        "Manipulation Policy",
+        "Test-time Constraint Generation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12245v1-eeeff5718ef3ca31.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "策略学习",
+      "title_zh": "基于去噪时间CBF过滤的安全感知扩散策略"
+    },
+    "l1": {
+      "contribution": "提出控制屏障函数（CBF）安全过滤器，在预训练扩散策略的去噪步骤中直接施加约束，通过轨迹级投影重塑名义动作块以规避障碍物。",
+      "inspiration_reason": "提出在扩散策略去噪过程中直接嵌入CBF约束，通过离散时间投影重塑动作块。该机制可直接迁移至具身扩散模型的安全规划，解决传统安全过滤器无法重定向受阻轨迹的问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "6bdc0cd54bbe2653d59a76dc990d1b702831a2ffbe652796e18557585aeae291"
+  },
+  {
+    "summary": {
+      "id": "2612.12243",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "MotionAlign: Motion-Guided Spatial Alignment for Human--Robot Calibration",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 1,
+      "category": "D",
+      "topic": null,
+      "title_zh": "MotionAlign：用于人机标定的运动引导空间对齐"
+    },
+    "l1": {
+      "contribution": "提出MotionAlign框架，通过匹配头显与机器人的观测运动及里程计，解决异构智能体间的无标记空间对齐与关联歧义问题。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c77633d3778e067e8972078e9db4d528e8968ed89335f0e0aaa64c809c586183"
+  },
+  {
+    "summary": {
+      "id": "2612.12202",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Listen, Speak, and Move: Controllable Whole-Body Conversational Interaction from Avatars to Humanoids",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 3,
+      "category": "C",
+      "topic": null,
+      "title_zh": "听、说、动：从虚拟形象到人形机器人的可控全身对话交互"
+    },
+    "l1": {
+      "contribution": "提出LISMO系统，利用单向共享注意力将语音模型输出路由至四个身体部位的运动专家，使用整流流生成不可修改的动作块以实现具身同步交互。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "5ee4f2edaaec05834c37c172dfad9aa2454924d69769efc48aa0f8e9f18705f8"
+  },
+  {
+    "summary": {
+      "id": "2612.12156",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Efficient Online Anomaly Recovery from Memory for Robotic Systems",
+      "tags": [
+        "MPC",
+        "Anomaly Detection",
+        "Fault-Tolerant Control",
+        "Retrieval-based Recovery",
+        "Agent Memory",
+        "Safe Online Adaptation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12156v1-3a60a228d140e994.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "高效的机器人系统内存异常恢复"
+    },
+    "l1": {
+      "contribution": "构建在线异常恢复系统，通过检测假设破裂、编码模型变化查询并检索记忆库中的修复行为，实现闭环验证与快速恢复。",
+      "inspiration_reason": "提出基于记忆检索的在线异常恢复机制，通过监控假设破裂并编码查询来检索预设行为库。该Agent反思与自我修正逻辑可迁移至具身系统的鲁棒性提升，减少全模型重新拟合成本。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d5b63f1210c858252e253b9201b5d76b6f327f5444d2ffb12f26fcccd2c87dfd"
+  },
+  {
+    "summary": {
+      "id": "2612.12146",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Scalable Simulation of Humanoid Walking on Sand with Learned Contact",
+      "tags": [
+        "世界模型"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 4,
+      "category": "B",
+      "topic": "世界模型",
+      "title_zh": "具有学习接触的类人机器人沙地行走可扩展仿真"
+    },
+    "l1": {
+      "contribution": "提出NeSC神经沙地接触模型，结合刚体模拟器更新地形高程并预测最大阻力，实现高吞吐量仿真并支持零样本硬件迁移。",
+      "inspiration_reason": "提出NeSC神经沙地接触代理，用地形高程图与力预测替代粒子模拟，大幅加速仿真。该物理动态预测机制可迁移至复杂非结构化环境的世界模型构建，解决Sim-to-Real中的接触建模瓶颈。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "430ff27f007ab050a861ee037cfd15ddd0fd05894ef70d35a40d9b35b505bfc1"
+  },
+  {
+    "summary": {
+      "id": "2612.12126",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "SPECTRE: Skeleton Priority Estimation Conditioned on TAMP Refinement Evidence",
+      "tags": [
+        "TAMP",
+        "Learned Plan Ranking",
+        "Failure Feedback",
+        "Manipulation Planning",
+        "Agent Planning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12126v1-96e7a2e8e07afa51.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "double_four",
+      "r": 4,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "基于TAMP细化证据的骨架优先级估计"
+    },
+    "l1": {
+      "contribution": "提出SPECTRE方法，利用任务与运动规划细化过程中的失败证据动态调整计划排序，显著减少不可行尝试次数并加速可行计划发现。",
+      "inspiration_reason": "提出SPECTRE学习计划排序器，利用TAMP细化过程中的结构化失败记录（如遮挡信息）进行动态重排。该利用过程反馈优化搜索的策略可迁移至具身Agent的任务规划与推理效率提升。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "00beb843db0ac66703ff59efea3dce38e5a6c8b73ac0fe5a92312c30a9b2065d"
+  },
+  {
+    "summary": {
+      "id": "2612.12116",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "WrenchVLA: Learning Direct Wrench Control from Motion Demonstrations",
+      "tags": [
+        "VLA",
+        "力控制动作表示",
+        "模仿学习",
+        "可微机器人动力学",
+        "Benchmark"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.12116v1-c2fca33242872503.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "WrenchVLA：从运动演示中学习直接力矩控制"
+    },
+    "l1": {
+      "contribution": "提出WrenchVLA框架，利用可微机器人模型预测位姿变化作为监督信号，仅凭运动演示数据训练直接输出末端力矩的VLA模型。",
+      "inspiration_reason": "提出WrenchVLA，仅使用位姿演示数据训练直接末端力矩控制，通过可微机器人模型计算动力学损失。该跨模态监督信号提取机制可迁移至缺乏力觉标注的具身基础模型训练，丰富动作空间表征。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "909b8a655a5e40e43f0e60e755e74d2800b4c8935b2a93d274b4459247714927"
+  },
+  {
+    "summary": {
+      "id": "2612.12106",
+      "version": 2,
+      "date": "2026-12-09",
+      "archive": "2026-12-11",
+      "title": "FireNav: A Physics-Grounded Benchmark for Cooperative Multi-Agent Navigation in Dynamic Indoor Fire Environments",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "FireNav：基于物理的动态室内火灾环境多智能体协作导航基准"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为四足机器人在动态火灾环境中的多智能体导航与避障。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "cb2f2de5e4f17ff73b207dcd4572f174edeec42a91f219a16e462305f46b89c7"
+  },
+  {
+    "summary": {
+      "id": "2612.12095",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Rehearse, Then Act: Safe, Constrained Long-Horizon Manipulation with a Digital Twin",
+      "tags": [
+        "VLM Agent",
+        "World Model",
+        "Long-Horizon Planning",
+        "Safe Manipulation",
+        "Benchmark"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12095v1-397475a08d4b0097.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "基于数字孪生的长程操作排练与验证"
+    },
+    "l1": {
+      "contribution": "提出在数字孪生环境中对VLM生成的程序进行前向排练，通过预测物体状态和检查空间/时间约束来拒绝无效计划，并利用成本引导搜索生成修复后的可行方案。",
+      "inspiration_reason": "利用数字孪生进行动作序列的前向模拟与约束检查，可有效迁移至具身Agent的长程任务规划与反思机制，解决VLM生成的计划缺乏后果预判的问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "34889affaa2a91db8c49aa20e465f1e1d66b903699332b4b537ff7934be8a317"
+  },
+  {
+    "summary": {
+      "id": "2612.12086",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "HSGC-Explore: Incremental Hierarchical Scene Graph Completion for Embodied Exploration",
+      "tags": [
+        "空间智能"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "空间智能",
+      "title_zh": "增量式层次场景图补全与探索"
+    },
+    "l1": {
+      "contribution": "提出增量式层次场景图补全模型，利用单视图观测更新房间与家具信念，结合循环记忆推断潜在结构，以极低延迟支持闭环具身探索中的未知区域推理。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "52ea1810f9fd4733516ad91406ad3e945ced7ce16b0456a93edeb0966a2b3401"
+  },
+  {
+    "summary": {
+      "id": "2612.12068",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "One-VIO: Intrinsics and Extrinsics Calibration-Free Learned Visual-Inertial Odometry for Any Lens",
+      "tags": [],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "hf_upvotes": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:04.324846+00:00"
+        },
+        "github_stars": {
+          "value": 10,
+          "observed_at": "2026-12-13T09:28:53.490733+00:00"
+        }
+      },
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "One-VIO：适用于任意镜头、无需内外参标定的学习式视觉惯性里程计"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为视觉-惯性里程计的在线标定与定位算法。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "c2605ee05be4b72f61c7c66111f7b53e88006bd49dfa46e7afbe87ec24553127"
+  },
+  {
+    "summary": {
+      "id": "2612.12066",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Fully On-Board: Real-Time Multimodal VLA Navigation on Embedded Hardware",
+      "tags": [
+        "基础模型架构"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 4,
+      "t": 3,
+      "category": "A",
+      "topic": "基础模型架构",
+      "title_zh": "嵌入式硬件上的实时多模态VLA部署"
+    },
+    "l1": {
+      "contribution": "提出针对Jetson平台的VLA部署方法，包括移除自回归解码的单次前向读取、组件级精度TensorRT导出及行为验证门控，实现低延迟且高保真的具身策略执行。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "673c00066863f77c12bb221fe2164d6cd9edd9a0a385800817e7503ef944a999"
+  },
+  {
+    "summary": {
+      "id": "2612.12064",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "RoboCommons: Open, Evolving Evaluation for Generalist Robot Policies",
+      "tags": [
+        "Benchmark",
+        "Agent Harness",
+        "Policy Evaluation",
+        "VLA"
+      ],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "github_stars": {
+          "value": 2,
+          "observed_at": "2026-12-13T09:28:52.814631+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.12064v1-7d3acdfdc20966ae.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "面向通用机器人策略的动态开放评估框架"
+    },
+    "l1": {
+      "contribution": "构建RoboCommons，通过自然语言指令自动生成并验证可执行任务，建立共享可扩展的任务库，以揭示聚合成功率掩盖的能力缺口，实现随策略能力进化的动态评估。",
+      "inspiration_reason": "语言驱动的任务生成与自动化验证器可迁移至Agent评估体系，通过持续累积的可执行任务库动态扩展评测覆盖度，解决传统基准测试任务静态且有限的问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "42cbcca492dc2ffc15383a358f07646084902b1731b685e83cd42dbef6956524"
+  },
+  {
+    "summary": {
+      "id": "2612.12058",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Toward Snake-Like Magnetic Microrobots: Fabrication and Assembly of Rigid-Jointed and Compliant Modular Chains",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "迈向蛇形磁性微型机器人：刚性关节模块链与柔顺模块链的制造和组装"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为磁性微机器人的机械结构设计、制造与组装工艺。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "e2e90c7de013b6da62382b5f84afc62179eacc790a4ab1df77c32bf8722bae97"
+  },
+  {
+    "summary": {
+      "id": "2612.12046",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Same Planned Downtime, Different Risk: Communication Outage Timing in Robot Swarms",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "相同的计划中断时长，不同的风险：机器人集群中的通信中断时机"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为无人机/机器人集群系统的通信中断恢复与协调控制。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "4694ab0744aa160a86aa7258400133a2b09cb3b8dcf029c1303eedebe43b86f6"
+  },
+  {
+    "summary": {
+      "id": "2612.12040",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Kinodynamic Motion Diffusion via Temporal-Difference Learning",
+      "tags": [
+        "World Model",
+        "Goal-conditioned RL",
+        "Motion Generation",
+        "Diffusion",
+        "Flow Matching",
+        "Embodied Planning"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.12040v1-7fa3bb01ada672e8.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "基于时序差分学习的运动扩散与世界模型"
+    },
+    "l1": {
+      "contribution": "提出TD-MD框架，利用记录运动提供奖励并通过TD学习传播价值，引导扩散模型朝向远距离目标生成动作；结合全身跟踪器与物理仿真，实现具有动力学可行性的长程规划。",
+      "inspiration_reason": "将世界模型视为条件决策问题的转移函数，利用时序差分学习传播奖励并指导扩散过程，该范式可直接迁移至具身动作条件视频生成，解决长程目标导向的动作一致性难题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "455dd7e33752bd817224324b986af8eb403ca99ad04c23ce51bf9c12f3b28dd1"
+  },
+  {
+    "summary": {
+      "id": "2612.12009",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Glance to Update, One Pass to Decide: Real-Time Vision-Language-Action Models for Autonomous Driving",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "瞥视更新，一次决策：自动驾驶的实时视觉-语言-动作模型"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为自动驾驶领域的视觉语言动作模型加速与决策。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "b93180f6c87f991d9a623d95abcacb4ca1387f337f488471f961a19ee7289100"
+  },
+  {
+    "summary": {
+      "id": "2612.11989",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "HumanoidDojo: A Comprehensive Humanoid Loco-Manipulation Benchmark for Whole-Body Coordination and Long-Horizon Tasks",
+      "tags": [
+        "数据与评估"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {
+        "hf_upvotes": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:28:44.089877+00:00"
+        }
+      },
+      "status": "l1",
+      "r": 4,
+      "t": 2,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "HumanoidDojo：人形机器人全身协调与长程任务基准"
+    },
+    "l1": {
+      "contribution": "提出涵盖长程执行、灵巧操作及触觉反馈的人形机器人全身协调基准，提供细粒度评估协议并建立VLA/WAM基线。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "fbb356a6880a4db18b4495889c89f92c3623967dae39d7184043a04c9cf93b76"
+  },
+  {
+    "summary": {
+      "id": "2612.11970",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "One Touch, Two Futures: Counterfactual Evaluation and Calibration for Contact World Models",
+      "tags": [
+        "World Model",
+        "Benchmark",
+        "Physical Counterfactual Evaluation",
+        "Calibration",
+        "Agent Planning",
+        "Video Representation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.11970v1-2f07ee887e8897f1.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "One Touch, Two Futures: 接触世界模型的_counterfactual_评估与校准"
+    },
+    "l1": {
+      "contribution": "提出SWAP框架测试接触世界模型的预测校准，通过分离局部摩擦场与整体力学，结合几何门控更新策略，解决模型对接触证据的过度加权问题。",
+      "inspiration_reason": "提出通过共享基础物理机制并隔离局部接触证据来解耦世界模型更新，利用几何门控和观测似然拟合校准接触预测。该机制可迁移至解决具身智能中接触动态建模的过拟合问题，提升模型在未见接触场景下的泛化能力。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "45e7ca4e92123ce8b7df3aae3894b670f13e3dcae231c4158f70eaf9a337c206"
+  },
+  {
+    "summary": {
+      "id": "2612.11969",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Personalized Adaptation of a Simulation-Learned Hip Exoskeleton Controller with Human-in-the-loop Optimization to Improve Gait Symmetry",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "使用人在环优化对仿真学习的外骨骼控制器进行个性化适应以改善步态对称性"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为康复用外骨骼步态控制算法优化。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "d813f34e17223c0113d8e2c84b7acf0507ec30adc3d99037c8782b09051a30f6"
+  },
+  {
+    "summary": {
+      "id": "2612.11968",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "The Lunar Underground eXplorer (LUX) Mission Concept",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "月球地下探测器（LUX）任务概念"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要研究对象为航天机器人月球洞穴探索任务。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "9a7b1bfa7945f12f8b0b52c354ec68633f5f83c505ae78d5dd621235f5c6943e"
+  },
+  {
+    "summary": {
+      "id": "2612.11964",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PhysQuant: A Study of Quantitative Physical Understanding, Control, and Planning in Vision-Language-Action Models",
+      "tags": [
+        "Benchmark",
+        "Dataset",
+        "VLA",
+        "Spatial Reasoning",
+        "Robot Manipulation",
+        "Evaluation"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.11964v1-36a925d4ec947f83.md",
+      "stage1": "partial",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "PhysQuant: VLA模型的定量物理理解、控制与规划研究"
+    },
+    "l1": {
+      "contribution": "构建包含50K轨迹的大规模定量物理理解数据集，评估现有VLA在度量单位感知上的局限，证明引入显式3D物理信息可显著提升操作精度。",
+      "inspiration_reason": "提出针对VLA模型定量物理理解能力的评测基准，揭示显式3D空间与物理信息对提升任务成功率的关键作用。这为改进VLA模型的空间推理模块提供了明确的优化方向和数据支撑。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "750ea7ed8a0704704c262c6d7ede36396d667271311f80a746cb958ed05ce511"
+  },
+  {
+    "summary": {
+      "id": "2612.11911",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Watching the Demo, or Ignoring It? Demonstration-Faithful In-Context Imitation for World Action Models",
+      "tags": [
+        "WAM",
+        "World Model",
+        "VLA",
+        "In-context imitation",
+        "Policy Evaluation",
+        "Benchmark"
+      ],
+      "heat": 1,
+      "code": true,
+      "signals": {
+        "github_stars": {
+          "value": 1,
+          "observed_at": "2026-12-13T09:28:49.848951+00:00"
+        }
+      },
+      "status": "partial",
+      "report": "2612.11911v1-f461199b4bb4d4ef.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "Watching the Demo, or Ignoring It? 面向世界动作模型的演示忠实上下文模仿"
+    },
+    "l1": {
+      "contribution": "提出RoboKata框架，通过Demo Cross-Attention和Foresight Indexing增强动作解码器对演示视频的注意力，确保生成的动作严格遵循演示轨迹，并在多任务上提升零样本成功率。",
+      "inspiration_reason": "提出Demo Cross-Attention机制，使动作分支通过冻结特征直接读取演示帧，并利用Foresight Indexing在无对齐标签下索引关键演示帧。该机制有效解决了WAM在上下文模仿中忽视演示轨迹的问题，为提升生成式策略的忠实度提供了新范式。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "2e23469aaf96eb91bc49437e3e7fabe67e9dcbe44f85105b3b40536b5a1fd1bb"
+  },
+  {
+    "summary": {
+      "id": "2612.11864",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Unified SE(3) Whole-Body Trajectory Optimization and Command-Adjustable Agile Motion Imitation for Wheeled-Quadruped Robots",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "统一SE(3)全身轨迹优化与指令可调敏捷运动模仿用于轮足机器人"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为轮足机器人全身轨迹优化与运动控制。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "8e10e2b52270f635fdc0e0053939b97ccc79aacfcf2213e94f9ab84aaf4026f8"
+  },
+  {
+    "summary": {
+      "id": "2612.11851",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "WorldTruth: Benchmarking Failure Fidelity in Robotic World Models",
+      "tags": [
+        "Benchmark",
+        "World Model",
+        "Agent Harness",
+        "Evaluation"
+      ],
+      "heat": 2,
+      "code": true,
+      "signals": {
+        "hf_upvotes": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:28:43.961951+00:00"
+        },
+        "radar_curated": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "radar_picks": {
+          "value": true,
+          "observed_at": "2026-12-13T09:51:03.578328+00:00"
+        },
+        "radar_rating": {
+          "value": 0,
+          "observed_at": "2026-12-13T09:51:03.337554+00:00"
+        },
+        "github_stars": {
+          "value": 7,
+          "observed_at": "2026-12-13T09:28:56.339534+00:00"
+        }
+      },
+      "status": "complete",
+      "report": "2612.11851v1-71d2daebe49ec226.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "数据与评估",
+      "title_zh": "WorldTruth: 机器人世界模型失败保真度基准"
+    },
+    "l1": {
+      "contribution": "提出WorldTruth基准，通过自动化Harness构建506个失败模式模板，从视觉、时序、物理一致性等维度评估世界模型模拟失败行为的能力，揭示成功幻觉问题。",
+      "inspiration_reason": "建立专门评估世界模型失败保真度的基准，识别成功幻觉风险。提出的失败模式分类和一致性评估框架，可直接用于诊断和改进当前世界模型在规划中的保守性与安全性问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "8bd2ab468c3b228c3830fe00c7b65fcea1d8c78198eaee876c938a8132238f06"
+  },
+  {
+    "summary": {
+      "id": "2612.11841",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "StateWAM: Persistent World State for World Action Models",
+      "tags": [
+        "World Action Model",
+        "具身基础模型",
+        "空间智能",
+        "记忆增强策略",
+        "VLA"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.11841v1-ff16113af7801c9b.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "StateWAM: 面向世界动作模型的持久化世界状态"
+    },
+    "l1": {
+      "contribution": "提出StateWAM，通过几何接地状态更新和局部-全局状态召回机制维护持久化世界状态，利用多视图潜在对齐进行训练监督，显著提升长程任务和遮挡场景下的操作成功率。",
+      "inspiration_reason": "提出StateWAM框架，将世界状态分为几何驱动的持续演化（3D体素融合）和历史保留（快照记忆），并通过State-to-World Prediction模块进行隐式监督。这种显式的持久化状态建模机制，可有效解决部分可观测性下的长程任务记忆遗忘问题。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "030045776b4b3a402aeb0c190a8e6aef4b4c1e63d2288de7e4f7b515d665ef96"
+  },
+  {
+    "summary": {
+      "id": "2612.11791",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "RoT-WAM: Refinement of Transitions for World-Action Models",
+      "tags": [
+        "VLA",
+        "World-Action Model",
+        "机器人操作策略",
+        "世界模型",
+        "Flow Matching",
+        "空间注意力机制"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "partial",
+      "report": "2612.11791v1-148f0fccbeba9f8e.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "世界模型",
+      "title_zh": "RoT-WAM: 世界动作模型的转换精炼"
+    },
+    "l1": {
+      "contribution": "提出RoT机制，在动作专家内部维护每图块的过渡状态，通过动作到图块的注意力写入并读取状态作为偏置，监督潜变量变化而非视频生成，显著提升WAM性能。",
+      "inspiration_reason": "提出RoT机制，将场景变化的过渡状态嵌入动作专家内部，通过逐层读写实现动作与预测的深度耦合，并用线性头监督潜变量变化而非像素外观。这种去耦合视觉专家的紧凑状态建模方式，为提升WAM的动作一致性和推理效率提供了高效架构。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "ce8f200d6320ef7b7d0d26c9b05c895d7457cc3f8cd7560e3ff73f0c0b09d82c"
+  },
+  {
+    "summary": {
+      "id": "2612.11790",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Scaling Quadruped World Models: A 120-Million-Parameter Predictive Model of the Unitree Go2",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "扩展四足世界模型：Unitree Go2 的亿级参数预测模型"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "核心贡献为四足机器人运动预测的世界模型。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "48207853ba7f665c5ddd596425db7bf19351e7684b744e1f52215ea580356d2f"
+  },
+  {
+    "summary": {
+      "id": "2612.11787",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Governed Autonomous Nanoindentation on a Commercial Instrument with Large Language Model Agents",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 2,
+      "t": 2,
+      "category": "D",
+      "topic": null,
+      "title_zh": "利用大语言模型智能体在商用仪器上开展受监管的自主纳米压痕测试"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f6731347603e2e4bc6f5a6bdfd07665ce3041d36ec1c7e07b00e3126db5af2f8"
+  },
+  {
+    "summary": {
+      "id": "2612.11780",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "ThermoWeaver: Thermal Data Policies for Task-Valid Manipulation Data",
+      "tags": [
+        "数据与评估"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": 3,
+      "t": 3,
+      "category": "C",
+      "topic": "数据与评估",
+      "title_zh": "面向任务验证的数据策略生成框架"
+    },
+    "l1": {
+      "contribution": "利用多模态大模型构建任务验证检查器，从动态热仿真中自动筛选并修正符合接触温度限制的有效操作演示数据。",
+      "inspiration_reason": "",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "0c902cf680fe70ef62c25908312cea6151fa57ccd326f07539fbffd8b69515ad"
+  },
+  {
+    "summary": {
+      "id": "2612.11749",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "OpenCDA-MARL: A Unified Benchmarking Framework for Cooperative Autonomous Intersection Management with Multi-Agent Reinforcement Learning",
+      "tags": [],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "l1",
+      "r": null,
+      "t": null,
+      "category": "D",
+      "topic": null,
+      "title_zh": "OpenCDA-MARL：面向多智能体强化学习协同自主路口管理的统一评测框架"
+    },
+    "l1": {
+      "contribution": null,
+      "inspiration_reason": "",
+      "exclude_reason": "主要贡献为自动驾驶交叉口协同管理算法。",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "46d6db13b21732374185b3eac5eb906e78796c5f6a023fe0935dee182294e0ef"
+  },
+  {
+    "summary": {
+      "id": "2612.11741",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "Awomo-0.5 Technical Report",
+      "tags": [
+        "World Action Model",
+        "VLA",
+        "IL",
+        "Robot Manipulation",
+        "Benchmark",
+        "Pretraining Data"
+      ],
+      "heat": 0,
+      "code": false,
+      "signals": {},
+      "status": "complete",
+      "report": "2612.11741v1-5554d4dde9a79b31.md",
+      "stage1": "complete",
+      "stage2": "edited",
+      "reason": "max_score",
+      "r": 5,
+      "t": 4,
+      "category": "A",
+      "topic": "具身基础模型",
+      "title_zh": "基于图像补丁的动作条件世界模型"
+    },
+    "l1": {
+      "contribution": "提出动作建模框架Awomo-0.5，将机器人动作编码为类图像补丁，与未来图像联合生成，支持跨具身体的统一训练。",
+      "inspiration_reason": "将动作视为图像块进行联合生成的机制，可迁移至VLA架构，复用视觉生成器的投影层以统一具身动作表示。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "fd498e7b280cd2aad8f68bd5e89807983c505a24c92a9f993265049b722b833e"
+  },
+  {
+    "summary": {
+      "id": "2612.04896",
+      "version": 1,
+      "date": "2026-12-09",
+      "archive": "2026-12-09",
+      "title": "PAT: A Local Physical Agent That Teaches Its Own VLA",
+      "tags": [
+        "VLA",
+        "Agent System",
+        "Embodied Foundation Model",
+        "Policy Learning",
+        "Self-Improvement",
+        "Imitation Learning"
+      ],
+      "heat": 1,
+      "code": false,
+      "signals": {
+        "hf_upvotes": {
+          "value": 2,
+          "observed_at": "2026-12-13T09:51:04.709173+00:00"
+        }
+      },
+      "status": "partial",
+      "report": "2612.04896v1-db5325d7e8062afc.md",
+      "stage1": "complete",
+      "stage2": "partial",
+      "reason": "max_score",
+      "r": 5,
+      "t": 5,
+      "category": "A",
+      "topic": "Agent系统",
+      "title_zh": "具备自我教学能力的分层VLA智能体"
+    },
+    "l1": {
+      "contribution": "提出PAT系统，通过局部物理智能体对VLA进行自引导训练和编排器蒸馏，实现无需云端API的自主任务分解与技能提升。",
+      "inspiration_reason": "执行器自引导训练（Self-bootstrapping）通过自身成功轨迹微调VLA，实现了无需新专家演示的自主进化与持续学习。",
+      "exclude_reason": "",
+      "uncertainty_reason": ""
+    },
+    "abstract_sha256": "f2105a6e3d0185b9a7485d08450d42e18bf1c35857355a7802ec64db49010281"
+  }
+]
