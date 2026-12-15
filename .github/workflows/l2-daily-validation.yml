@@ -5,7 +5,7 @@ permissions:
   actions: read
 jobs:
   brief:
-    if: github.ref == 'refs/heads/test/ohana-brief-d' && github.run_attempt == '1'
+    if: github.ref == 'refs/heads/test/ohana-brief-f' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
