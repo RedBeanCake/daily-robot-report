@@ -1,0 +1,197 @@
+{
+  "research_types": [
+    "离线机器人策略学习",
+    "多模态传感器融合",
+    "潜空间动态表征",
+    "策略鲁棒性与评估"
+  ],
+  "abstract_zh": "从离线数据学习机器人策略时，多模态观测越来越常见，例如多个 RGB 相机和深度传感器。多模态感知本可提升鲁棒性，但现有融合机制常常过度依赖某些模态或结构上被特殊对待的组件，导致部署时一旦传感器缺失或受损就会出现不稳定行为。本文提出 REACH，一个用于多模态离线机器人学习的表征学习框架，通过 goal-conditioned reachability 估计传感器可信度。REACH 使用 reachability 与动力学目标学习各模态专属 latent 表征，并在部署时按每个候选 latent 与先前观测轨迹的动态一致性估计进行加权融合。多模态机器人操作实验表明，在正常传感条件下 REACH 达到或超过 baseline，而在传感器缺失或受扰条件下鲁棒性明显提升。为推动后续研究，作者还发布了一个用于评估离线机器人学习中多模态传感器融合的 benchmark 与 baseline 实现。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "离线机器人操作策略常同时接收多路 RGB 和深度观测，但已有端到端或自适应融合很容易偏向某几路传感器，或把某个预测模块当作可靠参照；部署时相机遮挡、噪声或传感器冻结会迅速破坏策略。核心困难不在单帧编码，而在于如何在线判断某路观测是否还和机器人此前状态与行为轨迹相一致。",
+        "block_ids": [
+          "b000009",
+          "b000011"
+        ]
+      },
+      {
+        "text": "作者还指出常见离线机器人 benchmark 主要评估全传感器条件下的表现，缺少受控传感器腐蚀和标准化基线，因此论文也提供了一套多模态离线操作 benchmark。",
+        "block_ids": [
+          "b000013",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "与用特征距离、注意力或动态预测作为参照不同，REACH 把传感器可信度转成 reachability 问题：从上一融合 latent 出发，当前候选 latent 是否像行为策略下可达到的状态。训练完成后，各路传感器 latent 和一步动态预测都被平等地视为候选，按 reachability 分数加权融合。",
+        "block_ids": [
+          "b000012",
+          "b000080",
+          "b000087"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "REACH 先把每个传感器流独立编码到共享 latent 空间。表征阶段同时学 forward model、inverse model 和 goal-conditioned reachability：forward model 预测下一步融合状态，inverse model 恢复动作，reachability 估计从当前 latent 沿行为轨迹到达目标 latent 的可能性。各损失按 modality 独立计算再平均，训练融合目标用 modality dropout 后的 masked average，不依赖显式跨模态对齐。",
+        "block_ids": [
+          "b000047",
+          "b000051",
+          "b000061",
+          "b000184"
+        ]
+      },
+      {
+        "text": "reachability 按 Bellman 固定点学习：同一时刻不同传感器对应同一底层状态，因此目标为 1；其余目标通过数据集下一状态 bootstrap。它不是对称距离，而是带方向的动态连通性，所以特征上接近但不符合轨迹流动的 latent 也会得到低分。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000040",
+          "b000045"
+        ]
+      },
+      {
+        "text": "下游训练冻结表征和动态模型，仅用融合后的 latent 做 BC 或 IQL。部署时，每一步以上一融合 latent 为参考，把当前可用传感器 latent 和 forward model 预测的 latent 都算作候选，分别得到 reachability 权重，再归一化加权平均。关键改动是预测值不再 privileged，clean 与 corrupted 证据在同一个动态一致性标准下竞争。",
+        "block_ids": [
+          "b000065",
+          "b000082",
+          "b000087",
+          "b000095"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验没有用 VLM 基座；每个 RGB 或 depth 模态有独立 IMPALA encoder，共享 latent、forward/inverse/reachability MLP。数据来自 OGBench 的 Cube Single、Cube Double、Scene，两个相机产生 rgb1、rgb2、depth1、depth2 四路 64x64 观测，轨迹由带特权状态的脚本 oracle 生成。表征阶段不使用 reward 并采用 modality dropout，随后冻结表征训练 BC/IQL；各方法共用同一离线数据和训练预算。",
+        "block_ids": [
+          "b000105",
+          "b000107",
+          "b000111",
+          "b000207",
+          "b000233",
+          "b000234"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 OGBench Cube Double、IQL 且四个传感器都可用时，REACH 任务成功率为 0.89，端到端全传感器 E2E-All 为 0.74。",
+        "block_ids": [
+          "b000112"
+        ],
+        "benchmark": "OGBench",
+        "task": "Cube Double",
+        "condition": "All sensors + IQL",
+        "method": "REACH",
+        "baseline": "E2E-All",
+        "metric": "任务成功率",
+        "value": 0.89,
+        "baseline_value": 0.74,
+        "unit": "比例"
+      },
+      {
+        "text": "同一任务改用单视角 S2+D2 时，REACH 成功率为 0.60，专门按该子集训练的 E2E-Specific 为 0.50，说明单个 pretrained 表征也能覆盖不同观测配置。",
+        "block_ids": [
+          "b000112"
+        ],
+        "benchmark": "OGBench",
+        "task": "Cube Double",
+        "condition": "S2+D2 only + IQL",
+        "method": "REACH",
+        "baseline": "E2E-Specific",
+        "metric": "任务成功率",
+        "value": 0.6,
+        "baseline_value": 0.5,
+        "unit": "比例"
+      },
+      {
+        "text": "在 Cube Double 的传感器冻结实验中，相机 2 的 RGB 和 depth 在 episode 中途被冻结，REACH 成功率为 0.66，同表征但 naive average 融合的 REACH! 为 0.00。",
+        "block_ids": [
+          "b000123",
+          "b000128"
+        ],
+        "benchmark": "OGBench",
+        "task": "Cube Double",
+        "condition": "camera 2 RGB/depth frozen + IQL",
+        "method": "REACH",
+        "baseline": "REACH!",
+        "metric": "任务成功率",
+        "value": 0.66,
+        "baseline_value": 0.0,
+        "unit": "比例"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借鉴的是把 goal-conditioned reachability 用作部署时的动态一致性检测器，而不是只用于控制价值估计。这个机制可以迁移到 VLA、agent harness 或 world model 中，对多相机、动作条件视频、工具返回等证据做可信度加权：若候选 latent 从上一信念沿学到的动态不可达，就降低权重。前提是离线行为数据覆盖部署流形，且 latent transition 能泛化；分布外故障仍需额外适应。",
+        "block_ids": [
+          "b000012",
+          "b000045",
+          "b000080",
+          "b000286"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述 REACH 依赖离线数据对部署轨迹流形有足够覆盖，严重分布偏移会削弱 reachability 和动态模型；当前实验主要面向视觉模态，未直接验证触觉、力觉、本体感觉，也未扩展到在线策略改进和主动传感器选择。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000274",
+        "b000275"
+      ]
+    },
+    {
+      "text": "分析看，实验都在仿真 OGBench 小分辨率 RGB-D 任务中进行，腐蚀方式是人为 dropout、噪声、遮挡和冻结，跨真实相机、动态物体和不同机器人本体的泛化尚未验证。主文对多数腐蚀协议给出平均趋势和少量冻结数值，完整判断还需要更多逐环境、逐协议统计。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000105",
+        "b000120",
+        "b000113",
+        "b000248"
+      ]
+    },
+    {
+      "text": "理论界依赖 clean/corrupt 候选可被 reachability 区分、latent 固定以及逐状态 KL 约束等前提；Proposition 3 说明的是“若分离成立则污染影响有界”，并不保证估计器在真实故障下总能完成分离。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000095",
+        "b000096",
+        "b000100"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文主要研究离线机器人操作中的多模态表征、策略部署鲁棒性和传感器融合评估，直接对应具身策略学习、世界模型式 latent dynamics 和策略评估，不属于纯运动控制或硬件设计。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000105"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出的 goal-conditioned reachability 融合机制提供了具体可迁移的证据加权思路，可用于多模态机器人策略、world model 或 agent 系统中判断观测/预测/工具反馈是否动态一致；论文还给出受控腐蚀 benchmark，但该机制尚未验证跨更多模态和在线部署。",
+      "block_ids": [
+        "b000012",
+        "b000080",
+        "b000014",
+        "b000275"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.20363",
+    "version": 1,
+    "input_sha256": "b214bd8ffd4be2c0dc15d3f2ebd2c3da3adf4d0993bb4e4ca9596b616fa5d4c6"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,238 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "移动操控与策略适配",
+    "VLA/WAM 初始化与技能组合",
+    "语义与几何特征融合",
+    "机器人策略评估与 Sim-to-real"
+  ],
+  "abstract_zh": "通过模仿学习获得的操控策略在灵巧任务上表现出色。然而，在移动操控系统中，导航很少能保证适合下游操控的初始化状态。我们提出 VLAlign，一种用于 last-mile alignment 的模型，它根据多视角 RGB 观测和任务指令预测与策略兼容的全身初始化状态。VLAlign 直接利用操控示教学习，不需要额外的策略 rollout。它通过多层 Global Fusion、双向特征交互和辅助几何监督，集成预训练的几何和语义表征。仿真和真实环境中的实验表明，相比强基线，它在已知和未知场景中均取得一致提升，平均推理时间仅为 1.80 秒。除了提升操控成功率之外，VLAlign 还通过重复 last-mile alignment 实现已学技能的新组合，并通过控制初始化状态来引导冻结操控策略的行为，而无需对策略进行再训练。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "模仿学习得到的 VLA/WAM 操控策略通常只在训练示教覆盖的少数初始状态附近可靠；移动导航完成后，底盘和机械臂常常落在策略支持区域外，直接交给冻结策略容易失败。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "已有 last-mile alignment 多用 VLM 常识、参考图或额外 rollout 来选择可操作位姿，且主要对齐底盘；这些方式没有显式学习下游策略能接手的全身初始状态，也常依赖试错和人工标注。",
+        "block_ids": [
+          "b000008",
+          "b000014",
+          "b000015"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是导航后选一个可操作位姿；VLAlign 改为预测冻结策略的全身初始化分布，直接从操控示教的接触前退后状态提取标签，不需要额外 rollout 或成功/失败标注。",
+        "block_ids": [
+          "b000009",
+          "b000022"
+        ]
+      },
+      {
+        "text": "由于对齐涉及大位移和视角变化，作者把 DA3m 几何路径与 Qwen3.5 语义路径在多层双向融合，再用 flow-matching 生成可兼容的初始状态。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000043"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每条成功示教从首次 gripper-object contact 反退一段末端位移，把当时的 SE(2) 底盘和 SE(3) 末端位姿作为标签；每个标签配多个扰动导航观测和原示教指令。",
+        "block_ids": [
+          "b000022",
+          "b000024",
+          "b000025",
+          "b000026"
+        ]
+      },
+      {
+        "text": "DA3m 提取多视角米制几何 token，Qwen3.5 编码图像和指令；Global Fusion 在每个融合层把所有视角的几何、图像语义和文本 token 联合 attention，并带相机位姿嵌入，融合后再门控写回两条路径。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000034",
+          "b000036",
+          "b000038",
+          "b000040"
+        ]
+      },
+      {
+        "text": "融合特征送入 flow-matching alignment head 生成候选状态；depth 和 scene-flow heads 提供几何辅助。部署时先做 IK、碰撞和轨迹可行检查，不可行就换附近无碰撞且面向物体的位置继续查询。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000056"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练基于预训练 DA3m/Qwen3.5，不重训下游策略。Mobi-pi 从 BeT 示教采约 22k 样本；RoboCasa365 从 GR00T 每任务 500 条示教采约 262k 样本；真实场景每任务 200 条示教，并用仿真或 RGB-D/光流构造辅助监督。",
+        "block_ids": [
+          "b000065",
+          "b000071",
+          "b000082",
+          "b000046",
+          "b000054"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboCasa365 seen atomic 中，VLAlign+GR00T 端到端成功率为 54.0%，Direct GR00T 为 9.8%。",
+        "benchmark": "RoboCasa365",
+        "task": "atomic tasks, Seen scenes",
+        "metric": "success rate",
+        "method": "VLAlign + GR00T",
+        "value": 54.0,
+        "baseline": "Direct GR00T",
+        "baseline_value": 9.8,
+        "unit": "%",
+        "condition": "10 seen layouts, GR00T frozen policy, 500 demonstrations per task, navigation terminates within 1m, end-to-end success",
+        "block_ids": [
+          "b000071",
+          "b000075"
+        ]
+      },
+      {
+        "text": "在 RoboCasa365 unseen composite 中，VLAlign+GR00T 的 oracle-normalized success 为 91.4%，高于 Mobi-π+GR00T 的 59.0%；绝对成功率为 14.6%。",
+        "benchmark": "RoboCasa365",
+        "task": "composite tasks, Unseen scenes",
+        "metric": "oracle-normalized success",
+        "method": "VLAlign + GR00T",
+        "value": 91.4,
+        "baseline": "Mobi-π + GR00T",
+        "baseline_value": 59.0,
+        "unit": "%",
+        "condition": "50 unseen layouts; absolute success 14.6%; oracle-normalized compared across unseen composite settings",
+        "block_ids": [
+          "b000072",
+          "b000076"
+        ]
+      },
+      {
+        "text": "在 RTX 4090 batch 1 上，VLAlign 每次评测的平均 thinking time 为 1.80 s，Mobi-π 为 85.28 s。",
+        "benchmark": "RoboCasa365",
+        "task": "last-mile alignment episodes",
+        "metric": "mean thinking time",
+        "method": "VLAlign",
+        "value": 1.8,
+        "baseline": "Mobi-π",
+        "baseline_value": 85.28,
+        "unit": "s",
+        "condition": "Astra reported separately at 108.26 s; total alignment thinking time per evaluation episode",
+        "block_ids": [
+          "b000077"
+        ]
+      },
+      {
+        "text": "真实 seen 办公室任务中，VLAlign+pi0.5 平均成功率为 70%，高于 Astra+pi0.5 的 46.7%；论文另报 unseen 场景 40%。",
+        "benchmark": "Real-world office lounge",
+        "task": "refrigerator opening, cup transfer, egg tart placement",
+        "metric": "success rate",
+        "method": "VLAlign + pi0.5",
+        "value": 70.0,
+        "baseline": "Astra + pi0.5",
+        "baseline_value": 46.7,
+        "unit": "%",
+        "condition": "three real-world tasks, 200 demonstrations per task, frozen pi0.5; unseen scenes reported separately at 40%",
+        "block_ids": [
+          "b000081",
+          "b000082",
+          "b000084"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把策略支持区域显式建模成可学习的初始化分布，并用同一批示教接触前状态作标签，可能迁移到 frozen VLA/WAM 外部 planner 接口：先由轻量对齐模型把世界状态投影到策略可执行区域，再交给策略。",
+        "block_ids": [
+          "b000009",
+          "b000022",
+          "b000012"
+        ]
+      },
+      {
+        "text": "多视角 Global Fusion 与 depth/scene-flow heads 可作为语义-几何耦合表征；closed-loop feasibility search 在高维碰撞约束下过滤生成输出，适合长程 skill composition 或初始化搜索。",
+        "block_ids": [
+          "b000033",
+          "b000045",
+          "b000056"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "VLAlign 需要操控示教覆盖合适初始状态；作者承认在示教覆盖稀疏、长程组合任务或 unseen scenes 中成功率仍不高。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000101"
+      ]
+    },
+    {
+      "text": "论文中的 oracle 上限依赖固定示教起点规则，且部分 baseline 数值来自图或已有报告；可见文本能确认的逐 baseline 数值有限，需结合完整图表判断。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000068",
+        "b000077"
+      ]
+    },
+    {
+      "text": "真实实验规模较小，只涉及三个任务和少量场景，sim-to-real 泛化证据仍需更多环境。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000081",
+        "b000084"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "Mobi-pi 图中各 baseline 数值、execution-control 各设置成功率和附录分任务结果未在可见 markdown 文本中完整给出，因此未写入结构化结果。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "研究问题直接针对 VLA/WAM 操控策略的初始状态支持区域、移动操控到操控的接口，以及 frozen policy 的技能组合与执行控制，属于具身基础模型核心问题。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000009",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出了从示教接触前状态学习 policy-compatible initialization 的机制、多层几何-语义双向融合和 feasibility-aware closed-loop search；这些机制可迁移到 frozen VLA/WAM 调用、长程组合和技能接口，而不只是提升某个任务成功率。",
+      "block_ids": [
+        "b000009",
+        "b000022",
+        "b000033",
+        "b000045",
+        "b000056"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20474",
+    "version": 1,
+    "input_sha256": "4d138264073694eabbbee4093b88f116335b731a6ac51657639f480ad6f8bcfa"
+  },
+  "schema_version": "ohana-v61"
+}

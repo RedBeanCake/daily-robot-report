@@ -1,0 +1,235 @@
+{
+  "research_types": [
+    "VLA 机器人策略",
+    "少样本行为克隆微调",
+    "策略鲁棒性评估",
+    "动作场正则化",
+    "模型选择"
+  ],
+  "abstract_zh": "通用机器人策略通过预训练获得较广的视觉运动先验。然而，少样本行为克隆微调可能过拟合已示范动作模式，同时仍可在原始任务分布上表现为成功。所得策略在重复示范动作即可完成任务时看似成功，但在应输出不同动作时鲁棒性下降。作者把这种现象称为微调漂移。为分析微调漂移，论文提出两个量化诊断指标：Target Error，用来量化目标动作与预测动作之间的不匹配；Prior Drift，用来衡量模型相对预训练动作先验的偏离。作者观察到 Target Error 与 Prior Drift 通常存在折中，而稳健适应的策略应同时保持较低的 Target Error 和较低的 Prior Drift。基于这一洞察，论文提出 Target Error–Prior Drift Pareto control，从候选策略中选择稳健适应策略，并提出 Base Action-Field Regularization（BAFR），把这一诊断纳入训练。在 LIBERO-PRO 基准上，该方法把 action-changing 成功率从 26.12% 提高到 42.12%，同时保持 action-preserving 性能，并把总体成功率从 65.70% 提高到 73.05%。项目页：https://bafr-robot.github.io/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 VLA 用少量示范做行为克隆微调时，模型容易学会复现示范中的动作模式。只要扰动后原来动作仍然有效，成功率看起来正常；但一旦目标物体、目标关系或操作要求变了，策略需要改动作，却可能继续执行旧动作，导致鲁棒性下降。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000039"
+        ]
+      },
+      {
+        "text": "原任务分布上的成功率不能区分“适应得好”和“过拟合到示范动作”。团队需要在不做昂贵扰动 rollout 的情况下判断一个微调 checkpoint 是否仍保留预训练动作先验。",
+        "block_ids": [
+          "b000045",
+          "b000105"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是标准 BC 微调：用目标示范动作继续训练，并按验证损失选 checkpoint。作者改在训练与选点时同时看目标拟合程度和相对冻结基座动作输出的偏移量。他们发现稳健适应不是把 Target Error 压到最低，而是在 Target Error 和 Prior Drift 之间找到平衡；因此用 Pareto 平面选 checkpoint，并用动作场正则把这一约束写进训练。",
+        "block_ids": [
+          "b000010",
+          "b000026",
+          "b000036",
+          "b000044",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "诊断从一批固定目标训练样本开始：每个 LIBERO 任务抽 8 条，共 320 条。Target Error 看策略预测与示范动作是否一致；在 π0.5 的 flow-matching 设定里，模型预测的是从噪声动作走向专家动作的速度，所以 Target Error 是这个速度场对目标速度的拟合误差。Prior Drift 则把冻结预训练模型和微调模型喂同一组观测、噪声和时间点，比较两者速度场输出差多少。",
+        "block_ids": [
+          "b000026",
+          "b000031",
+          "b000034"
+        ]
+      },
+      {
+        "text": "作者把多个微调候选放到 Target Error 和 Prior Drift 两个轴上，发现二者通常反向变化：拟合越接近示范，离预训练动作场越远。动作保持扰动成功率大多稳定，动作改变扰动成功率则在中间平衡点更高。Pareto control 先把两个指标按候选集合 min-max 归一化，再选离左下角最近的 checkpoint，整个过程不依赖扰动 rollout 成功率。",
+        "block_ids": [
+          "b000041",
+          "b000042",
+          "b000046",
+          "b000047",
+          "b000152"
+        ]
+      },
+      {
+        "text": "BAFR 把上述约束变成训练目标：保留原有 BC 损失，再加一项惩罚，要求微调后的动作输出不要离冻结基座太远。对 flow-matching 模型，这一项直接在速度场空间计算均方误差；基座只提供参考，不回传梯度。部署时仍只用微调后的策略，正则只在训练时生效。",
+        "block_ids": [
+          "b000051",
+          "b000055",
+          "b000062",
+          "b000063",
+          "b000065"
+        ]
+      },
+      {
+        "text": "对离散动作 token 策略，论文也保留同一思路但替换输出空间。OpenVLA-OFT 没有 flow-matching 速度场，于是用冻结基座给出的动作 token 分布，与微调后分布做 KL 约束；目标示范损失不变。这样动作场正则可以从连续速度场迁移到离散动作 token。",
+        "block_ids": [
+          "b000175",
+          "b000176",
+          "b000177"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主实验用官方 π0.5 基座，在 1693 条 LIBERO 示范、40 个任务（每任务 29 到 50 条）上全参数行为克隆微调。Pareto 选点先生成多个候选：batch size 32/64/128/256，checkpoint 每 5k 到 30k；BAFR 另起训练，固定 B=64、25k 步，并用同一个 Pareto 诊断距离挑选 λ_act=7e-4。OpenVLA-OFT 用 openvla/openvla-7b 初始化，在任务扰动设置上验证同一原则。",
+        "block_ids": [
+          "b000070",
+          "b000072",
+          "b000149",
+          "b000155",
+          "b000159",
+          "b000161",
+          "b000175"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-PRO 的 action-changing 扰动上，π0.5 基线成功率为 26.12%，加入 Pareto drift control 为 35.88%，再加 Base Action-Field Regularization 到 42.12%。",
+        "benchmark": "LIBERO-PRO",
+        "task": "swap 与 task 扰动平均",
+        "metric": "成功概率",
+        "method": "π0.5 + Base Action-Field Regularization",
+        "value": 42.12,
+        "baseline": "π0.5",
+        "baseline_value": 26.12,
+        "unit": "%",
+        "condition": "LIBERO 40 任务微调，AC Avg.",
+        "block_ids": [
+          "b000077",
+          "b000078"
+        ]
+      },
+      {
+        "text": "同一评估下，Base Action-Field Regularization 的总体平均成功率从 65.70% 提升到 73.05%，同时 action-preserving 平均保持在 91.50%。",
+        "benchmark": "LIBERO-PRO",
+        "task": "Original + object/language + swap/task 平均",
+        "metric": "成功概率",
+        "method": "π0.5 + Base Action-Field Regularization",
+        "value": 73.05,
+        "baseline": "π0.5",
+        "baseline_value": 65.7,
+        "unit": "%",
+        "condition": "All Avg.",
+        "block_ids": [
+          "b000077",
+          "b000078"
+        ]
+      },
+      {
+        "text": "相比 post-hoc 权重插值 RETAIN，在 swap/task 平均上 RETAIN 最好为 27.20%，BAFR 为 42.12%。",
+        "benchmark": "LIBERO-PRO",
+        "task": "swap/task 平均",
+        "metric": "成功概率",
+        "method": "π0.5 + Base Action-Field Regularization",
+        "value": 42.12,
+        "baseline": "Best RETAIN (α=0.9)",
+        "baseline_value": 27.2,
+        "unit": "%",
+        "condition": "action-changing perturbation",
+        "block_ids": [
+          "b000081"
+        ]
+      },
+      {
+        "text": "OpenVLA-OFT 在 task perturbation 上成功率从 9.25% 提升到 19.30%，说明该原则不只在 π0.5 上成立。",
+        "benchmark": "LIBERO-PRO",
+        "task": "task perturbation",
+        "metric": "成功概率",
+        "method": "OpenVLA-OFT + Ours",
+        "value": 19.3,
+        "baseline": "OpenVLA-OFT",
+        "baseline_value": 9.25,
+        "unit": "%",
+        "condition": "不同 backbone 验证",
+        "block_ids": [
+          "b000083",
+          "b000085"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Target Error–Prior Drift 这组二维指标可以迁移到其他 VLA 或动作解码策略的小样本微调中：当下游示范不足以覆盖需要改动作的状态时，用固定诊断批计算目标拟合和相对预训练动作输出的偏移，再选靠近左下角的 checkpoint，可以避免只看 BC loss 导致动作模式固化。",
+        "block_ids": [
+          "b000026",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "BAFR 这类输出空间正则比纯权重 L2 更贴近行为。对 flow/diffusion 动作头、潜空间策略或多任务机器人适配器，可以约束同一观测与噪声采样下预训练和微调模型的 velocity 或 action distribution；前提是有冻结基座并能采样相同动作噪声或 token 位置。",
+        "block_ids": [
+          "b000062",
+          "b000065",
+          "b000176"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明 Target Error 和 Prior Drift 只能帮助适应前选点，不能替代 rollout 评估，也不能保证真正的 OOD 鲁棒性；主要验证集中在 LIBERO 仿真，更多通用策略和扰动类型仍待扩展。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000105"
+      ]
+    },
+    {
+      "text": "真实机器人部分只测试了 10 条 Franka FR3 拾取示范、把箱子前移一个箱长的 10 次尝试，且没有直接运行 BAFR；因此论文对真实动作改变场景的支持仍是初步的。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000094",
+        "b000095"
+      ]
+    },
+    {
+      "text": "AC 绝对成功率仍不高（42.12%），OpenVLA-OFT 只在 task perturbation 上报告，且 λ_act、诊断批和候选归一化范围会影响选点；这些选择是否跨任务族稳定没有充分验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000085",
+        "b000161"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接研究预训练 VLA 在少样本 BC 微调后的鲁棒策略学习、动作表示、训练/评估机制和策略微调漂移，属于具身基础模型与策略学习核心问题。",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000070",
+        "b000072"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出可操作的双指标诊断、Pareto checkpoint 选择和动作场正则；对 VLA 微调、flow/diffusion 动作头适配和策略评估有具体迁移路径，但尚未在更广真实多任务上验证。",
+      "block_ids": [
+        "b000026",
+        "b000046",
+        "b000062",
+        "b000065",
+        "b000176"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20995",
+    "version": 1,
+    "input_sha256": "04a45b2681d03cde570f08c9daab81047ddf585a907a4554a6ee9dcc42b60f9c"
+  },
+  "schema_version": "ohana-v61"
+}

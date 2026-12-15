@@ -1,0 +1,246 @@
+{
+  "research_types": [
+    "World Action Models",
+    "视频生成模型",
+    "机器人操作策略",
+    "分布外泛化",
+    "注意力机制分析",
+    "模型评估指标"
+  ],
+  "abstract_zh": "世界动作模型（WAM）基于预训练视频生成器，支持视觉分布偏移下的机器人控制。然而，分布内成功率相近的 WAM 在分布外（OOD）可能有显著差异，这引出了一个关键问题：这一差距是来自视频流中编码的信息，还是来自动作流如何使用这些信息。我们提出 WAMU，一项对九种 WAM 变体的控制研究，这些变体在视频–动作耦合和预训练上不同，但共享相同的后训练数据和训练协议。变体涵盖 cross-attention 与 self-attention 耦合，也包括有/无机器人视频预训练和人类视频预训练。在所有变体之间，尽管 OOD 成功率差异很大，但几何、运动和任务语义都能从视频流中相似地解码。耦合消融显示，self-attention 对将动作梯度与视频键值分离非常敏感；而把共享 softmax 与复用视频 expert 的键值投影结合起来，可将 cross-attention 的 OOD 成功率从 4.84% 提升到 12.8%，接近 self-attention 的 14.1%。对动作到视频注意力的进一步分析表明，OOD 性能更强的模型更关注机器人和其他运动物体。这些发现促使我们提出 Action Attention Dispersion (AAD)，一种由单次前向传播计算、无需策略 rollout 的指标，可在每个耦合族内追踪 OOD 成功率。我们还在研究最后通过真实世界实验验证了假设。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在基于预训练视频生成器的 WAM 中，模型同时预测未来视频和动作。不同架构在训练分布内成功率可能只有几个百分点差距，但 RoboTwin 2.0 Randomized 上 OOD 成功率从约 4.84% 到 26.0%。仅看端到端成功无法判断失败是视频流没编码足够控制信息，还是动作流没用好这些信息。",
+        "block_ids": [
+          "b000003",
+          "b000008",
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "视频和动作模块如何耦合仍不明确。Joint self-attention 和独立 cross-attention 都让动作读取未来视频 token，但预训练、softmax 共享、K/V 来源和梯度路径会影响 OOD 性能，需要把架构差异拆开。",
+        "block_ids": [
+          "b000008",
+          "b000035",
+          "b000045"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是直接比较不同 WAM 的 ID/OOD 成功，或用探针检查视频表征是否包含深度、分割、光流等信息。作者改成在同一 RoboTwin 2.0 Clean2Rand 数据和 OpenWAM 训练协议下构造九个变体，并同时测量冻结 video token 的探针表示质量、动作损失对视频 K/V 的作用、动作流实际读取的视频子空间和 attention 分布。",
+        "block_ids": [
+          "b000010",
+          "b000037",
+          "b000043",
+          "b000047",
+          "b000068"
+        ]
+      },
+      {
+        "text": "核心主张是：OOD 差距不一定来自视频表征质量；在 self-attention 中，动作损失塑造被读取的 video keys/values 很关键，预训练更像是教会动作流读取运动相关区域，而不是简单提升可解码表征。",
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000048",
+          "b000065"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型沿用 OpenWAM 双流：Wan2.2-TI2V-5B 视频流和窄动作流，成对 30 层；flow matching 联合预测未来帧和动作 chunk。Self-Attention 让动作 query 和视频 query 在同一个 softmax 里读视频 K/V，Cross-Attention 则给动作模块单独加 cross-attention，用新投影读视频。作者再逐项改动 softmax、K/V 来源和动作梯度路径，并控制预训练差异。",
+        "block_ids": [
+          "b000022",
+          "b000025",
+          "b000026",
+          "b000031",
+          "b000035"
+        ]
+      },
+      {
+        "text": "表征质量用固定容量探针测：在随机化 RoboTwin 2.0 上从冻结 video token 解码深度、分割、3D 光流、点跟踪和任务身份。动作读取则把动作 token 从视频 K/V 得到的输出投影到 PCA 子空间，只保留少数主方向后看动作误差恢复多少；再用线性对齐做跨模型拼接，判断预训练收益在视频流还是动作流。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000051",
+          "b000052",
+          "b000053",
+          "b000062"
+        ]
+      },
+      {
+        "text": "AAD 取动作 query 对视频 token 的 attention 分布，计算归一化 entropy 的层均值与方差，得到单个前向指标。它只反映动作流读视频的分散程度，不直接读取成功标签，也不要求 rollout。",
+        "block_ids": [
+          "b000070",
+          "b000073",
+          "b000075",
+          "b000076"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "仿真以 OpenWAM checkpoint 和 RoboTwin 2.0 Clean2Rand 为基础，视频骨干 Wan2.2-TI2V-5B，动作 chunk 32，训练 30,000 steps；OOD 在 Randomized split，每任务 100 rollout。真实实验用双臂 Trossen ALOHA 四任务，每任务 78–85 示教，联合微调 40,000 steps。",
+        "block_ids": [
+          "b000018",
+          "b000038",
+          "b000139",
+          "b000140",
+          "b000166",
+          "b000167",
+          "b000169"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 Randomized 上，Self-Attention OOD 成功率 14.1%，Cross-Attention 为 4.84%；同一耦合下预训练可到 23.0% 和 26.0%，而 ID 成功率仍相近。",
+        "block_ids": [
+          "b000020",
+          "b000042"
+        ],
+        "benchmark": "RoboTwin 2.0 Randomized",
+        "task": "WAM 操作策略成功率",
+        "metric": "OOD success",
+        "method": "Self-Attention",
+        "baseline": "Cross-Attention",
+        "value": 14.1,
+        "baseline_value": 4.84,
+        "unit": "%",
+        "condition": "同一 post-trained 数据与训练协议下的视频–动作耦合对比"
+      },
+      {
+        "text": "Top-10 layer mean 探针里，Cross-Attention 的任务分类准确率 0.110、点跟踪 AJ 0.331，优于 Self-Attention 的 0.077 和 0.317，但 OOD 成功更低。",
+        "block_ids": [
+          "b000040"
+        ],
+        "benchmark": "RoboTwin 2.0 Randomized",
+        "task": "视频表征探针",
+        "metric": "Task classification accuracy",
+        "method": "Cross-Attention",
+        "baseline": "Self-Attention",
+        "value": 0.11,
+        "baseline_value": 0.077,
+        "unit": null,
+        "condition": "冻结 video token 上的 Top-10 layer mean 对比"
+      },
+      {
+        "text": "跨模型拼接的 OOD rollout 显示，固定 Self-Attention 视频流时，Robot+Human 动作流达到 14.3%，接近原模型 14.0%；固定预训练视频流时，Self-Attention 动作流只有 0.3%–1.8%。",
+        "block_ids": [
+          "b000143"
+        ],
+        "benchmark": "RoboTwin 2.0 Randomized",
+        "task": "视频流与动作流拼接 rollout",
+        "metric": "Rollout success",
+        "method": "Self video stream + Robot+Human action stream",
+        "baseline": "Unmodified Self-Attention",
+        "value": 14.3,
+        "baseline_value": 14,
+        "unit": "%",
+        "condition": "one-step 线性对齐后评测"
+      },
+      {
+        "text": "AAD 与 OOD 成功率的 Spearman rho 为 0.83（n=6），在同一耦合族内排序完全一致。",
+        "block_ids": [
+          "b000079"
+        ],
+        "benchmark": "RoboTwin 2.0 Randomized",
+        "task": "无需 rollout 的 OOD 排序指标",
+        "metric": "Spearman rho",
+        "method": "AAD",
+        "baseline": null,
+        "value": 0.83,
+        "baseline_value": null,
+        "unit": null,
+        "condition": "六个 WAM 变体的 AAD 与 OOD success 相关性"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "AAD 可作为 WAM/VLA checkpoint 选择的廉价信号：在只有少量 rollout 预算、视觉条件偏离训练分布时，同一耦合族内的模型可按 action-to-video attention 分散度预判 OOD 倾向。前提是验证 attention 分散与真实动作误差存在稳定相关，跨架构不能直接比。",
+        "block_ids": [
+          "b000067",
+          "b000076",
+          "b000079",
+          "b000085"
+        ]
+      },
+      {
+        "text": "耦合设计启示：如果希望动作流读取预训练视频表征，可让动作损失参与塑造被读取的视频 K/V，或让 Cross-Attention 复用视频 K/V 并共享 softmax；这对 VLA/WAM 中 policy expert 如何接入 generative backbone 有迁移价值。",
+        "block_ids": [
+          "b000035",
+          "b000045",
+          "b000046"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 WAM 中视频生成表征与动作策略耦合的 OOD 泛化，属于具身基础模型、世界模型、VLA/机器人策略和模型评估的重点方向。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制包括 self/cross attention 中 K/V 共享、softmax 和动作梯度路径，以及用 action-to-video attention entropy 构造无需 rollout 的 OOD 诊断指标，可迁移到 VLA/WAM 的表征利用分析和策略选择。",
+      "block_ids": [
+        "b000067",
+        "b000075",
+        "b000079",
+        "b000046"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出探针只度量可解码任务，不代表视频流中所有可迁移信息。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000173"
+      ]
+    },
+    {
+      "text": "作者指出研究只覆盖一个视频骨干和少量模型，结论是否普遍仍待验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000085",
+        "b000174"
+      ]
+    },
+    {
+      "text": "AAD 与 OOD 成功率的相关性只在六个仿真模型上报告，且论文自己也显示跨耦合族的 AAD 不能直接决定绝对成功率。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000079",
+        "b000083"
+      ]
+    },
+    {
+      "text": "OOD 成功率的绝对数值仍较低，实验主要证明机制差异，尚未证明 AAD 能稳定作为部署前模型选择标准。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000020",
+        "b000079"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.21654",
+    "version": 1,
+    "input_sha256": "0fb0f6b1e3bd4a455e7319ff35957072630b191d2304ffe2a596e74466e6971e"
+  },
+  "schema_version": "ohana-v61"
+}
