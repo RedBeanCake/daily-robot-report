@@ -1,19 +1,6 @@
 name: Daily VLA Report
 
-on:
-  schedule:
-    - cron: '0 2 * * 1-5' # 周一至周五北京时间 10:00 触发
-  workflow_dispatch:
-    inputs:
-      paper_ids:
-        description: '输入需要深度解析的 Arxiv ID（多个用逗号分隔，如 2403.xxxx,2403.yyyy）'
-        required: false
-        default: ''
-      backfill_date:
-        description: '仅新版论文库，按公告日回填并发布（YYYY-MM-DD，留空正常运行，不能与 paper_ids 同填）'
-        required: false
-        type: string
-        default: ''
+on: workflow_dispatch
 
 concurrency:
   group: daily-robot-report-main
@@ -21,75 +8,14 @@ concurrency:
 
 permissions:
   contents: write
-  pages: write
 
 jobs:
-  invalid-backfill:
-    if: inputs.backfill_date != '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '' || github.ref != 'refs/heads/main')
-    runs-on: ubuntu-24.04
-    steps:
-      - run: |
-          echo "::error::Backfill requires main, PAPER_LIBRARY_ENABLED=true and empty paper_ids."
-          exit 1
-
-  build:
-    if: inputs.backfill_date == '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout latest main
-        uses: actions/checkout@v4 # 升级到 v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5 # 升级到 v5
-        with:
-          python-version: '3.12'
-
-      - name: Install dependencies
-        run: pip install requests beautifulsoup4 openai
-
-      - name: Run Scraper
-        env:
-          TARGET_IDS: ${{ github.event.inputs.paper_ids }} # 将输入的 ID 传给 Python
-          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
-          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python main.py
-
-      - name: Commit and push changes
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add .
-          # 只有在有变动时才提交，防止报错
-          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-update: $(date +'%Y-%m-%d')"
-          
-          # 关键点：先拉取远程的最新改动（比如你手动删除的操作），再把机器人的改动接在后面
-          git pull --rebase origin main
-          
-          git push origin main
-
-      - name: Prepare public site
-        run: python3 scripts/prepare_ohana.py _site
-
-      - name: Publish Ohana Research
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./_site
-          publish_branch: gh-pages
-          keep_files: false
-
   library:
-    if: vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
+    if: vars.PAPER_LIBRARY_ENABLED == 'true' && github.run_attempt == 1 && github.ref == 'refs/heads/ops/ohana-pending-1215'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
       LIBRARY_PERSIST: 'true'
-      LIBRARY_BACKFILL_DATE: ${{ inputs.backfill_date }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -128,7 +54,34 @@ jobs:
           L1_OUTPUT_CNY: ${{ vars.LIBRARY_L1_OUTPUT_CNY }}
         run: |
           umask 077
-          python -m scripts.library_daily update
+          test "$(git rev-parse HEAD)" = 9bda4e06e3fdf148b99492ff79205a9ff15214a7
+          python - <<'PYTHON'
+          from scripts.library_daily import *
+          assert os.environ['LIBRARY_DAY']=='2026-12-15'
+          assert os.environ['LIBRARY_ANALYSIS']=='v61' and int(os.environ['L2_LIMIT'])==100 and Decimal(os.environ['DAILY_CNY'])==15
+          lib=Library(Path('library'),os.environ['LIBRARY_DAY'])
+          lib.single=True
+          assert lib.run['sent'] and lib.run['pending']==29
+          expected=set(['2612.17745v1', '2612.18985v1', '2612.17132v2', '2612.17522v1', '2612.18550v1', '2612.18243v1', '2612.18131v1', '2612.18079v1', '2612.17896v1', '2612.17848v1', '2612.17748v1', '2612.17733v1', '2607.26579v3', '2612.17955v1', '2612.17072v2', '2612.16912v2', '2612.19034v1', '2612.17766v1', '2612.18396v1', '2612.18819v1', '2612.18798v1', '2612.18632v1', '2612.18240v1', '2612.18077v1', '2612.18062v1', '2612.18040v1', '2612.17806v1', '2612.17691v1', '2612.17541v1'])
+          assert not expected.intersection(lib.run['selected'])
+          select=lib.select
+          def checked(limit):
+              rows=select(limit)
+              assert len(rows)==29 and {key(r) for r in rows}==expected
+              return rows
+          lib.select=checked
+          lib.batch.update(l2_limit=100,daily_cny='15')
+          region,_,profiles=load_profiles(json.loads(FINAL_PROFILE.read_bytes()),models=(MODEL,))
+          secret=os.environ['DASHSCOPE_API_KEY']
+          private=private_cache(Path(os.environ['RUNNER_TEMP'])/'library-private')
+          with model_client(region,secret) as client:
+              assert not verify_model_catalog(client,[MODEL])['missing_models']
+              try:
+                  run_l2(lib,client,profiles[MODEL],secret,ARCHIVE,private,100,Decimal('15')-Decimal(lib.run['l1']['cost_charged_or_reserved_cny']))
+              finally:
+                  lib.batch['states']=dict(Counter(r['status'] for r in lib.working_rows()))
+                  lib.publish()
+          PYTHON
       - name: Persist only publishable checkpoints
         if: always() && steps.process.outcome != 'skipped'
         run: bash scripts/library_checkpoint.sh
@@ -149,21 +102,3 @@ jobs:
         with:
           path: ${{ runner.temp }}/library.gpg
           key: library-sealed-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Prepare public site
-        run: python3 scripts/prepare_ohana.py _site
-
-      - name: Publish Ohana Research
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./_site
-          publish_branch: gh-pages
-          keep_files: false
-      - name: Brief after deployment
-        if: inputs.backfill_date == ''
-        env:
-          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-        run: python -m scripts.library_daily notify
-      - name: Persist delivery outcome
-        if: always() && inputs.backfill_date == '' && steps.process.outcome == 'success'
-        run: bash scripts/library_checkpoint.sh
