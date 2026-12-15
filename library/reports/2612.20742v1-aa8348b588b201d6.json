@@ -1,0 +1,228 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA",
+    "分层控制",
+    "机器人操作",
+    "Flow Matching",
+    "空间感知绑定"
+  ],
+  "abstract_zh": "RageVLA 2.0 在 VLABench 全量测试的 2,460 个 episodes 中成功率为 60.1%，在作者比较的已发表系统中平均最高，其中跨类别成功率也最高（56.3%）。它的控制器在测试路径上只训练约 0.3 B 参数，而可比系统报告 1.7 到 10.5 B 参数。其思路是把规划与控制分开，并用一个很小的接口子任务连接起来：步骤类型、被操作对象名称和目的地点名称。一个冻结的 27 B 视觉语言模型在每个 episode 开始时读一次场景并写出计划，但从不输出坐标；来自三个固定相机的感知模块把每个名称绑定到一个三维位置。Control DiT 随后一次执行一个子任务。感知侧把腕部图像和场景图像压缩成 68 个查询 token，其中 36 个 token 用仿真器标签监督。动作侧完全不看像素，而是把这些 token、两个位置和步骤类型结合起来，预测下一次抓取或释放姿态，再由 flow-matching DiT 把它变成运动。基于机器人状态、并有学习到的持物判断支撑的规则，决定每个步骤何时完成。这种拆分也让失败可解释：当计划及其绑定正确时，控制器在 77% 的 episodes 中成功；当它们错误时，成功率只有 4%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "单层 VLA 用一个网络同时决定做什么和怎么动，失败时很难说清是语义、视觉绑定还是控制出错；已有分层系统常传自由文本或代码，容易让低层执行偏离高层计划。",
+        "block_ids": [
+          "b000005",
+          "b000013"
+        ]
+      },
+      {
+        "text": "在 VLABench 这类语言条件操作中，planner 若直接输出坐标会把感知误差耦合进动作；而粗粒度的 pick 在不同任务里结束状态不同，难以作为可检查的小目标。",
+        "block_ids": [
+          "b000006",
+          "b000021"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把最接近的分层做法改成类型化子任务接口：大模型只给步骤类型、对象名和目的点名，不写坐标；感知模块负责把名称绑定到三维位置，小控制器一次只执行一个子任务。",
+        "block_ids": [
+          "b000006",
+          "b000014",
+          "b000027"
+        ]
+      },
+      {
+        "text": "这样设计让规划大模型只在 episode 开始跑一次，控制路径保留约 0.3B 训练参数，同时把失败分成计划/绑定、位置误差和控制三段。",
+        "block_ids": [
+          "b000007",
+          "b000041",
+          "b000065"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Qwen3.8-27B 读取一次场景视图和指令，返回受约束 JSON，里面只有对象引用和步骤类型。感知模块用三个固定相机、Depth Anything 3、SAM 3 和开放词汇检测器切出对象，按投影重叠绑定起始位置；CoTracker3 在执行期间以 2 Hz 跟踪被夹持对象。",
+        "block_ids": [
+          "b000027",
+          "b000029"
+        ]
+      },
+      {
+        "text": "每个计划步骤按语法展开为抓取、搬运、释放、悬停等子任务。结束条件主要看机器人状态，例如夹爪到位和持物概率达到阈值。控制器只收到当前子任务的腕部图、场景图、步骤类型、简短文本、两个夹爪系坐标和短期本体状态，输出 16 个姿态但只执行前 8 个。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000024"
+        ]
+      },
+      {
+        "text": "控制网络不使用语言模型：冻结编码器之后，感知侧把图像压成 68 个 query token，训练时还有仿真器标签解码；动作侧不看像素，只用 token、两个位置和步骤类型预测下一个关键姿态，最后 flow-matching 动作头生成连续轨迹。测试时去掉标签解码头，并从零点噪声开始，使动作变成确定性输出。",
+        "block_ids": [
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000040"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Control DiT 使用 VLABench 演示、约 8,000 个生成失败/恢复数据、程序化 Panda、RoboCasa365、MimicGen、ManiSkill、LIBERO 和 robomimic 数据；测试 episodes 不入训练索引。演示按子任务切分，位置带中位 1.2 cm 噪声并随机隐藏。单张 L40 训练约 65 小时，最终使用 EMA 6.4M 行 checkpoint。",
+        "block_ids": [
+          "b000045",
+          "b000047",
+          "b000049",
+          "b000051",
+          "b000052"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 VLABench 全量 2,460 个 episodes、每 episode 一次 rollout 的 run 1 中，RageVLA 2.0 成功率为 60.1%，高于作者比较的已发表系统最高平均值 59.1%。",
+        "block_ids": [
+          "b000057",
+          "b000059",
+          "b000061"
+        ],
+        "benchmark": "VLABench full test",
+        "task": "2460 episodes one rollout",
+        "metric": "success rate",
+        "method": "RageVLA 2.0 run 1",
+        "value": 60.1,
+        "unit": "%",
+        "baseline": "Xiaomi-Robotics-1",
+        "baseline_value": 59.1,
+        "condition": "作者比较的已发表系统；95% Wilson interval 58.2–62.0"
+      },
+      {
+        "text": "在 VLABench cross-category track（T2，460 episodes）中，RageVLA 2.0 成功率 56.3%，高于 Xiaomi-Robotics-1 的 53.0%、RynnVLA-Latent 的 48.0% 和 ERVLA 的 47.0%。",
+        "block_ids": [
+          "b000057",
+          "b000059",
+          "b000061"
+        ],
+        "benchmark": "VLABench T2 cross-category",
+        "task": "cross-category track",
+        "metric": "success rate",
+        "method": "RageVLA 2.0 run 1",
+        "value": 56.3,
+        "unit": "%",
+        "baseline": "Xiaomi-Robotics-1",
+        "baseline_value": 53.0,
+        "condition": "其他对照列于同一比较表"
+      },
+      {
+        "text": "在 run 2 的观测性失败归因中，计划与绑定正确且起始位置误差小于 2 cm 的 1,097 个 episodes 成功率为 86.0%，而计划或绑定错误的 562 个 episodes 仅为 4.1%。",
+        "block_ids": [
+          "b000065",
+          "b000067",
+          "b000077"
+        ],
+        "benchmark": "VLABench run 2",
+        "task": "plan/binding and slot split",
+        "metric": "success rate",
+        "method": "RageVLA 2.0",
+        "value": 86.0,
+        "unit": "%",
+        "baseline": "计划或绑定错误",
+        "baseline_value": 4.1,
+        "condition": "观测性划分；作者指出该划分可能低估控制器贡献"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种类型化子任务接口可能适合具身基础模型里的分层执行：高层负责语义和对象选择，低层负责小动作执行，尤其适合大模型推理成本高、失败需要分段定位的长程操作任务。",
+        "block_ids": [
+          "b000006",
+          "b000014",
+          "b000041"
+        ]
+      },
+      {
+        "text": "它的失败归因方法也值得借鉴：先判断计划和绑定是否正确，再检查位置误差，最后看控制成功率，能把规划、感知和控制的问题分开度量。",
+        "block_ids": [
+          "b000065",
+          "b000066"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：checkpoint 按全量测试分数挑选，planner prompt 和感知配方也在含 benchmark episodes 的开发集上调过，所以 60.1% 可能略乐观。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000071"
+      ]
+    },
+    {
+      "text": "作者自述：T1 大量测试布局等同于已发布训练演示，T2 对象也作为非目标出现在训练 episodes 中，因此部分平均分和跨类别结果受数据重叠影响。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000071"
+      ]
+    },
+    {
+      "text": "作者自述：没有训练整体指令基线，也没有消融子任务拆分、位置监督、感知 token 等设计，无法证明哪些组件带来了收益。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000071",
+        "b000038",
+        "b000069"
+      ]
+    },
+    {
+      "text": "作者自述：失败归因是观测性的，中间类别受 add condiment 坐标约定影响，且 run 2 的持物跟踪器在多数 episodes 崩溃，因此不能证明实时跟踪对成功率的贡献。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000066",
+        "b000071"
+      ]
+    },
+    {
+      "text": "分析：主要结果仅在 MuJoCo/VLABench 仿真中报告，外部对照数字按各论文引用而非复现；论文未给出真实机器人部署或 Sim-to-Real 证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000018",
+        "b000060",
+        "b000071"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究机器人操作中的视觉-语言-动作系统，核心贡献是分层接口、小控制器和评测分析，落在具身基础模型、VLA 和策略学习的重点方向。",
+      "block_ids": [
+        "b000002",
+        "b000005",
+        "b000018"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其具体机制是类型化子任务接口：计划只给步骤类型、对象名和目的点，感知绑定 3D 位置，小控制器只执行一个动作；这能迁移到大型 VLA/Agent 的低延迟控制接口和失败归因，因为该接口减少了坐标生成误差传播，并用可检查状态定义子目标，但迁移价值主要来自结构启发而非论文中的真实机器人验证。",
+      "block_ids": [
+        "b000006",
+        "b000014",
+        "b000032",
+        "b000065"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20742",
+    "version": 1,
+    "input_sha256": "70405e8b5c5963565db33b194934748eb65cf7787e1520ca2e87137ab297554b"
+  },
+  "schema_version": "ohana-v61"
+}

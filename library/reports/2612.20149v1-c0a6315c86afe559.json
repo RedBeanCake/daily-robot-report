@@ -1,0 +1,218 @@
+{
+  "research_types": [
+    "世界模型",
+    "视觉规划",
+    "机器人操作策略",
+    "具身智能",
+    "扩散轨迹先验"
+  ],
+  "abstract_zh": "我们提出 Trajectory Prior World Model（TP-WM），一个学习应当追求哪些中间视觉目标的框架。长视野世界模型规划昂贵且容易出错，短视野规划又可能漏掉抵达远处目标所需的步骤。TP-WM 不预测整条轨迹，而是学习一个去噪先验：从当前观测和目标图像出发，想象一个中间子目标和未来关键帧。该先验在训练中改善动作条件世界模型学到的视觉表示，在执行时提出子目标来指导短视野动作规划。通过根据新观测反复更新这些子目标，模型不必知道任务时长，也能朝远处目标规划。在三个导航与操作基准上，方法平均成功率 70.3%，最强基线为 55.1%。在仅每个任务 4–5 条演示的适配下，方法在两个完整 episode 操作基准上达到 59.5–75.6% 成功率，显著高于目标条件行为克隆的 35.6–35.7%。尽管适配阶段从未见过恢复示例，作者观察到它在物体掉落于执行过程后重新抓取。这些结果说明，学会想象中间目标可以让短视野世界模型产生长视野行为。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "Goal-image 控制中，成功标准只描述终态，不告诉机器人当前准备动作。动作条件世界模型虽然可离线推演动作后果，但长视野 rollout 计算贵且误差累积；短视野 MPC 便宜，却容易忽略抓取、抬升这类先远离终态的步骤。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "已有分层搜索或生成轨迹先验常假设固定长度轨迹或到达时间，导致远处目标和近处动作之间仍缺一层可执行、可修正的中间视觉目标。",
+        "block_ids": [
+          "b000006",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用生成模型想象未来轨迹或子目标，再交给策略执行。作者改成从当前观测和最终目标图联合去噪一个固定短视野子目标与若干相对关键帧；关键帧只提供全局路径背景，不规定最终目标何时到达。这样同一个先验既参与训练共享视觉表示，又在执行时不断给出局部搜索目标。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000024",
+          "b000033"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统先用冻结 DINOv2 提取 patch 特征，再经可训练 projector 得到每个视角的空间码 s，并用共享 head 得到全局码 g。轨迹先验和局部世界模型都在这个码空间上工作。",
+        "block_ids": [
+          "b000021",
+          "b000165"
+        ]
+      },
+      {
+        "text": "训练时，先验在一段轨迹内联合去噪 h 步后的子目标码和若干相对位置的关键帧码。目标端点和当前本体感觉作为干净条件，但跨度 Δ 不输入，因此不显式预测任务时长。该去噪损失与局部动作块动态预测、两个仅训练时使用的重建损失共同优化共享表示。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000031"
+        ]
+      },
+      {
+        "text": "部署时，DDIM 采样生成子目标，只取固定偏移的空间子目标作为成本；CEM 优化五步动作块，使预测状态靠近子目标。操作任务关闭全局目标项，导航任务加入归一化全局距离。执行完整动作块后，根据真实观测重新采样子目标，从而把多次短视野搜索串成长视野行为。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000036",
+          "b000086"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基准实验分别使用 TwoRoom 10000 条离线轨迹、PushT 18685 条训练轨迹和 Cube 9800 条训练 episode。机器人预训练混合 Open X-Embodiment 的 23 个数据集与 ABC YAM 子集，共 132 万 episode、1.014 亿帧，并用统一末端执行器表示处理不同视角和动作维度；LIBERO 适配阶段每个任务只使用 4–5 条演示和 10000 次更新。",
+        "block_ids": [
+          "b000152",
+          "b000154",
+          "b000189",
+          "b000192",
+          "b000054"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "task": "Segment-level goal-image planning",
+        "benchmark": "PushT / Cube / TwoRoom",
+        "metric": "Success rate",
+        "unit": "%",
+        "method": "TP-WM",
+        "baseline": "HWM",
+        "value": 70.3,
+        "baseline_value": 55.1,
+        "condition": "三个目标偏移基准使用相同 start-goal 和交互预算，成功按环境目标检测；表中为三训练种子均值。",
+        "text": "在 PushT、Cube、TwoRoom 三个目标偏移基准上，TP-WM 平均成功率 70.3%，高于 HWM 的 55.1%。",
+        "block_ids": [
+          "b000059",
+          "b000060"
+        ]
+      },
+      {
+        "task": "PushT manipulation",
+        "benchmark": "PushT",
+        "metric": "Success rate",
+        "unit": "%",
+        "method": "TP-WM",
+        "baseline": "HWM",
+        "value": 39.3,
+        "baseline_value": 21.8,
+        "condition": "PushT-75 设置，200 个测试任务，goal offset 为 75 步，三训练种子均值。",
+        "text": "在 PushT-75 上，TP-WM 成功率 39.3%，HWM 为 21.8%。",
+        "block_ids": [
+          "b000059",
+          "b000060"
+        ]
+      },
+      {
+        "task": "LIBERO-Spatial full-episode manipulation",
+        "benchmark": "LIBERO-Spatial",
+        "metric": "Success rate",
+        "unit": "%",
+        "method": "TP-WM",
+        "baseline": "Goal-conditioned Diffusion Policy BC",
+        "value": 59.5,
+        "baseline_value": 35.7,
+        "condition": "42 个 held-out episode，只提供最终目标图像，适配使用 10% 演示，约每任务 4–5 条；预训练和适配预算与 BC 对齐。",
+        "text": "在 LIBERO-Spatial 完整 episode 上，预训练后的 TP-WM 成功率 59.5%，匹配数据的目标条件 Diffusion Policy BC 为 35.7%。",
+        "block_ids": [
+          "b000062",
+          "b000063"
+        ]
+      },
+      {
+        "task": "LIBERO-Object full-episode manipulation",
+        "benchmark": "LIBERO-Object",
+        "metric": "Success rate",
+        "unit": "%",
+        "method": "TP-WM",
+        "baseline": "Goal-conditioned Diffusion Policy BC",
+        "value": 75.6,
+        "baseline_value": 35.6,
+        "condition": "45 个 held-out episode，只提供最终目标图像，适配使用 10% 演示；预训练和适配预算与 BC 对齐。",
+        "text": "在 LIBERO-Object 完整 episode 上，预训练后的 TP-WM 成功率 75.6%，匹配 BC 为 35.6%。",
+        "block_ids": [
+          "b000062",
+          "b000063"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个做法可迁移到具身策略的世界模型规划：当模型只能稳定做短视野视频预测，但任务没有固定时长时，用目标条件去噪先验生成局部空间子目标，并让去噪损失参与塑造规划表示。若只有目标图像和少量演示，这种先想象、再执行、再重想的方式也可能帮助处理抓取失败后的重规划。",
+        "block_ids": [
+          "b000024",
+          "b000031",
+          "b000033",
+          "b000092"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明 LIBERO-Spatial 增加适配数据时成功率存在非单调波动，并归因于 42 个 episode 上的单随机种子方差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065"
+      ]
+    },
+    {
+      "text": "作者认为 HWM 在 LIBERO 完整 episode 为 0 主要反映 few-shot 迁移设置，而非分层规划本身一般失效。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000062"
+      ]
+    },
+    {
+      "text": "主要证据集中在模拟基准；论文虽做跨具身预训练，但未报告真实机器人闭环部署，因此 sim-to-real 鲁棒性仍未知。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000040",
+        "b000048",
+        "b000194"
+      ]
+    },
+    {
+      "text": "消融实验使用单训练种子，子目标与去噪监督的贡献幅度可能受种子和训练数据影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000073"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "核心研究问题是用世界模型从目标图像做长视野控制，属于具身智能、世界模型驱动策略和视觉操作规划；论文还覆盖跨具身预训练、少样本适配、导航与操作，直接匹配关注方向。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000048",
+        "b000052"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出一个目标条件去噪先验：从当前码和最终目标码联合生成短视野子目标与相对关键帧，并用同一先验的 denoising loss 塑造局部世界模型共享的视觉码空间。该机制可迁移到具身策略中的长视野规划，尤其适用于只有短视野视频预测稳定、任务时长未知的操作或导航；因为子目标能替代昂贵长 rollout，同时去噪监督改善表示的距离结构。当前证据限于模拟基准和特定 CEM 规划器，因此给 4 分。",
+      "block_ids": [
+        "b000024",
+        "b000031",
+        "b000033",
+        "b000068"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20149",
+    "version": 1,
+    "input_sha256": "c67c03b0a28716044a36beff9a9bfbce7ad77270860b5acb723223d8c6150cc4"
+  },
+  "schema_version": "ohana-v61"
+}

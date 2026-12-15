@@ -1,0 +1,279 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人操作策略",
+    "自主终止",
+    "风险校准",
+    "基准评测"
+  ],
+  "abstract_zh": "一个机器人策略可以完成任务，然后又把自己做的工作撤销。标准操作基准会在仿真器检测到成功后立刻结束 episode，从而掩盖这一失败。我们关闭这种自动终止，并在 90 个任务上评测四个预训练 vision-language-action（VLA）策略。在 Meta-World MT50 上，SmolVLA 在标准时间步预算内有 52.6% 的 episode 到达目标，但只有 26.8% 保留到 episode 结束。在 LIBERO 上，pi0.5、pi0 和 OpenVLA-OFT 在两倍标准时间步预算下，到达目标与保留目标之间的差距为 12.0-15.1 个百分点（pp）。持续少于 10 步的成功只占这些回退的 1-6%。我们提出面向冻结 VLA 的风险控制内部停止。一个轻量级 head 复用动作生成时已经计算的隐藏状态，预测经过 30 步物理 hold 后目标是否仍会满足。它不需要额外的 Transformer forward pass，并在 CPU 上运行时间小于 0.1 ms。我们用 Learn-then-Test 在 5% 风险预算下校准停止规则。在标准 Meta-World 时间步预算下的 live closed-loop 试验中，保守校准使 hold 后成功率从 26.5% 提高到 35.6%，以一次提前停止失败为代价挽救 92 个 episode，并将 rollout 时间减少 20.3%。针对 counterfactual harm 校准使成功率提高到 39.8%，并将 rollout 时间减少 32.2%。在 LIBERO 上，停止策略在标准时间步预算下使三种策略的 retention 提升 0.9-3.5 pp，并将 rollout 时间减少 29.9-35.8%。在 Meta-World 保守校准下，基于 hold outcome 的训练优于其他结构相同的瞬时成功分类器 2.9-4.9 pp。在未见任务上，四个 policy-benchmark 组合的 retention 提升 3.9-5.1 pp。在已见 LIBERO 任务上，28 组配对比较未检测到冻结策略停止与 LoRA stop fine-tuning 之间存在显著 retention 差异。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 VLA 在标准操作基准上常被 simulator oracle termination 过早判成成功：一旦关闭自动终止，策略在完成目标后还会继续输出动作，可能把抽屉推回去、把刚放好的物体碰掉，标准 success rate 看不到这种 post-success regression。",
+        "block_ids": [
+          "b000006",
+          "b000010",
+          "b000020"
+        ]
+      },
+      {
+        "text": "自主停止的代价并不对称。停早了，物体可能仍在滑移、回弹或被夹爪悬住，会立刻把已完成的状态破坏掉；停晚了，不仅消耗推理和控制时间，还让机械臂在目标达成后继续乱动。真正要判断的不是当前画面是否满足成功条件，而是此刻停下来后是否还能保持成功。",
+        "block_ids": [
+          "b000012",
+          "b000048",
+          "b000121"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是额外训练成功检测器、用外部 VLM 判断任务是否完成，或直接依赖 benchmark oracle。作者把问题改写成对冻结 VLA 的低成本停止干预：复用每次动作生成时已经算出的内部 hidden state，加一个很小的停止头，预测如果现在执行物理保持，任务结果能否继续成立。",
+        "block_ids": [
+          "b000012",
+          "b000015",
+          "b000038",
+          "b000046",
+          "b000099"
+        ]
+      },
+      {
+        "text": "作者进一步主张，停止阈值不能凭经验拍定，而要用 Learn-then-Test 按可控失败预算校准；同时用物理 hold 后果作为训练标签，避免模型把一瞬触发的 success predicate 误当成可以安全停止。",
+        "block_ids": [
+          "b000051",
+          "b000057",
+          "b000084"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "评测先关闭 oracle early termination，在每个 policy forward 的固定间隔步上统计三类结果：是否曾经到达目标、episode 结束时是否仍然满足目标、以及是否出现成功后回退。为了把停止定义成物理稳定问题，作者在停止触发后执行 30 步零末端位移并保持最后的夹爪动作；真正用于监督的是这 30 步 hold 后的结果，而不是当前 step 是否短暂满足 success predicate。不同 VLA 的 action chunk 长度不同，检查间隔分别取 20、40 或 50 步。",
+        "block_ids": [
+          "b000020",
+          "b000024",
+          "b000026",
+          "b000031",
+          "b000032"
+        ]
+      },
+      {
+        "text": "停止头不改动原 VLA 权重，而是从原 forward pass 中读取已经存在的内部表征。π0 和 π0.5 使用 PaliGemma prefix hidden states，OpenVLA-OFT 使用 predict_action 返回的 action hidden slots，SmolVLA 使用 SmolVLM2 prefix hidden states，再拼接 end-effector pose 和 gripper state 等本体感知。特征标准化后用两层 MLP 或 Ridge 回归拟合一个小分数，分数越低表示越适合停。主要监督目标是模拟器中从该状态分支执行 30 步物理 hold 后的结果；剩余时间、瞬时成功、hold-stable completion 等目标只作为对照。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000046",
+          "b000047",
+          "b000050"
+        ]
+      },
+      {
+        "text": "部署时，每个检查步得到停止头分数，再按校准过的规则触发停止。规则包含阈值、需要连续命中多少次、是否要求夹爪已打开等条件；只有连续低于阈值足够多次才停，避免单次噪声误停。Learn-then-Test 把校准集拆成排序和检验两部分，在候选规则中用 exact one-sided binomial test 选择满足 α=0.05 风险预算且停止更快的规则。如果没有规则通过，就放弃提前停止，让原策略继续执行。",
+        "block_ids": [
+          "b000052",
+          "b000057",
+          "b000060",
+          "b000061"
+        ]
+      },
+      {
+        "text": "风险定义有两种：保守风险把所有停止后失败都计为错误；counterfactual harm 只惩罚“如果继续执行本来能成功、但提前停止反而失败”的情况，并支持按任务难度或任务组做分层校准。训练阶段可用 simulator branch 获得准确 hold 标签，也可把离线 Qwen-27B 的判断蒸馏进同一停止头以减少 simulator branch 依赖；但物理 hold 标签在回弹类任务上仍显示更关键。",
+        "block_ids": [
+          "b000048",
+          "b000057",
+          "b000084",
+          "b000099",
+          "b000100",
+          "b000121"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座使用四个公开 VLA checkpoint：LIBERO 上测试 π0.5、π0 和 OpenVLA-OFT，Meta-World MT50 上测试 SmolVLA。停止头的训练数据来自 benchmark rollout 池，LIBERO 约 1,920 个 scene rollouts，Meta-World 约 1,600 个 scene rollouts，并按任务切成训练、验证、LTT 校准和独立风险审计。主方法使用离线 30 步物理 hold 结果作为标签，保持 VLA 权重冻结；对比的 LoRA stop fine-tuning 则更新策略权重，把停止行为写进 policy。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000050",
+          "b000063",
+          "b000099",
+          "b000178",
+          "b000180"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "禁用 simulator oracle termination 后，LIBERO 2H 上 π0 在 800 个 scene 中曾经到达目标的比例为 94.4%，但 episode 结束时 native 成功只有 79.3%，post-success regression 为 15.1 pp；其中持续少于 10 步的 success flickering 只解释 3.3% 的回退，说明这不是短暂的 predicate 抖动，而是完成任务后的真实破坏。",
+        "block_ids": [
+          "b000010",
+          "b000022",
+          "b000024",
+          "b000034"
+        ],
+        "benchmark": "LIBERO",
+        "task": "π0 2H post-success regression",
+        "metric": "regression gap",
+        "method": null,
+        "baseline": null,
+        "value": 15.1,
+        "baseline_value": null,
+        "unit": "pp",
+        "condition": "800 paired scenes；ever attained 94.4%，native end 79.3%，brief flicker 3.3%"
+      },
+      {
+        "text": "在 Meta-World MT50 标准 1H 的 1,000 个 live closed-loop 配对评测中，SmolVLA 基础策略的 30 步 hold 成功率为 26.5%，加入保守校准的停止头后升到 35.6%，提升 9.1 pp；该设置下出现 92 次挽救和 1 次提前停止失败，整体 rollout 时间减少 20.3%。",
+        "block_ids": [
+          "b000017",
+          "b000022",
+          "b000071",
+          "b000073",
+          "b000131"
+        ],
+        "benchmark": "Meta-World MT50",
+        "task": "SmolVLA 1H live closed-loop",
+        "metric": "post-hold success",
+        "method": "conservative-calibrated stop head",
+        "baseline": "SmolVLA base",
+        "value": 35.6,
+        "baseline_value": 26.5,
+        "unit": "%",
+        "condition": "n=1000 paired；L_con risk calibration"
+      },
+      {
+        "text": "在同一 Meta-World 标准 1H live 设置中，针对 counterfactual harm 校准的停止头把 30 步 hold 成功率从 26.5% 提高到 39.8%，提升 13.3 pp，rollout 时间减少 32.2%；代价是 154 次挽救伴随 21 次 harm，说明更积极的停止规则能换来更高 recall，但风险预算会上升。",
+        "block_ids": [
+          "b000015",
+          "b000017",
+          "b000022",
+          "b000071",
+          "b000073"
+        ],
+        "benchmark": "Meta-World MT50",
+        "task": "SmolVLA 1H live closed-loop",
+        "metric": "post-hold success",
+        "method": "counterfactual-harm-calibrated stop head",
+        "baseline": "SmolVLA base",
+        "value": 39.8,
+        "baseline_value": 26.5,
+        "unit": "%",
+        "condition": "n=1000 paired；L_harm risk calibration"
+      },
+      {
+        "text": "在未见任务的 live 评测中，停止头的提升并非只发生在训练过的任务上。LIBERO π0 的 4-fold unseen 2H 从 78.5% 提升到 85.3%，提升 6.75 pp，rollout 时间减少 43.8%；Meta-World SmolVLA 的 5-fold unseen 2H 从 24.7% 提升到 29.7%，提升 5.00 pp，rollout 时间减少 17.6%。",
+        "block_ids": [
+          "b000015",
+          "b000071",
+          "b000076"
+        ],
+        "benchmark": "LIBERO",
+        "task": "π0 4-fold unseen 2H",
+        "metric": "post-hold success",
+        "method": "frozen stop head on unseen tasks",
+        "baseline": "π0 base on unseen tasks",
+        "value": 85.3,
+        "baseline_value": 78.5,
+        "unit": "%",
+        "condition": "n=400 paired；Meta-World SmolVLA unseen 为 24.7% 到 29.7%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "物理 hold 后果标签这个机制值得迁移到需要自主终止的 VLA 或 agent 动作序列里。只要一次成功状态可能是瞬时的、后续物理状态会继续演化，就可以离线构造“停住后是否仍稳定”的标签，并用小头读取模型内部状态做低延迟判断。这能把成功检测从“当前是否正确”改成“现在提交或暂停是否会毁掉结果”。",
+        "block_ids": [
+          "b000012",
+          "b000046",
+          "b000048",
+          "b000084"
+        ]
+      },
+      {
+        "text": "固定序列 Learn-then-Test 可作为策略监控器的阈值校准接口：当有多任务、难度差异和可收集的校准 rollouts 时，可以按保守失败风险或反事实伤害风险选择停止规则。对机器人长时程操作、工具调用、多步任务规划中不可逆的提交动作，这种先校准再触发停止或提交的思路可能比经验阈值更稳妥，但仍需要证明标签构造和分布外风险在真实系统中可用。",
+        "block_ids": [
+          "b000051",
+          "b000057",
+          "b000061",
+          "b000087"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "全部实验都在 MuJoCo 仿真中进行，包括 LIBERO 和 Meta-World MT50。作者明确说明真实机器人部署中的刹车动力学、接触柔顺和传感噪声仍需要验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000128"
+      ]
+    },
+    {
+      "text": "最准确的 hold 标签依赖 simulator 分支执行 30 步物理保持。离线 Qwen-27B 蒸馏可以减少 simulator branch，但只恢复了 LIBERO 上的一部分增益；Meta-World 这类存在回弹和接触不稳定的任务仍需要较准确的 pause-and-verify 标签。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000128",
+        "b000100",
+        "b000132"
+      ]
+    },
+    {
+      "text": "Learn-then-Test 给出的风险界是 marginal bound，并依赖交换性假设。未见任务、1H 与 2H 之间的转移、以及与 LoRA 组合等场景不满足该假设，论文用 live rollout 经验核验风险，而不是提供正式保证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000061",
+        "b000129"
+      ]
+    },
+    {
+      "text": "方法主要覆盖 post-success regression，不处理目标达成前的错误。作者通过盲重采样实验说明，同一监控接口不能把已完成状态变成可行动作；pre-goal 失败仍需要纠错策略。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116",
+        "b000117"
+      ]
+    },
+    {
+      "text": "从证据解读看，28 组 LoRA 与冻结停止头对比未显著，只能说明在这些样本和检验下未检出差异，不等同于证明二者等价。方法也继续依赖 simulator success predicate 或离线 judge 来定义成功与 hold 结果；在没有 oracle 的真实环境里，如何稳定获得等价标签仍是开放问题。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000112",
+        "b000006",
+        "b000132"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究预训练 VLA 在无 oracle termination 评测下的成功后回退，以及面向冻结策略的自主停止和风险校准，落在 VLA、机器人策略评测、测试时自适应和具身安全监控等明确关注方向内。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000010",
+        "b000038",
+        "b000124"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体可借鉴的机制包括物理 hold 后果标签、复用冻结 VLA 内部 hidden state 的低成本停止头、以及按保守风险或 counterfactual harm 校准的 Learn-then-Test 阈值选择。它们可迁移到 VLA 或 agent 的终止、提交、多步操作安全暂停和策略监控问题；真实机器人和缺少稳定成功谓词的场景仍待验证。",
+      "block_ids": [
+        "b000042",
+        "b000046",
+        "b000051",
+        "b000057",
+        "b000099"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.19947",
+    "version": 1,
+    "input_sha256": "24490eda8e7ad70f4468e888cfe48c5eefefe5dec322a392112f96b0db4c7e23"
+  },
+  "schema_version": "ohana-v61"
+}
