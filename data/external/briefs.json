@@ -1,0 +1,92 @@
+{
+  "b642dcf1373aa2fff3ec303e751f8bccff40c44a147b3f0646f4ae09bd7fa133": {
+    "title_zh": "CutTex：通过可学习的切割线与虚拟高度实现锐利热核纹理",
+    "brief": "HKTex 用各向异性热核直接在网格上表示纹理，避免了 UV 接缝与参数化畸变，但其椭圆足迹和渐变衰减导致颜色在尖锐边界处泄漏；其带符号残差混合还会引发连锁补偿误差并因截断阻断梯度。CutTex 给每个核加一条可学习切线，把多余颜色影响裁掉，使核能直接贴合文字、条码等直线或局部切向边界；同时放弃残差，改为直接学 [0,1] RGB 色并用可学习虚拟高度控制重叠时的混合权重，让高层核压制混色低层核，形成类似图层的效果而不改动几何。优化时按边界结构自适应增删核，切线参数仅对启用核存储。在 TexVerse 320 个资产的纹理拟合上，CutTex 平均 PSNR 达 30.92 dB、LPIPS 降至 0.2385（×10⁻²），优于 HKTex 的 29.10 dB 与 0.2832，且把 HKTex 预算增至同存储量仍不及 CutTex。",
+    "body_sha256": "d8ec6cfbfa34e6a8e35c0e8827857d798e9f09307579d0efc945d884ab57539a",
+    "checksum": "2d2d099614298b390198d3974c72986e883508c525eca309422e259e6285d804",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32403,
+      "output_tokens": 277,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f5f09fb41f69bf85792b217f7817ca72c9e6a4d4941feb6aa0c17b39665c3f49": {
+    "title_zh": "AV-DuplexBench：全双工音视频对话中交互动态的基准测试",
+    "brief": "现有评测多聚焦单一模态或局部交互，缺乏对助手在说话与静默状态下、针对视听线索进行行为变更与保持的统一评估。作者提出 AV-DuplexBench，构建涵盖助手状态、线索模态及预期行为的三维分类体系，包含 9 项任务与 845 个精选音视频片段。数据生成采用两步法确保查询与视觉时间戳对齐，并通过语音合成注入干扰。评测引入谐波均值聚合指标以惩罚偏科策略。实验显示当前系统整体表现不佳，最佳模型 Overall Interaction Score 仅 51.8。主要发现是模型严重依赖音频线索，尤其在说话时难以基于连续视频流做出正确决策，且无法平衡及时响应与抑制误触发。",
+    "body_sha256": "ebbf65b2a9cbc0d040b6d5ce786bd15a20a0a3c72ca6f677ede59d113bdc4db6",
+    "checksum": "a69dd81228631b3fb118508e5ffe4bb0cee33eb1618bdc3ab8707dd8d3e4efb5"
+  },
+  "ff46edd215ebb06381653a2e2b3fc9f5676b6677dc9823bd71ffaab76275b264": {
+    "title_zh": "稀疏 MoE 预训练的泊松核注意力初始化",
+    "brief": "针对细粒度稀疏 MoE 预训练中浅层路由专家因缺乏上下文而停滞的问题，作者指出根源在于无偏置 RoPE 的初始均匀平均导致位置学习陷入零梯度鞍点。Poisson Init 通过在旋转前添加可学习的查询和键偏置，利用 RoPE 频率层级在初始化时构建从局部到全局的多尺度泊松窗口，并重新缩放输出投影以保持方差匹配。该方法不改变架构或训练目标，仅通过初始化打破鞍点。实验表明，在 5B 参数、8/512 激活率的 MoE 模型上，Poisson Init 比标准基线少用 39% 的 token 达到相同的验证损失，同时几乎消除了参数停滞，使所有 31 个 MoE 层的注意力和专家均保持活跃。",
+    "body_sha256": "657b471c4610a6692a835da2f1f44a9596376a1cf35354f5e430a41a99bcefef",
+    "checksum": "b6035926613292efa9dad61abdaa160b2c9aeb666dc8f57ac8bf1540ae6fe33f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18801,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5324b4809349a20a6c914d41565272c4844ccc13f3a72a2313d1b7a5ca65a51f": {
+    "title_zh": "Delta-Softmax Attention：具有键选择性擦除和恒定内存扩展性的无界召回",
+    "brief": "现有长上下文模型要么因线性增长导致显存爆炸，要么受限于固定状态矩阵的秩上限而丢失信息。本文提出 Delta-Softmax Attention，在标准注意力机制中引入基于阈值的余弦核实现“键选择性擦除”。该方法通过 Survival-Time RoPE 将训练时的软衰减转化为推理时按页对齐的物理删除，从而在保留精确召回能力的同时实现 $0.0\\text{ B/tok}$ 的恒定内存开销。实验表明，该架构解决了超秩覆盖问题，并在冻结 Qwen3.5-9B 上仅用 $0.38\\%$ 参数进行适配后，在 LongBench v2 达到 $54.87\\%$（优于全内存基线 $53.28\\%$），同时将 $262\\text{K}$ token 的状态大小缩减 $12.0\\times$。",
+    "body_sha256": "92b6687abc47e5ebb10cc2a60c56216c5566c681d09a9807c534d8e2be03e079",
+    "checksum": "087f6d06a5a9628681b0b9907dc3cb4f4cb400fed39d5744e5b1cf145f9e7876",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20168,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "714ff6b8af14d4c399170bc67bb5fddfdff53541048f16e69ccbebc68a135933": {
+    "title_zh": "360°-JEPA：潜在预测就是你所需要的一切",
+    "brief": "现有全景表示学习通常依赖复杂的球面架构或外部专家模型生成伪标签，导致无法复用通用预训练模型或引入方向偏差。本文提出 360°-JEPA，利用全景图旋转时物理射线恒定的特性，让学生网络在掩码且旋转的 ERP 图上，预测教师网络沿对应物理射线的潜在表征。通过这种跨帧射线对齐的潜在预测，无需修改骨干网络即可适应无标注全景数据。实验显示，在 DINOv3-L 上仅用 1.5 GPU 小时微调，便将旋转语义分割 mIoU 从 46.08% 提升至 51.54%，深度精度 δ1 提高超 10 个百分点，显著增强了极区特征稳定性与几何理解能力。",
+    "body_sha256": "cb91f2d72f0d296714fc66b8a2ed6f5eb643e5052178b73062e2bdc4c127658d",
+    "checksum": "66020d6f15f5fa915982e93569525629b39691e69e5f2ee469ff03ccc02b4bf8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 53360,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "341c7db3ba5e09b113a693a97356d724276b24d7a6d1f76efc02568859459e33": {
+    "title_zh": "即时世界：随用户探索而生长的智能体世界模型",
+    "brief": "现有视频世界模型缺乏显式状态，难以维持离屏变化；编码代理虽能构建场景，但实时生成精细几何与动作成本过高。JiT-World 提出以2D框为接口连接两者：代理仅指定对象级空间意图（3D框布局与NPC程序），由世界引擎维护持久状态并投影至当前视角，视频模型据此结合视觉历史流式生成画面。这种设计将细节渲染交由视频先验，大幅降低在线构建延迟。实验显示，相比使用粗网格的基线，该方案准备新区域的速度快约9倍且无等待边界；在30个场景测试中，其IoU达0.691，动作完成度评分最高，并能准确呈现镜头返回时已发生的离屏交互结果。",
+    "body_sha256": "715e90c7e45920eb366b35a8b79f1c5f94a8b0cf3f583003672a22eb1c61f155",
+    "checksum": "45da4305fe401ba22380241374d41ab4d7b5d92954ba3dab69d923543b0c824f"
+  },
+  "27540f03e54598b155171888dc7e267c38e2743b9c5b0fe982e73c1e7f59ec7f": {
+    "title_zh": "寻找人工智能的科学机遇",
+    "brief": "现有AI科研系统多依赖领域专家预设任务，难以从海量文献中主动识别适合AI介入的切入点。作者提出AI Science Navigator，通过五个智能体自动提取科学问题，评估其搜索空间、目标清晰度和反馈可用性，并独立审查AI进展与整体科学进展以定位未解决子目标。这种设计将宽泛需求转化为可验证的研究起点，避免重复开发已有方案。实验表明，基于该系统的证据生成的研究计划在可行性上优于仅靠模型知识生成的计划；在四个实际案例中，该方法成功指导了预测精度提升和数据表示优化，例如在声发射定位中保留时间延迟幅值使准确率提升了29.34个百分点。",
+    "body_sha256": "fb61bf1796e2a18cc7777fcc51b09e552b20c99a12af2c3cdd94b9b3dcca9e62",
+    "checksum": "546a32f7b12dd7b0f4a8dc6e4ac7cadb776b2ee78f92e1c5be49f76ae61dbb90",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 40138,
+      "output_tokens": 165,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2fa7ca3e36c208a3e37273d540cf24dabba64f686d6ccd224da37e8b00c8a7b9": {
+    "title_zh": "UniBody：一个解码器足以实现 SAM 3D Body 的无标签加速",
+    "brief": "现有基于SAM 3D Body的全身网格恢复方法通常将身体和手部估计解耦，分别编码高分辨率裁剪图并经由启发式规则融合，导致多人场景下吞吐量受限。作者提出UniBody，通过移除独立的手部解码器和融合步骤，仅保留单一的身体解码器来直接处理拼接后的视觉Token。具体而言，模型接收一个448x448的身体裁剪图和两个160x160的低分辨率手部裁剪图，总Token数降至原来的三分之一。该方法利用Fast SAM 3D Body在无标签图像上进行自蒸馏训练，无需额外人工标注。实验表明，在EHF等五个基准测试中，UniBody在所有指标上均与教师模型持平或更优，且在单人推理时速度提升1.8倍，16人场景下提升3.1倍，GPU能耗降低显著。",
+    "body_sha256": "570f3a9ff145e3aec43e6d4ff2b10a4a20decaec8b20a70aecf9678d7963a4ff",
+    "checksum": "7cea5af00e882a0d3632fd557c5f48bcf7b7f43b911769b467d0a2ed21bdbc5d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12641,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  }
+}
