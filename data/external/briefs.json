@@ -1874,5 +1874,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "c6f690090ff7e314d384d6b778d49f536d229a32d997266a6da5b1213d77af74": {
+    "title_zh": "StreamTAP3D：基于混合记忆的流式三维点跟踪",
+    "brief": "现有三维点跟踪多依赖离线处理或滑动窗口，存在前瞻延迟且显存开销随视频长度增长。StreamTAP3D 针对单目 RGB 视频提出严格因果的流式跟踪框架，通过两项核心改进解决时序上下文缺失与在线几何噪声导致的漂移问题：一是引入长短时混合记忆，利用轻量 FIFO 缓存保留近期精细运动，结合 TTT 快权重将长期轨迹压缩为常数状态；二是设计耦合的二维-三维架构，利用不受几何噪声影响的二维预测引导三维迭代细化，并共享视觉特征以缓解三维标注稀缺。实验表明，该系统在零前瞻延迟下运行于17 FPS，其平均 AJ_3D 指标优于所有访问未来帧的非因果方法，证明了流式跟踪的有效性与实时性。",
+    "body_sha256": "c6e640d93f39abb386a366bd7445e33bfff4c51b7cb7f2d3f65f9ef8383d0345",
+    "checksum": "e6708aed7fbabfad4f10d05376031fcb94c2cf1d9d2cbef131672a23f643c63b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 31246,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "78a6faa593442d11fe109a0b80d841f05d3ee6e79e06f48849ec517fb0df70f1": {
+    "title_zh": "Spanner：一种跨架构与分词器的纯权重LLM谱系距离",
+    "brief": "现有基于权重的模型谱系测量方法往往受限于相同尺寸或分词器，且难以处理残差流旋转等模型对称性；而基于输出的方法无法区分权重继承与蒸馏。Spanner提出了一种纯权重伪度量D，通过将注意力机制和MLP层的不变量投影到共享Token空间，并利用Yanai的广义决定系数比较层跨度来计算距离。该方法在实现上先折叠线性映射以消除缩放歧义，再使用TensorSketch降低计算成本，从而确保对模型对称性的不变性并支持跨架构、分词器及维度的比较。实验表明，Spanner能有效忽略不改变输出的对称操作，其平方值D²与累积学习率高度相关（R²=0.98），可作为训练时钟。在AWM基准测试中，Spanner达到0.991 AUROC，优于HuRef等基线方法，并能准确识别Hugging Face Hub上多个标注错误的模型父代，实现了低成本的大规模开源模型谱系审计。",
+    "body_sha256": "6e8f3bc0ab09cd5f3bdbd56af07e5cf41f6053934e8d8a3abfb5166943f459d8",
+    "checksum": "22b368ae91440937f7c8420652c5ab29ef0aec2622bac22586c41e85be221f58",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22261,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "221947372fb36470373d7dd4aec039219ac60d75d41f9e897c7a67dff193dd1a": {
+    "title_zh": "Kairos3.2：面向可操控性扩展的世界-动作预训练，打造可靠的具身智能体",
+    "brief": "现有世界-动作模型在大规模第一人称视频预训练中，常因仅依赖粗粒度任务级监督而缺乏细粒度的指令跟随能力，且难以将无标签视频的运动先验跨形态转化为物理控制。作者提出 Kairos 3.2，通过构建多层级的指令树，为同一行为提供从原子动作到长程目标的丰富语言监督；同时提取 32维隐式动作与 256维 OmniUAS 统一动作空间，设计 Latent2Real 架构实现共享注意力与独立前馈网络的联合去噪。该模型大幅提升了执行器对动态指令的响应能力。实验表明，当预训练数据从 5万小时扩至 20万小时时，G1 机器人的少样本闭环成功率从 46.4% 提升至 75.0%，结合稀疏调用的高层智能体后，在 RoboTwin 2.0 基准上达到 90.6% 的最新最优成绩。",
+    "body_sha256": "4d766512b8354878890ce24255076605e53a0a73017277fc8b6cb1e3a03d0417",
+    "checksum": "46689bdd995b8244d3ae529f0f7e332f55b1002239eab9b61306a856ca685ecc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 51872,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d3eb66d0eea8604693dd35393e9fba6fae4605b4c4874b19d3ccc3b721a90fbf": {
+    "title_zh": "MedSWE-Bench：面向生物医学软件工程智能体的基准测试",
+    "brief": "现有软件工程基准多挖掘自历史GitHub PR，存在预训练数据泄露且缺乏对生物医学领域隐性科学规范的验证。作者提出MedCarve框架与MedSWE-Bench基准，从33个开源仓库的活跃代码中解耦提取81个多语言、仓库级任务。该设计通过信息隔离的多智能体流水线生成公式无关的任务描述和基于不变量的隐藏测试，并在剥离版本历史的离线沙箱中评估补丁，以消除捷径并利用红队对抗确保测试严谨性。在六个前沿推理模型上的评测显示，最佳模型GPT-6.2 Sol仅达49.4% Pass@1，且33.3%的任务无人能解；轨迹审计表明86.1%的失败源于科学识别或实现错误而非代码定位问题，证实了当前智能体在复杂临床规范遵循上的不足。",
+    "body_sha256": "e9beb6b2eefcbd7e3ea822f2a1ea7e78dc121c8a4709912873c07b00698fa1a2",
+    "checksum": "791133a33ce8610496c32bcf21873dad79ab7640dd75046876cfe66add95c230",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20592,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "701c8ae909e18183385f90aa2f142c7e79d755278311d0b228e780b7b1103be8": {
+    "title_zh": "LEAN：通过目标对齐训练实现轻量级证据提取以进行高级上下文压缩",
+    "brief": "现有 RAG 上下文压缩方法多依赖启发式相关性评分或大型语言模型，难以在保留关键证据、实现高压缩率与低推理延迟之间取得平衡。作者提出 LEAN，一种基于轻量编码器的两阶段压缩框架。首先通过监督微调建立具备证据感知能力的句子选择策略；随后利用强化学习直接优化下游问答质量与压缩率，设计自适应奖励函数引导模型精准剔除冗余信息并保留核心线索。实验表明，在五个开放域问答基准上，LEAN 在保持极具竞争力的准确率的同时，实现了超过 80% 的压缩率，且压缩延迟仅为毫秒级，显著优于主流基线，尤其在检索深度增加时展现出更强的鲁棒性与效率优势。",
+    "body_sha256": "65814a31ba9fd3692fa60375f1b677ed9d9be1527b34113cab5bf53c7bff490d",
+    "checksum": "b584554dcc5f1e4b5d734dcc28553b311fa16764841f78b0eb789620b0fe64e0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24451,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d9f4e59ecf181f1ecd3597d8b4bdbb084877eb836f75c0b828dba218ab253be4": {
+    "title_zh": "擦除指数：你的模型仍然记得它“遗忘”的内容",
+    "brief": "现有机器遗忘基准仅检查模型是否停止输出目标事实，无法区分知识是被彻底移除还是仅仅被隐藏。本文提出 Erasure Index (EI)，通过计算重新学习遗忘事实所需的 LoRA 步骤与模型学习同等难度虚构事实所需步骤的比值来量化这一区别。若 EI 显著低于 1，表明恢复成本远低于从头学习，证明知识仅被抑制而非删除。作者在 Llama、Qwen 和 Gemma 等模型及 TOFU、RWKU 等基准上审计了多种方法。结果显示，在能明确判定的情况下，所有成功遗忘的配置均未实现真正擦除；例如在 TOFU 上，干净遗忘的检查点仅需 oracle 模型学习这些事实所用步数的 16%–31% 即可恢复记忆。高重学成本往往源于优化器发散或模型受损，而非知识移除。",
+    "body_sha256": "80b042ad10589a5f4b39429b94d06162833f17aadabcd6986da5514c043e3628",
+    "checksum": "54cae64a2c005f0c9d8a17eb722c5952c7f970cda591a2bebe5f16518b25299c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11470,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "271c03e3886f954f4c81f7d575865e6fe8b25841f60d51e9e6e09a707dbb81e2": {
+    "title_zh": "学习可变长度视觉标记以实现高效视觉语言模型",
+    "brief": "现有视觉语言模型（VLM）的图像标记压缩多采用免训练剪枝或固定步长池化，前者在文本密集任务中精度损失大，后者因均匀压缩无法适应图像信息分布不均。VLVLM引入可训练的轻量级边界预测器，根据图像内容动态划分可变长度的标记块，并通过辅助损失控制压缩率，使模型能自适应保留关键区域细节。实验显示，在4倍压缩下，VLVLM在TextVQA等文本密集基准上保留了未压缩模型89%的性能，优于固定池化的87%和免训练方法的82%，同时在通用视觉任务中保持99%性能，且在8倍激进压缩下仍显著领先基线。",
+    "body_sha256": "191ceae415365caf3c5bfad18bfe9b5a62ad866cff75974680993fafb5efd1e9",
+    "checksum": "01bdf03fc72566aae285aaecf02ba120c191a61d2f3f5c432dd06de333262979",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9570,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e82eb46bcb1362c7be2c06f716e625928f9c8abca54fee63b1983fc5fbcd8a36": {
+    "title_zh": "MaskWM：通过掩码派生几何实现以对象为中心的世界建模",
+    "brief": "现有以对象为中心的世界模型多采用隐式槽位或粒子表示，导致几何属性（如位置、尺寸）难以直接预测且易发生对象混淆。MaskWM 改为利用冻结的 SAM 3 分割并追踪对象，直接从二阶图像矩中计算显式的 5D 几何状态（中心、尺寸、方向、伸长率），并与 DINOv3 提取的外观特征共同构成对象 Token。其 Transformer 动态预测器自回归地预测每步的几何与外观增量，训练时仅对齐未来帧的对象状态而无需图像重建损失。在 CLEVRER 和 PHYRE 基准测试中，MaskWM 显著降低了轨迹误差，其中 PHYRE 上的平均位移误差（ADE）较最强基线 LPWM 降低约 32%，且在物理推理问答任务上取得了最高准确率。",
+    "body_sha256": "b8ff2092aa028eae9d9e277e1f2135b0e6b9e884b5c76583ab8f6313d2e93d4f",
+    "checksum": "7bb5dac8d4aada675c006b7376fa972477f0fe5a88ddf84574ee8eb6c05c421e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14698,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0639dc7fd9abdd9aefd08f8a46979bb512a660572596fcd5d7748e4010069cf0": {
+    "title_zh": "GeoFix：利用多视角几何扩散修复稀疏视角 3DGS 渲染",
+    "brief": "现有方法多用单视角或视频扩散模型修复稀疏视角 3DGS 渲染，因缺乏显式几何监督易产生幻觉。GeoFix 改在冻结的几何基础模型（DA3）的多视角特征空间中进行潜在桥接匹配，将退化渲染映射为干净图像。同时，作者通过深度预测将所有训练视图重投影到目标相机生成像素对齐的 warp，并引入可见性检查与可靠性线索来校正深度误差。这种设计让模型直接获取场景的几何对应关系，减少仅靠注意力机制推断带来的错误。实验显示，GeoFix 在 DL3DV 测试集上以 20.44 dB 的 PSNR 超越此前最佳方法 SyncFix（18.13 dB），且在六个未见数据集上均取得最高 PSNR。",
+    "body_sha256": "32b6170535bcaae1bd79f6eb50a62d78d683e3c35b540d25c078727a6d4268e4",
+    "checksum": "e5a3523aaef46370559a29df156e30e64980a62c43ebbaf0020c5ffc8de9d3cc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19719,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
