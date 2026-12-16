@@ -1107,5 +1107,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "3363d36e8d701d545c635b1cc563df5d58bf1d432e3076cd0c386883b80da58b": {
+    "title_zh": "前沿语言模型的自我意识",
+    "brief": "以往评估模型自我意识多依赖固定数据集和单一任务，难以区分是模型能力还是任务特性所致，且缺乏统一度量标准。本文提出 Self-Awareness Index，一种无需参考答案、可泛化至新任务和行为的通用框架。该框架让模型预测自身在不确定性、输出长度、作者身份识别、对异议的敏感度及偏好五个维度的行为，并通过准确率、区分度和特权（即自预测优于他预测的程度）三个指标，对比其独立观测到的实际行为。实验覆盖18个前沿模型、6大领域及12个数据集。结果显示，尽管模型在具体数值预测上往往不准，但在判断不同问题间行为差异的相对顺序上表现稳定；这种自我认知并非单纯由任务性能决定，而是模型具备的一种跨行为共享的通用组件。",
+    "body_sha256": "f4ac3c9053ff54517a7a7f9dbf8c5bc67049d130d0fc089434c70b81c327662c",
+    "checksum": "301ca1a5655f865c767bb4a6b660857fede1dd4f1c55f7fdc09ae2d6d9fbb684",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8953,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1e632e07581ab14c14a22b16251975cea9eb8df805449744b754254bac0d8aa1": {
+    "title_zh": "MolParser-2-Evolving：无需人工标注的自进化 OCSR 系统",
+    "brief": "现有端到端 OCSR 方法如 MolParser 依赖大量人工标注或合成数据，难以处理复杂立体化学和 Markush 结构中的表示与识别缺口。作者提出 MolParser-2-Evo，通过双异构模型在真实文献推理中产生共识预测，利用多模态大模型审计代理自动修正错误、扩展 E-SMILES 语法并筛选高质量伪标签，形成无需人工介入的自进化闭环。该设计解决了传统工具无法表达某些化学语义及标注困难的问题。实验显示，在一周自进化后，系统在 Uni-Parser Bench 上准确率达 92.5%，BioVista 达 86.1%，较原 MolParser 分别提升 12.5 和 15.8 个百分点，且全程零人工标注。",
+    "body_sha256": "d4cb345579c7c85e2a887cbbc6637411357d0726d8c72c4fc13e82c3b569b441",
+    "checksum": "000bc572c090feaeee78b8f7d82ec2518a447283215c443d4c80692b8bf0d175",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9744,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9fed1294d66d74675812cd6248ef76f141ee5c83e8e9f272e168797227bb432b": {
+    "title_zh": "CoWISE：联合训练大语言模型智能体与世界模型以表达和利用世界信息",
+    "brief": "现有方法中，世界模型通常被固定为复现真实的下一观测，这导致其将容量浪费在与任务无关的细节上，反而掩盖了智能体决策所需的关键信息。CoWISE 提出了一种新范式，让智能体的任务结果直接决定世界模型预测的内容和形式。具体而言，作者首先通过冷启动微调，使世界模型掌握包括完整状态、增量变化、结构化事实及可执行代码在内的多样化文本与代码表达形式。随后在联合强化学习中，智能体根据世界模型的预测保留或修正动作，任务成败作为奖励信号反向塑造世界模型的输出偏好，使其自适应地聚焦于对当前智能体能力最有用的信息。由于两个角色共享同一骨干网络，智能体不仅内化了预判后果的能力，还学会了从嘈杂观测中提取关键信息。实验显示，仅使用7B和9B参数模型，CoWISE在ALFWorld等四个基准测试上的平均成功率显著超越所有基线及多个前沿API调用模型。",
+    "body_sha256": "b578645d914580880793718c6cca6cf8be0cb3c07c7c56881714392eaeeb2740",
+    "checksum": "8c5967d9070647d0a0dcf06117f89b795752d500a9b4f40b36e291c31b3a53a4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18498,
+      "output_tokens": 235,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aa66ae7a8cfc36182601a4c9d9a15ebaba6df6a099085f4ef837a4d736b17460": {
+    "title_zh": "WaveRL: 用于大型音频语言模型表现力语音蒸馏的强化学习",
+    "brief": "现有方法试图通过监督微调或策略内蒸馏将专用TTS模型的表现力迁移至大型音频语言模型，但受限于两者语音分词器与码本结构的差异，无法直接对齐输出分布。本文提出WaveRL框架，以波形为通用接口解决这一异构表示难题。具体而言，学生模型生成语音并解码为波形，由冻结的TTS教师重新编码并计算条件对数似然作为声学奖励；结合语义评分与静音感知归一化等质量约束，利用GRPO优化学生策略。该方法无需共享词汇表即可迁移声学知识。实验显示，在Fun-Audio-Chat-8B和StepAudio2-mini上，WaveRL使VStyle Overall指标分别相对提升8.4%和9.1%，且有效保留了VoiceBench上的通用交互能力。",
+    "body_sha256": "ff836b50b18061609b8e1a9e5283e6adab4c4915acdc3ff9cefd4dabfa5873ff",
+    "checksum": "45538d079bb51c79af9cc96af175fe89bf8377321bc3f06a46b8c48efd9e8e52",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10304,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "68a197a9f0c7230b64c6eeb8aceb5355ceb4acddb2a4a1186ff3d1927330125a": {
+    "title_zh": "Config2Weights：从架构配置生成大语言模型初始化参数",
+    "brief": "现有方法如模型扩展依赖人工设计的结构映射，而权重生成模型多局限于小模型或特定低秩适配器。作者提出 Config2Weights，将预训练权重视为架构条件分布，通过统一的分块表示和图注意力网络编码异构参数与拓扑关系。其核心在于两种生成变体：直接回归权重的 Mapper 和在条件 VAE 潜空间中利用流匹配采样的 Flow。这种设计允许单一生成器根据目标架构配置直接合成初始权重，无需源模型对应关系。实验表明，在未见过的 Llama 家族上，生成的 LoRA 适配器使 HellaSwag 准确率较随机初始化提升高达 12.35 点；在全模型初始化中，C2W 在 GPT-2 测试困惑度上达到 115.8–131.0，显著优于 LoGAH 基线（454.3–552.2），验证了其跨架构生成有效初始化的能力。",
+    "body_sha256": "eebab98c0ef1d98a5b0749611a3f1968b3b3a5346979b36d420d9382789814f3",
+    "checksum": "46d2570669e6882a91817e7debcc1faf6db8459a7bf54df9ef6f52042ca56eeb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12396,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ff6cf2d64a24781f2c6c48a5c6265798ddd754d5f669c35149c38a9af2b436ab": {
+    "title_zh": "我们能否在不训练的情况下线性化 Transformer？对注意力图随机特征近似的分析",
+    "brief": "现有通过随机特征（RF）线性化因果 softmax 注意力的方法旨在降低自回归模型的显存开销，但通常因近似误差过大而难以在免训练场景下保持预训练模型的性能。作者从理论层面剖析了这一瓶颈，证明了对于无偏 RF 构造，指数核的近似均方误差（MSE）随输入范数呈指数级增长，且在预训练大语言模型常见的特定注意力分数分布下，这种高误差不可避免。实验在 Qwen3 系列模型上验证了该理论下限，并发现若仅将少量具有最大分析 MSE 的查询-键对恢复为精确计算，即可在 MMLU、BoolQ 和 CommonsenseQA 基准测试中使零样本准确率回升至接近原始 softmax 基线水平。",
+    "body_sha256": "e00d0519c7167925cc694fda100b3a499e4db9134f728fbe2d083781c2fe120d",
+    "checksum": "a53799cc0d95f8273c18e086ffb9c90b6816258f9d028b641e596a1efd489bf9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12105,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a9f502f55f20bde989cab3586f5d0830d09c6b4ac0ba6229b44f723f0b3068ca": {
+    "title_zh": "Mosaic4D：基于射线锚定的四维网格生成",
+    "brief": "现有4D生成方法通常在单一共享的规范空间（canonical box）中处理整个视频序列，导致大位移或形变时分辨率降低且难以保持像素对齐。Mosaic4D改为为每一帧生成独立的、锚定在该帧相机射线上的紧致包围盒，所有帧在潜空间通过全局注意力联合去噪，从而隐式交换信息并保证几何与像素严格对应。模型引入 novel box token 预测各帧相对尺度与深度，并在推理时通过射线锚定优化调整包围盒范围。实验显示，Mosaic4D在ActionBench和更具挑战性的Mosaic4DBench上取得了最先进的几何质量与时序一致性，尤其在物体大幅移动或旋转视角下，其CD-3D和CD-4D指标显著优于基线，且能保持细部结构清晰不模糊。",
+    "body_sha256": "2216908a3ae3ec4f9e049833b946ed85c8d016741b98deb15fe116a6010f7e96",
+    "checksum": "3257360cd5d16eb6d493169062aaf6fa94e42505aa4889dbd5cbef4c629ebb43",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17661,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4da1a61e3cf6d4bd58adaee84c867a0d395d14c147b1a0dcbce6f5de33ca80ff": {
+    "title_zh": "RSI-Compass：用于评估自主研究、自我改进和递归自我改进的可扩展框架",
+    "brief": "现有基准要么冻结智能体仅评估单次任务结果，要么依赖短程简化任务测试自进化，无法真实衡量长周期研发中的能力迁移与递归加速。RSI-Compass提出三层评估协议，将执行研究的系统R与被优化的目标T解耦，并分离任务迁移距离与递归深度。其核心设计是双循环机制：内循环在隔离容器中运行固定版本的R以生成T；外循环基于允许的经验更新R生成不可变快照。通过配对Base与Near任务族（如不同难度的数学后训练或蛋白质建模），该框架能区分可复用的研究方法论与过拟合补丁。实验表明，外层进化能显著提升中端系统的长周期研究能力，使其超越静态前沿模型，但激进的结构性搜索会导致负向迁移，而环境耦合的Harness增益则在跨域时衰减。",
+    "body_sha256": "ec61eb1ca1b889cebb0bec198b5c9ed3e90707d767a9003e7716b3541d7dba6d",
+    "checksum": "28c85601c5d0c0b97b56ba4d4be1db072bb33129a43ac06f80eb9052abb9f32e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20950,
+      "output_tokens": 213,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9ca13f3e34440ab345d62b70becd5631d39d836e54a5b317db85b7676b38f6a3": {
+    "title_zh": "TRACER：面向通用图像伪造检测的双证据建模",
+    "brief": "现有方法多针对特定伪造形式，依赖局部篡改边界或AI生成痕迹等专用伪影，难以泛化。作者提出TRACER框架，从细粒度（纹理、噪声）和逻辑（结构、物理一致性）两个视角联合建模异常证据。通过双流架构分别处理两类线索，利用双向证据共享机制在选定层级交换信息以互补上下文，并采用渐进式训练逐步激活交互。实验显示，TRACER在多种伪造场景下平均定位mIoU提升8.5%，判定准确率提升21.7%，且在GPT Image 2等未见生成器上达到93.6%的零样本准确率。",
+    "body_sha256": "4a9bce5502d667bb9df5582fb0c5e31614e1841369a6ce89222156d5b7d61ffd",
+    "checksum": "47f2763ace2e8e319d10ee2cb3cf8dab8170b58284f99316f5240268d0676ffe",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22536,
+      "output_tokens": 168,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "81b5f9b181043536fc76828845c1fab57c2f6310bf4282bb8d08af347615dc85": {
+    "title_zh": "Qwen-Image-2.1：通用、快速且强大的开源图像生成基础模型",
+    "brief": "现有开源图像模型多为垂直领域专家，而闭源通用模型推理成本高且不透明。Qwen-Image-2.1通过两项关键改进实现通用、快速与强大：一是采用潜空间对齐的RGB和RGBA VAE，使模型无需重训即可在两种模式间切换，进而实施解耦的后训练策略——分别进行以光栅为中心的强化学习和透明度感知的持续训练，最后通过在线蒸馏统一能力；二是设计混合粒度因果注意力机制，对文本采用token级掩码，对图像采用chunk级掩码，使得条件前缀在去噪过程中保持不变，从而支持KV缓存复用。实验显示，该架构在8张参考图条件下将端到端推理延迟降低6.70倍，并在LMArena的文生图和单图编辑任务中，于开源模型里取得第一名的Elo评分。",
+    "body_sha256": "cdcbe3c0ac85e732ee2975782fc08d39e3e2b058e6d56d6730b7c56fa751e636",
+    "checksum": "2073b546b306c08c12a1de9c1ce9feb34ab83f8d91af0275da7ecb46a29bfd80",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9424,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
