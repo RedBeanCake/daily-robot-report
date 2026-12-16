@@ -37,6 +37,7 @@ const list=$('#list'), article=$('article'), search=$('#search');
 const sources={
   all:['ALL PAPERS','论文动态'],
   arxiv:['ARXIV COLLECTION','具身科研'],
+  fresh:['FIRST SEEN · 首次发现日','外部新增'],
   hf:['DAILY PAPERS','Hugging Face'],
   hot:['HOT · 榜单观测日','alphaXiv Hot'],
   radar:['CURATED · 加入日','Embodied AI Radar']
@@ -147,7 +148,7 @@ function updateButtons() {
 // Only broaden implicit defaults. Keep dates and levels the reader explicitly selected.
 const rangeDays=()=>state.days??7;
 // A direct visit to bookmarks includes older papers. Preserve explicit browsing constraints.
-const externalSource=(key=state.source)=>['hf','hot','radar'].includes(key);
+const externalSource=(key=state.source)=>['hf','hot','radar','fresh'].includes(key);
 const baseDays=new Set(), externalDays=new Set();
 const names={hf:'HF',radar:'Radar',hot:'alphaXiv',arxiv:'arXiv'};
 function eventLabel(e){
@@ -156,6 +157,7 @@ function eventLabel(e){
   return 'Radar 加入 '+e.day+(e.rating==null?'':' · 评分 '+e.rating);
 }
 function displayDay(p){
+  if(state.source==='fresh')return p.discovered.slice(0,10);
   return p.events?.[state.source]?.day||p.rangeDay||p.date;
 }
 async function addExternal(byId,days){
@@ -165,7 +167,7 @@ async function addExternal(byId,days){
     const items=await load('library/external/'+day+'.json');
     for(const {event,libraryDay,...extra} of items){
       let paper=byId.get(extra.id);
-      if(!event){
+      if(!event&&!extra.discoveryOnly){
         if(paper?.date===day){
           paper.brief=extra.brief;
           paper.title_zh ||= extra.title_zh;
@@ -181,14 +183,16 @@ async function addExternal(byId,days){
         paper={...row,rangeDay:day,sources:[],directions:topics(row)};
         byId.set(row.id,paper);
       }
+      if(extra.observedSources)paper.observedSources=extra.observedSources;
       paper.events??={};
-      if(!paper.events[event.source]){
+      if(event&&!paper.events[event.source]){
         paper.sources.push(event.source);
         paper.events[event.source]=event;
       }
       paper.discovered=extra.discovered;
+      paper.firstSeenInRange=days.includes(extra.discovered.slice(0,10));
       paper.published=extra.published;
-      paper.checkVersion ||= extra.checkVersion||Boolean(event.version&&event.version!==paper.version);
+      paper.checkVersion ||= extra.checkVersion||Boolean(event?.version&&event.version!==paper.version);
       paper.title_zh ||= extra.title_zh;
       paper.brief=extra.brief;
     }
@@ -279,6 +283,7 @@ function priorityGroup(p,rating){
 function rank(a,b){
   const mode=$('#sort').value;
   if(mode==='native'&&externalSource()){
+    if(state.source==='fresh')return b.discovered.localeCompare(a.discovered)||a.id.localeCompare(b.id);
     const x=a.events[state.source], y=b.events[state.source];
     return y.day.localeCompare(x.day)||(x.position??0)-(y.position??0)||a.id.localeCompare(b.id);
   }
@@ -311,7 +316,11 @@ function currentLevel(view,source=state.source){
   return papers.length&&papers.every(p=>p.score!=null)?'all':'l2';
 }
 const facets={
-  source:(p,value)=>value==='all'||p.sources.includes(value),
+  source:(p,value)=>{
+    if(value==='fresh')return state.days===null?p.discovered?.slice(0,10)===dates[0]:p.firstSeenInRange;
+    if(value==='hot'&&state.days===null&&latestHotAt)return p.events?.hot?.at===latestHotAt;
+    return value==='all'||p.sources.includes(value);
+  },
   topic:(p,value)=>!value||p.directions.includes(value),
   level:(p,value)=>value==='all'||levelOf(p)===value,
   view:(p,value)=>views[value](p)
@@ -323,6 +332,7 @@ let queryId=0;
 async function filter(preferred,reset=false) {
   const q=++queryId;
   const filters={...state,days:rangeDays(),level:currentLevel(state.view)};
+  if(state.days===null&&['fresh','hot'].includes(state.source))filters.days=1;
   for(const name of [...Object.keys(facets),'days']){
     $$('[data-'+name+']').forEach(b=>{
       const on=b.dataset[name]===String(filters[name]);
@@ -331,7 +341,9 @@ async function filter(preferred,reset=false) {
     });
   }
   const [scope,title]=sources[state.source];
+  const latest=state.days===null&&['fresh','hot'].includes(state.source);
   $('#scope').textContent=scope;
+  if(latest)$('#scope').textContent+=' · '+(state.source==='fresh'?dates[0]:latestHot||'暂无观测');
   const pending=$('#pendingExternal');
   pending.hidden=!externalSource()||!pending.textContent;
   $('#listTitle').textContent=state.view==='saved'?'我的收藏':
@@ -469,7 +481,9 @@ function card(p){
   if(!read(p))row.append(el('span','unread'));
   const date=el('time','',displayDay(p).slice(5));
   date.dateTime=date.title=displayDay(p);
-  row.append(el('span','badge blue',externalSource()?names[state.source]:p.sources.map(k=>names[k]).join(' · ')),badge(p),date);
+  const label=externalSource()&&state.source!=='fresh'?names[state.source]:
+    (p.observedSources||p.sources).map(k=>names[k]).join(' · ')||'外部新增';
+  row.append(el('span','badge blue',label),badge(p),date);
   const book=el('button','book'+(saved(p)?' on':''));
   book.setAttribute('aria-label',saved(p)?'取消收藏':'收藏');
   book.append(icon('star',17));
@@ -555,7 +569,7 @@ function renderReport(node,md){
   }
 }
 async function paperInfo(node,p){
-  node.append(el('h4','','论文信息'),el('p','','来源 · '+[...new Set([...(p.externalOnly?[]:['arxiv']),...p.sources])].map(k=>names[k]).join(' / ')),
+  node.append(el('h4','','论文信息'),el('p','','来源 · '+[...new Set([...(p.externalOnly?[]:['arxiv']),...(p.observedSources||p.sources)])].map(k=>names[k]).join(' / ')),
     el('p','',p.externalOnly?'首次发现 · '+p.discovered:'公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)));
   if(p.published)node.append(el('p','','首次提交 · '+p.published));
   if(!p.externalOnly&&p.discovered)node.append(el('p','','外部首次发现 · '+p.discovered));
@@ -569,9 +583,9 @@ async function paperInfo(node,p){
   scores(initial,p,true);
   if(p.category)initial.append('分类 '+p.category);
   if(!p.externalOnly)node.append(initial);
-  const names={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
+  const signalNames={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
     radar_rating:'Radar 评分',radar_curated:'Radar Curated',radar_picks:'Radar Recent Picks'};
-  for(const [name,label] of Object.entries(names)){
+  for(const [name,label] of Object.entries(signalNames)){
     const signal=p.signals?.[name];
     if(signal?.value==null)continue;
     const value=typeof signal.value==='boolean'?(signal.value?'已收录':'未收录'):signal.value;
@@ -762,8 +776,11 @@ function adaptLayout(){
 mobile.onchange=adaptLayout;
 adaptLayout();
 window.onpopstate=navigate;
+let latestHot=null, latestHotAt=null;
 async function init(){
   const index=await load('library/index.json');
+  latestHot=index.latest_hot;
+  latestHotAt=index.latest_hot_at;
   if(index.external_pending)$('#pendingExternal').textContent='外部库共 '+index.external_pending+' 篇待补元数据，列表可能不全。';
   dates=index.days.map(d=>d.date);
   legacy={...await load('data/legacy-filters.json')};

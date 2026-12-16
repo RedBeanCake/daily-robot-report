@@ -168,3 +168,42 @@ class PublicSiteTests(TestCase):
         self.assertNotIn("core_incomplete", row)
         self.assertEqual({p.name for p in (self.site / "library/reports").iterdir()},
                          {original, item["summary"]["report"], self.report})
+
+    def test_external_rebuild_projects_only_reader_fields(self):
+        from paper_external import SCHEMA, metadata
+        from paper_discovery import merge
+        pid = "2612.00001"
+        self.put("library/days/2026-12-08.json", [])
+        state = dict(schema_version=SCHEMA, papers={})
+        merge(state, [dict(id=pid, source="hf", position=15, source_day="2026-12-14",
+                           observed_at="2026-12-15T00:00:00Z")])
+        state["papers"][pid]["metadata"] = metadata(dict(id=pid, title="Title", version=1, abstract="Text"))
+        self.put("data/external/discovery.json", state)
+        self.put("data/external/ledger.json", {"secret": "PRIVATE"})
+        self.put("data/external/briefs.json", {"hidden": "PRIVATE"})
+        prepare(self.root, self.site)
+        folder = self.site / "library/external"
+        self.assertTrue(json.loads((folder/"2026-12-15.json").read_text())[0]["discoveryOnly"])
+        self.assertEqual(json.loads((folder/"2026-12-14.json").read_text())[0]["event"]["position"], 15)
+        self.assertFalse((self.site/"data/external").exists())
+        self.assertNotIn("PRIVATE", "".join(p.read_text() for p in folder.glob("*")))
+
+    def test_broken_external_state_preserves_core(self):
+        self.put("data/external/discovery.json", "PRIVATE broken json")
+        prepare(self.root, self.site)
+        self.assertTrue((self.site/"library/reports"/self.report).exists())
+        self.assertTrue((self.site/"archive/old.html").exists())
+        self.assertNotIn("external_days", json.loads((self.site/"library/index.json").read_text()))
+        self.assertFalse((self.site/"library/external").exists())
+
+    def test_external_partial_writes_never_published(self):
+        from unittest.mock import patch
+        self.put("data/external/discovery.json", {})
+        def broken(stage, *args):
+            (stage/"library/external/bad.json").write_text("PRIVATE")
+            (stage/"library/index.json").write_text("broken")
+            raise ValueError("PRIVATE")
+        with patch("paper_external.inputs", return_value=[]), patch("paper_external.project", broken):
+            prepare(self.root, self.site)
+        self.assertFalse((self.site/"library/external").exists())
+        self.assertTrue(json.loads((self.site/"library/index.json").read_text())["days"])

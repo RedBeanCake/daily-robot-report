@@ -1,0 +1,63 @@
+name: Ohana External Papers
+on:
+  schedule:
+    - cron: '35 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-robot-report-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.OHANA_EXTERNAL == 'true' && vars.PAPER_LIBRARY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - name: Discover, reuse reports and process pending bodies
+        id: update
+        timeout-minutes: 135
+        env:
+          OHANA_EXTERNAL: ${{ vars.OHANA_EXTERNAL }}
+          EXTERNAL_CNY: ${{ vars.OHANA_EXTERNAL_CNY || '3' }}
+          ALPHAXIV_API_KEY: ${{ secrets.ALPHAXIV_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        run: |
+          umask 077
+          python -m scripts.external_daily
+      - name: Recover last partial batch
+        if: failure() && steps.update.outcome == 'failure'
+        run: |
+          if test -f data/external/discovery.json; then
+            python -c 'from scripts.external_daily import checkpoint; checkpoint()'
+          fi
+      - name: Save public recovery records even if main advanced
+        if: always() && steps.update.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/external-recovery/briefs.json
+            ${{ runner.temp }}/external-recovery/ledger.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - run: python3 scripts/prepare_ohana.py _site
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          keep_files: false

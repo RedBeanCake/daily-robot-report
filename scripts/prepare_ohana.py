@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+from tempfile import TemporaryDirectory
 
 
 def fields(row, names):
@@ -210,8 +211,28 @@ def prepare(root, output):
         path = f"data/arxiv/{date}.json"
         write(path, {"papers": [fields(p, ("id", "version", "abstract"))
                                 for p in read(path)["papers"]]})
+    if (root / "data/external/discovery.json").exists():
+        # Stage the optional layer separately. Commit the index last. Core validation
+        # errors above must still abort publication.
+        try:
+            from paper_external import inputs, project
+            rows = inputs(output, source("data/external/discovery.json"))
+            cache = read("data/external/briefs.json") if (root / "data/external/briefs.json").exists() else {}
+            with TemporaryDirectory(dir=output.parent) as tmp:
+                stage = Path(tmp)
+                index = Path("library/index.json")
+                external = Path("library/external")
+                (stage / external).mkdir(parents=True)
+                shutil.copyfile(output / index, stage / index)
+                project(stage, rows, cache)
+                (stage / external).replace(output / external)
+                (stage / index).replace(output / index)
+        except Exception as error:
+            shutil.rmtree(output / "library/external", ignore_errors=True)
+            print(f"::warning::External layer skipped ({type(error).__name__}); publishing core library only.")
     print(f"Prepared {len(archives)} historical reports and {len(dates)} abstract archives.")
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     prepare(Path.cwd(), Path(sys.argv[1]))
