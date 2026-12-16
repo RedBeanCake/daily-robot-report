@@ -847,5 +847,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "289577ff4044d3072e92f93bc529a670531d90e330e0442f2364d6f656f066f2": {
+    "title_zh": "AI Agent能否修复患者世界模型？",
+    "brief": "现有做法中，AI Agent通过直接修改权重来修复网络缺陷，但通常仅依据其自行设定的检查项评估效果，难以发现未覆盖区域的错误。本文提出一种基于已知真值的评估框架，让Claude和Codex在模拟重症监护室环境中，仅利用训练记录和前向推理工具，尝试修正患者世界模型对胰岛素和去甲肾上腺素剂量变化的预测偏差。实验显示，尽管少数编辑能在被询问的“胰岛素加倍”问题上接近真实效应，但在未询问的场景（如停药或三倍剂量）及模型其他输出头中普遍失效。特别是，即使通过了拟合预算检查，部分编辑仍导致整体对数损失显著恶化。研究证实，Agent的自我验证存在盲区，临床模型的权重修复必须在包含未知干预和全量输出的严格基准下进行评估。",
+    "body_sha256": "94598f576689f102bd22ad13e13332533212538530fcb9b5e017d67f9797a938",
+    "checksum": "4209fe9ded4b9e28a00e669ba45e3c46af891b80b524c0b49dd772fc3fd69c8b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9137,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "22321fb9caa3f14db024f8b91b6961231033ed4e893915867b197089d615e21f": {
+    "title_zh": "异步注意力",
+    "brief": "针对长上下文解码中注意力机制因等待不断增长的 KV cache 读取而成为延迟瓶颈、且占用大量 GPU HBM 的问题，现有方法多通过稀疏化或预取来缓解，但往往仍受限于内存带宽或需等待检索结果。本文提出异步注意力（Async Attention），核心改动是将注意力输出的消费延迟至后续 token 或层，从而打破逐层串行依赖。在实现上，这种时间偏移允许注意力计算在 GPU 侧流上与后续层并行执行，或在相邻 token 间批量共享 KV cache 读取；更进一步，它支持将大部分 KV cache 卸载至 CPU 并运行稀疏搜索，利用异步特性完全隐藏 GPU-CPU 往返及 CPU 计算的高延迟。实验表明，在约 12B 参数 MoE 模型上，该方法平均准确率仅下降 0.3 个百分点，但在 128k–10M 上下文长度下，GPU 密集/稀疏注意力解码延迟分别降低 1.9–4.9 倍和 3.3–7.5 倍，CPU 稀疏注意力延迟降低至少 52–124 倍，且保持 GPU 显存占用恒定。",
+    "body_sha256": "2eca7e2b3bdc7565181cd4a6cb854b223d789921a65fd1507a3526e4456efdf5",
+    "checksum": "25ed772b02709bbf356fd7447a6ea6e0b089ada433c432983e72a31a4aaf2dfc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15202,
+      "output_tokens": 274,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9d495d0f61a4651a7c8005e11fa8cc429a8cd0b23c853c227473ff2c074a1946": {
+    "title_zh": "PatchlessBench：编码代理能否在无补丁窗口期内发现高严重性修复？",
+    "brief": "现有安全评估多依赖已知公告进行漏洞回溯或单点检测，无法模拟防御者在“无补丁窗口期”（即修复已公开但公告未发布时）的真实处境。PatchlessBench 填补了这一空白，它要求编码代理在约五分钟内，从五个仓库的200个近期提交中，仅凭代码变更识别出隐藏的高严重性安全修复，且不提供任何公告文本提示。实验显示，即使是最强的 GPT-6.2 Astra 配置，平均召回率也仅为40.8%，意味着漏检了近六成的高危修复。关键分析表明，性能瓶颈并非在于代理未能看到相关代码——绝大多数被漏掉的修复其代码变更已完整展示给代理，而是代理在阅读后错误地将其判定为普通重构或非严重安全问题，从而未能发出警报。",
+    "body_sha256": "c721ccc1fcfde00b36bc3041a13af9e0a97cdac0c01c94ebae699c212febf0e0",
+    "checksum": "c486de94cacd8d655d9d8b7f0e8475b912688c0cac4a93186765e418707d796b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18101,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "74b8d3389bec3038f03638c1997925c4522f1bf467759e36028d1fc0448be81c": {
+    "title_zh": "VistaSpec：防止长程多模态智能体中推测解码的性能退化",
+    "brief": "现有轻量级特征草稿模型在单轮视觉问答中表现良好，但在长程多模态智能体交互中，随着历史累积，推测解码加速比会显著下降。作者发现这源于两个问题：未剪枝的草稿缓存导致注意力稀释和旋转位置编码间隙，以及过去图像令牌使目标隐藏特征偏离训练分布。为此提出 VistaSpec 框架，无需重训即可实现无损加速。其核心包含两项技术：一是“轮次感知上下文压缩”，按完整轮次边界物理剔除远处历史并重新索引位置，以恒定延迟恢复局部注意力；二是“视觉门控特征校正”，利用被隐藏历史的注意力质量作为门控信号，通过低秩残差适配器实时对齐偏移的目标特征。实验表明，该方案消除了轨迹侵蚀，在多个基准上实现了高达 5.79 倍的解码加速，相比原生草稿器提升 2.29–2.86 倍，且输出与自回归解码严格一致。",
+    "body_sha256": "99f434d886348bb9a27a3f6454ff2096dd5edd6021005267cbff9824d9ed18d2",
+    "checksum": "f43cd066c515d2a4d05ba36fe895fdbef52ae5863e2ac1405d73e78e35e60185",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15948,
+      "output_tokens": 238,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "579bb5d31420b4815ee26eed953e219c363cd7aa64c990dd4c1e001d5ccfcfd4": {
+    "title_zh": "X-Live：实时语音智能体中的并发说话与行动",
+    "brief": "现有全双工语音智能体常将对话生成与工具调用耦合在单一序列中，导致长时任务执行时干扰自然交互。X-Live 提出动作门控双分支架构，在冻结的共享语义主干上并行解码对话回复与结构化工具指令。通过轻量级动作门预测当前任务意图并注入共享嵌入，该设计解耦了两条生成分支，使模型能在后台异步执行任务的同时保持连贯对话。实验显示，在 Full-Duplex-Bench v3 上其 Pass@1 达 0.600，媲美 GPT-Realtime；在新提出的 AsyncVoiceBench 基准测试中，Pass@1 提升至 0.470（较最强基线翻倍），且响应质量与自然度显著优于单流模型，证实了并行分支对维持实时交互流畅性的有效性。",
+    "body_sha256": "13d39c279090e7e1b54b65d64902278e6e61eebf5be896f7bf4237c2f8c2253b",
+    "checksum": "6ebe7e8fbda88606d679b40472eef2808b86b5e35cfed3091881279360132618",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13203,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dd6e76f7d292699f3d42f4db14fb1b568732eb533be1eb739b766c3eaae2b507": {
+    "title_zh": "StreamJIT：面向及时主动视频交互的双工推理",
+    "brief": "现有流式视频交互方法多在触发事件后才开始生成回答，导致响应延迟高；且仅关注事件覆盖率，忽视了通知时机和频率的准确性。StreamJIT提出双工架构，将感知与候选答案生成并行执行，利用共享视觉特征在触发前预计算部分答案，并通过时间通知模块基于请求级序列监督决定何时交付候选答案，从而解耦答案准备与通知发送。实验表明，在JIT-Respond基准上，StreamJIT的请求完成率（RFR）达到38.96%，显著高于Qwen3-VL-4B-Instruct基线的15.58%，并在实时评估中实现了0.509秒的平均答案交付延迟。",
+    "body_sha256": "6beb59b086d03b283bebb6f829df2582d06f58c864dd9d364181ba4b6496a1d1",
+    "checksum": "55fe2a6923acb711b9d0a0d6eb678e334cec676fdb43dbe9fc0edd31b62ae4fe",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13325,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ec91ad4518bd4948bf452002af6907dff5a2304b0586756bbc2b19d19cce15b3": {
+    "title_zh": "DecisionScore：探索用于摘要评估的决策模型",
+    "brief": "当前自动摘要评估主要依赖预训练语言模型或基于提示的大语言模型裁判，前者缺乏灵活性，后者成本高且易产生评分趋同。本文提出“决策即裁判”范式，利用专为决策优化的模型直接输出答案概率而非生成文本。作者构建了 DecisionScore 框架，在零样本设置下通过重要性加权句子级判断评估忠实度与覆盖率；在微调设置下，联合优化一个2B参数模型以直接进行摘要级统一评估。实验显示，DS-ZS 在七个忠实度基准上超越所有基线，API成本仅为 G-Eval 的约1/70；DS-FT 作为本地评估器，在单次前向传播中完成评估，且在 NewsLLM 数据集上与人类忠实度判断的一致性最强（PairAcc 0.825），有效解决了生成式评分难以区分细微质量差异的问题。",
+    "body_sha256": "7f29b25e8bbacf47d8324a255c2ca78cd4a34533645036d97bdb808645ec3572",
+    "checksum": "ef230e4448f5eea571cdb09a09c46788ce6b7cc4c5f19a32249d095dce506942",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14478,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "53f415edaf1aaf918aaae075a5d123e9df16347669d507a3202e1368564b2280": {
+    "title_zh": "通过因果图发现实现智能体技能归因",
+    "brief": "现有方法多依赖局部相关性或仅定位轨迹中的失败步骤，难以追溯输入上下文对中间行为及最终结果的完整因果影响。本文提出SACD框架，将智能体交互建模为涵盖任务、技能块、行为特征和结果的非异质因果图。该方法通过收集技能级和行为级的干预数据来缓解混淆偏差，并采用可微因果发现算法联合优化图结构与生成机制，从而精准估计各技能块通过特定行为路径对任务成功率产生的因果效应。在ALFWorld等基准测试中，SACD能准确识别有害技能块，移除后平均提升20.3%的任务成功率；同时有效剪枝中性块，在性能几乎无损的情况下压缩31.5%的技能文本长度。",
+    "body_sha256": "877b96dc010edee61a9c5dd66efe7b5ffec87fb14ab33aaa4f7a1b30f2f169c5",
+    "checksum": "28f9a6ae58fad20f822b68e1a3bfec240cf2399100dde3b00e8bcdd2249ca816",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10292,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "836bbe30d9292cac24220ef10f6b4081b1481d3b44c530d74fe5df3ca3535ef8": {
+    "title_zh": "基于潜在变换注意力的自监督相机可控世界模型",
+    "brief": "现有无标签视频潜在动作模型多通过显式正则化强制组合性，但这往往过于严格且难以保证全局一致性。作者提出 LTA，将潜在动作表示为正交矩阵并作为相对变换嵌入注意力机制中。这种设计让重建过程直接依赖动作的组合，从而在无额外损失的情况下自然涌现出符合相机运动特性的非交换组合结构。该模型先通过新视角合成学习动作编码器，再将其迁移至预训练视频扩散模型实现相机控制。实验表明，LTA 在长视频和宽视角场景下的相机运动控制精度显著优于现有方法，甚至媲美使用 SE(3) 位姿估计的基线。",
+    "body_sha256": "e6eb9253b3f00e040c02d49c338ee1967d7a9c7eb6d958f0a8ea41e7fd4231b2",
+    "checksum": "66a234316dbc1e83439d69c005262d5c2e8d9c12c0becdd3e393033e5eb1dab4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30530,
+      "output_tokens": 167,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5c7e1b5b6ea91d9b76b5a3b252c2f1d233eca4d97b2cf551c4385f3235529498": {
+    "title_zh": "LingSante-3.1-flash：推进医疗智能的前沿",
+    "brief": "现有通用大模型在长程医疗任务中，往往将推理、搜索与执行割裂训练，难以在一个工作流内灵活整合多种能力。作者提出 LingSante-3.1-flash，通过多阶段训练管线解决这一难题：预训练与中期训练融合 2.4T token 医疗语料与临床推理路径；后训练阶段针对复杂推理、专业行为对齐及长程代理任务分别设计可验证的强化学习目标，使模型学会基于当前状态动态决策下一步动作；最后采用探索性多教师在线蒸馏（E-MOPD），通过抑制成功轨迹中的负向蒸馏并动态调整任务采样比例，将不同领域专家的能力无损整合至单一模型。实验表明，该模型在 EHR-Complex 和 PatientAgentBench 等基准上取得开源模型第一，HealthBench Professional 得分达 65.72%，显著优于 DeepSeek-V4.1-Flash 等基线，证明其在保持通用能力的同时大幅提升了医疗专业判断与代理执行水平。",
+    "body_sha256": "11d11a39d92de335cc51c532036ecf68562cec2edf6b9289d68386ff6f5a28c3",
+    "checksum": "2a810efcfe2c9fe7c72aac64a1902aa9972f4c10a3a9112feba5c38ef748ced9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27835,
+      "output_tokens": 248,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
