@@ -1,5 +1,6 @@
 """External reading layer. Export is offline. Only explicit IDs can incur cost."""
 import argparse
+from dataclasses import replace
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from hashlib import sha256
@@ -38,12 +39,22 @@ def cached(cache, m):
         return fields
 
 
-def generate(rows, selected, private, cache, save, *, fetch=None, complete=None):
+def brief_profile():
+    from paper_l2_dashscope import load_profiles
+    path = Path(__file__).with_name("configs") / "dashscope-l2-final-selection-cn-beijing.json"
+    _, _, profiles = load_profiles(read_json(path, {}), models=[MODEL])
+    return replace(profiles[MODEL], stream=False, thinking="off", send_search_flag=False)
+
+
+def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
+             account=None, imports=None):
     """One bounded acquisition batch, no automatic retry of paid requests."""
     from paper_fulltext_fetch import acquire, accepted_document, read_local_html
     from paper_html_parser import parse_html
     from paper_document import to_markdown
     from paper_l2_model_experiment import folded, safe_to_publish, unique_json_object
+    from paper_l2_dashscope import token_usage
+    profile = brief_profile()
     jobs = {r["id"]: r["external"]["metadata"] for r in rows
             if r.get("action") == "brief_candidate" and r["id"] in selected
             and not cached(cache, r["external"]["metadata"])}
@@ -73,15 +84,33 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None)
             doc = parse_html(read_local_html(private, t, html), arxiv_id=pid, arxiv_version=t["version"],
                              title=t["title"], source_url=html["final_url"], source_sha256=html["sha256"],
                              verification_basis=html["verification_basis"])
-            body = to_markdown(doc)
-            if not body.strip() or len(body.encode()) > 95000:
-                statuses[pid] = "body_size"
+            body = to_markdown(doc, include_references=False, include_appendix=False)
+            if not body.strip():
+                statuses[pid] = "empty_body"
+                continue
+            body_hash = sha256(body.encode()).hexdigest()
+            # Earlier pilots saved body hashes, not the complete metadata binding.
+            prior = (imports or {}).get(f"{pid}v{t['version']}")
+            if prior and prior.get("body_sha256") == body_hash and cached({binding(t): prior}, t):
+                cache[binding(t)] = prior
+                save(cache)
+                statuses[pid] = "imported"
+                continue
+            messages = [{"role": "system", "content": PROMPT},
+                        {"role": "user", "content": t["title"]+"\n"+body}]
+            try:
+                estimate = profile.request_estimate(messages, CAP)
+            except ValueError:
+                statuses[pid] = "context_limit"
+                continue
+            if account and not account.reserve(pid, estimate.cost_cny):
+                statuses[pid] = "budget_skipped"
                 continue
             statuses[pid] = "api_error"
-            reply = complete(model=MODEL, extra_body={"enable_thinking": False}, max_completion_tokens=CAP,
-                             response_format={"type": "json_object"},
-                             messages=[{"role": "system", "content": PROMPT},
-                                       {"role": "user", "content": t["title"]+"\n"+body}])
+            reply = complete(**profile.request_payload(messages, CAP))
+            if account:
+                usage = token_usage(reply)
+                account.settle(pid, profile.estimate(usage), usage)
             statuses[pid] = "invalid_output"
             answer = reply.choices[0]
             if answer.finish_reason != "stop":
@@ -90,9 +119,9 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None)
             fields = {k: raw[k] for k in ("title_zh", "brief")}
             if not all(valid_text(v) for v in fields.values()) or not safe_to_publish(fields, folded(body)):
                 continue
-            fields["body_sha256"] = sha256(body.encode()).hexdigest()
+            fields["body_sha256"] = body_hash
             cache[binding(t)] = dict(fields, checksum=digest(fields), model=reply.model,
-                                     usage=reply.usage.model_dump() if reply.usage else None)
+                                     usage=token_usage(reply))
         except Exception as exc:
             if getattr(exc, "status_code", None) in (401, 403, 429):
                 statuses[pid] = "provider_stop"
@@ -125,6 +154,8 @@ def project(site, rows, cache):
     shards = defaultdict(list)
     texts = defaultdict(dict)
     counts = Counter()
+    latest_hot = max((datetime.fromisoformat(e["at"]).isoformat() for r in rows if r["external"]
+                      for e in r["external"]["sources"].get("hot", {}).values()), default=None)
     for r in rows:
         ext, orig, pid = r["external"], r["library"], r["id"]
         if not ext:
@@ -153,12 +184,19 @@ def project(site, rows, cache):
         if orig and item.get("brief"):
             # Keep an announcement-day permalink readable outside the observation window.
             shards[orig["date"]].append(dict(item, event=None))
-        for e in events(ext):
+        first_day = item["discovered"][:10]
+        appearances = list(events(ext))
+        if not any(e["day"] == first_day for e in appearances):
+            shards[first_day].append(dict(item, event=None, discoveryOnly=True,
+                                          observedSources=sorted(ext["sources"])))
+        for e in appearances:
             shards[e["day"]].append(dict(item, event=e))
     for day, items in shards.items():
         write_json(root / "external" / (day+".json"), items)
     for day, items in texts.items():
         write_json(root / "external" / ("text-"+day+".json"), items)
+    index["latest_hot"] = latest_hot[:10] if latest_hot else None
+    index["latest_hot_at"] = latest_hot
     index["external_days"] = sorted(shards, reverse=True)
     index["external_pending"] = counts["metadata_pending"]
     write_json(root / "index.json", index)

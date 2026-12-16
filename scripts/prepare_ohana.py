@@ -210,8 +210,15 @@ def prepare(root, output):
         path = f"data/arxiv/{date}.json"
         write(path, {"papers": [fields(p, ("id", "version", "abstract"))
                                 for p in read(path)["papers"]]})
+    if (root / "data/external/discovery.json").exists():
+        # Always rebuild against the current verified L2 edition, including manual deployments.
+        from paper_external import inputs, project
+        rows = inputs(output, source("data/external/discovery.json"))
+        cache = read("data/external/briefs.json") if (root / "data/external/briefs.json").exists() else {}
+        project(output, rows, cache)
     print(f"Prepared {len(archives)} historical reports and {len(dates)} abstract archives.")
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     prepare(Path.cwd(), Path(sys.argv[1]))

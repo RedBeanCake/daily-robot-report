@@ -168,3 +168,22 @@ class PublicSiteTests(TestCase):
         self.assertNotIn("core_incomplete", row)
         self.assertEqual({p.name for p in (self.site / "library/reports").iterdir()},
                          {original, item["summary"]["report"], self.report})
+
+    def test_external_rebuild_projects_only_reader_fields(self):
+        from paper_external import SCHEMA, metadata
+        from paper_discovery import merge
+        pid = "2612.00001"
+        self.put("library/days/2026-12-08.json", [])
+        state = dict(schema_version=SCHEMA, papers={})
+        merge(state, [dict(id=pid, source="hf", position=15, source_day="2026-12-14",
+                           observed_at="2026-12-15T00:00:00Z")])
+        state["papers"][pid]["metadata"] = metadata(dict(id=pid, title="Title", version=1, abstract="Text"))
+        self.put("data/external/discovery.json", state)
+        self.put("data/external/ledger.json", {"secret": "PRIVATE"})
+        self.put("data/external/briefs.json", {"hidden": "PRIVATE"})
+        prepare(self.root, self.site)
+        folder = self.site / "library/external"
+        self.assertTrue(json.loads((folder/"2026-12-15.json").read_text())[0]["discoveryOnly"])
+        self.assertEqual(json.loads((folder/"2026-12-14.json").read_text())[0]["event"]["position"], 15)
+        self.assertFalse((self.site/"data/external").exists())
+        self.assertNotIn("PRIVATE", "".join(p.read_text() for p in folder.glob("*")))

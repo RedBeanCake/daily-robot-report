@@ -101,6 +101,40 @@ class Reader(TestCase):
         with self.assertRaises(ValueError):
             e.inputs(self.site, self.path)
 
+    def test_daily_end_to_end_reuses_verified_body_and_usage(self):
+        from scripts import external_daily as daily
+        self.fetch.return_value["budget"] = {}
+        self.complete.return_value.usage = SimpleNamespace(prompt_tokens=2000, completion_tokens=300)
+        account = daily.Account(self.site/"ledger.json", DAY, "1", float("inf"))
+        with patch.object(daily, "ROOT", self.site), patch(
+                "paper_fulltext_fetch.read_local_html", return_value=BODY):
+            for day in (account, daily.Account(self.site/"next.json", NOW[:10], "1", float("inf"))):
+                result = daily.process(self.rows, self.site, day, lambda: None,
+                                       fetch=self.fetch, complete=self.complete)
+                self.assertEqual(result["pending"], 0)
+        self.fetch.assert_called_once()
+        self.complete.assert_called_once()
+        self.assertAlmostEqual(float(account.spent()), .00241)
+        self.assertNotIn("Private body", (self.site/"briefs.json").read_text())
+
+    def test_pilot_requires_matching_body(self):
+        self.generate()
+        old = self.cache.pop(e.binding(META))
+        with patch("paper_fulltext_fetch.read_local_html", return_value=BODY):
+            status = e.generate(self.rows, {PID}, self.site, self.cache, lambda c: None,
+                                fetch=self.fetch, complete=self.complete, imports={PID+"v1":old})
+        self.assertEqual(status[PID], "imported")
+        self.complete.assert_called_once()
+
+    def test_large_body_and_context_guard(self):
+        with patch("paper_document.to_markdown", return_value="abc"*40000):
+            self.assertEqual(self.generate()[PID], "generated")
+        self.assertTrue(self.complete.call_args.kwargs["messages"][1]["content"].endswith("abc"*40000))
+        self.cache.clear()
+        with patch("paper_document.to_markdown", return_value="abc"*400000):
+            self.assertEqual(self.generate()[PID], "context_limit")
+        self.complete.assert_called_once()
+
     def test_real_parser_with_offline_transport(self):
         from test_paper_fulltext_fetch import Clock, POLICY, Response, Session, html
         from paper_fulltext_fetch import acquire
