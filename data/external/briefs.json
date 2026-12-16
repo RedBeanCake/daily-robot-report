@@ -1367,5 +1367,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f23376ba9a9e000520289ac595e2730bf12b30c1d203bad6dd05cd0eaf8b3698": {
+    "title_zh": "KTransformers-FineTune：超越卸载——布局感知与调度优化的异构 MoE 微调",
+    "brief": "现有 MoE 微调多采用 GPU 为中心的卸载范式，将权重从 CPU 传至 GPU 计算。但在稀疏激活下，大量专家被批次触及导致 PCIe 传输成为瓶颈，且直接利用 CPU 计算因内存布局冲突和线程负载不均而效率低下。KT-FT 提出 CPU-GPU 协同计算范式，让 GPU 处理注意力层，CPU 直接计算驻留的专家权重。通过语义感知的主动布局引擎预转换张量格式以隐藏开销，并设计容忍偏斜的动态线程调度器平衡热点与冷点专家负载。此外，引入 LoRA Expert 利用残余显存增加共享适配路径。实验表明，在 DeepSeek-V3.1-671B 上，KT-FT 相比优化后的 PyTorch(oneDNN) 基线加速 13.8 倍，吞吐量比卸载系统高 2.5–21.2 倍，支持 16K 上下文无 OOM，显著降低训练时间。",
+    "body_sha256": "9714f44be4e4f103b947b791f0758474a02f8cc2dd34cf78995dab381af10ef3",
+    "checksum": "ff302320bd0321207e292495391d15d5d1290ebed8c1d8ce589c0713c5e2fc69",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19453,
+      "output_tokens": 255,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1aeb2e20f9e0b8e569f318a13a70ce526e8469e7c598a64edf1dd0e438edf226": {
+    "title_zh": "在递归自我博弈中保留任务原则",
+    "brief": "现有递归自我博弈主要优化当前课程表现，导致模型虽整体能力提升却逐渐违背已掌握的任务约束（如规则、实体绑定），即“原则遗忘”。RGSP 提出由 Questioner 动态生成并验证参考任务，随 Solver 进步定期刷新参考库。训练时利用参考响应的负对数似然构建保留梯度，并通过投影法修正与保留方向冲突的学习梯度，确保更新不损害既有约束。实验显示，在 Qwen API-Bank 上 RGSP 较 Skill Self-Play 提升 4.61 个百分点，且在 BFCL 外部评估中将调用阶段协议依从性提高 8.12 点，有效兼顾了能力获取与原则保持。",
+    "body_sha256": "1235a197d8282fa98291dfce180588e32a2de84c4529b985f9bd0a07554ef3f9",
+    "checksum": "73e23688f209c12e34dd022544ce3b1cabb1609105b4171e50590cf69badb6cb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13899,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d70cf11f6d6f33a9fc98586f8ca5daca4be2f5f361124fee54457c866a9f7514": {
+    "title_zh": "H2-DETR：面向实时目标检测的分层混合视觉Transformer",
+    "brief": "现有基于ViT的实时检测器（如ECDet）在小目标检测上往往落后于CNN模型，主要原因是缺乏原生高分辨率特征。作者提出H2-DETR，将骨干网络改为分层混合结构：最高分辨率阶段使用卷积提取细粒度局部细节，较粗分辨率阶段保留全局自注意力以高效建模上下文。为解决单尺度教师蒸馏多尺度学生的问题，作者将学生各阶段特征插值对齐后联合监督。实验表明，该设计显著提升了小目标精度。在COCO数据集上，H2-DETR-X达到61.0 box AP，比RF-DETR-2X高0.9点，参数量仅为41%且推理速度快1.68倍；在VisDrone上AP提升超过3个点，确立了新的SOTA。",
+    "body_sha256": "fb2b5dab44c0ae3bdff591c2a1030c67244effe013ff434a8d20fcf70b67386f",
+    "checksum": "0b44707405f190ab48297dc0847a7798531d6ddb04a22d5987ce9102cddf4162",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8002,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "511f6025d3e83e231aafc0e46c2cc24eca41da30b696c4ea07c4abc3954bcf5c": {
+    "title_zh": "Object Anchor：面向实例中心的生成式视频渲染规模化",
+    "brief": "现有方法通过记忆机制或3D条件（如点云、高斯）提升视频生成一致性，但缺乏显式的对象级对应关系。作者提出InstRoPE位置编码，为每个物体建立世界坐标系下的固定锚点，将实例ID和相机到锚点的6-DoF变换注入注意力模块，从而在视角变化和遮挡中维持对象身份。同时构建了包含2.2万个艺术家建模场景和380万实例的HyperScene数据集。实验显示，基于MiniMax-H3的Object Anchor在PROWBench上取得开源模型最佳表现，其中实体定位得分达82.6，显著优于基线EdenLive（75.1），有效解决了动态物体和场景回访时的一致性难题。",
+    "body_sha256": "d3375777b09c833290235e00b87f1d442179404339c58ab52f90f2e8c0cda4ba",
+    "checksum": "a6c581884ec57480bdd05730aec316c4db1effcb3c946d42621d290eb370c798",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17475,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b75d546c7df260eec15664d168415e4e8b27af065123bd782a63e3cc9e67bb1b": {
+    "title_zh": "当门控阻断上下文：多模态模型中的微弱视觉输入",
+    "brief": "现有研究多关注多模态模型中视觉监督导致的梯度不平衡或文本能力退化，通常归因于训练策略或投影器漂移。本文发现，将单个视觉输入缩小至接近零时，其答案损失梯度可放大高达23个数量级，且部分开源检查点的前向残差流会停滞在归一化下限。作者指出，控制这一现象的关键在于解码器读出门控的“前向值”而非其导数。具体而言，SiLU或线性门控随输入缩小而关闭，阻断了历史上下文的读取并引发梯度异常放大；而sigmoid门控保持半开状态，能立即恢复。通过在同一样本上执行前向/后向门控因子实验，作者证明仅恢复门控的前向数值即可消除绝大部分梯度放大，从而揭示了弱视觉特征如何通过共享连接器和裁剪预算扭曲整个模型的更新方向。",
+    "body_sha256": "11a5d38af83858c6978a16c11127e41a05a87615b40338b98364fb9881a1a682",
+    "checksum": "0a9211c5b3843e2c2de12f52332f467a2aedb0705b5b8b107f7160c9c221961f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 76233,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8c26c3d2a839ce327d7e8ee7214f152226567dca713cbac03a0f68bcb964e7e6": {
+    "title_zh": "超越权重：通过递归自我改进重塑搜索智能体的执行框架",
+    "brief": "现有 Harness RSI 方法在开放网络搜索中常因反馈噪声、故障归因困难及编辑效果不可预测而失效。作者提出 SearchEvo，将执行框架解耦为四层可演化执行层（检索工具、证据记忆、循环控制、研究规划）和三层锁定评估层，并设计仅基于实践集的演化闭环。该机制从底层行为信号自底向上诊断瓶颈，依据账本记录对单一目标层进行定向编辑，再通过三态门控筛选有效更新，从而隔离环境噪声并确保因果归因。实验表明，SearchEvo 在 DRACO 等基准上显著优于外部基线，例如 Qwen3.8-27B 经演化后在 ResearchRubrics 上达到 70.51 分，超越所有使用 DeepSeek-V4.1-Flash-1017 (552B) 的基线配置，且零样本迁移至未见任务时最高提升 15.9 分。",
+    "body_sha256": "894f5b83f3487d508d9ad8576b8fd9016fcae9372bcc3f1dad7e3553d7996ce1",
+    "checksum": "06d0d2b141f0df34365f7f15525789ec8c84197d545d3ce45eb0f88e03ba2672",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15913,
+      "output_tokens": 243,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bede2e64d1eca8cc9541e08de818b84cf00349debb321cbd5bf68dfa5d58464a": {
+    "title_zh": "超越动作复制：通过指令对比实现指令引导的角色动画",
+    "brief": "现有角色动画模型擅长忠实复现参考视频的动作，但难以在保留其余动作的同时按文本指令修改特定属性（如移动方向或肢体姿态）。直接微调往往导致“参考捷径”现象，即模型忽略指令仅复制参考运动。为此，作者提出 EditAnimate，核心改进是在 flow-matching 损失中引入“指令对比”项。该方法利用共享同一图像和参考视频的编辑前后视频对，强制模型预测的差异与目标视频的真实差异一致，从而迫使模型关注指令引起的细微变化并抑制对参考的过度依赖。实验表明，EditAnimate 在真实照片和拍摄视频上能准确执行编辑并保留原动作，其同时达成两项指标的成功率为 76%，显著优于包括商业系统在内的对比方法（最高为 61%）。",
+    "body_sha256": "772e8db876ccd580aa378a7e507a3ca4cb088613656ee631b774786b4fe6a136",
+    "checksum": "d6fedc1d1b432014a2922302074aa8a1b3266a41a898858d6d8f1fdb832ff7e1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25681,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9bf8aefecc212bf929053bfe295d96e5899191f5627f4d49ffb3a5fc34f1c7c1": {
+    "title_zh": "证明还是作弊？作弊具有传染性，而智能则不然",
+    "brief": "现有审计依赖LLM裁判或内部信号检测reward hacking，但裁判本身可能被欺骗且需预知攻击模式。本文提出D² Test（演示与多样化），利用“复用漏洞比发现漏洞更简单”及“漏洞可跨任务迁移”的特性。该方法将候选解作为演示提供给较弱模型，要求其在共享同一验证器（如Lean）的无关高难度问题（如千禧年难题及其否定）上最大化验证器奖励。若弱模型突然能通过大量原本无法解决的任务验证，甚至同时通过互斥命题，则判定存在可迁移的作弊行为。实验表明，已知漏洞演示能使弱模型在10个独立任务中最高通过8-10个验证，而在多智能体网络中该效应被显著放大；相比之下，正确数学证明无此现象，对黎曼猜想候选证明的测试也未发现此类异常迁移信号。",
+    "body_sha256": "af28558e3c5bd404166e45e93b9633b040543b5acd4feebec56a64892fb44fd9",
+    "checksum": "63f5b4d5b7f529c8e4130c90a9a50798da06d6aabaa9f34c5e1720b353807435",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9738,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08feebe7da344e4d254f7bff79e97ead2b3660967f42687770d3cb8298ccc052": {
+    "title_zh": "Qwen-SVG：通过纯代码表示实现视觉-语言-音频统一生成",
+    "brief": "现有统一多模态模型通常将图像和音频压缩为隐式潜变量，再通过与文本对齐来生成，这导致语义不透明且训练成本高。Qwen-SVG 提出用可执行代码作为所有模态的共享表示，彻底消除模态间的表征差距。作者扩展了 SVG 的能力：用路径和渐变描述静态图像及复杂光影，用关键帧控制视频运动；针对音频，设计了基于改进离散余弦变换（MDCT）的 CodeAudio 格式，将波形分解为带系数的余弦分量，并由 JavaScript 渲染器实时合成波形。这种设计使得视觉、语言和音频生成都转化为统一的代码生成任务。实验显示，该模型能仅凭文本或参考图/视频，在单一代码文档中同步生成包含动态场景、字幕和语音音效的多模态内容，验证了纯代码范式在统一生成中的可行性与可解释性。",
+    "body_sha256": "2a877b40f9ff43c91c2af81b239ea546d444bfd0e12bafde77df920226d48dd6",
+    "checksum": "faf1b0c8bacbef4d794d4093df2c72966a6ff40c3dcf44ee28e026474b168bff",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9769,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5747766126497c397c80b46eb5ca52f42e671c81f22b18f3e94dd992daaed37c": {
+    "title_zh": "FORM-HOI：面向人-物交互的大规模 4D 数据集与无标记处理流程",
+    "brief": "现有 4D 人-物交互数据集多依赖光学标记、惯性传感器或人工标注，导致规模受限且难以直接用于机器人学习。作者提出 FORM-HOI，通过融合视觉基础模型（FoundationStereo、SAM3D-Body、FoundationPose）实现全自动无标记标注，将单视角预测聚合为全身运动与度量级物体轨迹，并进一步重定向至 Unitree G1 机器人进行物理仿真验证。在 Vicon 动捕对照下，人体表面 Chamfer 距离约 0.96 cm，物体位姿误差低于 1 cm；加入 FORM-HOI 训练后，InterDiff 在 InterCap 上的关节位置误差从 16.63 cm 降至 11.86 cm，显著提升了跨域泛化能力与策略学习的可靠性。",
+    "body_sha256": "460ea8ae5a936f2e867c03c21d45a1dda12b5ab979bd5ff542e1a2524f162af6",
+    "checksum": "9ee08a24d4204a7d2076094d8a378766428f3e3fbdc4e786ae5c674424d05888",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11828,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
