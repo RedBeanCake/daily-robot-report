@@ -977,5 +977,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "316372ba8bf5054d350e254594be4c65537029a96da0681fb2ee5fb1a1cd4278": {
+    "title_zh": "帧注意力：面向高效视频扩散模型的帧感知稀疏注意力",
+    "brief": "现有视频扩散稀疏注意力多直接丢弃未选中块或仅用线性近似，导致背景细节丢失。本文发现每个注意力头在关键帧内的空间分布模式具有跨帧和跨输入的稳定性，提出Frame Attention机制。该方法对路由选中的块执行精确计算，利用离线校准的每头模板重建其余块的注意力分布，并通过池化查询估计区域权重，最后经门控融合两路输出。由于模板不依赖查询所在帧，值聚合可跨帧复用，显著降低开销。实验表明，在Wan2.1-1.3B等模型上，以约10%的精确注意力预算，其生成视频与密集注意力的相似度最高（VBench得分领先），推理速度比FlashAttention快5.3倍，端到端加速1.7倍。",
+    "body_sha256": "53e5d771136fdb40241c5e92bf247af06bf4f80709bfa1b91ffc494d9a9cfea3",
+    "checksum": "596207ef4c2283c5bb967ca0c96651d45f60861d5730974a33c47d63f2ed854c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14755,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "43ab849d080d292b78f1b5e3cf31a4e78d8cbb2d142a7f698960ac86ef74ced0": {
+    "title_zh": "ResiSight：通过在线自蒸馏使解码器适应视觉令牌压缩",
+    "brief": "现有做法如 SFT 或 GRPO 在视觉令牌压缩下监督不足，而基础 OPSD 虽能逐词纠错，却因教师看到全量图像、学生仅见保留令牌而产生证据错配，导致幻觉。作者提出 ResiSight，核心改动是在训练时让同一 EMA 教师分别基于全量和保留令牌视图生成目标，并引入跨预算兼容性门控（CBCG）。该机制根据两视图预测的分歧程度动态衰减全量视图的监督权重，避免学生模仿无法验证的视觉细节；同时配合成对 Hellinger 救援加权（PHR），强化那些受完整图像稳定影响的响应位置。实验表明，在 Qwen3.5-9B 上以 VisPruner 11.1% 保留率测试时，ResiSight 在 M3CoT、VQAv2-Lite、MME 和 GQA 四个基准上的平均得分达 75.27%，比最强基线 OPSD 高出 0.93 个百分点，且在极端压缩下显著降低了对象幻觉率。",
+    "body_sha256": "f3e8f8c3c457ae14a543575b89b3bee23c11f33e550a03937a086798a6d3dd81",
+    "checksum": "6633ec6b24f2dafc36e7bc6ae66dd2b1757a158dd678874fb293f44cf4280777",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17273,
+      "output_tokens": 266,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b6071e1024d0d152b142b26ef7aa762930da903a41e7c24a2b7fa667b00fad6a": {
+    "title_zh": "Grog3D：从稀疏视角生成完整场景的 3D 接地方法",
+    "brief": "现有前馈重建器仅恢复可见表面导致空洞，而图像到 3D 生成器多针对单物体且存在坐标系偏差。Grog3D 通过数据预处理修正生成器的物体中心偏置，使其在相机坐标系下训练，并引入局部交叉注意力机制将重建点云直接注入体素特征。该方法消除了推理时对重力对齐等启发式规则的依赖，利用 VGGT-$\\Omega$ 预测的点云引导 TRELLIS.2 生成器补全遮挡区域。实验表明，在 SCRREAM、ScanNet++ 和 Tanks & Temples 基准上，Grog3D 在多视图输入下的 F1 分数均优于当前最优方法，且在单视图场景中也超越了其输入点云的重建精度。",
+    "body_sha256": "f6349feb3a318c214ccf5ca7a6a3fb1f4828b439ed227bd893905e05d43a1a4e",
+    "checksum": "85477bee2db31ed2804af63fab12d952d0bac2437a3a4f736bbbb40453da85bc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14440,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8280a480c511f8f7e37f825a04a172ac4cf2b22463165e5641ab5256fe21f891": {
+    "title_zh": "EvidenceQuest：面向 Web 智能体可复现评估的编织式确定性评分基准",
+    "brief": "现有 Web 智能体基准常受模型记忆泄漏、LLM 评判偏差及实时网络波动干扰，导致分数难以归因于真实能力。作者提出 EvidenceQuest，通过“任务编织”从长期公共数据源构建多跳推理链，并仅保留闭卷测试失败的题目以隔离工具依赖；采用无需 LLM 的类型化确定性评分器，并将所有工具后端冻结为离线快照以消除环境噪声。在 26 个模型上的实验显示，无工具模型平均准确率仅 2.7%，而最强模型达 99.2%；本地与实时运行结果高度相关（r=0.99），但实时搜索的不稳定性会导致最高 15 个百分点的性能损失，证实了该设计能更可靠地衡量智能体的实际执行能力。",
+    "body_sha256": "2ba67b28655a3a99761e4d66b6635aa596744d2db8bf959948b19ed37be1937e",
+    "checksum": "e4fb4b094adbf0d0beedf6ea66ed9fe4073858b36ed9f5f05a71edab4db5d901",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11932,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "428abe5a5c0bd91f9a8a10cde2a11852b6196edc0b2323070868f38ce599d6b9": {
+    "title_zh": "从覆盖率到检查：面向 SystemVerilog 测试激励与功能检查的后训练配方",
+    "brief": "现有基于大模型的验证工作多聚焦于以代码覆盖率为目标的测试激励生成，往往忽视了关键的功能正确性检查。为此，作者提出 CheckmateRTL 后训练流程，旨在同时提升 SystemVerilog 测试平台的激励生成与功能检查能力。该方案首先利用 Yosys 程序化生成网表级变异体，构建包含故障设计的监督信号库，以解决传统方法缺乏多样化错误样本的问题。随后，结合教师模型蒸馏与可验证奖励强化学习（RLVR），设计涵盖语法、激励和检查的六项分级奖励机制，强制模型生成的测试平台不仅能运行并覆盖代码，还能有效区分正常设计与故障变异体。实验表明，在 CVDP 非代理任务中，27B 模型在功能检查上的 pass@1 达到 36.2%，较最强基线 Kimi-K2.5 高出 12.8 个百分点，显著提升了自动化验证的可靠性。",
+    "body_sha256": "1709cc62c58d1fa1937ea262424889f6e2346b6335d1d94e5d6271df3e079f90",
+    "checksum": "e132fc1629f790365fe66e293a13ec165f7ea174f92c145a86c276bcef4dd481",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12681,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3a48c1fcc4aaf555752d098c3806995913a491070c053b9884c7743494b0417d": {
+    "title_zh": "基于空间证据的思考：面向视频空间理解的三维锚定证据学习",
+    "brief": "现有视频空间推理模型通常仅依赖最终答案监督，容易利用数据分布偏差而非真实视觉证据。本文提出一种两阶段框架，将空间问答分解为任务驱动的3D证据锚定与基于证据的推理。第一阶段，VLM预测帧级有向3D边界框，利用估计的相机位姿将其对齐并融合至统一坐标系；第二阶段，VLM结合视频、问题及融合后的3D证据生成推理链并输出答案。训练时引入多视角重投影损失确保几何一致性，并通过确定性规则执行器生成的思维链（CoT）蒸馏几何计算逻辑。实验表明，该方法在ReVSI基准上较直接回答基线提升13.1分，显著降低了对数据集先验的依赖，增强了跨基准泛化能力。",
+    "body_sha256": "bfd477ee6f78421e663302d842b04f203ea56ae230082659f14006419ce7ee81",
+    "checksum": "3b7cd5d37b7bd82d974707ee27b2922ada2997f97c5b1257ecf06d382d54c2ec",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20392,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "26c88565b8f6233d40927e76aca1631f13c62fca176b829c9258337853998c97": {
+    "title_zh": "MAGE：利用“意外标尺”进行度量几何估计的智能体方法",
+    "brief": "现有单目深度估计模型在恢复相对几何方面表现可靠，但在缺乏真实尺度标注的情况下难以准确预测绝对距离，导致跨域泛化能力差。作者提出利用场景中自然出现的已知尺寸物体作为“意外标尺”，设计了一套智能体流程来自动识别这些物体、检索其物理尺寸分布，并结合多视图重建结果通过最大后验概率估计全局场景尺度。基于此方法，作者从海量网络视频中构建了包含10万帧高质量真实世界图像的RulerDepth-100K数据集，并训练了高效的单目度量深度模型MAGE。实验表明，MAGE在七个室内和室外基准测试中的平均绝对相对误差比当前最先进基线降低了24.2%，显著提升了无约束场景下的度量精度。",
+    "body_sha256": "52bcaabcceebb53322b51b0f8debdf321ce7b56cceb49dd21da7afcb969ecc2b",
+    "checksum": "d8b1f362078ce40e322a74bad0407aa2196a12ec2a15ffa1a3525d82cffeb6ec",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14922,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "895bf7326001000e6649884ac6699a933a6ef0a1df3792f18708b38d0f1047ea": {
+    "title_zh": "在不可控伙伴的时间偏移下对机器人策略进行基准测试与改进",
+    "brief": "现有双臂协作策略通常联合控制两只手臂，难以应对独立控制的伙伴出现时间延迟或速度变化的情况。作者构建了CollaParte基准，固定双臂轨迹仅改变伙伴时序，发现当前主流策略如$\boldsymbol{π}_{0.5}$在伙伴暂停时成功率骤降。分析表明失败源于动作分块中的“动作泄漏”：等待期间的预测目标已包含后续出发指令，导致策略开环执行时提前行动。为此提出Fermata方案，通过替换训练目标为保持姿态、掩码损失或引入学习到的等待检测器来防止过早出发。实验显示，这些方法使$\boldsymbol{π}_{0.5}$在8–16秒长暂停下的成功率从9.8%提升至26.6%–34.2%，真实机器人上更是从22%升至50%。",
+    "body_sha256": "d804da076bdd1d4e53202daa47af995d9ece34e503703eec79355c3c5ce31cb2",
+    "checksum": "ed87ef2465f4d4f1d84898aa6bb0af318aee7c56e7abb8102aebb545b54d534a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17597,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ec68f2b8a748c4bf4eea291d6c2f50506583fa42e45de4e0bd3d12903caf973a": {
+    "title_zh": "EfficientJev：面向 LLM Agent 的无数据类型化决策加速，采用二进制平衡排列",
+    "brief": "现有基于预填充的类型化决策方法主要依赖运行时选项排列来消除顺序偏差，但为了准确性往往需要计算大量排列（如循环移位），导致延迟随选项数线性甚至阶乘级增长，且部分方法仍需针对数据集进行离线校准。作者提出 EfficientJev，首先将顺序偏差分解为位置误差和交互误差，设计了仅需 O(log K) 个排列的二进制平衡布局集，通过 XOR 置换同时最小化这两类误差。其次，引入跨布局 KV 复用技术，仅精确计算少量布局并复用其 KV 缓存近似其余布局，大幅减少冗余计算。最后，实现感知排列的稀疏推理内核，利用布局等长特性在单次预填充中跳过布局间注意力计算。实验表明，在 16 个模型和 18 个基准测试上，EfficientJev 无需训练或校准，在比 Cyclic 等方法低 1.3 至 3.8 倍延迟的情况下取得了更高准确率，且在多数模型上以 8.5 至 156 倍的更低延迟匹配或超越了解码式推理性能。",
+    "body_sha256": "2f37947802167d8cb3f093b0a63460274747c30d9997e946327dc5c7511c6a69",
+    "checksum": "96c659f0223261816879b405848a3b98d1eb71eb53f069cc7eb0b44539593552",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9692,
+      "output_tokens": 277,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f91c6a5648c4f3c6ecbb677f085c7a3f24a3a0fc98bb8f462d16b10a8e053000": {
+    "title_zh": "SwingState：基准测试 AI 预测者如何搜索、修正并确定决策",
+    "brief": "现有研究多评估 AI 在静态历史数据上的预测准确率，难以捕捉其动态的信息获取与信念更新过程。作者提出 SwingState 基准，通过前瞻性追踪七个 LLM 在2026年美国中期选举期间的预测轨迹，记录其从初始参数知识到结合网络搜索结果及 Polymarket 市场价格的完整决策链。该工作不仅评估最终预测精度，更利用反事实回放技术，单独干预搜索证据、历史记忆或市场暴露等变量，以解析各阶段对决策的具体影响。实验显示，尽管模型能正确识别多数胜者，但其 Brier 损失始终高于 Polymarket 市场价格；此外，模型常因查询制定不当遗漏关键信息，或在过早停止搜索后错失修正机会，且不同模型家族在遵循市场价格和解释修订原因上表现出显著异质性。",
+    "body_sha256": "ef099c213f0117bcfc04b609b3b48325e63c30c0ef45b496175a4b214897d0ea",
+    "checksum": "a5064180b4376de642cc4ad511439d9481765ac9905e0ce06248763924a0f3ea",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20678,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
