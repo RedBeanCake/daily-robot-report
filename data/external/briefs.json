@@ -471,5 +471,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "a9e43403d2d960490dc34792575134a3c820a4c4331e07c1dafe5c299de384bc": {
+    "title_zh": "MTVEdit-Bench：多轮视频编辑中可编辑性与音视频质量的基准测试",
+    "brief": "现有视频编辑模型在多轮迭代时，即使指令执行正确，画面和音频也会因累积误差而逐渐劣化。作者提出 MTVEdit-Bench 基准，分别量化每轮编辑成功率与音视频质量衰减，并开发 MTVEdit 方法以抑制这种漂移。该方法基于分布匹配蒸馏（DMD），让学生在自身生成的多轮轨迹上训练；引入“在线掩码蒸馏”，仅在估计的编辑区域应用教师-评论家修正，而在非编辑区域通过频域分离损失保留粗粒度外观和细粒度纹理，同时显式约束音轨不变。在 MTVEdit-Bench-H3 十轮局部视觉编辑链上，MTVEdit 相比基线 H3–Pika 显著减缓了质量下降：从第1轮到第10轮，其 TQ 仅降低 0.30 分（H3–Pika 降 3.35 分），PQ 降低 0.60 分（H3–Pika 降 2.53 分），且在第10轮的 ATSR@10 略高（47.1% vs 44.7%）。",
+    "body_sha256": "8397a20a6b7381f7a141d723eeb1b0266a811e7d23b1b8c0d2664ae428989219",
+    "checksum": "6500da47d13be145aa528abefc560d8d291550fb91184aec927477da8172cdc6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21097,
+      "output_tokens": 282,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "05fb4b7c4400ca948c0519e75a89f520f0dbfc14b8fdb27bc7a8b3b32c4c7b52": {
+    "title_zh": "基于时序扩展潜在动作世界模型的层级强化学习",
+    "brief": "现有离线目标条件强化学习中，单步世界模型在长视野任务中因预测误差累积而失效，且难以实现跨轨迹的目标拼接。本文提出Te-LAWM，将潜在动作模型从单步扩展至固定多步K，通过联合优化重构损失与KL散度，同时学时序抽象、多步动力学及潜在动作先验策略。测试时，利用该先验在世界模型中自回归生成候选子状态，由底层价值函数筛选最优子目标并执行。实验表明，该方法在OGBench导航与操作任务中表现优异，尤其在需拼接的pointmaze-large-stitch环境中成功率达84±5%，显著优于HIQL（33±8%）和SD（35±7%），证实了时序抽象对缓解长视野误差的关键作用。",
+    "body_sha256": "74133d61aa0c34b22b30247236b799871fb6f8c8ad61beea98ff2b1c1bbcdcf7",
+    "checksum": "71d03a132e2a88f51e0040a5e11c31488ff30dc126ef6aa2cb6d2d117d68a5d3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17229,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3643e4dd44cbde401351fe2df4b95b659b1c52489002416faaca2ad71762ca0b": {
+    "title_zh": "NexTron：面向前沿模型的下一代训练引擎",
+    "brief": "现有主流训练后端如Megatron和DeepSpeed将模型状态常驻GPU显存，导致显存容量直接限制了批处理大小、上下文长度及计算效率。作者提出NexTron，通过以主机内存为中心的新架构打破这一耦合：将持久化模型状态（如FP32主权重和优化器状态）迁移至CPU RAM，仅让GPU HBM存储当前计算所需的工作集。这种设计释放了宝贵的GPU显存用于更大的激活值和更长的序列，并通过运行时调度实现数据搬运、状态更新与GPU计算的深度重叠。实验显示，在8至224张H100 GPU上训练4B至2.8T参数模型时，NexTron最高达到54.9%的MFU；在同等硬件条件下，其单卡吞吐量是NVIDIA Megatron Bridge最快记录的1.13至6.6倍，并支持2.8T参数模型进行百万token上下文的完整参数训练。",
+    "body_sha256": "5b035eaed45795b2e4b4726b6666469bcf9ce7b0abaff02af768b9dbd40e4bb7",
+    "checksum": "7561f7c6f8c59c512cd025d29f195cd5af6cfd72a3588c805ab9900fe2a48dc7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12018,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8a044018dc6392f01c244c717f4c31cf62859253860f5c35478d182a7182715a": {
+    "title_zh": "MSP：从权重空间编程到模型空间编程，实现基础模型的零梯度修复",
+    "brief": "现有零梯度修复方法（如权重空间编程）通常仅修改固定架构下的数值权重，难以解决由输入表示或输出格式导致的结构性缺陷。作者提出模型空间编程（MSP），允许编码智能体在禁止梯度的前提下，同时修改模型权重与网络架构，或在证据不足时选择弃权。通过构建包含23个任务的MSP-Bench基准测试，研究发现传统固定架构基线无法解决任何涉及架构或联合修改的任务，而前沿编码智能体能成功处理大部分此类任务。在Uni-Mol案例中，智能体添加外部坐标模块后，手性识别AUROC从随机水平提升至0.87以上且保持溶解度预测性能不变；而在Cellpose-SAM中，尽管能表达重叠细胞，但尚无方案能同时满足恢复率与精度保留的双重阈值。",
+    "body_sha256": "03eddd80eeac8f0ddb92635b431f585fc2d1840482af06202f5d0268369f0500",
+    "checksum": "2988d3e8fb09f3b674c3c331d9da425af7d95c213f15f30f0df0217b8491fbb1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10712,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ae718400090d41dc233dcc27161d8ee9aca21af91a9744d7d72b09666f354ced": {
+    "title_zh": "LoopServe: 在循环步粒度上高效服务循环语言模型",
+    "brief": "现有 LLM 服务系统在 token 边界调度，将每个 token 视为黑盒。面对循环语言模型（LoopLMs）的自适应深度解码，这种粗粒度导致控制、执行和内存平面在每个循环步内紧密耦合却无法协同，造成大量 GPU 空闲气泡。作者提出 LoopServe，在原有 Token Layer 下插入专用的 Step Layer。通过声明式规范分离模型策略与运行时机制，利用主机端统一状态协调三个平面：专用控制核实现微秒级同步提交，分桶波次调度处理混合深度批次，按需 2D KV 管理消除碎片和拷贝。实验显示，在 GSM8K 等任务上，LoopServe 将活跃内核 GPU 时间提升至 77–90%，相比 loop-sglang 支持 2.0 倍请求率，相比打补丁的 vLLM 提升 2.7 倍容量，且保持严格语义正确性。",
+    "body_sha256": "76f3d7baae1ceacc2f5b37ab21f6d56f57a163914bb524abc34d46b158cadbc3",
+    "checksum": "14548ab0c4e6bd5e1bcd8b30f784024f3f67bcf9b773fb17e030d9fb3af7e2de",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20467,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4f78a394f483ed603c1d22af57b0c2ec6064394dc967afda5f2b3d2a99769a48": {
+    "title_zh": "SENS：通过在线策略蒸馏实现基于需求驱动合成的LLM自我进化",
+    "brief": "现有自我进化方法常依赖静态数据或人工规则，难以精准匹配模型当前能力缺口。SENS提出一种闭环流程：利用RL后的教师与学生副本在共享推理前缀上的token级KL散度暴露具体缺陷。作者修改了数据合成与选择机制，让合成器专门生成放大该散度的有限整数算术题，先通过在线策略蒸馏（OPD）吸收教师偏好更新学生，再结合剩余准确率优势筛选高价值问题对新生成的学生副本执行GRPO强化学习，产生下一轮教师。此设计解决了无外部数据时监督信号枯竭及噪声累积问题。实验显示，Qwen3-4B经过九轮完全自生成的迭代，在六个数学基准上的平均分较冷启动教师提升24.28个百分点至68.05%，且零样本迁移至代码任务也有显著增益。",
+    "body_sha256": "0acbb4ea37d2cf8449deee0ec49025637194165efd2c8b4f946c5baeef0ac15a",
+    "checksum": "b75c6c8af90a6cfbf5cfae5fc0dc6aa2a373cb73363c276b46f04eb7db1e32bc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14366,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9348f422da10107e5ae0e7e6980a948b483fab6ca626744adee69ee163478109": {
+    "title_zh": "BiSeek：将生成式视频-语言模型重新用于细粒度感知",
+    "brief": "现有生成式视频-语言模型多通过自回归生成的响应状态来指导下游感知任务，但在视频优先的因果注意力机制下，原生的视频位置无法提前获取后续的指令信息，导致语义与视觉证据脱节。作者提出 BiSeek，核心改进在于将编码器改为双向注意力，允许视频和查询位置在预测前整合完整输入，从而让原生视频状态具备语言条件化特征。同时设计了保留结构的读出模块：利用单元边界确定时间范围，结合时间寻址的空间块预测框轨迹，并通过查询-边界条件独立编码图像特征以生成掩码集合。实验表明，该方法在 Charades-TimeLens 上取得 60.5 的平均时序 IoU，并在 ReVOS 和 GroundMoRe 数据集上的 J&F 指标分别达到 72.1 和 61.9，优于列出的对比方法。",
+    "body_sha256": "00369ed35eb6a7aadea86ed2b25a2cb2bff3721347ae5552fa944e2312a07bb0",
+    "checksum": "ab5efb41e7c953be9da7d56506096295d379927bd1ab1fac1f08f89153bb6226",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27068,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b48003cc039e314d84a3ba1d52d81de69f4a96b2eb38145092d1f7f5737c6851": {
+    "title_zh": "EraseAnything：面向物体与叠加层的统一视频擦除器",
+    "brief": "现有视频擦除方法通常依赖精确的空间掩码，难以处理超出掩码范围的阴影、反射等关联效应，或在仅给出文本指令时无法定位字幕等叠加层。EraseAnything 提出一种统一框架，利用成对的干净视频作为监督信号，通过源视频与目标视频的差异加权，强化对选中区域之外关联变化的重建；同时引入训练专用的占用预测头，使模型能在无空间输入时从语义指令中定位目标。架构上，采用非对称注意力机制，让重建流读取源场景证据，而保持条件特征独立于噪声状态。训练阶段展开推理时的四步欧拉更新，实现端到端轨迹优化，并辅以中间帧外观和时序差异损失。在 ROSE 和 VOR-Eval 数据集上，其 PSNR 分别超越 EffectErase 2.15 dB 和 1.89 dB；在新建的 EraseKeep-Bench 混合叠加层测试中，Edit PSNR 达到 29.92 dB，比最强的框引导基线 ProPainter 高出 3.74 dB，且在所有十项指标上均领先。",
+    "body_sha256": "7493494162821637e3ded9d0a6cbd4fdb7ac9df9d7e39472df5444474f4b6e2a",
+    "checksum": "a5e49abfa9743fe16713296e3308a66262e976cd3accee5d356fedaf934de715",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27681,
+      "output_tokens": 270,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7baad744fbd09e36c02e518221f515b54ef0d71e9c445fc4a30ea5bb90cb0d36": {
+    "title_zh": "正常是相对的：将时间序列异常检测视为上下文比较",
+    "brief": "现有方法要么针对每个系统单独训练以学习其“正常”模式，要么使用预训练基础模型仅根据序列自身内容打分，缺乏对特定系统正常状态的显式参照。本文提出 ICAD，一种基于上下文比较的零样本异常检测器。它通过一个小型 Transformer 读取查询窗口和同系列中的正常参考窗口，输出每点的异常概率。关键在于其合成先验不仅模拟异常，还建模了基准测试中标注异常的宽泛范围（如事件两侧的延伸），使模型学到的是比较过程而非特定数据集特征。在三个公开基准的五个赛道中，ICAD 在四个上取得了最高的平均 VUS-PR（例如 TAB-U 上 0.718 对比次优的 0.571）。对于唯一落后的赛道，作者分析出是因为正常数据与测试数据来自不同记录导致的分布偏移，并提出了无需重训练的修复规则，在新数据集 PATH 上将性能从 0.463 提升至 0.632。",
+    "body_sha256": "f7949de8f8a6a6fa89a5b9a2c0d7dc9c79586d42c2b00909d5caa00c0998b211",
+    "checksum": "990faec5f343fdd4deb22ec23823924baee2e088b1d5b7a64af0477a22772a20",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12469,
+      "output_tokens": 243,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d00c348f857613861854b72d8c0d52661ed8d31e4e24786e2fc15542c2ebea5b": {
+    "title_zh": "Dragstrip：当通过率趋于饱和时，通过编码智能体衡量 GPU 优化效果",
+    "brief": "现有基准多关注单核性能或以 CPU 为基线，难以区分高通过率下智能体的真实优化能力。Dragstrip 要求将 OpenMP C++ 移植为 CUDA，并以直接移植的 CUDA 代码为基线，在 H100 上对包含主机计算和数据传输的完整程序进行端到端计时。这种设计迫使智能体优化整体执行流程而非仅内核，从而暴露出单纯看正确率无法发现的效率差异。实验显示，尽管 Sol 6.1 与 Astra 6.2 通过率极高且相近（分别解决 251 和 250 个任务），但在实现超过 10 倍加速的任务数量上差距巨大：Astra 达到 153 个，而 Sol 仅为 74 个，证明在接近饱和的通过率下，速度覆盖率能更有效地评估模型性能。",
+    "body_sha256": "ebda2ac211820e08670c08ba3e7585b64c1ce7cac270418c9c52403658460b85",
+    "checksum": "455abbc0e19653c324fb284d059133a540d338b9f39c7111bbaeced91dbd7352",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15976,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
