@@ -341,5 +341,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "24ea13ea310f84e299dab57cc3f6798ad486ba0ba85a77f1cf00ce6cd66b1f46": {
+    "title_zh": "基于相对表征的持续人脸深度伪造检测",
+    "brief": "针对现有持续学习深度伪造检测方法依赖样本回放（replay）导致存储和隐私限制的问题，作者提出CFD-RR。该方法将任务建模为无回放的增量数据集学习：冻结骨干网络，从固定的真实图像中选取一组锚点（anchors），通过计算输入特征与这些锚点的余弦相似度构建“相对表征”。由于真实域稳定而伪造成像分布不断变化，这种以真实图像为参照系的映射能保持特征空间一致，仅更新轻量级分类器即可适应新伪造源，从而缓解灾难性遗忘。实验在HQFD和CDDB基准上进行，结果显示CFD-RR在多种生成器序列下取得了最佳的最终AUC（C-AUC），显著降低了向后迁移损失（BWT-AUC接近0），并提升了向前迁移能力（FWT-AUC为正），优于iCaRL、KD等基线方法。",
+    "body_sha256": "d3b3370009b46f9cd72aa606e69851b99128fa4e601e83dbf561132159e61cf2",
+    "checksum": "e5034e1ad94ccfd6a1d104d87a7a364db6ced31a082e0e11e0129f4ae3044b99",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30419,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "72ee30a198cc90ee16a115b11159e17dd22af3c48ca18049f09ead857e888791": {
+    "title_zh": "随机舍入实现端到端低精度异步强化学习",
+    "brief": "现有做法在RL后训练中，常将32位主权重四舍五入到最近邻以同步至服务权重，这在低精度下导致微小更新被截断，造成训练与推理模型严重脱节。作者提出仅修改权重同步步骤，采用固定阈值的随机舍入替代最近邻舍入，使服务权重在期望上无偏地跟随主权重。该方法允许模型全程在NVFP4/MXFP8等发布格式中进行端到端RL训练。实验表明，在Inkling 2 Mini模型上，该策略使4-bit专家权重真正参与学习，其held-out任务得分匹配16-bit基线，且rollout引擎显存占用降低2.75倍、解码速度提升约一倍；相比最近邻舍入，随机舍入导出的模型与主权重KL散度显著更小，保留了更多训练增益。",
+    "body_sha256": "d5d97f28ecd5cf614fef5600a38018f13b20d60e141c0cbe537ba2f503d32adf",
+    "checksum": "e22d5f32b0b32dbfd4eb597e92a66469b24580cdb033f892f9b22005fe65fb13",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10311,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d7c39f09756ffecd6b0b151169e49186496fd8f3e38eb77218129f67e5180d9d": {
+    "title_zh": "OpenPhysics-Bench：在物理学前沿衡量自主 AI 研究",
+    "brief": "现有基准多评估 AI 执行既定科研流程的能力，难以量化其在最优解未知的开放问题上的真实进展。作者提出 OpenPhysics-Bench，包含 50 个物理任务（41 个开放问题），核心改进在于为每个任务设定文献中的“研究参考值”，并构建程序化验证器，将结果映射到从有效提交到达成科学突破的五个里程碑进行打分。Agent 需在六小时预算内利用计算工具搜索、证明或构造解，验证器通过精确算术、SAT 证明或 Lean 4 等形式独立核验提交的证据。实验显示，主流模型在 41 个开放任务中有 30 个超越了既有参考值，且在严格证明和认证计算上表现优于新构造或优化任务。最终确认了 35 项新科学成果，包括确定七个量子纠错码表的最优距离、证明三体周期轨道存在以及推翻麦克斯韦关于电荷平衡点数量的猜想。",
+    "body_sha256": "6a29010f91796c1a44d86eb004ad93cdb36d537fd3c154276371dcb63e7a1455",
+    "checksum": "b2eb0689c982a62cdf870cb4c35593535429f8c2fe566e0286f8f20f0fe56bea",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8567,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1e701b3bbb2d46056c1f07d25d7d46e4d8dff39435d043af0a86d9a6dcfaf63f": {
+    "title_zh": "ArcheOne-3D：在真实场景中定位任意3D物体",
+    "brief": "现有单目3D检测器虽能精准预测边界框，但缺乏自然语言指令理解能力；而主流多模态大模型（MLLM）通常依赖“先2D定位再3D提升”的链式范式，导致语义推理与空间定位脱节。作者提出ArcheOne-3D，构建了一个原生支持3D接地的大模型。该工作首先建立了包含850万指令-响应对的大规模数据集，涵盖从简单标签到复杂知识及空间推理的七类任务。在架构上，模型基于Qwen3.5，通过独立的输入适配模块处理深度图和2D提示，摒弃了额外的几何优化机制，直接以文本形式生成结构化的3D边界框坐标。实验表明，ArcheOne-3D在WildDet3D-Bench测试集上，无深度输入时的综合AP_D达到27.3%，显著优于专用检测器和同类空间感知MLLM；引入深度信息后性能提升至66.4%。此外，将其作为基础模型训练的VLA策略在RoboTwin2.0上的成功率提升了4.2%，验证了其空间能力向具身智能任务的有效迁移。",
+    "body_sha256": "5474c0526b0b041c7f0d51423709e07783cd6a12370a96b3b670741a044e4a5f",
+    "checksum": "a1ee456b3e1a143dcf0ae54ad298268c847ad2ea80a52bcebd42884c44d50ccc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21913,
+      "output_tokens": 281,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2af01970cee3b4ed18558596002157c205dc74af4aef38347ff50370c0b11e3b": {
+    "title_zh": "RuqLM：小型阿拉伯语语言模型中什么随规模扩展？表层形式与词汇多样性饱和，实体持续性扩展",
+    "brief": "TinyStories表明英语小模型中语法早于叙事一致性饱和，但阿拉伯语因复杂的词缀和性数一致规则，表面生成成本更高，且LLM评判存在天花板效应。作者从零训练了5个参数量跨度40倍的阿拉伯语Transformer模型（0.74M至29.89M），在固定数据预算下，通过确定性规则而非LLM评判来评估两个维度：表层形式/词汇多样性和话语实体持续性。结果显示，随着参数增加，验证损失下降，但MATTR-50等词汇指标及正字法、性别一致错误率均保持平稳，表明局部语言技能在小模型中已饱和。相反，角色遗弃率显著随容量扩展而降低，证明额外参数主要提升了长距离实体追踪能力，而非扩大词汇量或优化局部表面形式。",
+    "body_sha256": "4518a12834fcf5ba020513661e277bed137c6fac9890ee570af383f9f4343b96",
+    "checksum": "beb19813f5d8a1b7b3ad191aa274778d1568377f9a495c438e6c238661b8eb9a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15984,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "331462127834f2fa6cec8606e44cec0d1fd2ff654c0b33b112ec42b95caca295": {
+    "title_zh": "OpenOCRv2 技术报告：迈向开源通用 OCR 系统的 2.0 时代",
+    "brief": "现有专用OCR系统虽高效，但受限于模型能力和数据规模，难以兼顾多语言、多范式及高精度。OpenOCRv2通过构建大规模自动化数据引擎解决此问题：利用三个异构标注器（两个专用OCR和一个VLM）对1200万张图像进行预测，在文本实例级别对齐几何信息并基于共识筛选转录结果，从而分别生成高质量的检测与识别训练集。架构上，它结合了9M参数的低秩轮廓检测器和共享视觉编码器的37M自回归（AR）及22M CTC识别器，支持不同精度速度权衡。实验显示，在35个任务中，AR管线在29项排名前三，总体性能超越8个专用OCR基线，且参数量不足50M时保持了极具竞争力的推理速度。",
+    "body_sha256": "961127c23e137b131c5013cab492fe4d672fcfcd1087feaa52d3564757312974",
+    "checksum": "948faa06eaa5312ce630d02c0692c9d0f594e56c10b3cc33fd183f2d4ae17082",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25560,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ead3fef9d2b6104f0a61b5e9fab843508c251a0b71e2952dcfb359f90077bf3c": {
+    "title_zh": "CG-DIS：面向消费级笔记本大语言模型能效推理的置信度门控动态推断",
+    "brief": "现有做法多采用基于提示词的路由器在推理前选择模型，但在同家族大小模型间效果甚微。作者提出 CG-DIS，让小模型先回答，仅当其对自己答案的概率低于校准阈值时才升级到大模型，无需额外路由模型。针对硬件约束，用带滞回机制的电池与温度感知控制器替代脆弱的硬阈值。在 RTX 5060 笔记本上，Qwen2.5-1.5B/7B 组合下，CG-DIS 将 60.3% 的请求留在小模型，相比始终使用大模型节省 40.8% 能耗并提速 45%，准确率仅损失 2.9 点；在相同预算下比 RouteLLM-BERT 等路由器准确率高 2.4–3.6 点，每增加一个正确答案仅耗能 43 J。",
+    "body_sha256": "14f74788d1e42d098750b8077a00b22b06ba9e4fe7c538a844c5e31fe8ea6975",
+    "checksum": "c92eff8c2f6ce8211c40bca58214b75bd37afb0cf3260c52ce8d5e5dd5fe578f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14463,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f2949a48d6843001d5ec093d58f6995b00e3e617cdf9bced426d7d5e4eccc4c3": {
+    "title_zh": "Valen-Decision-1.5 技术报告",
+    "brief": "针对生成式多模态模型在决策任务中解码延迟高、不确定性估计不可靠的问题，作者提出 Valen-Decision-1.5 系列非深思型（System One）模型。该工作改进了前代架构，引入块双向注意力机制，允许多个问题共享同一编码状态，并在单次前向传播中通过无锚点检测头实现视觉定位与概率输出并行处理。这种设计消除了候选框依赖，显著提升了推理效率并支持缓存复用。实验显示，27B 模型在 Decision Index Vision 上得分为 82.8，Text 为 74.6，其平均 Brier 分数较同级竞品降低 32–41%，且在 BANKING77 路由任务中以 1.85% 的错误率覆盖了 76.1% 的工单。",
+    "body_sha256": "013da9bd04ec66f33d97e0c96019af2ff0859d2dcc490a927c76cab0688f829b",
+    "checksum": "9785e2b605f9355a6f760fe100723fb9bb5a6fcefab6d1686d679e2a76b05f2c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20571,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "224978465d5b167740087f1e0728433fe6a76273cc61c9b6a78c31a028c0dbfd": {
+    "title_zh": "HighSchoolBench：你的多模态大模型比高中生更聪明吗？",
+    "brief": "现有高中评估基准往往局限于选择题、单一学科或纯文本，难以全面反映真实教学场景。本文构建了包含9,856道来自24个官方考试和竞赛的多模态题目（涵盖11门学科），通过OCR解析、源特定预处理及LLM信息抽取流水线，保留了必要的图表与公式上下文。实验评测了22种主流指令微调与推理模型。结果显示，推理模型在选择题上表现优异（如Qwen3.5-397B达91.7%准确率），但在开放式问答、图像依赖题及完整解题步骤生成上能力显著不足，且少样本提示带来的提升不稳定，揭示了当前模型在处理复杂多模态教育任务时的局限性。",
+    "body_sha256": "d26a5ad61b5f1bca538175668a47e6d9909bfb74322ed2c9eeaf13981fc646a0",
+    "checksum": "8ac11e8f22ba0b56784aa4861c3835fb37a936dbfb14e4ab9e84ef667851115b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21816,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e5c8fbef6c6a5cb1e5ffc6eec843184a960f3e9872068b092f6ee90ef26ee7f6": {
+    "title_zh": "Irodori-TTS v5 技术报告",
+    "brief": "现有开源日语 TTS 多基于离散音频 token 的自回归模型，或虽采用连续潜空间扩散但缺乏细粒度风格控制与长参考支持。Irodori-TTS v5 沿用 Echo-TTS 的 DiT 加 flow matching 架构，核心改进在于将文本编码器替换为预训练语言模型以直接处理汉字读音，引入 Duration Predictor 动态预测时长避免填充浪费，并设计独立的 Voice/Style Caption 编码器及分段 classifier-free guidance 机制，使单一模型能同时实现零样本克隆、无参考音色设计、全局风格描述及局部标签控制。数据侧利用微调后的音频大模型自动生成 12.3 万小时高质量标注。实验显示，在 Joyo Kanji Yomi Benchmark 上其汉字朗读准确率达 95.1%，优于对比的所有开源模型；经 MeanFlow 蒸馏后，4 步采样版本在无分类器自由引导条件下仍保持接近 40 步模型的准确率与说话人相似度。",
+    "body_sha256": "4af8da2071831b664345781d6f6e5b497a6a807b7558f941250bcd11cb96ac60",
+    "checksum": "51d90a3ea1e8d0bd2f87a4398b4f69f489d8e0355fffdfd3457241c0e25db794",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13716,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
