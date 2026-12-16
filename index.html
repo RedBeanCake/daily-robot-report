@@ -22,6 +22,10 @@
 <main>
   <aside id="filters" aria-label="论文筛选">
     <div class="mobile filter-head"><a href="history.html">历史日报</a><button id="close">完成筛选 ×</button></div>
+    <section><h3>时间范围</h3>
+      <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
+      <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
+    </section>
     <section><h3>论文库 / LIBRARY</h3>
       <nav id="sources">
         <button data-source="all"><i data-icon="layers"></i>全部来源<span></span></button>
@@ -47,10 +51,6 @@
         <button data-view="read"><i data-icon="check"></i>已读<span></span></button>
         <button data-view="saved"><i data-icon="star"></i>我的收藏<span></span></button>
       </nav>
-    </section>
-    <section><h3>时间范围</h3>
-      <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
-      <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
     </section>
     <section><h3>研究方向</h3>
       <nav id="topics"></nav>
