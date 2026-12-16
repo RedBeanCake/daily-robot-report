@@ -1497,5 +1497,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "b7a1c2b20785a04bb118b11bf99bb03103a594f8fd1e4bd071c8e932eab6c19d": {
+    "title_zh": "StruC：通过轮廓潜流实现结构化 SVG 生成",
+    "brief": "现有图像转矢量方法要么直接拟合像素导致结构歧义，要么依赖分离的分解与追踪管线。StruC 提出一种基于轮廓的结构化潜空间表示，将几何学习从具体的曲线参数化中解耦，改为预测沿轮廓均匀采样的点集片段。模型分两阶段工作：首先由支持流预测粗粒度的分层轮廓占据网格，随后特征流据此生成局部几何与外观潜码。解码后通过连接性预测组装成完整路径并拟合贝塞尔曲线。在 SVG-Stack 数据集上，该方法在所有结构和可编辑性指标上均优于基线，Occlusion order 达 0.7435，Selected amodal IoU 为 0.8452，且保持较高的栅格保真度与高效推理（约 3 秒/图）。",
+    "body_sha256": "2e7492a2cd0cac78ed16828b9dd80ae56773fe3f7f9faaedb08d5bc6dcc74cdf",
+    "checksum": "90599b817fe3f52a5c296b44df8b90e8cc381cefbddb215721e009ef84126300",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11048,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cb13663fdaa82a4f83a6665fa999d6e0c1f5573fc33ca358bada20df8ccb2f8c": {
+    "title_zh": "如何训练基于前沿大语言模型的语音识别系统",
+    "brief": "现有SOTA的LLM-ASR模型多依赖技术报告，缺乏对关键训练决策的消融分析。本文构建了一个端到端的10亿参数级系统，填补了这一空白。作者采用三阶段流程：首先通过CTC目标预训练声学编码器，重点优化下采样器架构并引入ALiBi位置编码以增强长度鲁棒性；随后利用适配器连接预训练语言模型进行监督微调，实验表明全量微调优于LoRA，且解冻编码器能显著提升跨域泛化能力；最后使用GRPO算法进行强化学习后训练，通过调整采样温度和应用SpecAugment来最大化探索收益而非单纯依赖正则化。在包含9个英语数据集的测试中，该模型达到7.67%的平均词错误率（WER），性能超越同规模的Parakeet-TDT和Canary，证明了该精细化训练策略的有效性。",
+    "body_sha256": "ffb27fe25ce33acb49cfce863f84cd623560ae0afe3f86d77111057b9888a636",
+    "checksum": "b287a36413614f2d94c3b6ee310e1c2da8b2e1e795b5ff73d29312e6bbcba731",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10619,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f54399fef96e6d4c22b94e2e567c470b9c8fb8a60d0016ac2c85dbcb61a69192": {
+    "title_zh": "GitHubAD：用于追溯漏洞修复提交的完整历史测试集",
+    "brief": "现有补丁追踪基准通常仅保留修复提交或随机采样的少量候选，缺乏仓库完整历史，导致评估失真。GitHubAD冻结了8401个CVE涉及的2816个仓库的默认分支全量历史，预计算并发布了Qwen3-Embedding向量、关键词得分及Top 100候选短名单，支持在相同输入下直接对比方法而无需重新克隆或编码。实验显示，PatchHolmes结合Qwen3-Coder-30B在全部CVE上的Recall@1为64.27%，虽其第一阶段短名单覆盖率达93.86%，表明主要瓶颈在于从强候选中精准排序而非召回遗漏；此外，多数基线在超过5000次提交的长历史仓库中性能显著下降，证实了完整历史对真实场景评估的必要性。",
+    "body_sha256": "55627380ca101684802a8439602e082f96dc92ddaf54897fbc519184adb694cf",
+    "checksum": "778eeb7b5a948e51c850f4deea7ec458ef1d8c74c7395f4dc0c338dcb64fc3e4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11492,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6086f9fe049a15e0d57b51c25cc57e07532134de202fe33c92e76ac76264a03e": {
+    "title_zh": "迈向可信遥感图像变化描述：一种抑制幻觉的语义引导框架",
+    "brief": "现有遥感变化描述方法常因俯视视角的语义模糊产生物体幻觉，且对称的变化算子难以区分“新增”与“消失”，导致方向性描述不准。TrustCC利用RemoteCLIP零样本挖掘场景级语义先验，并通过跨模态注意力将其对齐到视觉特征以增强语义锚定；同时设计非对称变化感知模块，将双时相差异分解为“增加”和“移除”流，显式建模方向性转换；解码器则根据视觉-语义一致性动态融合上下文。在LEVIR-CC数据集上，该方法取得79.79的统一指标S_m*，并将实例级幻觉率CHAIR_i降至8.72%，显著优于KCFI等基线，验证了其在提升描述准确性与事实可靠性方面的有效性。",
+    "body_sha256": "e34fc190765ff08b781245f5b04ed73d4417b195b428780663955318327c0f10",
+    "checksum": "24b60f2bd54388cdaded68e511cf22f7bca853055d6dc0673bbe1b27d7fb4b77",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21621,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5bd8f6b8465dbbf86fb296e08f788c91a6085d4693c3e368ed1047ae69e9ccb3": {
+    "title_zh": "迈向连续域：高效半连续扩散大语言模型",
+    "brief": "现有方法如Fast-dLLM v2仅处理离散掩码，而全连续模型需海量训练。作者提出SC-dLLM，通过联合端点重建与内部去噪，让预自回归模型适应掩码、连续状态及干净上下文三种输入模式。生成时从离散掩码起步，未确定位置在连续空间迭代细化，高置信度预测则提前固化为离散token以提供后续上下文。该设计解决了小数据预算下自回归权重对连续输入的兼容性问题。实验显示，7B模型仅用1.1B额外token微调，在七项基准上总分达63.89，超越Fast-dLLM v2；在HumanEval Plus上得分高出1.83分且吞吐量提升1.27倍，证实了半连续机制在低资源转换下的有效性。",
+    "body_sha256": "de64ef64ed0ba6c880013b6ae64aa86bb0db7dc2b30ade267788ec03fe9b3b6e",
+    "checksum": "444e0181df8f54689fe72bf29a63bd3de6d5a034c10a7d48a322bba099a9bb6e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15638,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b45160957315fc0ca0da24e4318bc87e70f03988a386b374bc908a4b50b76e3b": {
+    "title_zh": "JoyAI-Retail-VL：电商原生多模态基础模型",
+    "brief": "现有通用多模态大模型缺乏对零售业务规则与长尾知识的深度理解，而直接微调易损害通用能力且难以满足高并发低延迟的部署需求。作者提出 JoyAI-Retail-VL 系列（27B/35B-A3B/4B），通过构建三级能力-任务树指导数据构造，并设计渐进式训练流程：先以领域自适应中训练注入电商知识，再经两轮迭代 SFT 与 RL（引入 WAM 动态加权平衡难度）提升推理质量，最后利用 RoadMOPD 多教师在线蒸馏整合各垂直业务专家能力，同时配合 FlowTrain 异步解耦框架优化训练吞吐。实验表明，在涵盖 11 类、59 个测试集的自建基准 JoyAI-Retail-VLBench 上，27B 模型在思考与非思考模式下均取得最高综合得分（83.08/82.62），且在通用多模态基准及下游电商微调任务中全面优于同尺寸开源基线。",
+    "body_sha256": "a22523b80099849d5ce3198603a15742030648cf9da5dda5df2b9bc967939aec",
+    "checksum": "a31ad4d4a0a1e3c9914c0f1b44c140c34f9cb8bda8d14beb7602d913967bd049",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 43291,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "10f4b0db30caad06f1d7a7662641d615f35322123e14197fd253fd0e0dd06457": {
+    "title_zh": "B-Mem：基于信念状态的大语言模型智能体程序性知识使用",
+    "brief": "现有技能增强智能体常将检索到的程序性知识直接注入上下文，导致在环境约束变化或任务进展不同步时执行不可行或冗余步骤。B-Mem引入显式自然语言信念状态来引导技能适配。智能体每步更新对环境和任务进度的估计，并据此从适用性和效用两个维度评估检索到的技能，将其裁剪、修改为当前情境下的执行指导，而非原样使用。这种机制解决了传统RAG中技能与实时状态脱节的问题。实验表明，作为推理框架，B-Mem在ALFWorld和WebShop上以最少平均步数取得最高成功率；结合强化学习后，其性能达到SOTA，在ALFWorld实现98.8%平均成功率，WebShop得分90.3，验证了基于信念的技能适配能显著提升智能体执行的可靠性与学习效率。",
+    "body_sha256": "3b1f411fb2b07369378f4d2794d109c0f45c53472317f49a9bc916ca76423503",
+    "checksum": "0bacbab67d65a4530695a4164ce77473b38f14d93923408b8934701f6a7f4d99",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13203,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "df482cc118e276e2e4253763a1446d61cf2a9b3adeb61027f89787da9225863d": {
+    "title_zh": "Casual Exo2Ego：从第三人称录像到第一人称视频",
+    "brief": "现有外视转内视方法多假设相机静止，难以处理日常移动拍摄。本文提出 Casual Exo2Ego，通过重建场景几何、人体运动及相机轨迹，引导预训练视频生成器合成第一人称视频。针对无标定移动相机，作者利用 Pi3 和 SAM-Body4D 估计位姿，对齐后推导头部视角轨迹。核心创新在于构造三种条件信号：投影 RGB 先验锚定外观，人体渲染描述动作，以及借鉴 Wonder 的晶格渲染编码相机运动与畸变。模型采用 MiniMax-H3 骨干，通过空间对齐和局部时间注意力融合这些紧凑控制 token。在 Ego-Exo4D 和 Nymeria 数据集上，该方法显著优于基线，例如在 Ego-Exo4D New Activity 测试中，PSNR 达到 18.85 dB，LPIPS 降至 0.2701，有效提升了视觉保真度并克服了移动相机带来的伪影问题。",
+    "body_sha256": "8633deef01137f316b33a077fd4e105067d8ad460d3dbf307ae1b28f3904f683",
+    "checksum": "e6aaec6d92a94703adf6baaf3310c79afa856148b72faa455101c3663e726f76",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11305,
+      "output_tokens": 250,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "669bcd521f7a47d2c02164ef383b4fe2031f52e3fbf0c6fec5c0b36d24f4ec02": {
+    "title_zh": "通过强化学习解锁组合式视觉生成",
+    "brief": "现有文生图模型的在线强化学习多聚焦于策略目标，却忽视了奖励、语料和采样等关键环节。Imago 针对这一痛点，改用零样本概率加权评分（ProbScore）替代易导致奖励黑客的偏好模型；构建基于场景图的短至长两阶段课程语料以优化探索环境；并结合前缀共享树采样与无训练特征调制（DAVE）提升 rollout 效率及多样性。该配方在保留 DiffusionNFT 目标下，显著增强了复杂约束下的结构忠实度。实验表明，Imago-8B 在七个组合基准上取得开源 SOTA 均分 87.7，逼近 Nano-Banana 2，且未牺牲视觉吸引力。",
+    "body_sha256": "bb3cf8fd9a77ad21f9fb2b3fc52fc2d7f56093b5e820db3e872c2a99e3170617",
+    "checksum": "0ce5eb3da4f3c70a28dcda46727562be87f0ad9a9c1e2a2b04944f22a20b3ed8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27055,
+      "output_tokens": 176,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a9e43928c68c92bb296fa6b716b215caa6364f0cf77db91bc7d83c3389cf6d09": {
+    "title_zh": "编辑关键部分：面向视觉编辑的上下文感知稀疏推理",
+    "brief": "现有图像编辑器在局部修改时仍处理全图Token，导致计算冗余；而区域预测方法虽减少查询计算，但键值序列仍保持全长，加速受限。本文提出SLICE，通过单次评估识别编辑相关Token及上下文，直接从Transformer输入中剔除无关Token以缩短序列长度。为解决稀疏执行导致的预测漂移，SLICE引入偶发密集评估来测量误差并校正后续速度场，同时动态决定刷新时机与保留的源图像上下文量。实验表明，无需重训练即可在Qwen-Image-Edit和FLUX.1 Kontext上实现约2.3倍的H100加速，且与时间缓存互补，结合后可达4.37倍提速。",
+    "body_sha256": "597899743f30ae456bba5e788d45cab85c26a553745fef1431e40a0b8dc94ab6",
+    "checksum": "bb29b46df6505d6e5641978bc2551829f1a9ca0150029bc9015c7fc75ff9d73d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13940,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
