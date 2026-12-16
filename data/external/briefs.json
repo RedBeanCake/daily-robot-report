@@ -1627,5 +1627,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "0a7b292e18aa30dad7068a63a073ac4efb4cb384cdb8c0e3632da4cbc554a5c1": {
+    "title_zh": "Planopolis：从单一布局到逼真的三维城市世界",
+    "brief": "现有方法在从俯视布局生成3D城市时，难以兼顾几何细节与布局忠实度，且缺乏直接生成的语义网格来指导外观合成。作者基于预训练模型TRELLIS.2提出Cascaded Semantic Conditioning，通过级联语义条件化解决此问题。首先将语义和高度图提升为体素分布以引导稀疏结构生成，并预测体素语义；随后利用这些语义引导形状SLat生成，并解码每个面的标签，形成空间对齐的语义网格。最后，渲染该网格的深度和语义序列作为视频扩散模型的条件，结合文本提示生成逼真外观。实验表明，该方法在布局遵循度和结构连贯性上达到SOTA，相比Map2World和MajutsuCity，在空间对齐、语义正确性和结构连贯性的GPT评判胜率均接近100%，且建筑高度MAE显著降低至1.29米（对比基线18.75米）。",
+    "body_sha256": "b6cd65837bee4f3f487e31e116a06f8437234616a59ee6e5466577c3aefba8ae",
+    "checksum": "bd42d35601d34b455a258b0f5bcce8a920a20b14d769097ffa843436b1f337f7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10942,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a79e0d7d2e3c606e75857f421e229b8bc388ee9ec3fceed221897700417b184d": {
+    "title_zh": "C$^{3}$-Edit：重新思考跨场景、约束和组合的复杂指令引导图像编辑",
+    "brief": "现有基准对编辑复杂度的刻画零散，难以系统评估真实场景下的多操作复合任务。作者提出 C3-Edit Bench，从源图视觉复杂度、细粒度约束及操作组合三个维度定义难度，并设计原子化清单验证与区域解耦的一致性评估协议。针对执行不全和内容漂移问题，提出免训练的 C3-Edit Agent：并行探索多种编辑策略，依据验证反馈进行渐进式局部修复，最后通过源像素锚定恢复未编辑区域以保障背景一致。实验表明，最强基线 GPT Image 2 在 Extreme 任务上严格指令准确率仅为 41.38%，而该 Agent 达到 47.34% 的整体严格准确率，并在非目标一致性上取得最高性能（31.50 dB PSNR, 0.9046 SSIM）。",
+    "body_sha256": "c475a511d3b747428a11b86aaac238f8937181cc6d87917f5e3ed65bf929de8e",
+    "checksum": "ac8232cf231316fdcb931579f41cc867a0244f481cf6be58949d7d7905b2b5d9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23115,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d68fc19c6ab6a1d1d0c029d71b454cc47225c78024cd731ad50e5d79bfe33cbf": {
+    "title_zh": "编码智能体能否构建搜索引擎？",
+    "brief": "现有基准多聚焦通用软件工程或单一模型调优，缺乏对搜索系统端到端自主开发的评估。本文提出 Search-Engine Bench，包含47个容器化任务，覆盖核心检索、骨干训练及RAG场景。作者将开发迭代与私有验证隔离，强制要求方案在满足严格延迟、内存等约束下优化质量指标，并引入合规审计防止作弊。这种设计迫使智能体在资源受限环境下进行系统级权衡。实验显示，Claude Fable 5.2 配合 Claude Code 以 52.7% 的 Score@1 领先，是唯一超过50分的配置；所有开源权重模型得分均低于30%，表明当前智能体在适应特定需求及平衡效率与质量方面仍有显著局限。",
+    "body_sha256": "3c239dd8a765aa9cabbbeb9e867a6413024ddb9f52696af6f0a9346a5ab93553",
+    "checksum": "88b4d786eb8a7e2d47d36efb1679eeb601504c51ed11cbd707e9e0a76ecac507",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15191,
+      "output_tokens": 183,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e6f10fdaab27939f3a2cdf5e6b625e6db182dfb9196d7216fcef318cdd5ef5da": {
+    "title_zh": "CAFE：通过停滞感知早停实现SAE特征的高成本效益智能体解释",
+    "brief": "现有迭代式智能体解释方法（如SAGE）在细化假设时缺乏合理的停止机制，导致即使后续测试仅带来微小改进仍持续消耗大量token。CAFE针对此问题引入“停滞感知交接规则”，通过监控累积支持度的变化幅度，在进展微小时自动终止细化过程，无需额外LLM调用。同时，CAFE在终端验证阶段结合TokenChange作为输出侧证据，以弥补纯输入侧激活测试的不足，提升解释质量。实验表明，在Gemma-2和Llama-3.1的SAE特征上，相比SAGE基线，CAFE将每个特征的非缓存token消耗降低了74.9%至88.7%，同时保持了具有竞争力的解释忠实度（Output Score提升0.3–2.7个百分点），实现了成本与质量的良好权衡。",
+    "body_sha256": "89c931e7c799288661992a06735ff64c5fdd017afc30baf1c7ba921c8330e53c",
+    "checksum": "9d718189324b2ee2689587ba65ea417ca7c35fedf4d806145cd23a15e65a61e1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14363,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2ddac10b42a1f324387bd569bb514ca077444af95d8f381a8404b305fd8168f5": {
+    "title_zh": "DONK：基于生成式世界状态的多玩家世界模型",
+    "brief": "现有方法要么将物理状态隐式编码在视觉特征中，要么通过外部模块维护显式状态，导致状态演化与视频生成脱节。作者提出 DONK，将实体状态视为与视频并列的生成模态。具体而言，在多视图网格中追加一行共享实体 Token，并在同一网络中以相同噪声水平联合去噪视频和状态。这种设计使物理动力学监督直接耦合到视觉合成中，确保所有视角基于统一的世界状态，并支持在自回归生成过程中读取和编辑状态。实验表明，该方法在 Rocket League 上达到 SOTA，其单步蒸馏模型以 26.7 FPS 实时运行，在视觉质量、控制精度及跨视图一致性上超越所有对比方法，且生成的状态编辑能一致地影响所有四个视角。",
+    "body_sha256": "0619ea8a102bb952441d5218417f844d638f2fa3a0b52e394f1f259d0f468c47",
+    "checksum": "3bfac91e925fdf8aabb9208d9794bd2b1127d90f0ce5bc9cb4d0db81b95a9beb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17859,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8568f7c6c7c4044dc0d2d74709852e1fa9add65dc41b41eb20537e57a39bea4f": {
+    "title_zh": "3D 编码：基础、表示、方法、基准与应用",
+    "brief": "现有 3D 生成模型通常直接输出静态网格或辐射场，缺乏可编辑的构造历史和参数依赖。这篇综述将 3D 内容统一表示为宿主软件可执行的代码程序，涵盖 CAD 脚本、材质着色器、物理关节和动画等八大领域。作者梳理了从监督微调到执行反馈强化学习，再到多轮编程代理的训练范式，并指出当前评估体系存在幸存者偏差、目标线索泄露等四大混淆因素。研究提出了一套反事实验证协议以检验设计意图，并整理了 50 个数据集与 71 个基准。实验分析表明，引入 MCP 编程代理虽能将 Blender 脚本的执行成功率提升至 98.6%-100%，但生成的几何质量并未因此显著改善。",
+    "body_sha256": "4cf5cf63caeeba93109502f6f7400a84fa3393ba8fc47cb3edd1f81a3d292e1b",
+    "checksum": "8cb84497b2f95cbf3aab729c01be58ca33b0a354ec4d25dc2d4493d6ae7b83ab",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 98709,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cbd9a417c539d8a4b7d1c067fb8543f0385fadce2dc4afe08d596ac7162ea95d": {
+    "title_zh": "EfficientStream：面向移动设备的实时流式视频理解",
+    "brief": "现有流式视频LLM在移动端难以兼顾实时性、长时记忆与主动响应时机。EfficientStream通过持续缓存上下文而非每步重建，仅从注意力层驱逐旧块并存储KV至磁盘，利用图像嵌入索引实现快速回溯检索，避免重新编码帧。针对训练数据导致的过早或重复回答问题，提出两阶段时序修正：先延长训练流以学习答后静默，再基于模型自身错误轨迹进行迭代校正。实验显示，EfficientStream-4B在保持高准确率的同时比OneStreamer快5.5倍；EfficientStream-0.8B在iPhone 17 Pro上可连续运行一小时仅耗电8%，首字延迟低至0.12秒，确立了新的精度-延迟前沿。",
+    "body_sha256": "88155d4229df6a4887ea4a306993f9590c51942fba7ba965dbb489a6b8f140ef",
+    "checksum": "13b50cc4960325b3e6b0b38ca35cb1a3a32ce6f95467fc82570dc0b3b5cebb72",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 42606,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "43e60915052b0691cf7ce26cc41ec3458947e70feeec3477be9439fbf3c6a20a": {
+    "title_zh": "理解并利用大型基础模型中的潜在知识",
+    "brief": "传统评估仅依据模型输出判断其是否掌握某项知识，容易低估模型内部已习得但未能稳定表达或调用的信息。作者提出“潜在知识”概念，指代在特定任务条件和访问接口下，模型虽已学习但难以直接调用或准确报告的知识。研究通过对比不同提示方式、分析隐藏状态探针及实施因果干预，追踪知识的形成与组织机制。实验表明，改变提问措辞可显著影响事实召回率；例如在LAMA基准上，优化后的提示模板使BERT-base的微平均准确率从31.1%提升至34.1%，证实了同一事实在不同访问条件下的可用性差异，揭示了模型内部知识与外部表现之间的鸿沟。",
+    "body_sha256": "5d4522800dd91b383ece85f4619653637352c908aa0e89b8f5211078bc21ab2e",
+    "checksum": "b445677cc84e144600c08951464ae64359702b75c42b912dac6b6ba5e3448d5f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 69481,
+      "output_tokens": 173,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ed7a66e5a5e1e521cc8bb71289f6660a36fb9e26a2c9ae8578c31462d91f8919": {
+    "title_zh": "视频与世界模型应理解时间之箭，但可能通过压缩伪影作弊",
+    "brief": "以往评估视频模型“时间之箭”（AoT）能力时，常假设模型能区分正放与倒放视频即代表理解了时序因果。本文指出该测试存在漏洞：标准视频编解码器在帧间引入非对称的质量退化（如I帧与P/B帧差异），形成可被利用的捷径。作者首先验证了这些压缩伪影不仅存在于像素中，也保留在多种视觉基础模型的嵌入空间内。为分离语义与时序线索，提出COCOCHAOS基准（无明确时序方向但含编码痕迹）和AoT Codec-Free（去除帧间编码信息）。实验表明，无论是线性探针还是违反预期（VoE）范式，模型在正向重编码数据上的准确率显著高于反向或无损版本。例如在COCOCHAOS上，基于像素的探针在正向编码下准确率达98%，反向仅2%；而在去除编码线索后，即使V-JEPA 2等先进模型在AoT-CF上的表现也大幅降至接近随机水平（约57-58%）。这证实当前许多高AoT得分主要源于对压缩伪影的记忆，而非真正的物理时序理解。",
+    "body_sha256": "ec1e7826809628cb04413918b456bd52cd0becee51e0d984e837ce83a1da137e",
+    "checksum": "6191fffb4411b5c964c2e0d79257e317c3f9f8007298699944301596f70b6b1d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12629,
+      "output_tokens": 277,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "376457c16522556541f7e1a7a5fcc9a61d91531330412b69b1f6da5aedb0ceb8": {
+    "title_zh": "基于 Token 记忆检索的前馈长序列流式 3D Gaussian Splatting",
+    "brief": "现有流式前馈 3DGS 方法多为像素对齐预测，导致重叠区域产生冗余高斯并引发跨块干扰。ReMemSplat 改为查询基架构，利用双重记忆机制解决此问题：首先通过“3D 高斯空间记忆”，将已重建场景渲染至当前视角，依据误差和不透明度图仅在未覆盖或重建差的区域初始化查询 token，避免重复生成；其次通过“Token 记忆检索”为解码器提供历史相关特征以辅助恢复。此外，引入流式 Token 精炼器，仅针对受新块影响的既有高斯进行迭代修正，抑制深度错误导致的遮挡伪影。在 TartanAir 等数据集上，该方法在 256 视图输入时达到 25.34 dB PSNR，优于 ReCoSplat (19.39 dB) 和 tttLRM (19.18 dB)，且所需高斯数量大幅减少，支持超长序列及动态场景更新。",
+    "body_sha256": "1c84acc166355e7affdfd006bc609f16fd935871f9ebcce0cf03cb3c0e7ddfe4",
+    "checksum": "bf282f3c71318faa8de8888ab9bd0652f7b53666a90965abd70ecda5bc9fe2ca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21393,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
