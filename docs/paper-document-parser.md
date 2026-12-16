@@ -16,7 +16,7 @@
 
 | Block 类型 | 内容 |
 | --- | --- |
-| `heading`、`paragraph`、`list` | 章节层级、正文、列表及内嵌公式。保留附录和正文引用标识 |
+| `heading`、`paragraph`、`list` | 章节层级、正文、列表及内嵌公式。私有 JSON 保留附录和正文引用标识。默认 Markdown 省略附录和补充材料，保留正文引文。显式 include_appendix=True 仅用于本地核查 |
 | `equation` | 独立公式、可识别编号、公式表示类型。优先提取 LaTeX，缺少时保留可用 MathML |
 | `table` | 表题、原始行和单元格、列位置、表头标志、`rowspan` 及 `colspan`。简单表格使用 Markdown 表，复杂表格按原始行和合并关系描述 |
 | `figure_caption` | 图号、图注、未访问的图片引用及子图关系 |

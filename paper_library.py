@@ -331,6 +331,14 @@ class Library:
                 continue
             first = digest([key(row), row["content_hashes"], SINGLE if self.single else FIRST])
             changed = row.get("first_key") != first
+            # Preserve paid reports from before the main-text-only projection.
+            if changed and row.get("report"):
+                prior = dict(SINGLE if self.single else FIRST)
+                prior["prompt_sha256"] = (
+                    "03d6006099a0adee60195330cd107e87ac9b429796e4eb5e8b375dcf814c712a" if self.single else
+                    "1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca")
+                if row.get("first_key") == digest([key(row), row["content_hashes"], prior]) and report_valid(self, row):
+                    continue
             if not changed and row.get("source_hash"):
                 source = valid_source(self, row)
                 if source is not None:

@@ -88,7 +88,14 @@ def get_arxiv_full_text(paper_id):
         for script in soup(["script", "style"]):
             script.decompose()
 
-        # 2. 移除参考文献部分
+        # 2. 排除附录和参考文献，保留正文中的引用标记
+        from paper_document import BACK_HEADING
+        for section in reversed(soup.select("section, .ltx_appendix, [role=doc-appendix]")):
+            heading = section.find(["h1", "h2", "h3", "h4"], recursive=False)
+            if ("ltx_appendix" in section.get("class", []) or section.get("role") == "doc-appendix"
+                    or heading and BACK_HEADING.match(heading.get_text(" ", strip=True))):
+                section.decompose()
+
         ref_tags = soup.find_all(['section', 'div'], class_=re.compile(r'bibliography|references', re.I))
         ref_tags += soup.find_all(['section', 'div'], id=re.compile(r'bib|references', re.I))
         for tag in ref_tags:
@@ -285,7 +292,7 @@ def deep_dive_only(papers_to_process):
 
         {title_metadata_prompt}
 
-        ⚠️ 关于输入：下文可能是按章节裁剪后的正文（低优先级章节如 related work、附录可能已被删除），
+        ⚠️ 关于输入：下文可能是按章节裁剪后的正文（已排除附录与参考文献列表，related work 等章节可能已被删除），
         也可能只有摘要。请只依据实际给到的内容作答。
         任何字段若正文中找不到依据，写「原文未提及」，严禁猜测或编造，
         尤其是数据集名称、baseline 名称和具体数值——宁可留空，也不要填一个看似合理的数字。

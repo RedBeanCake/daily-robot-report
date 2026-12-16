@@ -14,7 +14,7 @@ L2 依据固定版本 PaperDocument 形成快速概览、详细分析和结构�
 | `record_l2_completion(state, result)` | 仅接受由正式适配器产生、通过校验的结果，并验证已持久化的正文、PaperDocument 和 Markdown 哈希。Mocks 及失败结果无法写入 `l2_completed` |
 | `select_l3(plan, results, manual=(), mock=False, state=None)` | 按当天有效 L2 候选返回自动队列、额外人工队列、未完成原因、评分对照和可用名额。正式模式要求匹配的 `l2_completed` 状态，`mock=True` 只生成模拟计划 |
 
-请求把完整 Markdown、可见 Block ID、官方来源、解析警告和必要的哈希送入模型。正文、方法、实验及附录不裁剪，沿用解析器默认省略参考文献列表的规则。输入 SHA-256 根据 UTF-8、键排序的紧凑 JSON 计算，覆盖回填哈希前的论文 ID、版本、来源元数据、可见 Block ID 和完整 Markdown。L1 评分、分类、理由、C6 位置、社区关注度和资源级别均保留在调度侧。
+请求把完整 Markdown、可见 Block ID、官方来源、解析警告和必要的哈希送入模型。正文保留方法、实验和正文引文标记，排除附录、补充材料与参考文献列表，引用校验使用同一组可见块。旧版固定实验如需复现应使用原提交，避免将不同输入与历史基线直接比较。输入 SHA-256 根据 UTF-8、键排序的紧凑 JSON 计算，覆盖回填哈希前的论文 ID、版本、来源元数据、可见 Block ID 和完整 Markdown。L1 评分、分类、理由、C6 位置、社区关注度和资源级别均保留在调度侧。
 
 ## V1 与 V2 输出协议
 

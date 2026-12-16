@@ -193,6 +193,7 @@ class ContentProtocolTests(TestCase):
 class ContentValidationExperimentTests(TestCase):
     def test_concise_comparison_parallel_inputs_and_shared_retry(self):
         models = ("deepseek-v4.1-flash-1017", "glm-5.4", "kimi-k3.1-pro")
+        body_only_prompt = "0e8233e9744d29cbe94cae7b092d09f42e31fda149c12ab18a72d6949188909a"
         example = json.loads(EXAMPLE.with_name(CONCISE_PROMPT + ".json").read_bytes())
         for transient in (False, True):
             with self.subTest(transient=transient), TemporaryDirectory() as directory:
@@ -217,7 +218,8 @@ class ContentValidationExperimentTests(TestCase):
 
                 client = Client(complete, catalog=models)
                 with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "mock-only"}), patch.dict(
-                        FLASH_BASELINE, {"input_sha256": paper.input_sha256}):
+                        FLASH_BASELINE, {"input_sha256": paper.input_sha256,
+                                         "prompt_sha256": body_only_prompt}):
                     report = compare(args, profiles, client_factory=lambda *_: client)
                 self.assertEqual(report["config"]["planned_analyses"], 3)
                 self.assertEqual(report["config"]["max_requests"], 4)
@@ -230,7 +232,7 @@ class ContentValidationExperimentTests(TestCase):
                 for call in client.requests:
                     self.assertEqual(call["messages"][1], paper.messages()[1])
                     self.assertEqual(sha256(call["messages"][0]["content"].encode()).hexdigest(),
-                                     FLASH_BASELINE["prompt_sha256"])
+                                     body_only_prompt)
                     self.assertEqual(call["max_completion_tokens"], 32768)
                 review = (args.output_dir / "review.md").read_text()
                 self.assertFalse(any(model in review for model in models))

@@ -100,8 +100,17 @@ class HTMLParser:
         self.headings = []
         self.warnings = [{"code": item} for item in dict.fromkeys(diagnostics)]
 
+    @staticmethod
+    def in_back_matter(node):
+        return any(classes(el) & {"ltx_appendix", "ltx_supplementary"}
+                   or el.get("role") == "doc-appendix"
+                   or re.fullmatch(r"(?:app(?:endix|endices)|supplementary)(?:[-_.:].*)?", el.get("id", ""), re.I)
+                   for el in (node, *node.parents) if isinstance(el, Tag))
+
     def warn(self, code, node):
         warning = {"code": code, "section_path": [title for _, title in self.headings]}
+        if self.in_back_matter(node):
+            warning["back_matter"] = True
         if origin := next((found for tag in (node, *node.parents) if (found := anchor(tag))), None):
             warning["source_anchor"] = origin
         self.warnings.append(warning)
@@ -111,6 +120,8 @@ class HTMLParser:
             return None
         block = {"block_id": f"b{len(self.blocks) + 1:06d}", "type": kind,
                  "section_path": [title for _, title in self.headings], "content": content, **fields}
+        if self.in_back_matter(node):
+            block["back_matter"] = True
         if origin := anchor(node):
             block["source_anchor"] = origin
         self.blocks.append(block)
