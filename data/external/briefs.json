@@ -1991,5 +1991,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "290523e383ea92b74b57994602c5c5ebe6666415f276e05a81f9cffc377f4d1c": {
+    "title_zh": "读与写：测试自然语言作为拒绝行为的因果通道",
+    "brief": "以往对自然语言自动编码器（NLA）的审计发现，生成的英文解释虽流畅但未必忠实于内部状态。本文利用NLA自带的重构器构建“写回”通道，将人类撰写的描述拒绝或配合的句子编码为激活向量差，注入模型以验证其能否因果性地改变行为。在Qwen2.5-7B-Instruct第20层实验中，该操作使拒绝率的秩相关系数达到+0.612，而安慰剂对照组为0；同时，GSM8K准确率保持在85%，证明未损害通用能力。然而，该方法未能迁移至Gemma-3-12B，且重训练后有害词汇显著减少，表明这一预注册评估协议本身比特定模型结果更具通用价值。",
+    "body_sha256": "27f1b6dcac63cfaac2a973d9256455cf6a208a4a22ba494d777f85072f18ec73",
+    "checksum": "217b808785a9cdd3c4c8ccf23ca107da92cdb7a06736424461738a7f3d1fd936",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10589,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e836a536a6e774456ef18941c541640b984d36b9fa490df6e962eb2687692e8c": {
+    "title_zh": "面向正交微调的 Fisher 加权黎曼模型合并",
+    "brief": "现有模型合并方法多假设权重空间为欧几里得结构，但 Orthogonal Finetuning (OFT) 的微调适配器位于 SO(n) 流形上，直接平均会破坏正交性。近期几何感知方法虽在流形上操作，却缺乏基于任务损失的推导依据。本文推广梯度匹配框架至一般黎曼流形，提出切空间任务向量概念，通过围绕预训练或微调权重的协变泰勒展开，推导出闭式合并公式。该公式利用对角经验 Fisher 信息矩阵近似曲率，实现了对各任务向量的自适应加权。实验在 Llama 3.1 8B 和 Qwen 2.5 3B 上验证了假设成立，并显示对角 Fisher 合并方法在十二个生成任务的联合测试中取得最佳平均性能，且在逐步增加合并任务数量时比 OrthoMerge 等基线更具鲁棒性。",
+    "body_sha256": "b31f8cb2db057eb10e9defdc7044ac5425e33260321416cf492fee660d26cea1",
+    "checksum": "67bb679bc376476129cc5a359df3e2b761bade1a9e5e9b5cfcd53bbc69baa15f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19651,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a379966fd9862e11cdef5699723e64518f75a7a0c500ab6190ccaa4cbd388860": {
+    "title_zh": "MFlashKV：面向高性能稀疏注意力服务的LLM模型与存储基础设施协同设计",
+    "brief": "现有稀疏注意力服务通常将模型视为黑盒，通过推测预取隐藏SSD延迟，但预测误差导致纠正读取阻塞关键路径，且索引计算开销大。MFlashKV采用模型-存储协同设计，训练2层前瞻机制使模型提前确定精确读取集，消除二次索引和纠正读取；结合可学习的Softmax Pool压缩索引以适配HBM，并设计GPU驱动的跨节点RDMA-NVMe引擎批量异步获取数据。在MiniMax-M4生产环境测试中，相比SOTA系统Janus，MFlashKV在保持模型精度的同时，输出吞吐量提升1.5–1.8倍，每输出token延迟降低48–52%，实现了基于SSD池的HBM级服务性能。",
+    "body_sha256": "c04d86231ce93c5fb43604124f03ca5a5afd02dca9dc1051ab43eb898c6ddfbc",
+    "checksum": "123de45e40b1a4690718c6061a380b5bafe433d3b40afe3aeee93722d5bdf7d1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29131,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "db807875574438908fd6982a86ee18be98f2d04db74d58fcddcb200e9994160f": {
+    "title_zh": "通过自适应大小的可刷新记忆实现长上下文训练",
+    "brief": "针对 Transformer KV Cache 线性增长导致显存瓶颈的问题，现有方法要么固定窗口大小，要么在推理时无法根据后续信息动态调整。作者提出 RefMem，将 KV Cache 视为循环状态，每经过一个窗口边界，就利用最新 Query 重新评估每个 Key-Value 对的保留价值，实现基于内容的自适应压缩。该策略通过自蒸馏和 RLVR 联合训练，并施加次线性内存增长惩罚。同时，RefMem 支持分块训练，梯度可跨块传播，从而大幅降低峰值显存占用。实验表明，Qwen3-4B-Thinking 在 160k 长文本上进行 RLVR 后，RefMem 在六个长上下文基准测试中的准确率提升（+5.4）与全量记忆（+6.1）统计上无显著差异，但在单张 H200 GPU 上可容纳 3 倍长的训练上下文，推理吞吐量达到全量记忆的 2.2 倍。",
+    "body_sha256": "b65be3eb876ca258370e04001a40bde67a4a645142676321c6b77f3627f7a425",
+    "checksum": "e9d1949ec2018da8bde8edd386e107aa7e4a19db3ad0e2829b3fc380a2e14f89",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14793,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "29da7e8316a78760ef269f3f521e9d4bda6a9c568d366ec72778865469796b13": {
+    "title_zh": "ClickWise：从目标存在性到可操作性的GUI定位",
+    "brief": "现有GUI定位基准仅测试目标缺失时的拒绝能力，忽略了目标可见但被遮挡或禁用的“不可操作”状态。ClickWise针对这一盲区，构建了包含3473个真实应用截图的基准，要求模型判断点击在当前UI状态下是否有效（即可见、可达且启用），并评估恢复操作的能力。实验发现，主流GUI专用模型虽能识别缺失目标，却几乎从不拒绝可见但不可操作的指令，暴露出严重的可靠性缺陷。作者提出无需训练的Ground-then-Judge策略，利用模型对自身预测点击的判断能力与定位能力之间的差距，通过二次审查将错误点击转化为拒绝。该方法显著提升了平均综合得分，从56.1增至75.7，证明了在GUI代理中引入可操作性感知的重要性。",
+    "body_sha256": "bd98cbceb863ceba14d3203e2274f536f3d1b7de7fbf48e560f2d844fbf633d3",
+    "checksum": "c8bdc1ec37da8ffec8b1f88defd3e37b06e08a1a7d75b818239a70f390ed618f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9294,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "db9fa54161af84660350169b64943e2811fd0b793c33c7babcaa6acc3cb70ca4": {
+    "title_zh": "Code2LiveDeck：动态演示文稿的智能体生成",
+    "brief": "现有演示生成多关注静态外观或不可交互视频，难以满足实时演讲中逐步揭示、持续动画及用户触发交互的需求。作者提出 LiveDeck 框架，针对这一“外观-行为差距”，首先合成基于沟通意图的请求，收集包含浏览器反馈的完整创作轨迹构建 LiveDeck-SFT-8k，用于微调 9B 开源模型以掌握生成、修订和推进能力。为解决模仿学习导致的重复修订问题，引入在线自蒸馏（OPSD），将阶段结束时的最终 HTML 作为后见之明上下文，指导早期的生成与决策，从而缩短创作轮次。此外，建立 LiveDeckBench，通过无头浏览器执行验证运行时行为。实验显示，经过 OPSD 优化的 9B 模型在 LiveDeckBench 上总分从 50.3 提升至 54.5，同时平均创作轮次减少 16.1%，显著优于同规模基线及部分更大参数量的模型。",
+    "body_sha256": "8c017dc68a77dfea1c1f57c076e49487716f22a069d917d4434a246e57e54afd",
+    "checksum": "b2607834dc728956e7ec44e0364e5c96b22df83431565ec56868823b6a6e2f7b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11852,
+      "output_tokens": 229,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "172825d788329c9c7d26cbf4b471e7f5bcc917358a6c9246a2ed0779525de09e": {
+    "title_zh": "CausalViT：百万级 Token 规模的原生因果视觉编码器",
+    "brief": "现有视觉编码器难以兼顾长视频时序建模与计算效率，帧间独立编码丢失动态信息，而全局时空注意力成本随长度二次增长。作者提出 CausalViT，采用帧内双向、帧间严格因果的混合架构。通过 Kimi Delta Attention 将长程时序压缩为固定大小的循环状态，结合 Mixture-of-Time Attention 仅访问有限近期邻域，在保持细粒度空间语义的同时实现恒定历史显存。此外引入 PatchSelector 基于视觉特征独立筛选关键 Token，配合密集到稀疏蒸馏降低下游语言模型预填充开销。实验显示，CausalViT 在图像检索和理解上超越主流基线（平均提升 3.40 分）；在冻结编码器条件下，长视频基准得分最高；PatchSelector 移除 75% 视觉 Token 后精度仅下降 0.38 分，并在 256K 上下文下实现 2.23 倍的语言模型预填充加速。",
+    "body_sha256": "c7c415c5629beacf7d04bbfd3f9a8f83833f97e6b02b3f61220507a1821cf2e2",
+    "checksum": "3dde3180d7b121c9ec5aeaaf43ec2c876ba4867eca48906b497bc395137a0e86",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19679,
+      "output_tokens": 242,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b0e4dcf34d96b078b35979fc16d671d1890d4e3452c49a256aa9c5104d75eb3a": {
+    "title_zh": "少步流匹配的推理时自对齐漂移",
+    "brief": "针对Flow Matching在少步采样时因粗粒度ODE近似导致生成分布方差丢失（即条件均值集中）的问题，现有方法常通过添加各向同性噪声来弥补，但这无法恢复非各向同性的真实协方差。作者提出SADrift框架，利用当前速度与历史速度移动平均的差值估计轨迹加速度，构建方向性修正漂移；同时根据模型对前次扰动的响应校准高斯噪声幅度，并通过局部Ornstein-Uhlenbeck过程精确整合两者。该方法无需重训练或额外神经函数评估。实验表明，在ImageNet-256上使用SiT-XL/2模型，SADrift将10-NFE Euler采样的FID从8.35降至3.82，并在20步Heun2下达到FID 2.00，优于250步基准结果。",
+    "body_sha256": "e0070d17fcfdbcf0e205f199b490376b915180a97f70e2b5bc9fcbf7a741e9f4",
+    "checksum": "0c8fb7c237e849154c664a58bde7d9e6f68cf7d3b98242a9bcc26574fbd7bb93",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20158,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e0dd850c0a0adcdaa63044d1808be8eed0466a5ae3c71ee33998f7f75ad15111": {
+    "title_zh": "面向计算机使用的动作决策模型",
+    "brief": "现有方法如过程奖励模型或价值函数，仅凭当前观测推断动作质量，难以准确反映后续后果；而直接执行候选动作进行前瞻虽证据确凿，但计算昂贵且部分操作不可逆。作者提出 Action Decision Models (ADMs)，通过“特权前瞻”机制解决此矛盾：训练时让教师模型观察候选动作的短程未来轨迹以生成偏好标签，学生模型则仅从当前上下文学习这些相对偏好，从而在测试时无需真实回滚即可复用。实验显示，ADM-4B 在 WebVoyager 等基准上使 SFT-4B 智能体平均成功率提升超 5%（隐蔽浏览器下达 7.2%）；一个仅 4M 参数的紧凑头部能匹配 4B 解码器的效果并节省约 40% 推理 FLOPs。此外，利用 ADM 偏好指导离线 DPO 训练和在线 RL，进一步提升了智能体在 OSWorld 和 Online-Mind2Web 上的表现。",
+    "body_sha256": "45be7249ac39a7030f91adf8bc057881bd9874c215e7510017218ffa8de252ad",
+    "checksum": "fdbc16af2e8a1c0cdd2028fa7559e8b228fa534ddbf3d9b7cdd00149300f41fc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10960,
+      "output_tokens": 240,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
