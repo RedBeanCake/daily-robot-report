@@ -1237,5 +1237,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "bb3a1cfbaab8ec71d93ca37939b56348e87170e2efca3e60a4ee9056ce87a294": {
+    "title_zh": "Lean 4 中机器验证的计算群论：操作型 Schreier-Sims 稳定子链、BSGS 筛选与回溯有序分划",
+    "brief": "现有计算群论工具如 GAP 依赖未经验证的 C/GAP 代码，而 Lean 4 的 Mathlib 库虽具备丰富的抽象代数结构，却缺乏支持高效置换群算法的具体可执行数据结构。作者将 GAP 的核心模块移植到 Lean 4，重点改进了数据表示层：用显式列表和不变量约束替代不透明的商类型，以保留可计算性并连接 Mathlib 的类型类。实现上，他们定义了数组支持的置换 GapPerm，构建了包含逆横截映射的稳定子链 StabLevel，并形式化了 Schreier 筛选逻辑及 Leon 的回溯有序分划细化步骤。这一设计确保了算法在保持数学严谨性的同时，仍能像原始代码一样执行具体计算。主要结果是在 Lean v4.28.0 下完全验证了六个核心模块共 100 个定理，零 sorry 占位符，包括证明了 BSGS 成员测试的可靠性与完备性，以及所有 26 个散在单群的素数分解正确性。",
+    "body_sha256": "6dc8aa0281957e5a82f8a512cd7d5086d271b9be34202c679b09844de2083ccc",
+    "checksum": "9aa426b34bb8aef061a3bc95297e90abb0e8cecafac0070b1e1b126026b8f59f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 6912,
+      "output_tokens": 274,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fa6f55c70a4859a2693cbdce4109b09aa41df59b03fb8249f97fff2176539056": {
+    "title_zh": "因果自强制：在交互式视频模型蒸馏中，因果教师优于双向教师",
+    "brief": "当前交互式视频世界模型的少步蒸馏通常采用分布匹配蒸馏（DMD），使用架构不匹配的双向教师，而因果教师因被认为存在误差累积问题而效果较差。作者指出，DMD 中教师仅对学生生成的轨迹进行评分而非直接生成视频，因此可通过改变评分时的上下文噪声水平来规避误差传播。本文提出 Causal Self Forcing (CSF)，利用 Diffusion-Forcing (DF) 教师在高度加噪的上下文下对在线学生轨迹进行评分，从而掩盖 rollout 中的漂移误差并在教师训练充分的区域获取监督信号。该方法实现了完全因果的监督，并将训练流程简化为两阶段。实验表明，基于 Wan2.2-5B 的 CSF 学生在 WBench 导航测试中取得 75.7 的综合得分，显著优于使用双向教师的 SolarWM-5B（72.8）和使用因果教师的 Full CMD（72.3），甚至超越了其多步教师本身；在 60 秒长视频生成中，其 VBench 得分也超过了参数量更大的 HY-WorldPlay 和 LingBot-World-Fast 模型。",
+    "body_sha256": "82c8baac5f9968acd99855dc719218e189bbedeca5a67ce059c0c78db74ce656",
+    "checksum": "e1632b6abdd0ac1f096313e5efbeb5e68b3ad82627156e593c924cbccad736ec",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15880,
+      "output_tokens": 272,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "94543a4977edb46fa58c310c9ac40484dd90efdb685b841199b0f30ae44947a4": {
+    "title_zh": "JARVIS-Bench：在长周期真实用户日常轨迹上评测个人智能体",
+    "brief": "现有个性化基准多依赖模拟数据或简化任务，难以评估从长期真实行为中推断隐式偏好的能力。本文提出 JARVIS-Bench，基于 42 名参与者 28-44 天的多模态日志、画像及问卷构建数据集，并通过合成管线扩充轨迹以增强信号密度。评测涵盖隐式偏好推理、主动帮助预测、情绪感知建模和跨域迁移四个维度，采用五级记忆条件阶梯测试模型表现。实验表明，行为轨迹比显式画像对个性化提升贡献更大，但即使提供全量上下文，最强模型 GPT-6-Astra 的准确率仅达 73.2%，且各模型在不同任务面上表现不均，揭示当前 LLM 在复杂现实场景下的个人智能仍远未成熟。",
+    "body_sha256": "034c99467845b09627ef56a5b048f7eef6384a0e7bcda488b306a21aea44ab9e",
+    "checksum": "d191ef0fb45f9f73f88371f24145b5d351e4260a033a32df33c67799991ed4b9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15126,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "139748583150cda67f66d9ff46e339172d1a9b1b2f8537cd5fc7337e918039f4": {
+    "title_zh": "4K4World：4K分辨率下的逼真前馈式3D高斯泼溅",
+    "brief": "现有前馈式3D高斯泼溅方法在高分辨率下因像素对齐导致冗余或计算昂贵，而均匀体素网格随分辨率立方增长。作者提出4K4World，首先构建稀疏非均匀视锥体素网格，近处细远处粗以平衡精度与成本；随后通过分层提升策略，将2K和4K图像特征逐步注入固定网格更新高斯预测，最后利用渲染残差指导稀疏修正。该方法仅需约2秒即可从少量4K图像重建场景。在DL3DV数据集上，其新视角合成的LPIPS较最强基线平均降低15.6%，且无需逐场景优化。",
+    "body_sha256": "abfc60f099c2836c6a0d79827691d1aceec864f6cf0cf6dfb699957de478dbe4",
+    "checksum": "e953c494c333948ebbeed2eda3cc296173a7cc87a970863edf2bf031e7f8cb2a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15473,
+      "output_tokens": 177,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "de35b29eae8319f28e6d948884cb9243a8e2d6b6c52de303312f641540728045": {
+    "title_zh": "Perdura：模型做决策，运行时管状态",
+    "brief": "现有智能体框架多采用基于对话记录的循环，要求模型每步从文本中重新推导任务状态，导致高成本且进程中断后状态丢失。作者提出“模型决策、运行时保状态”的分工，利用 CodeAct 将动作视为代码执行，使任务状态等同于程序状态。Perdura 通过运行时维护包含调用记录的执行账本、持久命名空间和工作生命周期，并向模型展示状态投影以替代原始对话记录。实验表明，在 GPT-5.6 Terra 和 GLM-5.3 Flash 驱动的四个基准测试中，Perdura 在八项设置中的七项位于得分与成本的帕累托前沿；移除任一状态机制虽不显著降低得分，但会使模型调用次数增加 17-23%，总成本上升 11-38%。",
+    "body_sha256": "7fadb7cf527f2223cb66ece3b994a309bf9be032c045b6e70c7d822a98d4a66e",
+    "checksum": "7160339e69c2a3809fe8db1cf114c35dbdbdc0ffccd4aa4c55b1d9793336e716",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15808,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0cd3d8d97d8610f150a70786102fe9e3a1f3dab90b10f02c43eb106cfd8f6682": {
+    "title_zh": "GoodCodeBench：基于真实代码评审评估仓库级可维护性智能体",
+    "brief": "现有基准多关注让失败测试变绿，却忽视了在测试已通过的分支上进行重构时可能引入的技术债务。GoodCodeBench 针对这一“绿色测试陷阱”，构建了包含100个真实 Pull Request 的可执行任务集，要求智能体在不破坏现有测试的前提下优化代码结构。其核心创新在于三阶段评估流程：首先通过离线 Docker 容器确保编译和测试通过；接着利用静态分析量化复杂度变化；最后由来自不同厂商的 LLM 组成评审团，结合人类作者的后续修复补丁作为参考，严格判定修改是否真正提升了可维护性。实验显示，尽管91.4%的模型输出能通过基础测试，但仅48.9%获得全体评委一致认可。GPT-6.2 Astra以79%的解决率居首，而多数模型因遗漏调用方或保留耦合逻辑被拒，揭示了当前智能体在深层结构重构上的不足。",
+    "body_sha256": "958ef3ddac3c10e11023fd7b73067fa9efc3d815c953e37801928ddfc264fb43",
+    "checksum": "c5d23f883b2d6852341b85c2895260d89943236dd017980d2df3841171d10dd0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13249,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "34a5b0c9ae3a9793ad56f6484b68f7dce3e218f3f8624370cc9c4a7af98bbb91": {
+    "title_zh": "EffiMem：通过联合保真度与缓存优化实现高效的多模态智能体记忆",
+    "brief": "现有做法通常单独优化记忆压缩或缓存管理，忽略了二者在长程任务中的耦合效应。作者提出 EffiMem，将视觉保真度选择、决策损失预测与 KV 缓存重写边界联合规划。具体而言，它通过压缩条件视觉适配保留关键证据，利用损失引导控制器权衡下游决策损失与服务成本，确定历史观测的表示级别及最早重写位置；执行时采用原地更新和共享后缀重建以最大化缓存复用。在 AndroTMem-Bench 上，固定批次控制器相比全历史基线将执行时间降低至 0.13 倍（节省约 87%），同时首完成率达 9.0%，优于全历史的 7.5%。",
+    "body_sha256": "9cb0997ae23016a14e9fa79ff655f20a5f08ea58dfe4c8bd3ea20873e67b959b",
+    "checksum": "c8937509252654c259bf07b111030eb903f306b95d0e4c7f26136e8d44d5d19d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14801,
+      "output_tokens": 187,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "440befa9bb515681dbd36149184005b6e8a239a91ae8d6ae26c44445a6a3d57d": {
+    "title_zh": "OmniDiMM：通过任意到任意多模态建模桥接1D、2D和3D",
+    "brief": "现有大规模多模态模型主要处理1D文本和2D图像，缺乏对原生3D数据的统一建模能力。OmniDiMM提出了一种支持1D、2D及多种3D表示（如NeRF、3DGS、体素等）的任意到任意基础模型。其核心创新在于为复杂的3D模态开发了新型离散化分词器，将NeRF权重转化为三平面特征，将3DGS和UDF转化为稠密3D网格，从而能够利用统一的掩码建模目标进行联合训练。这种设计使得单一Transformer模型能灵活地在不同维度间进行条件生成与转换。实验表明，在Objaverse-XL数据集上训练的1B参数模型，在单图新视角合成任务中，PSNR达到20.966，优于Zero123等专用方法；同时，该模型学到的表征在抓取预测和物体姿态估计等下游任务中也表现出显著的迁移优势。",
+    "body_sha256": "a21ca8d05d7a21f4a669b2293da147a692f0533753b9fa727632aed6c02fd18b",
+    "checksum": "37ba9f7d4d12c91e8581b6bd95bf9abb52c9a72576d7e7e6f648df5017e74922",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13258,
+      "output_tokens": 242,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6b0cc9ecbf5a36b59c44ead084bb963b028e4f0b2d8364249169b9cc01deb20a": {
+    "title_zh": "锚定世界：基于3D锚点的一致性多智能体世界生成",
+    "brief": "现有视频世界模型在多智能体场景下，主要依赖隐式特征交互来维持场景一致性，难以准确建立不同视角视频 token 之间的空间对应关系。作者提出引入共享的3D锚点作为显式几何参考，通过投影连接各智能体的视频 token。具体实现上，在 DiT 块中增加锚点注意力机制，利用“写-处理-读”流程聚合并分发跨视角特征；同时针对初始帧未覆盖区域，沿相机射线采样锚点并在生成过程中动态调整其深度以贴合真实表面。实验表明，该方法在静态和动态场景中均显著提升了跨智能体的场景一致性，其中静态场景下的 TSED 指标达到0.742，大幅优于基线方法 Solaris 的0.277。",
+    "body_sha256": "2b8a5858871447dc8a74c318293fd8746f84abe9fce57669d3bde576854cb854",
+    "checksum": "f5761577009cbaf13ecd39d7943db3331755bad94eb8d0edc8125c09c83a2f00",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12791,
+      "output_tokens": 196,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "10ceb9d53c0da97d7d161a3b05663de1e24b3f553e8bedbdf2a448a019165f2b": {
+    "title_zh": "TokenBrush：通过 Token 调制实现前馈式高斯化身风格化",
+    "brief": "现有3D风格迁移多依赖单张参考图匹配底层特征，导致结果仅改变纹理而非真正重绘，且常需逐场景优化。TokenBrush提出一种前馈模型，利用预训练3D Gaussian tokenizer将化身压缩为离散内容token以保留几何与外观，并引入可学习的风格token对解码器各层进行调制（Token Modulation）。这种解耦设计使单一模型能从头预测所有高斯属性，实现真正的艺术化重绘，同时支持无需重训的风格强度控制、混合及局部风格化。为解决监督数据缺失问题，作者构建生成式数据引擎，利用图像和视频编辑模型离线合成2000多个视角一致的风格化配对样本。在四个未见测试者上的实验表明，TokenBrush在Anime等四种风格中显著优于SGSST和ReGS等基线，ArtFID平均降至12.85，身份保持度更高，且推理时间小于1秒。",
+    "body_sha256": "e29e132090550dd6fa402968d9e299af83b09ae6d9958a3de258b705d8fb63fb",
+    "checksum": "4d4874021b9409a44ec7db07eecb92378bfb73ffec851db1369983d63f3136c8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15322,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
