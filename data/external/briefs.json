@@ -88,5 +88,128 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "9acb9e404e28d6ce6cbc39e2767f347e63032e9453f26ebe14a37a870948af57": {
+    "title_zh": "从状态到过渡：重新审视世界-动作模型中的表征对齐",
+    "brief": "现有世界-动作模型（WAM）常依赖像素级预测或静态特征对齐，易受无关视觉背景干扰导致控制脆弱。作者提出DRAWAM，转向动态表征对齐，通过监督观测间的“过渡”而非“未来状态”，隔离物理动力学与视觉外观。具体而言，先预训练UniLAM融合语义和几何过渡信息生成统一潜在动作目标；随后在策略训练时，将可学习查询与这些冻结的潜在动作对齐。这种设计迫使模型关注场景变化量，过滤静态视觉噪声。实验显示，在LIBERO-Plus基准上，DRAWAM零样本平均成功率达83.7%，较Fast-WAM-Joint基线提升9.7个百分点，显著增强了在光照、背景纹理等分布偏移下的鲁棒性。",
+    "body_sha256": "1beccdc2723912965e2a7b492f7b511aa7c03255a2711ec992c29aeb1849e7eb",
+    "checksum": "73e3b243798a37cfc1a4add93d41db75a17010d15226e33b9c94a3204968046e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13648,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6a72d779ba431d60b93bc923057542857456893161e0665937b4ce055c7b2261": {
+    "title_zh": "更多智能体，更多回声：为何 LLM 多智能体系统会忽视只有单个智能体掌握的信息",
+    "brief": "现有做法中，效率优化、提示词工程或编排方法均让发送方自行决定说什么，因不知接收方已掌握哪些信息，导致共享事实被反复“回声”，淹没独有知识。作者提出 back-channel 机制：讨论前各 agent 广播其持有信息的8字节指纹，使彼此知晓对方缺失的内容；随后仅转发那些有接收者尚未持有的事实。这一设计从源头消除了依赖源导致的重复计数，无需训练即可接入文本或潜在空间协议。在 HiddenBench 上，该方法将 Gemma 的准确率从30.0%提升至93.8%，Qwen3.6-Plus 从20.7%升至96.6%，且在17个 agent 时仍保持91%以上，显著优于所有基线并减少 token 消耗。",
+    "body_sha256": "b6b62751f9713662b1daf7c81d8e4eea00a0d8d5077eb42166b6db95d8ebd930",
+    "checksum": "9d241ef3841909b81444ec7c6611b63d801dd3117d39dc7f98705875070eb12e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16824,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "765176aacbf46e92dd0912ba46360782de338e01942d85f2fbe8f6323d35d961": {
+    "title_zh": "AstroWM: 面向天文暂现源预测的递归世界建模",
+    "brief": "现有方法多依赖隐式学习观测序列，难以区分天体演化与观测条件的影响。AstroWM构建了一个以经过时间和观测配置为条件的递归更新-预测循环。它通过双时间尺度的有界记忆层管理不断增长的历史：短期缓冲保留近期记录，长期整合利用基于意外程度的写入策略和时间感知的遗忘策略压缩历史。此外，引入下一跳预测和多跳不变性两个自一致性原则，显式正则化潜空间动力学，确保直接预测与组合预测的一致性。在ZTF数据基准上，AstroWM在四个任务中均优于21个基线。例如，在峰值时间预测任务中，其CRPS降至0.908天，MAE降至1.239天，显著提升了长时域预测的稳定性与准确性。",
+    "body_sha256": "c48a82726c8155ad76314a4c566ab05d4f35807d5949616bcc6d0affb0853048",
+    "checksum": "9ebefefbe2a8f19ad62cf2f886671f282952bd89002681cef08c4ae1f797a50d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20646,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "afd9d4e04640a36c72c78ce967431537c0cd9cc14683717f4ffc08904c52bd79": {
+    "title_zh": "TileStream：一种用于离线和流式视频理解的编解码器引导全模态模型",
+    "brief": "现有视频大模型多采用密集帧采样或补丁选择，前者计算成本高，后者会丢失部分空间区域且需额外编码器对齐。TileStream 利用视频编码器的比特成本作为信号，在视觉编码前对 RGB 像素进行自适应合并：将预测成本低（静态）的区域合并为粗粒度块，保留预测成本高（动态）区域的细粒度，从而在复用预训练视觉编码器的同时保持全空间覆盖。模型以每秒为窗口交错输入视觉、音频和文本，语言模型直接通过特殊标记决定沉默或响应速率，无需独立门控模块。实验显示，相比密集输入，TileStream 减少 2.5–3.5 倍视觉 token，首字延迟降低约 3 倍；在 StreamingBench 上得分 57.51，比基线提升 9.28 分，显著优于其他基于编解码器的方法。",
+    "body_sha256": "a82668c1d90774c05aa6bf53736163d7b99e85d518384100e694da3c3d031923",
+    "checksum": "1b1ae0beb5e2acac6bb6c02214c7deeacb870f7b2e241f49c5a6a4cf6d148617",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23488,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c57ee480940e4b44b0732a39ec9cd1ab1db0267ce60349adae1cf6be265668da": {
+    "title_zh": "CertMem：通过确定答案实现 LLM 智能体可靠的长期记忆",
+    "brief": "现有智能体记忆通常假设事实冲突存在唯一胜出者，依赖时间或模型判断强制选择单一版本，这在证据部分有序或存在依赖变更时会导致自信的错误回答。本文提出 CertMem，将不一致数据库中的“确定答案”理论引入智能体记忆。其核心改进在于：LLM 仅负责从会话中提取事实、依赖规则和删除请求，并记录来源可信度与有效时间；底层引擎则基于偏序优先级维护多版本数据。回答时，引擎计算所有首选修复（preferred repairs），仅当某值在所有可能的无冲突状态中均成立时才返回该值，否则明确报告“未确定”并给出原因。实验表明，在 MEME 和 FactConsolidation 等基准上，CertMem 能显著降低错误率（如 FC-PO 下低于 3%），并在处理依赖变化和删除任务时优于 Mem0、Zep 等基线，同时大幅减少读取 token 消耗。",
+    "body_sha256": "d4c0486090bc85fbf1989037014b2c9bdfcaf9d0ef7fbad5acc0bf9f078efe8b",
+    "checksum": "db7bf9917808f8eaf113c6aab2c7e2ae8b4195c60cd0c0559ba7b6fea19b2b85",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29106,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "398a64e557a86dace7792c462f8ad3f95f2f3ebd9062c1185d9235242f87fd46": {
+    "title_zh": "无限 SVG 作品：将视觉世界投影到 SVG-Anything",
+    "brief": "现有图像压缩方法中，自然语言描述常遗漏细节，而像素重建缺乏显式图形结构。作者提出 Unlimited SVG，一个基于 DeepSeek-OCR 架构的混合专家模型，通过逆渲染将复杂场景转化为可执行的 SVG 代码。针对配对数据稀缺问题，构建了质量引导的数据飞轮：模型生成候选 SVG，经渲染后与源图比对 RGB 相似度，以此筛选正负样本进行交叉熵与不似然训练，并辅以强化学习优化重构质量。这种设计迫使模型显式恢复几何形状、颜色及图层逻辑，实现细粒度感知。在自建基准 Unlimited SVG Bench 上，该模型以 0.5B 激活参数取得 68.6 综合得分，显著超越 Claude Opus 5.5 (46.6) 和 Qwen4 Max (45.8)，验证了其在复杂场景下兼顾视觉保真度与结构化生成的能力。",
+    "body_sha256": "f5744c28f2cc9e5ad07ac76d2c073caaf16966ba66b9cdf53ed5c595c9f3a2c2",
+    "checksum": "167616927e3531f45f4ef83114a42e74102cb2ee3b3158301f7754f0fb6b136a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9278,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4fa78dfd6cc0edfb107e1c6eeaf13abe4c40310ea0bddc7631b3105a9405b19a": {
+    "title_zh": "Sage Evolve：由黑盒动态观测驱动的自进化框架",
+    "brief": "现有递归自我改进（RSI）方法常依赖静态基准，导致模型在迭代中产生自适应过拟合，且难以持续发现真实能力短板。本文提出 Sage Evolve 框架，核心创新在于引入 Sage Atlas 动态黑盒评估组件，将评估从固定测试集升级为独立演化的能力矩阵。该设计通过严格隔离训练与评估反馈，在检测到性能停滞时自动提升题目难度并填补覆盖盲区，从而为后续 SFT 提供精准、无泄漏的能力诊断信号。实验表明，Sage-Evolve-35B-A3B 在 LongBench v2、RULER 等长文本理解及指令遵循基准上显著优于同规模基线；特别是在 RSI 循环中，相比静态评估导致的早期饱和，动态观察机制使模型在 RULER 128K 上的得分持续突破至 98.04，验证了该方法能有效避免过拟合并实现长期稳定的能力演进。",
+    "body_sha256": "473d8a5845b82311ce3b9ff0d160844b216c19f0bd19be7e2a965f176d46690b",
+    "checksum": "b02eac483804566eac2c8b1aea34a024172a8e1ed44d867145d9b22d6bed0011"
+  },
+  "96b95996c5d61b077a59abb19ead14fd94cf54e7cc6cecbcd7de99a5bfb46b61": {
+    "title_zh": "Anneal：从单一世界模型为第一人称视频生成手部姿态、相机轨迹和动作语言",
+    "brief": "现有第一人称视频标注常采用多模型级联，导致遮挡丢失、尺度漂移及跨模态不同步。作者提出 Anneal，通过参数高效微调冻结的 Cosmos 3 MoT 世界模型，统一解决动作语言、双手 3D 姿态和度量相机轨迹问题。方法上，将逆动力学接口改为确定性单次前向回归，利用全片段双向上下文隐式填补遮挡；同时设计显式双槽语法分离左右手时间线。实验显示，在 ARCTIC 等数据集上实现近乎完整的手部覆盖（帧准确率最高达 1.000），MP-p 误差低至 9.19 mm，且无需外部深度网络即可恢复度量尺度。在自建的 AnnealBench 上，其动作语言评分达 69.33，接近专有模型 GPT-6.3 Astra，并在单 GPU 上以 6.7 秒处理 16 秒片段，显著优于传统流水线。",
+    "body_sha256": "f6af5f86f5f9472dc429f1f1e63e66dd9423ca8d2cf6fe92179c2cf6ba9f559b",
+    "checksum": "0c91621a6d8f9be8f4edf4f57d4806f383fa579f934131156623275533788592",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23783,
+      "output_tokens": 244,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4c23c6329aea0d268813b519fd3e5bbb08abc7aa4d1d604ebcb3f1519e32edb9": {
+    "title_zh": "循环Delta N-gram：将复述作为前向写入N-gram记忆的地址",
+    "brief": "针对Delta N-gram模型中跨位置检索困难及高频行未缩放导致表示漂移的问题，作者提出Looped Delta N-gram架构。该方法保持主干网络冻结，在写入阶段通过频率缩放的径向上限和二次规划预算约束，将证据编码为有界向量存入稀疏1–3-gram表；在读取阶段引入“先复述后回答”机制，利用自回归生成的token动态构建下一层的内存地址，从而拉取存储的残差以闭合读写循环。实验表明，在Qwen3-8B上，该模型在1,307个未见过的记忆问题中答对499题，恢复了53.4%的全上下文性能增益，并在bAbI QA2两跳推理任务中以66.7%的准确率超越全上下文基线（40.0%），同时将无关文本的漂移控制在阈值内。",
+    "body_sha256": "b49578c36595cc9a62ca56eb3b5a408a848bc3227ce695250083cc00298e3173",
+    "checksum": "99ed4950aaab43399e9aa480c1d8ef124443ee33f13dd31686d9bdfbd65a49bb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 42849,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c24b0d824a0584931825060a89779b19ea3b682caa5efd31eec025d1d0a88467": {
+    "title_zh": "灵巧操作的分层策略学习：现状与未来",
+    "brief": "现有研究多按时间线或方法类别综述灵巧手操作，缺乏系统视角。本文提出分层框架，将系统划分为任务决策、运动生成和接触执行三层，依据各层职责与反馈回路界定边界并梳理接口。通过对比分析，指出能力瓶颈正从上层理解下沉至底层接触执行，且接触数据稀缺是主要制约。针对可复用接触执行层的构建，论文探讨了所需的数据基础设施与分层评估方案，旨在为后续研究提供指导。",
+    "body_sha256": "f1c3921f2d3ecb28a172bc57680e2e5c99da51cc138978c5f3358bcfd571ff44",
+    "checksum": "cdc91c18febb42c1d08d5dde3bd0a2db8b2e7f3c2216b6a1ce832902f062e39a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 46143,
+      "output_tokens": 126,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
