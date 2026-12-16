@@ -29,7 +29,7 @@ python -m http.server 8654 --bind 127.0.0.1 --directory /tmp/reader4
 
 ## 每日自动更新
 
-合并后默认关闭。启用需要 main 允许 Actions 写入数据、已有 PAPER_LIBRARY_ENABLED=true、Secrets DASHSCOPE_API_KEY 和 ALPHAXIV_API_KEY。设置仓库变量 OHANA_EXTERNAL=true 后，可以在 Ohana External Papers 手动执行首次初始化，此后每天 UTC 08:35（北京时间 16:35）运行。与日报和手动部署共用并发组，避免同时访问 arXiv 或写 main。关闭该变量停止新任务，历史外部数据仍参与网站打包。工作流没有飞书步骤。
+合并后默认关闭。启用需要 main 允许 Actions 写入数据、已有 PAPER_LIBRARY_ENABLED=true、Secrets DASHSCOPE_API_KEY 和 ALPHAXIV_API_KEY。设置仓库变量 OHANA_EXTERNAL=true 后，可以在 Ohana Research Daily 勾选 external_only 手动执行首次初始化，此后每天 UTC 08:35（北京时间 16:35）运行。与日报和手动部署共用并发组，避免同时访问 arXiv 或写 main。关闭该变量停止新任务，历史外部数据仍参与网站打包。外部更新不发送飞书。工作日北京时间 10:00 同一工作流独立执行原有 arXiv、L1、L2 与飞书日报。手动触发不勾选 external_only 时保持原有日报行为。
 
 HF 回查 3–7 日，Radar 读取最近 7 日 curated 新增，alphaXiv 只记当前实际取得的榜单。各来源不设名次过滤，沿用分页、API 范围及访问预算。未确认身份不猜测，未补齐元数据不付费。外部新增按 Ohana 首次外部发现 UTC 日期显示，可能包括库内首次被外部来源收录的论文。alphaXiv 默认显示最近一次有有效身份的观测，注意标注日期，不代表实时排名。选择历史日期或日期范围可查看期间匹配。已有 L2 首页不变。
 

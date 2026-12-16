@@ -74,16 +74,20 @@ def retry_key(metadata):
     return ext.digest([ext.binding(metadata), limits_hash()])
 
 
+def needs_brief(row, cache):
+    # Main-library-only rows have no external action. Never infer one from L1 status.
+    return (row.get("action") == "brief_candidate"
+            and not ext.cached(cache, row["external"]["metadata"]))
+
+
 def pending(rows, cache, account):
     last = {pid: day for day in sorted(account.state) for pid in account.state[day]}
     jobs = []
     for row in rows:
         pid = row["id"]
-        if row["action"] != "brief_candidate" or pid in account.today:
+        if pid in account.today or not needs_brief(row, cache):
             continue
         m = row["external"]["metadata"]
-        if ext.cached(cache, m):
-            continue
         day = last.get(pid)
         if day:
             old = account.state[day][pid]
@@ -158,8 +162,8 @@ def process(rows, private, account, persist, *, fetch=acquire, complete=None):
         persist()
         print("External batch", dict(counts), "CNY charged/reserved", account.spent(), flush=True)
     return dict(outcomes=dict(counts), charged_or_reserved=str(account.spent()),
-                stop=account.stop, download_stopped=download_stop, pending=sum(1 for r in rows if r["action"] == "brief_candidate"
-                and not ext.cached(cache, r["external"]["metadata"])))
+                stop=account.stop, download_stopped=download_stop,
+                pending=sum(needs_brief(row, cache) for row in rows))
 
 
 def main():

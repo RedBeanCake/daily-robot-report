@@ -1,10 +1,15 @@
-name: Daily VLA Report
+name: Ohana Research Daily
 
 on:
   schedule:
     - cron: '0 2 * * 1-5' # 周一至周五北京时间 10:00 触发
+    - cron: '35 8 * * *' # 每天北京时间 16:35，仅更新外部来源
   workflow_dispatch:
     inputs:
+      external_only:
+        description: '仅更新外部三来源，不运行 arXiv 日报或飞书'
+        type: boolean
+        default: false
       paper_ids:
         description: '输入需要深度解析的 Arxiv ID（多个用逗号分隔，如 2403.xxxx,2403.yyyy）'
         required: false
@@ -25,15 +30,17 @@ permissions:
 
 jobs:
   invalid-backfill:
-    if: inputs.backfill_date != '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '' || github.ref != 'refs/heads/main')
+    if: (inputs.external_only && (inputs.paper_ids != '' || inputs.backfill_date != '')) || inputs.backfill_date != '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '' || github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "::error::Backfill requires main, PAPER_LIBRARY_ENABLED=true and empty paper_ids."
+          echo "::error::External-only cannot use paper IDs or backfill. Backfill requires main, PAPER_LIBRARY_ENABLED=true and empty paper_ids."
           exit 1
 
   build:
-    if: inputs.backfill_date == '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '')
+    if: >-
+      (github.event.schedule == '0 2 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.external_only)) &&
+      inputs.backfill_date == '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '')
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout latest main
@@ -84,7 +91,9 @@ jobs:
           keep_files: false
 
   library:
-    if: vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event.schedule == '0 2 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.external_only)) &&
+      vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
@@ -167,3 +176,58 @@ jobs:
       - name: Persist delivery outcome
         if: always() && inputs.backfill_date == '' && steps.process.outcome == 'success'
         run: bash scripts/library_checkpoint.sh
+
+  external:
+    permissions:
+      contents: write
+    if: >-
+      (github.event.schedule == '35 8 * * *' || inputs.external_only) &&
+      inputs.paper_ids == '' && inputs.backfill_date == '' &&
+      github.ref == 'refs/heads/main' && vars.OHANA_EXTERNAL == 'true' && vars.PAPER_LIBRARY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - name: Discover, reuse reports and process pending bodies
+        id: update
+        timeout-minutes: 135
+        env:
+          OHANA_EXTERNAL: ${{ vars.OHANA_EXTERNAL }}
+          EXTERNAL_CNY: ${{ vars.OHANA_EXTERNAL_CNY || '3' }}
+          ALPHAXIV_API_KEY: ${{ secrets.ALPHAXIV_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        run: |
+          umask 077
+          python -m scripts.external_daily
+      - name: Recover last partial batch
+        if: failure() && steps.update.outcome == 'failure'
+        run: |
+          if test -f data/external/discovery.json; then
+            python -c 'from scripts.external_daily import checkpoint; checkpoint()'
+          fi
+      - name: Save public recovery records even if main advanced
+        if: always() && steps.update.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/external-recovery/briefs.json
+            ${{ runner.temp }}/external-recovery/ledger.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - run: python3 scripts/prepare_ohana.py _site
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          keep_files: false
