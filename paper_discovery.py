@@ -238,7 +238,7 @@ def run(site, archives, output, snapshot=None, *, alpha_key=None):
     finally:
         budget.close()
     rows = list(unified(site, state))
-    actions = Counter(r["action"] for r in rows if r["external"])
+    actions = Counter(action for r in rows if (action := r.get("action")))
     observed = snapshot["observations"]
     by_source = {name: len({arxiv_identity(r["id"])[0] for r in observed if r["source"] == name})
                  for name in ("hf", "hot", "radar")}

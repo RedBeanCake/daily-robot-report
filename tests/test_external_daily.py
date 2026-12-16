@@ -94,3 +94,57 @@ class Daily(TestCase):
             result = daily.process(rows, self.root, self.today, lambda: None)
         self.assertEqual(generate.call_args.args[0], [rows[1]])
         self.assertEqual(result["pending"], 1)
+
+    def mixed_inputs(self):
+        site = self.root / "site"
+        day = "2026-12-16"
+        papers = [row(i)["external"]["metadata"] for i in range(4)]
+        report = b"Verified L2"
+        name = f'{papers[3]["id"]}v1-{ext.sha256(report).hexdigest()[:16]}.md'
+        library = site / "library"
+        (library / "reports").mkdir(parents=True)
+        (library / "reports" / name).write_bytes(report)
+        ext.write_json(library / "index.json", {"days": [{"date": day}]})
+        ext.write_json(library / "days" / f"{day}.json", [
+            dict(papers[0], date=day), dict(papers[2], date=day),
+            dict(papers[3], date=day, report=name)])
+        ext.write_json(site / "data/arxiv" / f"{day}.json", {"papers": papers})
+        state = dict(schema_version=SCHEMA, papers={})
+        for i, sources in [(1, ["hf"]), (2, ["hf", "hot", "radar"]), (3, ["hot"])]:
+            pid = papers[i]["id"]
+            merge(state, [dict(id=pid, source=source, observed_at=day+"T08:00:00Z",
+                               position=2, source_day=day, url="ignored") for source in sources])
+            state["papers"][pid]["metadata"] = papers[i]
+        path = self.root / "discovery.json"
+        ext.write_json(path, state)
+        return ext.inputs(site, path)
+
+    def test_unified_external_only_overlap_and_verified_l2(self):
+        rows = self.mixed_inputs()
+        self.assertNotIn("action", rows[0])
+        self.assertIsNone(rows[1]["library"])
+        self.assertEqual(set(rows[2]["external"]["sources"]), {"hf", "hot", "radar"})
+        self.assertEqual(rows[3]["action"], "reuse_l2")
+        self.assertEqual(daily.pending(rows, {}, self.today), rows[1:3])
+        with patch.object(daily, "ROOT", self.root), patch.object(ext, "generate") as generate:
+            generate.return_value = {r["id"]: "not_attempted" for r in rows[1:3]}
+            result = daily.process(rows, self.root, self.today, lambda: None)
+        generate.assert_called_once()
+        self.assertEqual(generate.call_args.args[0], rows[1:3])
+        self.assertEqual(result["pending"], 2)
+        stats = ext.project(self.root / "site", rows, {})
+        self.assertEqual(stats, {"brief_candidate": 2, "reuse_l2": 1})
+
+    def test_zero_budget_mixed_library_is_read_only(self):
+        rows = self.mixed_inputs()
+        account = daily.Account(self.path, "2026-12-16", "0", time.monotonic()+1000)
+        path = self.root / "discovery.json"
+        before = path.read_bytes()
+        with patch.object(daily, "ROOT", self.root), patch.object(ext, "generate") as generate:
+            result = daily.process(rows, self.root, account, self.fail, fetch=self.fail, complete=self.fail)
+        generate.assert_not_called()
+        self.assertEqual(result["pending"], 2)
+        self.assertEqual(result["charged_or_reserved"], "0")
+        self.assertEqual(account.today, {})
+        self.assertFalse(self.path.exists())
+        self.assertEqual(path.read_bytes(), before)

@@ -168,11 +168,12 @@ def project(site, rows, cache):
                       for e in r["external"]["sources"].get("hot", {}).values()), default=None)
     for r in rows:
         ext, orig, pid = r["external"], r["library"], r["id"]
-        if not ext:
+        action = r.get("action")
+        if not ext or not action:
             continue
-        counts[r["action"]] += 1
+        counts[action] += 1
         m = ext.get("metadata")
-        if not orig and (not m or r["action"] == "metadata_pending"):
+        if not orig and (not m or action == "metadata_pending"):
             continue
         item = dict(id=pid, discovered=datetime.fromisoformat(ext["first_discovered_at"]).isoformat())
         if orig:
@@ -180,16 +181,16 @@ def project(site, rows, cache):
         else:
             item.update(version=m["version"], title=m["title"], tags=[], externalOnly=True)
         same = not orig or (m and orig.get("version") == m["version"] and orig["title"] == m["title"])
-        if same and m and r["action"] not in ("check_version", "metadata_pending"):
+        if same and m and action not in ("check_version", "metadata_pending"):
             item["published"] = m["published_at"]
-            saved = cached(cache, m) if r["action"] == "brief_candidate" else None
+            saved = cached(cache, m) if action == "brief_candidate" else None
             if saved:
                 item.update(title_zh=saved["title_zh"], brief=saved["brief"])
                 counts["published_briefs"] += 1
             if not orig:
                 item["textDay"] = item["discovered"][:10]
                 texts[item["textDay"]][pid+"v"+str(m["version"])] = m["abstract"]
-        if r["action"] in ("check_version", "metadata_pending") or not same:
+        if action in ("check_version", "metadata_pending") or not same:
             item["checkVersion"] = True
         if orig and item.get("brief"):
             # Keep an announcement-day permalink readable outside the observation window.
