@@ -91,7 +91,16 @@
     "2612.18693v1",
     "2612.18343v1",
     "2612.17896v1",
-    "2612.18077v1"
+    "2612.18077v1",
+    "2612.24271v1",
+    "2612.24998v1",
+    "2612.24836v1",
+    "2612.24777v1",
+    "2612.24688v1",
+    "2612.24607v1",
+    "2612.24579v1",
+    "2612.24268v1",
+    "2612.24257v1"
   ],
   "sent": true,
   "new": [
@@ -440,7 +449,8 @@
     "acquisition": {
       "partial": 77,
       "available": 11,
-      "not_available": 3
+      "not_available": 3,
+      "limit_deferred": 12
     },
     "parse": {
       "parsed": 88
@@ -467,12 +477,12 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 3,
+  "pending": 52,
   "readable": 84,
   "signals": "partial",
   "stage1_config": {
     "prompt_version": "ohana-v61",
-    "prompt_sha256": "03d6006099a0adee60195330cd107e87ac9b429796e4eb5e8b375dcf814c712a",
+    "prompt_sha256": "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903",
     "parser": "html-parser-v1",
     "model": "qwen3.8-flash",
     "cap": 32768,
@@ -524,14 +534,14 @@
     "cost_charged_or_reserved_cny": "5.1150439",
     "known_estimated_cost_cny": "5.1150439",
     "requests_in_flight": 0,
-    "peak_requests_in_flight": 6,
+    "peak_requests_in_flight": 0,
     "stop_reason": null
   },
   "states": {
-    "l1": 181,
-    "complete": 85,
-    "partial": 34,
-    "fetch_pending": 3
+    "l1": 252,
+    "complete": 82,
+    "partial": 32,
+    "pending": 52
   },
   "notification": "confirmed"
 }
