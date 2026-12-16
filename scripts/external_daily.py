@@ -1,8 +1,9 @@
 """Serial external discovery and body-only brief queue. No L1, L2 or delivery writes."""
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from hashlib import sha256
+from functools import cache
 import os
 from pathlib import Path
 import subprocess
@@ -25,8 +26,18 @@ class Account:
         if not self.limit.is_finite() or self.limit < 0:
             raise ValueError("Invalid external daily budget")
         self.state = ext.read_json(path, {})
+        self.day = date.fromisoformat(day)
         self.today = self.state.setdefault(day, {})
         self.stop = None
+        self.backup = None
+        self.touched = set()
+
+    def save(self):
+        ext.write_json(self.path, self.state)
+        if self.backup:
+            # Only rows constructed in this invocation, never copy historical files.
+            records = {pid: self.today[pid] for pid in sorted(self.touched)}
+            ext.write_json(self.backup / "ledger.json", {self.day.isoformat(): records})
 
     def spent(self):
         return sum((Decimal(x["charge"]) for x in self.today.values() if "charge" in x), Decimal(0))
@@ -34,25 +45,57 @@ class Account:
     def reserve(self, pid, fee):
         if self.stop or pid in self.today:
             return False
-        if time.monotonic() >= self.deadline or self.spent() + fee > self.limit:
-            self.stop = "time_or_cost"
+        if time.monotonic() >= self.deadline:
+            self.stop = "time"
+            return False
+        if self.spent() + fee > self.limit:
+            self.stop = "cost"
             return False
         self.today[pid] = dict(status="reserved", charge=str(fee))
-        ext.write_json(self.path, self.state)
+        self.touched.add(pid)
+        self.save()
         return True
 
     def settle(self, pid, fee, usage):
         self.today[pid]["usage"] = usage
         if fee is not None:
             self.today[pid]["charge"] = str(fee)
-        ext.write_json(self.path, self.state)
+        self.save()
+
+
+@cache
+def limits_hash():
+    path = Path(ext.__file__).with_name("configs") / "dashscope-l2-final-selection-cn-beijing.json"
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def retry_key(metadata):
+    # Reconsider a context rejection if either the input or the model limits change.
+    return ext.digest([ext.binding(metadata), limits_hash()])
 
 
 def pending(rows, cache, account):
     last = {pid: day for day in sorted(account.state) for pid in account.state[day]}
-    jobs = [r for r in rows if r["action"] == "brief_candidate"
-            and r["id"] not in account.today and not ext.cached(cache, r["external"]["metadata"])]
-    # Try untouched work first, then oldest failed attempts. Never use a cross-source score.
+    jobs = []
+    for row in rows:
+        pid = row["id"]
+        if row["action"] != "brief_candidate" or pid in account.today:
+            continue
+        m = row["external"]["metadata"]
+        if ext.cached(cache, m):
+            continue
+        day = last.get(pid)
+        if day:
+            old = account.state[day][pid]
+            if old.get("retry_key") == retry_key(m):
+                status = old["status"]
+                if status in {"context_limit", "size_limit"}:
+                    continue
+                if status in {"not_available", "version_mismatch", "version_unverified",
+                              "invalid_content", "empty_body", "invalid_output"}:
+                    if (account.day - date.fromisoformat(day)).days < 7:
+                        continue
+        jobs.append(row)
     return sorted(jobs, key=lambda r: (last.get(r["id"], ""), r["external"]["first_discovered_at"], r["id"]))
 
 
@@ -71,33 +114,51 @@ def process(rows, private, account, persist, *, fetch=acquire, complete=None):
     imports = pilot.get("items") if pilot.get("prompt") == sha256(ext.PROMPT.encode()).hexdigest() else {}
     jobs = pending(rows, cache, account)
     counts = Counter()
-    while jobs and not account.stop and account.spent() < account.limit:
+    recovery = {}
+    download_stop = False
+    while jobs and not download_stop and not account.stop and account.spent() < account.limit:
         remaining = account.deadline - time.monotonic()
         if remaining < 30:
             break
         batch, jobs = jobs[:10], jobs[10:]
 
         def download(*args, **kwargs):
+            nonlocal download_stop
             result = fetch(*args, **kwargs, config=FetchConfig(max_runtime_seconds=min(1500, remaining)))
             budget = result["budget"]
             if budget.get("stop_reason") or budget.get("exhausted"):
-                account.stop = "acquisition_stop"
+                download_stop = True
             return result
 
+        def save_briefs(data):
+            ext.write_json(path, data)
+            if account.backup:
+                for row in batch:
+                    m = row["external"]["metadata"]
+                    fields = ext.cached(data, m)
+                    if fields:
+                        recovery[ext.binding(m)] = dict(fields, checksum=ext.digest(fields))
+                ext.write_json(account.backup / "briefs.json", recovery)
+
         results = ext.generate(batch, {r["id"] for r in batch}, private, cache,
-                               lambda data: ext.write_json(path, data), account=account,
+                               save_briefs, account=account,
                                imports=imports, fetch=download, complete=complete)
-        for pid, status in results.items():
+        for row in batch:
+            pid = row["id"]
+            status = results[pid]
             if status not in ("not_attempted", "budget_skipped"):
-                account.today.setdefault(pid, {})["status"] = status
+                m = row["external"]["metadata"]
+                account.touched.add(pid)
+                account.today.setdefault(pid, {}).update(status=status, retry_key=retry_key(m),
+                                                         binding=ext.binding(m))
             if status == "provider_stop":
                 account.stop = status
         counts.update(results.values())
-        ext.write_json(account.path, account.state)
+        account.save()
         persist()
         print("External batch", dict(counts), "CNY charged/reserved", account.spent(), flush=True)
     return dict(outcomes=dict(counts), charged_or_reserved=str(account.spent()),
-                stop=account.stop, pending=sum(1 for r in rows if r["action"] == "brief_candidate"
+                stop=account.stop, download_stopped=download_stop, pending=sum(1 for r in rows if r["action"] == "brief_candidate"
                 and not ext.cached(cache, r["external"]["metadata"])))
 
 
@@ -106,6 +167,7 @@ def main():
         raise RuntimeError("Run only in the enabled main workflow")
     day = datetime.now(timezone.utc).date().isoformat()
     account = Account(ROOT / "ledger.json", day, os.environ["EXTERNAL_CNY"], time.monotonic()+7200)
+    account.backup = Path(os.environ["RUNNER_TEMP"]) / "external-recovery"
     with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
         site = Path(tmp) / "site"
         prepare(Path.cwd(), site)

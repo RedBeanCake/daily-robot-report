@@ -78,7 +78,15 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
         pid = t["id"]
         html = result.get("html") or {}
         statuses[pid] = "body_unavailable"
-        if not accepted_document(html) or (result["id"], result["version"]) != (pid, t["version"]):
+        if (result["id"], result["version"]) != (pid, t["version"]):
+            statuses[pid] = "version_mismatch"
+            continue
+        if not accepted_document(html):
+            reason = html.get("status") or result.get("status")
+            if reason in {"not_available", "size_limit", "version_mismatch", "version_unverified",
+                          "rate_limited", "access_denied", "timeout", "network_error", "budget_skipped",
+                          "invalid_content"}:
+                statuses[pid] = reason
             continue
         try:
             doc = parse_html(read_local_html(private, t, html), arxiv_id=pid, arxiv_version=t["version"],
@@ -100,7 +108,9 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
                         {"role": "user", "content": t["title"]+"\n"+body}]
             try:
                 estimate = profile.request_estimate(messages, CAP)
-            except ValueError:
+            except ValueError as error:
+                if str(error) != "input_exceeds_conservative_context_prescreen":
+                    raise
                 statuses[pid] = "context_limit"
                 continue
             if account and not account.reserve(pid, estimate.cost_cny):

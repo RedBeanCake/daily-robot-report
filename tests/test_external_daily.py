@@ -64,3 +64,25 @@ class Daily(TestCase):
         cache = {ext.binding(m):dict(fields,checksum=ext.digest(fields))}
         self.assertFalse(daily.pending([row(1)],cache,self.today))
         self.assertEqual(daily.pending([row(1,2)],cache,self.today),[row(1,2)])
+
+    def test_retry_by_failure_and_input(self):
+        rows = [row(i) for i in range(5)]
+        for r, status in zip(rows, ("network_error", "not_available", "context_limit",
+                                    "size_limit", "invalid_output"), strict=True):
+            self.today.today[r["id"]] = dict(status=status, retry_key=daily.retry_key(r["external"]["metadata"]))
+        self.today.save()
+        next_day = daily.Account(self.path, "2026-12-17", "1", 0)
+        week = daily.Account(self.path, "2026-12-23", "1", 0)
+        self.assertEqual(daily.pending(rows, {}, next_day), [rows[0]])
+        self.assertEqual(daily.pending(rows, {}, week), [rows[0], rows[1], rows[4]])
+        changed = [row(i, 2) for i in range(5)]
+        self.assertEqual(daily.pending(changed, {}, next_day), changed)
+        with patch.object(daily, "limits_hash", return_value="new limits"):
+            self.assertEqual(daily.pending(rows, {}, next_day), rows)
+
+    def test_budget_does_not_mark_attempt(self):
+        pid = row(1)["id"]
+        self.assertFalse(self.today.reserve(pid, Decimal("2")))
+        self.assertEqual(self.today.stop, "cost")
+        self.assertNotIn(pid, self.today.today)
+        self.assertEqual(daily.pending([row(1)], {}, self.today), [row(1)])

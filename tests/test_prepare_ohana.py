@@ -187,3 +187,23 @@ class PublicSiteTests(TestCase):
         self.assertEqual(json.loads((folder/"2026-12-14.json").read_text())[0]["event"]["position"], 15)
         self.assertFalse((self.site/"data/external").exists())
         self.assertNotIn("PRIVATE", "".join(p.read_text() for p in folder.glob("*")))
+
+    def test_broken_external_state_preserves_core(self):
+        self.put("data/external/discovery.json", "PRIVATE broken json")
+        prepare(self.root, self.site)
+        self.assertTrue((self.site/"library/reports"/self.report).exists())
+        self.assertTrue((self.site/"archive/old.html").exists())
+        self.assertNotIn("external_days", json.loads((self.site/"library/index.json").read_text()))
+        self.assertFalse((self.site/"library/external").exists())
+
+    def test_external_partial_writes_never_published(self):
+        from unittest.mock import patch
+        self.put("data/external/discovery.json", {})
+        def broken(stage, *args):
+            (stage/"library/external/bad.json").write_text("PRIVATE")
+            (stage/"library/index.json").write_text("broken")
+            raise ValueError("PRIVATE")
+        with patch("paper_external.inputs", return_value=[]), patch("paper_external.project", broken):
+            prepare(self.root, self.site)
+        self.assertFalse((self.site/"library/external").exists())
+        self.assertTrue(json.loads((self.site/"library/index.json").read_text())["days"])

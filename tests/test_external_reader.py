@@ -158,3 +158,51 @@ class Reader(TestCase):
         message = self.complete.call_args.kwargs["messages"][1]["content"]
         self.assertIn("Scientific paragraph", message)
         self.assertNotIn("Hidden", message)
+
+    def test_rate_limit_preserves_already_acquired_and_stops_next_batch(self):
+        from scripts import external_daily as daily
+        from test_external_daily import row
+        account = daily.Account(self.site/"ledger.json", DAY, "1", float("inf"))
+        rows = [self.rows[0], *[row(n) for n in range(10)]]
+        def limited(targets, **kwargs):
+            results = self.fetch.return_value["results"][:]
+            self.assertEqual(targets[0]["id"], PID)
+            for i, t in enumerate(targets[1:]):
+                status = "rate_limited" if i == 0 else "budget_skipped"
+                results.append(dict(id=t["id"], version=1, html=dict(status=status)))
+            return dict(results=results, budget={"stop_reason":"http_429"})
+        fetch = Mock(side_effect=limited)
+        with patch.object(daily, "ROOT", self.site), patch(
+                "paper_fulltext_fetch.read_local_html", return_value=BODY):
+            result = daily.process(rows, self.site, account, lambda: None,
+                                   fetch=fetch, complete=self.complete)
+        self.complete.assert_called_once()
+        fetch.assert_called_once()
+        self.assertEqual(result["pending"], 10)
+        self.assertEqual(result["outcomes"]["generated"], 1)
+        self.assertEqual(len(account.today), 2)
+
+    def test_public_recovery_survives_push_conflict(self):
+        from scripts import external_daily as daily
+        from subprocess import CalledProcessError
+        self.fetch.return_value["budget"] = {}
+        account = daily.Account(self.site/"ledger.json", DAY, "1", float("inf"))
+        account.backup = self.site/"backup"
+        account.today["old"] = {"raw": "PRIVATE"}
+        self.complete.return_value.model = "PRIVATE"
+        self.complete.return_value.usage = SimpleNamespace(prompt_tokens=500, completion_tokens=50, raw="PRIVATE")
+        self.message.content = '{"title_zh":"测试","brief":"中文速览","extra":"PRIVATE"}'
+        with patch.object(daily, "ROOT", self.site), patch(
+                "paper_fulltext_fetch.read_local_html", return_value=BODY), self.assertRaises(CalledProcessError):
+            daily.process(self.rows, self.site, account, Mock(side_effect=CalledProcessError(1, "git push")),
+                          fetch=self.fetch, complete=self.complete)
+        self.assertEqual({x.name for x in account.backup.iterdir()}, {"briefs.json", "ledger.json"})
+        for path in account.backup.iterdir():
+            self.assertNotIn("PRIVATE", path.read_text())
+            self.assertNotIn("Private body", path.read_text())
+        cache = e.read_json(account.backup/"briefs.json", {})
+        self.assertEqual(e.cached(cache, META)["brief"], "中文速览")
+        ledger = e.read_json(account.backup/"ledger.json", {})[DAY][PID]
+        self.assertEqual(ledger["binding"], e.binding(META))
+        self.assertAlmostEqual(float(ledger["charge"]), .000535)
+        self.assertEqual(ledger["status"], "generated")

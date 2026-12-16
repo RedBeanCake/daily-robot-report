@@ -583,9 +583,9 @@ async function paperInfo(node,p){
   scores(initial,p,true);
   if(p.category)initial.append('分类 '+p.category);
   if(!p.externalOnly)node.append(initial);
-  const names={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
+  const signalNames={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
     radar_rating:'Radar 评分',radar_curated:'Radar Curated',radar_picks:'Radar Recent Picks'};
-  for(const [name,label] of Object.entries(names)){
+  for(const [name,label] of Object.entries(signalNames)){
     const signal=p.signals?.[name];
     if(signal?.value==null)continue;
     const value=typeof signal.value==='boolean'?(signal.value?'已收录':'未收录'):signal.value;

@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
 
       - run: python3 -m pip install requests beautifulsoup4
+        continue-on-error: true
       - name: Prepare public site
         run: python3 scripts/prepare_ohana.py _site
 
