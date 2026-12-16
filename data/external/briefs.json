@@ -717,5 +717,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "dc473c5ccc1bd1a682216a99f9e4806e003455bd6130967259678c485630f61a": {
+    "title_zh": "不在你以为的地方：哪些步骤对机器人策略至关重要",
+    "brief": "机器人操作领域普遍假设，抓取和放置等接触事件是决定任务成败的关键步骤。本文针对闭环视觉-语言-动作模型（VLA）和世界动作模型（WAM），通过“破坏”（在特定阶段施加短暂水平推力以测量错误代价）和“修复”（在特定窗口内训练强化学习残差策略以测量纠错能力）两种干预手段进行测试。结果推翻了这一假设：最脆弱的阶段其实是接触前的接近过程。在 LIBERO 基准上，接近阶段的扰动导致成功率下降高达 34.1%，远超抓取阶段的 13.6%；而在抓取点最难学到有效的纠正。原因在于闭环系统的反应速度不足以消除临近闭合时的误差，且夹爪一旦看似对齐便会闭合。实验证明，错误的最终代价取决于夹爪闭合时残留的偏移量，而非接触事件本身。",
+    "body_sha256": "db791075534f8810ccbfbd35cec6c369473686a72611c46ab68f76a910eacdfd",
+    "checksum": "161f0d0c7ac11f4159360ecb150e78be747a38b89f54be0c12e5b08247617dcd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 240565,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f08eb931707eead066aaf3222029f573a1bdb64191871d3e4f66d5391c7d22aa": {
+    "title_zh": "利用完整语义表示进行离散视觉生成",
+    "brief": "现有离散扩散模型在引入预训练视觉编码器语义先验时，受限于渐进式去掩码机制，仅保留已提交的少量预测令牌，导致早期生成的丰富语义信息无法完整传递至后续步骤，限制了生成质量。IRD 框架通过联合建模压缩后的语义表示与面向重建的图像潜变量，并引入专用自条件机制解决这一瓶颈。该机制缓存上一步未提交位置的软概率分布，将其作为条件与当前状态融合，确保完整的语义指导贯穿整个去噪过程。实验表明，在 ImageNet 256x256 类条件生成任务中，IRD-XL 在无引导设置下取得了 1.17 的 FID，大幅缩小了离散与连续扩散模型的差距，并优于 CubiD 等现有最优离散方法。",
+    "body_sha256": "c183a5a73dee5087811707bb3c32382a9ad69b54c2095666fd6418c907db1abf",
+    "checksum": "0ce0b6228c4fa6d956cc69e733429a3ecd96a14b9090f4d2918676828516ab9a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14153,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "000f0ad3252002ca21cdf4b9512a7d9ca89c058a2454ca751b19e6c6c1520ab5": {
+    "title_zh": "LatentCommBench：多智能体LLM系统中潜在通信的基准测试与诊断",
+    "brief": "现有研究声称潜在通信（交换隐藏状态或KV缓存）能提升多智能体系统效率，但缺乏统一基线和成本核算。本文提出 LatentCommBench，在共享输入协作和私有证据转移两种场景下，对比七种代表性方法与单模型及文本通信基线。实验显示，所有潜在方法在平均得分上均未超越基线；例如，表现最佳的 DenseComm 比同构智能体间的文本工作流低11.81分，却传输约12,700倍的数据量。机制分析揭示了四大失败原因：接收者忽略样本特定内容、继承缓存导致上下文污染、连续递归数值脆弱以及传输证据信噪比低。主要结果表明，在当前评估框架下，潜在通道无法提供优于文本通信的精度-效率权衡，建议未来工作聚焦于文本锚定和因果验证的评估标准。",
+    "body_sha256": "930165d94e5dd4d1d12c1a93f261cb26ed3391e917bdede02b961df3a24babec",
+    "checksum": "c3af5f9a01324497dbf2f55ecd86bb3e0e7d0f71181901b985fcdaddc0490b06",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17865,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "511d0ca06c08186a4af9c09a033ff11b4fa99c63d404a36646465051866095bf": {
+    "title_zh": "JEV-WAM：基于人类第一人称演示的上下文学习",
+    "brief": "现有模仿策略多依赖机器人自身传感器数据作为提示，或需海量配对的人类-机器人视频以弥合具身差异，且常混淆任务进度跟踪与底层运动控制。本文提出 JEV-WAM，将人类手部与机器人轨迹统一编码为 EGO（事件自适应的虚拟夹爪动作序列），从而仅用独立机器人轨迹对即可训练，实现零样本跨具身迁移。系统解耦语义与物理执行：JEV 利用对齐后的视觉语言模型闭环选择当前应模仿的动作片段，世界动作模型则据此预测未来帧并解码控制指令。在 RoboTwin 2.0 基准上，该方法在未见过场景中的成功率达 63.1%，较最强基线 HOST 提升 16.2 个百分点；在真实单臂机器人上，直接响应未校准裸手视频时仍保留 90% 的机器人演示成功率。",
+    "body_sha256": "4afe9c81b7a279c0ba6a1fba9f83e9eef23c172f4415e8ecee7950ab6c0af8cc",
+    "checksum": "35a2384409458268d001a93e40cfd3dc1200cbf316accd3137f585ee3db167c0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11740,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2ce5d25ec36bb31af701a0f59927f570fa8f4ee5bc7c4870b6e7d6c2025f50f4": {
+    "title_zh": "SiliconCoder: 学习在半导体设计流程中专业编程",
+    "brief": "现有领域模型多局限于RTL生成或单一EDA工具驱动，难以覆盖半导体全流程中复杂的工业软件接口与规范。SiliconCoder提出一种知识树驱动的数据飞轮，将工作流映射至具体软件包并构建功能知识树，依据模型在验证集上的表现迭代合成可自动校验的编码任务。训练分两阶段：先蒸馏教师模型验证通过的示范；当增益饱和后，利用学生模型自身通过验证的回答巩固能力，并对完全失败的任务引入标准答案作为特权信息引导自我诊断与修复。在10个涵盖RTL、VHDL及Python HDL等基准测试中，27B参数的SiliconCoder平均得分70.93%，较基座提升18.46个百分点，以约百分之一的参数量达到其2.8T参数教师模型Kimi K3的性能水平（70.97%），且输出token减少37.2%。",
+    "body_sha256": "32a0076bf364c0afda02bdff34cc9ba0d960101ee9f44a038a26c83296a212ec",
+    "checksum": "23554192d2979e9645809b28575fdc2eca7e362bfbf2acf535f5b160e33e97f7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16133,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8811bf556b893d7e37f0a211788f9015fc11f5d558febf46af05e266ff8351b7": {
+    "title_zh": "SuperArt：基于一致超二次曲面的关节物体分解",
+    "brief": "现有前馈式超二次曲面方法独立处理每个关节状态，导致几何分解不一致且难以恢复运动。SuperArt提出一种从多状态点云联合预测共享几何与关节运动的框架。模型通过交替进行帧内和跨状态的注意力机制，对齐不同状态下的特征以推断统一的超二次曲面集合；随后将共同运动的基元归组，为每组分配共享的螺旋轴及特定状态的关节参数。在PartNet-Mobility数据集上，该方法不仅实现了具有竞争力的重建精度，其跨状态误差标准差也显著低于逐状态分解方法；同时，相较于无基元表示的基线，它在运动恢复任务中取得了更低的端点误差（EPE）和更高的运动组分割mIoU。",
+    "body_sha256": "ee349a40b2cce1728aee0a448ad63ce0fe77719bc151a846854ea4775957ac7a",
+    "checksum": "7d75e8749db6e67115f7ddc32ca480cafb9872c4abb8a64893097c98aeee0a62",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23176,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "59f6a1e3616e9b44b5997a0504395937d2390ff2ebb56b37d6ac4ea50708f05e": {
+    "title_zh": "ProbTraj：概率预测的基准测试与后训练",
+    "brief": "现有方法多依赖轨迹模仿，未能直接针对二元结果优化概率输出。作者构建 ProbTraj-Bench 固定事件、截止时间及证据以规范评估，并提出两阶段后训练策略：先通过双视图轨迹蒸馏从教师语料中学习工具调用与证据分析逻辑，再利用以 Brier 分数为主导的结果导向强化学习优化最终预测。在包含586个案例的市场盲测开发集上，经过RL优化的35B模型相比SFT基线准确率提升3.74个百分点至72.12%，Brier分数相对降低28.67%至0.1453，显著优于所有参评闭源模型。",
+    "body_sha256": "4299ade82e83914d2406cf6848136ebea1907eeb9a86ec507144bfbeadb614ec",
+    "checksum": "4c599bdef79eb88bb00c88999d2a12d5fdb9a11a9d1520f52559c1a51fa6e9bd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 5922,
+      "output_tokens": 170,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bcd35bca6a60567a182b34e25dee8b08576b5f42a5b5d1585b64a3f206bcc0c5": {
+    "title_zh": "AnyTool-Agent：通过执行接地策略优化实现数据稀缺生态中的API引导工具使用",
+    "brief": "现有做法多依赖环境探索或蓝图生成来合成工具调用数据，但在面对陌生API时易导致采样组内全失败，使GRPO缺乏有效梯度信号；且标准GRPO将轨迹级优势均匀分配给所有Token，无法区分必要与冗余操作。本文提出AnyTool-Agent框架：首先通过API-Guided Compositional Synthesis，基于目标API组合和沙箱实体自底向上构建任务，经语义验证后提供SFT演示及可重放的RL参考轨迹，以扩大API覆盖并减少全失败组；其次引入Execution-Grounded Policy Optimization (EGPO)，利用参考匹配、确定性执行反馈及组内稀缺性加权估算动作级信用，并通过乘法重加权机制在保持优势总和不变的前提下，依据结果优势幅度动态调整各动作权重。实验显示，在AppWorld基准上，该方法比随机探索覆盖2.4倍API，同等预算下SFT avg@4提升10.26个百分点；EGPO相比vanilla GRPO在多个骨干模型上将avg@4进一步提升2.53–7.38个百分点。",
+    "body_sha256": "599daed7f94a4e7c4600242836cf92e29525a864cd06aee58646a2af975c51d0",
+    "checksum": "c8bad01be0269b2928513ef174133c8c99c7110a760f2b1f59bb9524603e26b4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13513,
+      "output_tokens": 264,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "203e6717d03fa270b9b58792e00188893edb7e679ae4cb250b40a21f2b5dcb3f": {
+    "title_zh": "Vibrics：视频生成流水线的评估、诊断与优化",
+    "brief": "现有视频评估多聚焦最终画面质量，难以区分需求在提示词改写阶段丢失还是生成阶段未实现。Vibrics 针对此问题，先基于原始请求和参考媒体构建并冻结专属评分细则（Rubric），再让 Judge Agent 跨阶段收集证据，分别评估重写提示词的保留度与视频的实际呈现，从而定位失败环节。其核心改进在于将细粒度诊断转化为结构化生产计划修订，通过 Vibrics-Refine 针对性调整提示词后重新生成。在包含 240 个请求的 Vibrics-Bench 上，该方法与专家排序一致率达 74.7%；经独立专家盲测，Vibrics-Refine 在五项对比中获选第一的比例为 54.4%，显著优于 VISTA 的 17.1%，有效提升了需求满足度且保持视觉质量。",
+    "body_sha256": "b3edd33c3d1276af927617214c6fd7d60f3f898c2dbdd4f07eba6638dee3c4d0",
+    "checksum": "f5fb7c4197e0b8ab2d9ed62f0472aed042d9822a6c9dc58a89429c6b2cdd877c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15620,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fd7dd7b73ef622fc4e7ce5b50745a96e24bdfcba4f385903902228bedb5f54c3": {
+    "title_zh": "Loxi-Edit：面向直播视频流的实时参考引导角色替换",
+    "brief": "现有离线模型无法在直播中实时替换角色，而流式编辑方法常因像素不对齐导致注意力冗余，或因流水线去噪限制历史帧的清晰度。本文提出 Loxi-Edit，一个1.3B参数的四步自回归扩散模型。其核心改进包括：采用双流非对称注意力（DSAA），使目标帧仅读取时间对齐的驱动潜变量，大幅减少缓存；引入阶段局部强制（SLF），让每个GPU阶段的去噪步骤复用本地缓存中更干净的历史帧状态，无需额外前向传播或跨卡传输；并通过跨时间步微调（CTFT）训练模型适应这种依赖关系。实验表明，在4张RTX PRO 6000 GPU上，该模型在 $480\\times 832$ 分辨率下维持41 FPS，平均延迟397ms。在短视频基准测试中，其MLLM-Score达到4.397，优于XMax等竞品，且在盲测中以64.4%的首选率领先其他流式方法。",
+    "body_sha256": "620fcf94dcb517a4437e35728df3188a17576a3acb73a1d867565b1d7352ae3f",
+    "checksum": "c607d85357db49de7c910d70458690e42e7db5dbd4b25faefa4fbeb32ef07ee5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 26732,
+      "output_tokens": 257,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
