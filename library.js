@@ -37,7 +37,9 @@ const list=$('#list'), article=$('article'), search=$('#search');
 const sources={
   all:['ALL PAPERS','论文动态'],
   arxiv:['ARXIV COLLECTION','具身科研'],
-  hf:['HUGGING FACE COLLECTION','Hugging Face']
+  hf:['DAILY PAPERS','Hugging Face'],
+  hot:['HOT · 榜单观测日','alphaXiv Hot'],
+  radar:['CURATED · 加入日','Embodied AI Radar']
 };
 // These are browsing facets only. Never infer a source from HF votes or rewrite research labels.
 const directions=[
@@ -145,8 +147,55 @@ function updateButtons() {
 // Only broaden implicit defaults. Keep dates and levels the reader explicitly selected.
 const rangeDays=()=>state.days??7;
 // A direct visit to bookmarks includes older papers. Preserve explicit browsing constraints.
+const externalSource=(key=state.source)=>['hf','hot','radar'].includes(key);
+const baseDays=new Set(), externalDays=new Set();
+const names={hf:'HF',radar:'Radar',hot:'alphaXiv',arxiv:'arXiv'};
+function eventLabel(e){
+  if(e.source==='hf')return 'HF 收录 '+e.day+(e.upvotes==null?'':' · ↑ '+e.upvotes);
+  if(e.source==='hot')return 'alphaXiv 观测 '+e.day+' · #'+e.position;
+  return 'Radar 加入 '+e.day+(e.rating==null?'':' · 评分 '+e.rating);
+}
+function displayDay(p){
+  return p.events?.[state.source]?.day||p.rangeDay||p.date;
+}
+async function addExternal(byId,days){
+  const lookups=new Map();
+  for(const day of days){
+    if(!externalDays.has(day))continue;
+    const items=await load('library/external/'+day+'.json');
+    for(const {event,libraryDay,...extra} of items){
+      let paper=byId.get(extra.id);
+      if(!event){
+        if(paper?.date===day){
+          paper.brief=extra.brief;
+          paper.title_zh ||= extra.title_zh;
+        }
+        continue;
+      }
+      if(!paper){
+        if(libraryDay&&!lookups.has(libraryDay)){
+          lookups.set(libraryDay,new Map((await shard(libraryDay)).map(p=>[p.id,p])));
+        }
+        const row=libraryDay?lookups.get(libraryDay).get(extra.id):{...extra,date:day};
+        if(!row)continue;
+        paper={...row,rangeDay:day,sources:[],directions:topics(row)};
+        byId.set(row.id,paper);
+      }
+      paper.events??={};
+      if(!paper.events[event.source]){
+        paper.sources.push(event.source);
+        paper.events[event.source]=event;
+      }
+      paper.discovered=extra.discovered;
+      paper.published=extra.published;
+      paper.checkVersion ||= extra.checkVersion||Boolean(event.version&&event.version!==paper.version);
+      paper.title_zh ||= extra.title_zh;
+      paper.brief=extra.brief;
+    }
+  }
+}
 function allBookmarks(){
-  return state.days===null&&!state.level&&!state.topic&&!state.tag&&!search.value.trim()&&state.source!=='hf';
+  return state.days===null&&!state.level&&!state.topic&&!state.tag&&!search.value.trim()&&state.source==='all';
 }
 function dateRange(){
   const days=rangeDays();
@@ -165,7 +214,8 @@ async function shard(day){
 async function refresh(preferred){
   const request=++currentLoad;
   ++queryId;
-  const range=dateRange();
+  const days=dateRange();
+  const range=days.filter(d=>baseDays.has(d));
   $('#count').textContent='…';
   list.replaceChildren(el('p','hint','正在加载论文索引…'));
   try{
@@ -180,6 +230,9 @@ async function refresh(preferred){
         if(!byId.has(p.id))byId.set(p.id,{...p,sources:['arxiv'],directions:topics(p)});
       }
     }
+    try{await addExternal(byId,days);}
+    catch{toast('部分外部来源暂不可用');}
+    if(request!==currentLoad)return;
     papers=[...byId.values()];
     // Legacy shares used base IDs. Never substitute a different explicitly requested version.
     const linked=preferred && papers.find(p=>pid(p)===preferred||p.id===preferred);
@@ -198,6 +251,10 @@ async function refresh(preferred){
 const abstractCache=new Map();
 async function abstracts(day){
   if(!abstractCache.has(day)){
+    if(day.startsWith('external:')){
+      const index=await load('library/external/text-'+day.slice(9)+'.json');
+      return new Map(Object.entries(index));
+    }
     const data=await load('data/arxiv/'+day+'.json');
     const items=new Map();
     for(const p of data.papers){
@@ -221,6 +278,10 @@ function priorityGroup(p,rating){
 }
 function rank(a,b){
   const mode=$('#sort').value;
+  if(mode==='native'&&externalSource()){
+    const x=a.events[state.source], y=b.events[state.source];
+    return y.day.localeCompare(x.day)||(x.position??0)-(y.position??0)||a.id.localeCompare(b.id);
+  }
   if(mode==='title')return a.title.localeCompare(b.title,'en');
   const x=a.report?fullRating(a):a, y=b.report?fullRating(b):b;
   const r=(y?.r??-1)-(x?.r??-1), t=(y?.t??-1)-(x?.t??-1);
@@ -228,7 +289,7 @@ function rank(a,b){
   const group=priorityGroup(a,x)-priorityGroup(b,y);
   // Within the top group R then T gives 5/5, 5/4, 4/5, 4/4.
   // Stable sort preserves the loaded index order on exact ties.
-  const primary=mode==='priority'?group:mode==='time'?b.date.localeCompare(a.date):
+  const primary=mode==='priority'?group:mode==='time'?displayDay(b).localeCompare(displayDay(a)):
     mode==='heat'?heat:mode==='tr'?t:r;
   return primary||r||t||(b.score||0)-(a.score||0)||heat||Number(!!b.code)-Number(!!a.code);
 }
@@ -238,11 +299,13 @@ function levelOf(p){
   if(p.report)return 'l2';
   return ['A','B'].includes(p.category)&&p.status!=='screen_pending'?'l1':'all';
 }
-function currentLevel(view){
+function currentLevel(view,source=state.source){
   if(state.level)return state.level;
+  if(externalSource(source))return 'all';
   if(search.value.trim()||view==='saved'||view==='read')return 'all';
-  if(state.linkLevel)return state.linkLevel;
+  if(source===state.source&&state.linkLevel)return state.linkLevel;
   if(papers.some(p=>p.report))return 'l2';
+  if(source==='all'&&papers.some(p=>p.externalOnly))return 'all';
   if(papers.some(p=>levelOf(p)==='l1'))return 'l1';
   // Older V2 records have no R/T category. Do not invent one.
   return papers.length&&papers.every(p=>p.score!=null)?'all':'l2';
@@ -269,14 +332,16 @@ async function filter(preferred,reset=false) {
   }
   const [scope,title]=sources[state.source];
   $('#scope').textContent=scope;
+  const pending=$('#pendingExternal');
+  pending.hidden=!externalSource()||!pending.textContent;
   $('#listTitle').textContent=state.view==='saved'?'我的收藏':
-    state.source==='hf'?title:levelNames[filters.level];
+    externalSource()?title:levelNames[filters.level];
   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let subset=papers.filter(p=>!state.tag||tags(p).includes(state.tag));
-  if(terms.length && state.source!=='hf'){
+  if(terms.length){
     const groups=new Map();
     for(const p of subset){
-      const day=p.archive||p.date;
+      const day=p.externalOnly?'external:'+p.textDay:p.archive||p.date;
       if(!groups.has(day))groups.set(day,[]);
       groups.get(day).push(p);
     }
@@ -287,7 +352,7 @@ async function filter(preferred,reset=false) {
       await Promise.all(days.splice(0,4).map(async day=>{
         const texts=await abstracts(day).catch(()=>{incomplete=true;});
         for(const p of groups.get(day)){
-          const text=[p.id,p.title,p.title_zh,...tags(p),texts?.get(pid(p))].join(' ').toLowerCase();
+          const text=[p.id,p.title,p.title_zh,p.brief,...tags(p),texts?.get(pid(p))].join(' ').toLowerCase();
           if(terms.every(word=>text.includes(word)))hits.add(p);
         }
       }));
@@ -301,13 +366,14 @@ async function filter(preferred,reset=false) {
     for(const b of $$('[data-'+name+']')){
       const value=b.dataset[name];
       // Read/saved views can relax the implicit L2 filter. Count what selecting them shows.
-      const level=name==='view'?currentLevel(value):filters.level;
+      const level=name==='view'?currentLevel(value):
+        name==='source'?currentLevel(state.view,value):filters.level;
       const pool=level===filters.level?group:subset.filter(p=>matches(p,{...filters,level},name));
       let count=pool.filter(p=>match(p,value)).length;
       if(name==='view'&&value==='saved'&&allBookmarks()){
         count=Object.values(marks).filter(m=>m?.saved).length;
       }
-      b.querySelector('span').textContent=name==='source'&&value==='hf'?'待接入':count;
+      b.querySelector('span').textContent=count;
     }
   }
   filtered=subset.filter(p=>matches(p,filters)).sort(rank);
@@ -318,15 +384,15 @@ async function filter(preferred,reset=false) {
   list.replaceChildren();
   if(!selected){
     const message=preferred?'该版本不在当前索引中，请从列表选择其他论文。':
-      state.source==='hf'?'Hugging Face 论文库尚未接入。':'没有符合条件的论文，请调整日期或筛选项。';
+      state.source==='hf'&&!externalDays.size?'Hugging Face 论文库尚未接入。':'没有符合条件的论文，请调整日期或筛选项。';
     list.append(el('p','hint',message));
-    if(!preferred&&filters.level!=='all'&&state.source!=='hf'){
+    if(!preferred&&filters.level!=='all'){
       const widen=el('button','widen','查看全部层级');
       widen.onclick=()=>$('#levels [data-level="all"]').click();
       list.append(widen);
     }
     document.body.classList.remove('reading');
-    article.replaceChildren(el('p','hint',state.source==='hf'?'请从全部来源或 arXiv 具身科研继续浏览。':'请选择论文'));
+    article.replaceChildren(el('p','hint','请选择论文'));
     document.title='Ohana Research · 个人科研论文库';
     ++currentRead;
     if(!preferred)history.replaceState(null,'',location.pathname);
@@ -348,6 +414,8 @@ function appendPage(start){
   }
 }
 function status(p){
+  if(p.externalOnly)return p.brief?'正文速览':'待生成速览';
+  if(p.brief&&!p.report)return '正文速览';
   if(p.report)return p.core_incomplete?'L2 核心信息不全':'L2 全文';
   if(p.status==='screen_pending')return '待初筛';
   return p.category?'L1 · '+p.category:'L1 初筛';
@@ -376,6 +444,13 @@ function scores(container,p,initial=false){
 }
 function heat(p){
   const node=el('span','hot');
+  const event=p.events?.[state.source];
+  if(event){
+    const value=event.upvotes??event.position??event.rating;
+    if(value!=null)node.append((event.source==='hot'?'#':event.source==='hf'&&event.upvotes!=null?'↑ ':event.source==='radar'?'评分 ':'顺序 ')+value);
+    node.title=eventLabel(event);
+    return node;
+  }
   const f=p.signals||{};
   if(f.hf_upvotes?.value!=null)node.append('HF '+f.hf_upvotes.value);
   if(f.github_stars?.value!=null)node.append(icon('star',14),String(f.github_stars.value));
@@ -392,9 +467,9 @@ function card(p){
   box.dataset.id=pid(p);
   const row=el('div','row');
   if(!read(p))row.append(el('span','unread'));
-  const date=el('time','',p.date.slice(5));
-  date.dateTime=date.title=p.date;
-  row.append(el('span','badge blue','arXiv'),badge(p),date);
+  const date=el('time','',displayDay(p).slice(5));
+  date.dateTime=date.title=displayDay(p);
+  row.append(el('span','badge blue',externalSource()?names[state.source]:p.sources.map(k=>names[k]).join(' · ')),badge(p),date);
   const book=el('button','book'+(saved(p)?' on':''));
   book.setAttribute('aria-label',saved(p)?'取消收藏':'收藏');
   book.append(icon('star',17));
@@ -414,7 +489,8 @@ function card(p){
 }
 function url(p){
   const result=new URL(location.pathname,location.href);
-  result.searchParams.set('date',p.date);
+  result.searchParams.set('date',displayDay(p));
+  if(externalSource())result.searchParams.set('source',state.source);
   result.searchParams.set('paper',pid(p));
   return result;
 }
@@ -479,14 +555,20 @@ function renderReport(node,md){
   }
 }
 async function paperInfo(node,p){
-  node.append(el('h4','','论文信息'),el('p','','来源 · arXiv 具身科研'),
-    el('p','','公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)));
+  node.append(el('h4','','论文信息'),el('p','','来源 · '+[...new Set([...(p.externalOnly?[]:['arxiv']),...p.sources])].map(k=>names[k]).join(' / ')),
+    el('p','',p.externalOnly?'首次发现 · '+p.discovered:'公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)));
+  if(p.published)node.append(el('p','','首次提交 · '+p.published));
+  if(!p.externalOnly&&p.discovered)node.append(el('p','','外部首次发现 · '+p.discovered));
+  for(const event of Object.values(p.events||{})){
+    node.append(el('p','',eventLabel(event)+' · 采集于 '+event.at));
+  }
+  if(p.events?.radar)node.append(link('Embodied AI Radar · CC BY 4.0','https://embodied-ai-radar.com/'));
   if(p.directions.length)node.append(el('p','','浏览方向 · '+p.directions.join('、')));
   if(p.report?.endsWith('-c14.md'))node.append(el('p','','历史 L2 实验 · Run 49004307789'));
   const initial=el('div','meta',p.score!=null?'历史初筛':'L1 初筛');
   scores(initial,p,true);
   if(p.category)initial.append('分类 '+p.category);
-  node.append(initial);
+  if(!p.externalOnly)node.append(initial);
   const names={hf_upvotes:'HF Upvotes',github_stars:'GitHub Stars',alphaxiv_rank:'alphaXiv 榜单位置',
     radar_rating:'Radar 评分',radar_curated:'Radar Curated',radar_picks:'Radar Recent Picks'};
   for(const [name,label] of Object.entries(names)){
@@ -500,7 +582,7 @@ async function paperInfo(node,p){
 }
 async function addAbstract(node,p){
   try{
-    const abstract=(await abstracts(p.archive||p.date)).get(pid(p));
+    const abstract=(await abstracts(p.externalOnly?"external:"+p.textDay:p.archive||p.date)).get(pid(p));
     if(abstract){
       node.append(el('h4','','原文摘要'),el('p','',abstract));
       return;
@@ -532,7 +614,10 @@ async function show(p){
   const origin=link('arXiv','https://arxiv.org/abs/'+pid(p));
   origin.append(icon('arrow',14));
   const historical=p.report?.endsWith('-c14.md');
-  meta.append(badge(p),p.date,origin);
+  meta.append(badge(p),origin);
+  if(!p.externalOnly)meta.append('公告 '+p.date);
+  for(const e of Object.values(p.events||{}))meta.append(el('span','badge blue',eventLabel(e)));
+  if(p.checkVersion)meta.append('来源版本待核对 · 当前展示 '+pid(p));
   if(historical)meta.append(el('span','badge blue','历史 L2 实验'));
   const tagList=el('div','tags');
   for(const name of tags(p)){
@@ -569,7 +654,11 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    screening(info,p);
+    if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
+    else if(p.externalOnly){
+      info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
+      addAbstract(info,p);
+    }else screening(info,p);
   }
   const tabs=el('div','tabs');
   const panels=el('div');
@@ -586,7 +675,8 @@ async function show(p){
     tabs.append(button);
     if(tabs.children.length===1)button.click();
   }
-  tab(p.report?'L2 阅读报告':'L1 初筛',info);
+  tab(p.report?'L2 阅读报告':p.brief?'外部速览':p.externalOnly?'原文摘要':'L1 初筛',info);
+  if(p.brief&&!p.externalOnly&&!p.report)tab('L1 初筛',el('div','report'),panel=>screening(panel,p));
   if(original)tab('完整分析',el('div','report'),panel=>{
     for(const child of original.children){
       if(child.tagName!=='SUMMARY')panel.append(child.cloneNode(true));
@@ -607,15 +697,23 @@ function back(){
   document.body.classList.remove('reading');
   if(mobile.matches)history.replaceState(null,'',location.pathname);
 }
+function sourceMode(source){
+  state.source=source;
+  state.linkLevel=null;
+  const sort=$('#sort');
+  sort.querySelector('[value=native]').hidden=!externalSource();
+  sort.value=externalSource()?'native':'priority';
+}
 function reset(){
   Object.assign(state,defaults);
   $('#tag').value=search.value='';
-  $('#sort').value='priority';
+  sourceMode('all');
 }
 async function navigate(){
   const params=new URLSearchParams(location.search);
   const day=params.get('date');
   reset();
+  if(externalSource(params.get('source')))sourceMode(params.get('source'));
   state.days=dates.includes(day)?0:defaults.days;
   $('#date').value=state.days===0?day:'';
   if(!params.has('paper'))back();
@@ -647,7 +745,8 @@ for(const name of ['days',...Object.keys(facets)]){
     if(name==='days'){
       state.days=b.dataset.days==='all'?'all':Number(b.dataset.days);$('#date').value='';refresh();
     }else{
-      state[name]=b.dataset[name];
+      if(name==='source')sourceMode(b.dataset.source);
+      else state[name]=b.dataset[name];
       if(name==='view'&&state.view==='saved'&&allBookmarks()){
         state.days='all';
         refresh();
@@ -665,13 +764,16 @@ adaptLayout();
 window.onpopstate=navigate;
 async function init(){
   const index=await load('library/index.json');
+  if(index.external_pending)$('#pendingExternal').textContent='外部库共 '+index.external_pending+' 篇待补元数据，列表可能不全。';
   dates=index.days.map(d=>d.date);
   legacy={...await load('data/legacy-filters.json')};
   for(const day of dates)delete legacy[day];
-  dates=[...dates,...Object.keys(legacy)].sort().reverse();
+  for(const day of [...dates,...Object.keys(legacy)])baseDays.add(day);
+  for(const day of index.external_days||[])externalDays.add(day);
+  dates=[...new Set([...baseDays,...externalDays])].sort().reverse();
   if(!dates.length)throw Error();
   for(const d of dates)$('#date').add(new Option(d,d));
-  $('#update').textContent='最近公告  '+dates[0];
+  $('#update').textContent='最近更新  '+dates[0];
   await navigate();
 }
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));

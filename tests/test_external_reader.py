@@ -1,0 +1,126 @@
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import Mock, patch
+
+import paper_external as e
+from paper_discovery import merge
+
+PID = "2612.10001"
+DAY = "2026-12-11"
+NOW = "2026-12-15T00:00:00Z"
+META = e.metadata(dict(id=PID, version=1, title="Test", abstract="Original abstract"))
+BODY = b'<article class="ltx_document"><section><h2>Results</h2><p>Private body</p></section></article>'
+
+
+class Reader(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.site = Path(tmp.name)
+        self.root = self.site / "library"
+        e.write_json(self.root / "index.json", {"days": []})
+        self.state = {"schema_version": e.SCHEMA, "papers": {}}
+        merge(self.state, [
+            dict(id=PID, source="hot", observed_at=NOW, position=17),
+            dict(id=PID, source="hf", observed_at=NOW, source_day=DAY, position=3, upvotes=0),
+            dict(id=PID, source="radar", observed_at=NOW, source_day=DAY, rating=1, url="ignored")])
+        self.paper = self.state["papers"][PID]
+        self.paper["metadata"] = META.copy()
+        self.path = self.site / "state.json"
+        e.write_json(self.path, self.state)
+        self.rows = e.inputs(self.site, self.path)
+        self.cache = {}
+        self.fetch = Mock(return_value={"results": [dict(id=PID, version=1, html=dict(
+            status="available", version_status="confirmed", accepted_for_analysis=True,
+            sha256=sha256(BODY).hexdigest(), final_url=f"https://arxiv.org/html/{PID}v1",
+            verification_basis="confirmed"))]})
+        self.message = SimpleNamespace(content='{"title_zh":"测试","brief":"中文速览"}')
+        self.complete = Mock(return_value=SimpleNamespace(model=e.MODEL, usage=None, choices=[
+            SimpleNamespace(finish_reason="stop", message=self.message)]))
+
+    def generate(self):
+        with patch("paper_fulltext_fetch.read_local_html", return_value=BODY):
+            return e.generate(self.rows, {PID}, self.site, self.cache, lambda c: None,
+                              fetch=self.fetch, complete=self.complete)
+
+    def test_three_dates_and_one_cached_brief(self):
+        self.assertEqual(self.generate()[PID], "generated")
+        self.assertEqual(self.generate(), {})
+        self.fetch.assert_called_once()
+        self.complete.assert_called_once()
+        args = self.complete.call_args.kwargs
+        self.assertFalse(args["extra_body"]["enable_thinking"])
+        self.assertEqual(args["max_completion_tokens"], 1024)
+        self.assertIn("Private body", args["messages"][1]["content"])
+        self.assertEqual(e.project(self.site, self.rows, self.cache)["published_briefs"], 1)
+        folder = self.root / "external"
+        events = e.read_json(folder / (DAY + ".json"), [])
+        self.assertEqual({x["event"]["source"] for x in events}, {"hf", "radar"})
+        hot, = e.read_json(folder / "2026-12-15.json", [])
+        self.assertEqual(hot["event"]["position"], 17)
+        self.assertEqual(hot["brief"], "中文速览")
+        self.assertNotIn("Private body", "".join(p.read_text() for p in folder.glob("*")))
+        self.assertNotIn("category", hot)
+
+    def test_cached_version_and_tampering(self):
+        self.generate()
+        self.assertIsNone(e.cached(self.cache, dict(META, version=2)))
+        self.cache[e.binding(META)]["brief"] = "变更"
+        self.assertIsNone(e.cached(self.cache, META))
+
+    def test_no_paid_work_for_report_or_unresolved_version(self):
+        for action in ("reuse_l2", "metadata_pending", "check_version"):
+            self.rows[0]["action"] = action
+            self.assertEqual(self.generate(), {})
+        self.fetch.assert_not_called()
+        self.complete.assert_not_called()
+
+    def test_no_abstract_fallback(self):
+        self.fetch.return_value["results"][0]["html"] = {}
+        self.assertEqual(self.generate()[PID], "body_unavailable")
+        self.complete.assert_not_called()
+
+    def test_invalid_output_never_published(self):
+        self.message.content = '{"title_zh":"测试","brief":"内容","brief":"重复"}'
+        self.assertEqual(self.generate()[PID], "invalid_output")
+        self.assertFalse(self.cache)
+
+    def test_version_conflict_with_l1(self):
+        e.write_json(self.root / "index.json", {"days": [{"date": DAY}]})
+        e.write_json(self.root / "days" / (DAY+".json"), [dict(id=PID, version=2, title="Test", date=DAY)])
+        self.rows = e.inputs(self.site, self.path)
+        self.assertEqual(self.rows[0]["action"], "metadata_pending")
+        self.assertFalse(self.generate())
+
+    def test_corrupt_abstract(self):
+        self.paper["metadata"]["abstract"] = "changed"
+        e.write_json(self.path, self.state)
+        with self.assertRaises(ValueError):
+            e.inputs(self.site, self.path)
+
+    def test_real_parser_with_offline_transport(self):
+        from test_paper_fulltext_fetch import Clock, POLICY, Response, Session, html
+        from paper_fulltext_fetch import acquire
+        import paper_document
+
+        self.rows[0]["external"]["metadata"] = e.metadata(
+            dict(id=PID, version=2, title="Example paper", abstract="A study."))
+        clock = Clock()
+        details = '<section class="ltx_bibliography">Hidden citation</section>'
+        if hasattr(paper_document, "body_ids"):
+            details += '<section class="ltx_appendix"><h3>Proof</h3><p>Hidden appendix</p></section>'
+        session = Session(clock, [Response(POLICY, mime="text/plain"), Response(html(details=details))])
+
+        def fetch(*args, **kwargs):
+            return acquire(*args, **kwargs, session_factory=lambda: session,
+                           gate_path=self.site / "gate", clock=clock, sleep=clock.sleep)
+
+        result = e.generate(self.rows, {PID}, self.site / "private", self.cache, lambda c: None,
+                            fetch=fetch, complete=self.complete)
+        self.assertEqual(result, {PID: "generated"})
+        message = self.complete.call_args.kwargs["messages"][1]["content"]
+        self.assertIn("Scientific paragraph", message)
+        self.assertNotIn("Hidden", message)
