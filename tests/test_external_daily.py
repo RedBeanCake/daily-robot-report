@@ -86,3 +86,11 @@ class Daily(TestCase):
         self.assertEqual(self.today.stop, "cost")
         self.assertNotIn(pid, self.today.today)
         self.assertEqual(daily.pending([row(1)], {}, self.today), [row(1)])
+
+    def test_mixed_library_skips_arxiv_only_in_queue_and_counts(self):
+        rows = [dict(id="2612.12345", library={"status": "l1"}, external=None), row(1)]
+        with patch.object(daily, "ROOT", self.root), patch.object(
+                ext, "generate", return_value={rows[1]["id"]: "not_attempted"}) as generate:
+            result = daily.process(rows, self.root, self.today, lambda: None)
+        self.assertEqual(generate.call_args.args[0], [rows[1]])
+        self.assertEqual(result["pending"], 1)

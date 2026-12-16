@@ -79,7 +79,7 @@ def pending(rows, cache, account):
     jobs = []
     for row in rows:
         pid = row["id"]
-        if row["action"] != "brief_candidate" or pid in account.today:
+        if row.get("action") != "brief_candidate" or pid in account.today:
             continue
         m = row["external"]["metadata"]
         if ext.cached(cache, m):
@@ -158,7 +158,7 @@ def process(rows, private, account, persist, *, fetch=acquire, complete=None):
         persist()
         print("External batch", dict(counts), "CNY charged/reserved", account.spent(), flush=True)
     return dict(outcomes=dict(counts), charged_or_reserved=str(account.spent()),
-                stop=account.stop, download_stopped=download_stop, pending=sum(1 for r in rows if r["action"] == "brief_candidate"
+                stop=account.stop, download_stopped=download_stop, pending=sum(1 for r in rows if r.get("action") == "brief_candidate"
                 and not ext.cached(cache, r["external"]["metadata"])))
 
 
