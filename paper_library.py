@@ -176,7 +176,7 @@ def restore_report(lib, row, source):
 
 class Library:
     """One current record per base ID. Immutable versioned analysis files survive revisions."""
-    def __init__(self, root, today):
+    def __init__(self, root, today, *, ledger_day=None):
         self.root, self.today = Path(root), date.fromisoformat(today).isoformat()
         for folder in ("records", "reports", "runs"):
             (self.root / folder).mkdir(parents=True, exist_ok=True)
@@ -191,8 +191,9 @@ class Library:
         for path in sorted((self.root / "records").glob("*.json")):
             for row in json.loads(path.read_bytes()):
                 self.rows[row["id"]] = row
-        self.run_path = self.root / "runs" / (self.today + ".json")
-        self.run = read_json(self.run_path, {"date": today, "selected": [], "sent": False, "new": []})
+        ledger_day = date.fromisoformat(ledger_day or today).isoformat()
+        self.run_path = self.root / "runs" / (ledger_day + ".json")
+        self.run = read_json(self.run_path, {"date": ledger_day, "selected": [], "sent": False, "new": []})
 
         # Shared daily ledger, separate delivery and selection summaries.
         self.batch = self.run
