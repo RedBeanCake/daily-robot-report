@@ -192,3 +192,7 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 @media(max-width:900px),print {
   #wall,#chooseWall,#reader.has-wall::before,#reader>.peek {display:none}
 }
+#pendingExternal {display:block;padding:5px 9px;color:#667892;font-size:12px;line-height:1.55}
+#pendingExternal[hidden] {display:none}
+[data-source=hot] i {color:#a64b50}
+[data-source=radar] i {color:#287672}
