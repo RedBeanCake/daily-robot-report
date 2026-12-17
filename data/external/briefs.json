@@ -2602,5 +2602,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "2942b0ca702ee03253fad6d3451169949eff8e98f9dac3badaea50b76e19dc6f": {
+    "title_zh": "自我改进的具身智能体：从虚拟世界到真实世界的跨越",
+    "brief": "现有研究多将语言模型的虚拟智能体能力与机器人的物理控制割裂，缺乏一条连贯的发展路径。作者提出EVA概念框架，通过递归自我改进机制，让智能体在虚拟环境中反复试错并逐步增加环境复杂度，最终无缝过渡到真实世界。该框架明确了环境与具身智能体两大核心要素，系统梳理了近期关于环境构建、策略训练及自我进化循环的研究进展，为通向通用物理智能提供了一条潜在路径。主要结果显示，基于GPT-6 Astra等前沿模型直接输出底层动作指令的具身智能体，在RoboDojo模拟基准测试中取得了87.52%的成功率，大幅领先于表现最佳的VLA和WAM策略（分别为43.44%和40.91%）。",
+    "body_sha256": "5181dc6b6f1f4e630bbdfc9dd30fb77b731282a8c7d6af15ed89f2a2b3508b05",
+    "checksum": "61b3565ca4be8be7adee88cad37d2c602121f25180866ede4cd0094279aad2b9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 59850,
+      "output_tokens": 198,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6187d5038c0ce5a6b9aa432dd3f4aeaccca3c2595995a2d45dddf34e0cab894a": {
+    "title_zh": "EZCAM：具身摄影的数据、基准与策略",
+    "brief": "现有方法多依赖2D裁剪或离散搜索，难以实现通用3D构图。作者提出具身摄影范式，构建44万条美学递增轨迹数据及49场景3DGS交互基准。核心改进在于设计基于流匹配DiT的策略，利用美学预训练编码器提供构图先验，并预测32步长时域动作块以克服中间过渡帧的美学非单调性。该策略在闭环控制中动态选择最佳视角，实验显示其在未见评分器下性能领先，盲测人类偏好胜率达93.8%，且能零样本迁移至游戏引擎和实体无人机。",
+    "body_sha256": "733d1ca4743554576ffb38994fa2cc19fb79b4b8b07cbbe91c7879fa0c6f7cdd",
+    "checksum": "24709277f85dfc636bf0755de09f9ad8c6ba573c60cc6d4dbf621c61c56fe11f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10742,
+      "output_tokens": 157,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3f297962e4c9c4bdf730720d3e590d87fc30f76e535afa03c44c251bdd0131cb": {
+    "title_zh": "GigaWorld-Policy-0.6：从人类视频学习灵巧操作",
+    "brief": "现有世界动作模型（WAM）在灵巧操作中受限于机器人演示数据稀缺及模仿策略执行缓慢。本文提出 GigaWorld-Policy-0.6，核心改进在于建立统一的手臂-手部动作表征，并将人类第一视角视频中的手臂末端轨迹与重定向后的灵巧手关节角映射至该空间，使其能与真实机器人数据共同监督动作生成与视觉动力学。此外，引入时间压缩策略学习，通过同步跨帧采样构建动作与视频目标，迫使模型在固定序列长度内预测更大范围的任务进展，从而习得更快速的协调运动。实验表明，该方法在 Bench2Dex 基准上取得 51.37% 的稳定性成功率（SR），较最强基线提升 5.77 个百分点；在真实世界四项灵巧任务中平均 SR 达 65.0%，验证了人机混合训练与时间压缩对提升操作多样性与敏捷性的有效性。",
+    "body_sha256": "390c07edb9d23105f4c37e0ba73c71f98e5d8f8c9c97c5b69d17d78fa19d6001",
+    "checksum": "8bdabcda56bdce73159114b138a349a58fa6a685c89e1da0e85ddd3d03b3be67",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17391,
+      "output_tokens": 230,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3051bddc6ae53b8c527fca16bf885314771ce93962ab92d6ff265a921841f2fd": {
+    "title_zh": "Xiaomi-Robotics-U1：面向具身智能的可控多视角生成与编辑",
+    "brief": "现有具身数据增强依赖深度或法线等中间几何表征进行风格迁移，这导致细粒度表面纹理丢失，且难以直接执行物体的增删改移。作者提出U1模型，改为直接以同步的多视角RGB图像和自然语言指令为输入，通过自回归架构端到端生成编辑后的多视角图像。为解决宽基线相机下的几何一致性问题，U1在训练中联合了基于机器人本体感知状态的场景生成任务，使模型隐式学习双臂构型与相机视锥的投影关系，随后利用VLM奖励的强化学习进一步优化编辑控制精度。实验显示，在336个测试案例中，U1在指令遵循和多视角一致性上均优于包括Nano Banana 2.1在内的九种通用编辑器；使用其生成的增强数据训练策略，使真实机器人任务在分布外场景的成功率从11.1%提升至82.2%。",
+    "body_sha256": "086b0ceb2bd097650540ffc5359d33f9215c5a234317058558d39ed349860d93",
+    "checksum": "d192bc003bd343f4b8a304794b076c7700011d167eae7b3d7bde249cec13a82a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23655,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dbf45e905647feb9de8a736d94cec47edfccee3b672e7f46ba7aa0f015a0cce4": {
+    "title_zh": "ReViSE：从专家干预到纠正性视觉监督的迭代策略改进",
+    "brief": "针对预训练VLA策略在部署环境中因缺乏失败案例监督而难以自我改进的问题，现有方法多依赖昂贵的专家动作轨迹修正。作者提出ReViSE框架，将外部指导转化为基于失败回滚场景的纠正性视觉语言监督。具体而言，利用前沿VLM离线诊断失败原因，生成关于目标定位、接近路径及交互方式的纠正性VQA数据；同时结合成功轨迹与事后重标注指令的动作数据进行联合训练。这种设计通过共享骨干网络更新视觉表征，间接优化动作预测，避免了直接生成高精度7D位姿的高昂Token成本。实验显示，在LIBERO-PRO任务扰动下，经过三轮迭代，ReViSE相比最强基线PLD提升8.40个百分点，且仅消耗GPT-Intervention约13%的Token即保留其90.3%的成功率，证实了低成本隐式纠正的有效性。",
+    "body_sha256": "b696c9bc770a0f4afccb2456d60804ef1b47dda2ea82f275ab71c42a1b6f8250",
+    "checksum": "093ce25fdc936faed0b742b355d80f50508a8f4297cfbafd92a53e72bd717753",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12771,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fafa4983804fc8b7d4173325b0ee7f33ba7bbe0992a5a0f9b20b5a6ed1e18923": {
+    "title_zh": "KnowinAgent-for-RoboDojo 技术报告",
+    "brief": "现有机器人智能体常因依赖固定坐标或忽略物理验证，在双臂操作和布局变化时表现不佳。KARD 将可复用的任务流程与在线几何测量及步数预算管理分离：通过程序化控制协调双臂并即时检查执行结果；利用跨回合审查进化技能，剔除场景特定参数仅保留逻辑；结合主动腕部视角与误差校验的3D几何工具从RGB图像获取精确目标；并在执行中严格规划剩余步数以确保双臂归位。在 RoboDojo 基准测试中，使用 GPT-6 Astra 且无需演示或微调，KARD 在270个评估回合中取得87.60分的综合得分，其中11/12的随机化变体直接复用标准布局技能，显著优于基线方法。",
+    "body_sha256": "26a9053f8284ce45615ad0bdbf652ec5447906d1c574db259579d3e5c93c9f7c",
+    "checksum": "66b54cabd58e11b3739defbd3532ac8c1496600ced554f731e6760e637b93a9d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19409,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0d6e4263b865de06b6fa171a8f26b50cf79915d041b2f55c6f98902a0957868c": {
+    "title_zh": "Nostos：迈向交互式世界生成中的场景持久性",
+    "brief": "现有流式视频生成模型在视角返回时，因历史缓存未对齐当前相机位姿而导致背景漂移。Nostos 提出一种视图对齐的投影记忆机制，在不修改主干网络及 KV 缓存的前提下，通过 3D 视锥重叠检索近期与远期历史帧，并在像素空间将其重投影至实时相机坐标系。为解决移动主体被错误复用的问题，作者设计了带有静态表面先验和 Null 槽位的交叉注意力读取器，仅在高噪声去噪步骤注入记忆以锚定全局布局，低噪声步骤则保留原生生成以确保细节清晰。实验表明，在第三人称游戏回环中，该方法将 Hy-Nomas 的背景 PSNR 从 10.78 dB 提升至 16.46 dB，显著优于 Matrix-Game 3.5 等基线模型。",
+    "body_sha256": "255b4b4119b680c641e086bd1c7a4ae78283f4e433d5b8cf375c5c56880b71c1",
+    "checksum": "503d9d12230127d62c2c177ae57e21a36d1270d0dbdb6d743e6323b37ab41121",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23182,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "51a9a6bf8f51a3b8fbb4292dd9ec0a1ba4b4d0ebafc96b72f215b018873b3715": {
+    "title_zh": "从视觉问题到执行：通过基于证据的智能体后训练学习具身智能体",
+    "brief": "现有方法虽为VLM接入感知工具，但难以有效学习何时调用及如何组合工具输出。EviPilot设计了一个统一的代码化交互框架，利用持久化Python工作空间让模型在静态视觉问答中自主编写代码、调用工具并依据执行反馈修正推理。训练结合冷启动监督微调与结果导向的强化学习，使模型学会获取和使用视觉证据。实验表明，该能力无需环境特定后训练即可迁移至闭环具身任务。在12个离线基准上，EviPilot平均得分达73.44%，显著优于基线；在EmbodiedBench EB-ALF环境中，其任务成功率达70.7%，较同框架下的原始Qwen模型提升9.4个百分点。",
+    "body_sha256": "8c0db9c7a6372d7dc83f0cd60863664bd367805a876a08aeb6c5ab51f4324976",
+    "checksum": "74959ac1664df9bcacbb64a27469cdc008294fd6a270536b5c8e4ef5b803ca6a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 33003,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "40de6c8cccef8edd4fa0d611251366ebdb062bf2f300a5a0c02ba7563be8412f": {
+    "title_zh": "机器人不应从头开始",
+    "brief": "现有方法常因缺乏对经验适用条件的显式建模，导致记忆复用引入错误动作。SnowBall通过在冻结的视觉语言模型（VLM）外构建一个包含“条件案例”和“可复用知识”的记忆代理框架来解决此问题。执行时，VLM依据当前场景检索带适用条件的经验，判断是否需调整参数或重新测量；执行反馈随后驱动记忆代理修订知识及其边界，形成递归优化闭环。实验显示，在RoboDojo基准测试中，该方法达到56.50%的平均成功率；在留出集上，携带经验的库将任务平均成功率从27.3%提升至35.5%，且在真实机器人跨本体迁移及连续交互中显著减少了控制决策次数。",
+    "body_sha256": "a557fd9c48ffbb13602cc4c1235a6592de9801170de7b2434242df72be8febf7",
+    "checksum": "ffc0612a5bf693bac6eca5327767b2f1bef9e3f6c7f0682f2c3d8241502950e7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12162,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dafef48b380803188ac37f457fbe143ee557c44eb37e1d67ed52bd2ddf5561be": {
+    "title_zh": "什么能迁移到动作：将 VLM 能力与 VLA 性能联系起来",
+    "brief": "以往研究多直接对比不同 VLM 骨干网络微调后的机器人操作成功率，缺乏对预训练能力如何具体影响下游控制的系统分析。作者构建了针对操作场景的基准测试，涵盖空间、语义、规划及进度评估四类能力，并区分单视角、多视角和时序输入。通过相关性分析发现，VLM 在匹配输入设置下的问答准确率与闭环控制成功率正相关，其中多视角能力的关联最强。机制上，利用激活修补技术证实深层特征可显著改变动作预测方向，且简单的线性映射能从 VLM 敏感通道部分预测出 VLA 的动作敏感通道位置。实验显示，Qwen3.5-9B 在多视角序列输入下取得了最高的 RoboTwin 平均成功率（88.98%），验证了强 VLM 预训练能力确实能通过适配保留并提升 VLA 性能。",
+    "body_sha256": "26e42aeb2d5b05b41aa8724ed657e496a2331595900b9bf3d38cbb47f94ef0a8",
+    "checksum": "10ac2a2653b974624b1c52dbc326f750788217b882c162fff856b34973c871dc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 50168,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
