@@ -3609,5 +3609,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "31dc1cc555dc7f1f32db5f0384b1da1e3fb752458cbff00da65264c3cc6c1c3e": {
+    "title_zh": "BCA: 双向因果注意力",
+    "brief": "标准因果注意力虽利于生成，但缓存的键值无法吸收后续出现的右上下文，限制了长程依赖建模。现有双向方法要么固定输入范围，要么需每步重编码前缀而丧失缓存复用优势。作者提出 Bidirectional Causal Attention (BCA)，利用分段线性注意力为每个键动态编码其右上下文。核心创新在于“注意力折叠”技术：将右上下文的贡献分解为查询与键特征的点积，从而将其融入标准注意力的额外维度中。这使得模型在保持因果掩码和追加式 KV 缓存的同时，实现自更新的双向解码。训练仅需一次扫描加一次注意力计算，解码时每个 token 只需一次前向传播。实验显示，在相同算力预算下，Full Attention 需多消耗 15–26% 的计算量才能匹配 BCA 的损失；且在 RULER 基准测试中，BCA 显著提升了高达 128K 长度下的长文本性能。",
+    "body_sha256": "3702ea76b532378810408d0210df65a8397d8171b2c46da8ed9c40bd724bbd3b",
+    "checksum": "03ecfb2036b00b61819eb8b9407effd7be9487b4584f2a406d2cdd724c81b133",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17766,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0f1e6b30440b125235ad43100b252cdcb64fe6f7e0132e891656a030cd74d368": {
+    "title_zh": "有界度二部图上的着色与反铁磁 Potts 模型的 NP-难性",
+    "brief": "此前，二部图真着色的近似计数被广泛认为具有类似 #BIS 的中间复杂度，且已知困难性仅覆盖极小范围 $q \\le \\Delta/(2\\ln\\Delta)$。本文证明，只要 $q < \\Delta$，在最大度为 $\\Delta$ 的二部图上以指数因子近似计算 $q$-着色数即为 NP-难，并将此推广至满足 $\\Delta(1-B)>q$ 的反铁磁 Potts 模型。作者引入一种“连接器”组件，使二部图同侧顶点产生排斥交互，从而将 gap MAX-CUT 归约到三色二部图问题；随后通过线性规约逐步增加颜色数量，并利用随机布线路径连接基于随机正则图构造的组件以实现度数缩减。这一方法避免了对组件内部颜色联合分布的高阶矩分析，仅需一阶矩论证即可控制交互强度。主要结果表明，对于任意固定整数 $q \\ge 3$ 和 $\\Delta > q$，存在常数 $c>0$，使得在 $n$ 个顶点的最大度至多为 $\\Delta$ 的二部图上，以 $\\exp(cn)$ 因子近似计算真 $q$-着色数是 NP-难的。",
+    "body_sha256": "6f04a55614f49946a2eb28979c7aedd4af26249c7c53ab945351e7816ede16c1",
+    "checksum": "257d85b5f62074e0e5007f6e82c4f40201676f93feda37353b0c9a16fb3923d4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 44567,
+      "output_tokens": 305,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "df745c7030050f97a4f946d0bac9d6867f2187242ed6734b7d8a025bc283ed2d": {
+    "title_zh": "位切片矩阵乘法中的选择性部分和复用",
+    "brief": "现有位切片加速器的部分和复用（PSR）因追求全模式覆盖，导致硬件开销随复用范围指数或二次增长，限制了扩展性。作者提出“选择性复用”策略，仅保留贡献最高的热点模式。算法层面，HPE通过窗口搜索构建依赖有序的模式集并编码；硬件层面，HPPC利用共享数据通路直接索引缓存这些模式的预计算和。该设计解耦了复用范围与缓存容量，在Gemma3、Qwen3等LLM权重GEMM测试中，相比Transitive Array和LUT Tensor Core分别取得1.32倍和1.38倍的几何平均加速比。",
+    "body_sha256": "cda304e2528868f9a3584ec9fe8ac13dc58cbe99040eeaceced213babff1784f",
+    "checksum": "cd79635d82642b3181e463b1b87ca42f21996465472da8a03252915cac5afe9f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16978,
+      "output_tokens": 167,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6a6fba9fdc6e7d7578556e8107d2b7da83cb7fe123091a73ff8085fb7b4003d8": {
+    "title_zh": "FRAME：面向边缘设备上多具身智能体的事实驱动推理与仲裁",
+    "brief": "现有方法在资源受限的边缘设备上部署小型视觉语言模型时，难以同时处理不断增长的交互历史上下文和跨智能体的任务依赖及资源冲突。作者提出 FRAME 半集中式协调框架，核心改进是将上下文管理与执行调度耦合于一个基于观测和执行反馈的共享协调记忆中。该设计通过持久化记忆板维护环境事实、任务进度和资源状态，为每个智能体生成紧凑且独立的决策视图，使其能独立选择动作；同时由协调器审查动作提案，依据共享状态仲裁资源冲突并管理执行依赖。实验表明，使用 Qwen3-VL-4B-Instruct 模型，FRAME 在 MAP-THOR 基准上的任务完成率从原生方法的 63.91% 提升至 90.97%，且在三个仿真基准上超越了使用 32B 模型的 ReAct 和原生方法。",
+    "body_sha256": "dfd88e755b93f8342c01f0a989e0db792ee3783b2142e6f036b8d031b46e447d",
+    "checksum": "0ca38854e5532c4d558b625261eab5424bc7a7f51551fa82865620e976379e31",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8897,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9e0a038a5698f76ae1d86baa684422a489d042408c4fc757ede81f63755c8fcf": {
+    "title_zh": "我们还需要专门的提示词优化器吗？将编码智能体转化为提示科学家的执行框架",
+    "brief": "现有自动提示词优化方法（如 MIPROv2、TextGrad）在严格评估预算下常因未计量的探测或外层验证导致预算超支，且生成的指令冗长；而无约束的编码智能体虽能遵守预算，却易过拟合训练数据并在提示中泄露敏感信息。本文提出 PS-Harness，通过沙箱环境将现成编码智能体改造为可靠的提示优化器。该框架实施三道关卡：结构长度限制以拒绝臃肿草稿，配对微批次筛查以低成本检测局部回归，以及基于经验 Bernstein 不等式的顺序验证竞速以确保泛化并防止记忆化。实验表明，在 HotpotQA、IFBench 和 PUPA 基准上，PS-Harness 在严格遵守预算的前提下，性能匹配或超越专用优化器，显著缩短提示长度并消除训练数据泄露。",
+    "body_sha256": "108ff1537cca7cf884619b7657b7d84f397d8ed8bf699d0f2c33f5f6d46f18ab",
+    "checksum": "82aa1d75fbab9e2eb465e2557804506e93ec66c66184f887fdfe8df30a7fc19c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20416,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "32525fc3204b400bb1a92c19ec6cde3bc5926722564f4dc831cc070869626677": {
+    "title_zh": "TTRG-Planner：一种鲁棒的多层全局路径规划器",
+    "brief": "现有基于点云断层扫描的规划器（如PCT）依赖原始点云的极值确定层高，对SLAM噪声极其敏感，导致多层场景下成功率骤降。本文提出TTRG-Planner，在点云断层图基础上构建遍历风险图。核心改进包括：用直方图分箱估计地面高度以剔除离群点；在边代价中引入最大坡度约束和障碍物间隙成本，避免贴墙或误判陡坡。该方法无需人工清洗数据，直接处理车载传感器生成的含噪点云。实验表明，在无噪声模拟环境中，其成功率超过97%，与最佳基线持平；而在高噪声多层场景中，当PCT完全失效时，TTRG仍保持70%以上的成功率，并成功在真实四足机器人上完成跨楼层导航。",
+    "body_sha256": "f04a2b453d67fe944d2a9e907a166098b577a92ae81543a4df78d4d1d6ae877b",
+    "checksum": "7e759699cb3ac7358ec4a6dc97eaf0c277104d4046d1dce80dc70603ba999aef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11063,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "686cc8d473d58dc70d85918f62164d418135a196f939837ed01294d74d00bb51": {
+    "title_zh": "RSI-Audit：衡量前沿智能体在递归自我改进中审计强化学习环境的能力",
+    "brief": "现有做法多依赖人工或简单的参考解执行检查来验证基准测试，但这无法捕捉那些仅通过特定参考解、却错误拒绝其他有效实现的“不公平测试”，导致RL训练奖励信号失真。作者构建了RSI-Audit基准，包含40个长程软件工程环境，要求智能体离线分析代码库、提示词和测试套件，精确输出所有不公平的Fail-to-Pass测试ID。该设计摒弃了LLM裁判或模型投票，每个标签均由能绕过测试的有效替代实现作为客观证据支持。实验显示，当前最强编码LLM仍不可靠：Claude Fable 5.2以111美元/次的成本达到57.5% Pass@1，而多数模型表现低于15%的空白基线，且在含多个缺陷的环境中准确率骤降，表明单纯增加推理算力不足以解决环境审计难题。",
+    "body_sha256": "16fd3d3ebba74eff67713c3ff8401ea5cd119f43b63750f43938bdf15b142630",
+    "checksum": "27d4a130c2796c79d596cdfdb07e88170517ccee58f67c494b4530a927ecd3ed",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14662,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dc9b870ef5a931f1c5b5d1c275eaf49194cc4fe6fd35e37af1fdea902f6aa6cd": {
+    "title_zh": "DeltaLoop：控制循环 Transformer 中的残差写入",
+    "brief": "在循环 Transformer 中，现有方法如 Attention Residuals (AttnRes) 通过选择性读取早期表示来优化残差流，但在权重共享下，同一层多次迭代产生的更新方向高度对齐且幅度失控，导致范数激增和有效秩坍塌。作者提出 DeltaLoop，保留原有的深度路由读取机制，仅在注意力输出投影前插入轻量级写入控制器。该控制器先对上下文归一化以消除原始尖峰，接着利用上一轮缓存状态进行软性方向擦除以去除重复分量，最后基于每头统计信息施加有界门控以调节写入强度。实验表明，在 IsoFLOPs 预训练中，DeltaLoop 消除了大模型的扩展瓶颈，在 $1 \\times 10^{20}$ FLOPs 预算下验证损失优于标准循环模型，等效计算效率达到其 1.51 倍，且在 DCLM CORE 基准上准确率提升 1.18 个百分点。",
+    "body_sha256": "2c048d41f92131ffe70afe0235b7e6b74a67a151a08c669c98fc0daf379e7b5e",
+    "checksum": "0c21e1c08c67bb31c3e1646df587e5d077c14ef34ea1eb37b692d224646e1dd0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15294,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9f4f28b5996155ae073aecdd626405a41ac1a7e75b0378fd83a07cc1b0a688a8": {
+    "title_zh": "通过锚定特征对齐与结构保持实现非配对图像到图像翻译",
+    "brief": "现有非配对图像翻译多依赖循环一致性等间接约束，难以建立显式对应关系，且利用预生成模型时常需修改架构。ANCHORS框架引入显式匹配监督：一方面利用目标域图像作为锚点，在特征空间动态聚合语义相似区域以适配目标风格；另一方面通过高阶亲和度匹配保留源图拓扑结构。为解决生成模型噪声输入与图像输入的错位，提出潜在耦合机制，将源图反演至共享潜状态后切换条件生成，无需改动骨干网络即可端到端优化。实验显示，在Horse↔Zebra基准上，该方法相比CycleGAN-Turbo显著降低DINO结构距离（1.8 vs 2.4），并在MRI↔CT医学翻译中取得最优FID与PSNR指标，有效兼顾语义一致性与结构保真度。",
+    "body_sha256": "5d7a6fcce56d6a9c2598da2d4e1ec7504c4b44aa2a9473ed551553e2db889758",
+    "checksum": "21eedded4b41f8b90fd24691e60cf94cada81c4c5e2dc49592f2bc3572ddece0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14698,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
