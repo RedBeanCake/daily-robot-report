@@ -3109,5 +3109,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "4cfa04cc670402b80072f644c8aaed7578ec7a8f99aedcac42cca165b5905b6b": {
+    "title_zh": "Dust：将3D资产编写为代码的小型开源模型",
+    "brief": "现有前沿大模型虽能生成构建3D资产的代码，但小型开源模型因缺乏结构化训练数据而难以胜任。作者提出Sand3D这一紧凑嵌入式语言及11万条统一结构语料，先对Qwen3.5进行监督微调使其掌握可靠语法，再结合包含外观、几何、连通性及绝对尺度检查的强化学习奖励优化输出。该设计解决了小模型直接写通用API易陷入无限循环或截断的问题。实验显示，Dust-9B在三个基准上超越所有参评开源模型（含2.8T MoE），且在3DCodeBench的rigid F1指标上与GPT-5.5和Claude Opus 5.5统计无显著差异，证明通过定制语言与多约束奖励，小模型可高效生成可用3D资产。",
+    "body_sha256": "50ebadf88181b195ca8986c98775fc2968c539e245887a4c65af7fb6ecbd921f",
+    "checksum": "9e331d2aa7dfd272b30bc4bc8ed778d55c72fcaae2cda536aa652f83c85ddef4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23191,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9fa8266f7905993ce383c3d4e0921a925dfd2e05ee8b2f8afe68aaf6efcdf14c": {
+    "title_zh": "从像素到结构：面向视频世界模型的紧凑状态空间记忆",
+    "brief": "现有视频世界模型（如OASIS）主要依赖显式视觉上下文，缺乏对共享环境结构的紧凑表征，导致长程生成一致性不足。本文引入基于Mamba的状态空间记忆分支，通过两阶段训练实现：首先自监督预测下一帧以学习累积的环境摘要，随后与扩散生成器联合微调。该设计使模型能在保留细节的同时，隐式编码布局与几何信息。实验显示，在LoopNav TURN任务中，加入该记忆的OASIS基线PSNR从16.6提升至19.6；结合WorldMem检索机制后，在ABA和ABCA多位置返回任务上指标亦显著改善，验证了状态空间记忆在辅助利用历史证据方面的有效性。",
+    "body_sha256": "b744a662ee7d38ab7b6e7831429055294ba8611f3b537fd324d9d537fb6f700a",
+    "checksum": "9a519b14879c1b100d212e8fc8b9936d4976dcddd90b84f92b96d7a67f63a64d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11871,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5327248a49ed41dee371663fcbbf4540687de4f4e30bcadaf006f1624ba11027": {
+    "title_zh": "Swarm 即热分子：一种 Agentic 通信的热力学",
+    "brief": "现有研究多通过移除消息或强制简短提示来评估多智能体协作，缺乏对消息内容、网络结构及 token 成本的量化分析。作者借鉴统计物理，将 coding agent swarm 视为“热分子”，利用 Shannon 猜测实验测量消息信息量，并定义 agentic temperature（每 nat 信息消耗的 token 数）。通过分析 21-36 个 agent 一个月的通信记录，发现结构化消息（telegrama）虽未缩短长度，但显著提高了回复率；swarm 的网络模式呈现高“热度”，键合关系随任务动态重组。主要结果显示，一个成功合并的代码变更平均消耗约 2,900 至 3,400 个消息 token，而 reviewer 的决策成本高达每 bit 约 35,000 个 token。",
+    "body_sha256": "528a414f056f7670d16bf6254d256f0c901d546f68d80fd253c8e6b8156f8091",
+    "checksum": "697b0066796e37389ff0cc470c902b488008b53b3933ab0086399cda117eca32",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 83363,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "70cce5402f0f8bfa325eef5269014e7c58b168ab4eea0828c99318fc09cc12d8": {
+    "title_zh": "BaGround：用于抗体结合预测的大语言模型基准测试",
+    "brief": "现有研究多利用蛋白折叠模型（PFMs）基于结构预测来筛选抗体，但计算成本高且对界面置信度指标敏感。近期有工作尝试用通用大语言模型（LLMs）直接处理序列，但缺乏在真实盲测场景下区分“记忆效应”与“泛化能力”的系统评估。本文提出 BaGround 基准，构建涵盖专利数据、文献复测和前瞻筛选的136个靶点体系。通过抗原替换、表位掩蔽及独立 BLI 实验验证，严格测试 LLMs 仅凭序列预测结合的能力，以排除单纯依赖训练数据中已知配对关系的捷径学习。\n\n主要结果显示，尽管 Claude Fable 5.2 在专利回顾性任务中优于所有 PFM（Binder-Decoy 胜率 91.9%），但在 IL-7Rα 前瞻筛选中表现不佳，预期十次挑选仅能命中 0.58 个结合剂，远低于 PFMs 的表现；且在 PD-L1 全阴性对照中，多数 LLM 投票产生大量假阳性，表明其未能真正定位结合界面。",
+    "body_sha256": "c4403a1c495f675ae97987ce4bd6469493c75825e0c4dfc5cc824540399220e1",
+    "checksum": "8e1b7d97b79bd9bef166fda5c1124ebff9a50c41d34f088a993593f13b5497e2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14016,
+      "output_tokens": 269,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e19055927716e280a2144989705e36de77fa84900defbb3995b434e06db9ebfa": {
+    "title_zh": "Q-HOP: 多物体第一人称场景中的查询条件化3D手-物姿态估计",
+    "brief": "现有方法要么仅估计单手持握物体的手物姿态，要么只预测多物体姿态而忽略手部信息。Q-HOP提出了一种查询条件化的Transformer架构，通过引入点、框或类别等查询指令，使模型能针对场景中任意指定物体（无论是否被手持）联合估计双手及该物体的3D姿态。其核心改进在于解码器利用交叉注意力将图像特征与手部和查询Token对齐，并设计了针对非手持物体的分离损失以抑制错误接触，以及针对手持物体的接触对应损失以精确匹配几何关系。在HOT3D数据集上，相比最强基线组合，Q-HOP将物体SR@0.05提升至55.9%，并将手物接触误差从20.4 mm显著降低至9.9 mm。",
+    "body_sha256": "cd67d6d627479ca9e543ae261245e3749b32755681b2491350509046b6b9645a",
+    "checksum": "7bc27671434b5542d18828eac6b70c84e8d89d96bb8984cc9f9415fee428776c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11696,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "66ae5ef01f8324e65a89754cb7b27fac4a607c42288a6cc605150b44a61237fa": {
+    "title_zh": "居家睡眠解析：利用生理基础模型在消费级可穿戴设备上进行睡眠分期",
+    "brief": "传统可穿戴睡眠分期常因数据有限而难以准确识别临床定义的睡眠阶段。本研究系统评估了四类生理基础模型（PSG、EEG、PPG及时间序列）向消费级可穿戴信号迁移的能力，重点考察其预训练表征能否优于从零开始训练。方法上，作者冻结各模型权重，提取ZMax设备记录的EEG、PPG和加速度信号嵌入，通过线性探针进行五阶段分类。结果显示，尽管存在模态不完全对齐的问题，PSG基础模型（如OSF和SleepGPT）凭借大规模预训练捕获的睡眠相关特征，取得了最佳性能，macro-F1得分超过50%，显著高于从零训练的基线，证明了跨模态迁移的有效性。",
+    "body_sha256": "3d4afcf262c62bc2fa73ceee6e6ed65714ea06c959fb970a8d46ea7d6ecf0cd4",
+    "checksum": "caf11d30bdff72e686f173a8b1e76a6dd353ed0e319fa027a2d0c60a9c918002",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 4368,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c3c499ae1d5c64a37c390cfe88d355c4575b95cc2ce946e3dc03c898dcdb2a20": {
+    "title_zh": "不变子空间问题否定解的动机性阐释",
+    "brief": "针对Hilbert空间中有界线性算子是否必存在非平凡闭不变子空间这一经典难题，传统方法多依赖紧性或谱理论给出肯定结论，或仅在非自反Banach空间构造反例。本文阐释了近期通过AI辅助生成的首个Hilbert空间反例构造逻辑。作者摒弃直接分析子空间结构，转而将问题转化为向量间的“可达性”判定，即证明任意非零向量经多项式作用后均能与另一向量产生非正交关联。构造上，采用有限维幂零Jordan块（unicellular shifts）序列，通过张量积放大与对角嵌入建立归纳极限。核心创新在于引入随机映射机制：在相邻尺度间，以等概率选择左或右截断投影作为连接算子，利用概率平均效应消除确定性投影带来的范数膨胀，从而保证不同尺度间多项式作用的近似独立性。最终，通过精心选取扰动参数及利用Cayley-Hamilton定理确保全局算子的拟幂零性与无不变子空间性质，实验性地证明了该构造在复可分Hilbert空间上成立。",
+    "body_sha256": "3bd1ede43b13ccfab564dbe9170bd79506df587699ab0a4de373af1612227ce6",
+    "checksum": "fa558d155ce0f50f9011495c7a224265b20ed91d694a456b5d8183d640b849bb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 42516,
+      "output_tokens": 258,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5fab96e535def3c9313ac2a0f9308d3f656afc18ca63c5f3e18266c5ff61e64e": {
+    "title_zh": "DexMem：利用视觉与触觉记忆增强灵巧操作能力",
+    "brief": "现有机器人基准主要评估夹爪场景下的视觉回溯，缺乏对灵巧手操作中因手指遮挡或接触信号消失导致的视觉与触觉记忆能力的系统性测试。作者提出 DexMemArena 基准，包含覆盖状态、序列和身份记忆的18项任务，并设计了 DexMemer 策略。该策略摒弃复杂的独立记忆模块，直接利用共享视觉语言骨干网络，将采样的指尖力历史（图像或文本形式）与近期相机画面融合以预测动作。这种轻量级设计有效保留了交互证据。实验显示，在18项模拟任务和7项物理任务中，DexMemer 平均成功率分别达到34.6%和37.1%，优于所有基线模型，证明其能更有效地处理触觉计数和物体身份追踪等挑战。",
+    "body_sha256": "e04c8e6ae7d75c4e0605a20ec00177c776e8d9fe82e2f544e9dc21be64884deb",
+    "checksum": "cc9f3c5f58d5f9ee70e91fed5b4e4141c72115db93b7cc690ab416cf565eb49c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17067,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7681c2e51af763cfed2e131cd205f0ae67a5cbeca25d59fc745d9195e67478d4": {
+    "title_zh": "Mooring：基于 CXL 内存分层与池化的 AI Agent 沙箱扩展技术",
+    "brief": "现有方案通过快照或压缩回收闲置沙箱内存，但恢复耗时往往超过命令执行时间；单纯增加本地CXL内存则无法解决节点间资源不均及空闲页仍占用DRAM的问题。Mooring利用Agent沙箱大部分时间处于等待状态的特性，在节点内实施内存分层，将最久未活动的沙箱页面迁移至CXL内存，使后续命令可直接访问而无需恢复；跨节点则通过共享CXL内存池实现轻量级迁移，仅传输CPU状态，让沙箱在空闲核心节点上原地访问池化内存。实验表明，在双节点测试平台上，Mooring支持的沙箱数量是DRAM预留基线的3.6倍，命令延迟仅为纯DRAM模式的1.27倍（对比快照方案的4.05倍），且能有效缓解负载不均衡导致的性能下降。",
+    "body_sha256": "9a00f444595ec5e11bcba3991fb92e5f2baa5fe726c67e374058c4df7f9cc9d7",
+    "checksum": "7d1e2d2943aebddfab2972231323af008d6f1a26cd52f500e2279cab7441ef53",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15305,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "16e282d5bf8dc18eebc27fd120c3497efe7861a88981a8177475a11726326671": {
+    "title_zh": "大规模白盒模型服务",
+    "brief": "现有生产级推理引擎（如 vLLM）为追求高吞吐，假设所有请求共享同一前向计算路径且客户端不访问内部状态，这导致无法直接支持需要逐请求控制流和读取中间激活的白盒干预。NNceptor 通过执行虚拟化和按需状态物化解决这一矛盾：它将每个请求的 Python 干预程序视为协程，在模块边界动态同步以合并 GPU 调用并屏蔽多卡分片细节；同时利用内核已写出的紧凑边界状态重建被查询的张量切片，仅在声明的钩子点拆分 CUDA Graph，从而保留融合算子和编译图的性能。在接入未修改的 vLLM 后，NNceptor 在 405B 参数模型上，针对预编译钩子点保留了原生 87–98% 的吞吐量，相比现有动态服务系统，离线吞吐量提升高达 9.2 倍，在线可持续负载提升超过 9 倍。",
+    "body_sha256": "6ce1e9dfaf2fcec66e3734be0a6061dfe6399a25e5a4f2e806e006b75d45ba21",
+    "checksum": "5457768b2d7622089301aec059b329f6b24d392898e2992fc1ce7e765a7e2780",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16027,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
