@@ -1,0 +1,245 @@
+{
+  "research_types": [
+    "具身机器人操作",
+    "策略与基准评测",
+    "VLA与Agent系统",
+    "碰撞安全评估",
+    "Sim-to-Real评测协议"
+  ],
+  "abstract_zh": "机器人在杂乱货架、抽屉和深筐中检索物体时，能在多大程度上避免碰撞？我们在 52 个 FetchBench 任务上用 74 次运行审计六类操作范式，其中 64 次是在 NVIDIA GeForce RTX 4090 GPU 上运行的开源方法，另外 10 次是本地运行、来自两个云端模型家族的五对 computer-use agents。我们使用基于 FCL 的精确三角网格检查，测量严格无碰撞检索（StrictCF）。在 partial point clouds 且没有 oracle grasps 时，最佳开源模块化流水线 GraspGen + VAMP RRT-Connect 解决 21.2% 的任务（11/52）。给定 oracle grasps 时，OMPL RRT-Connect 在 exact meshes 上以 63.5%（33/52）领先。在 partial point clouds 下，Neural MP（30.8%）、OMPL（28.8%）和 VAMP（26.9%）的差距至多为两个任务。固定 OMPL 时，VN-EdgeGraspNet 在 exact meshes 上的 6-DoF grasp generation 以 48.1% 领先，并在 partial point clouds 上与 EdgeGraspNet 同为 17.3%。遮挡条件下，三个 GraspNet-1Billion detectors 的得分为 7.7% 至 13.5%。三个 zero-shot vision-language-action models 得分为 0.0%，而 Fast-RUA-4B 和 Fast-RUA-9B 在使用 VAMP 时均达到 15.4%（8/52）。仅依赖 Cartesian GUI clicks 的 computer-use agents 达到 0.0% 至 3.8%，并未能解决 22 个 shelf tasks 中的任何一个。增加基于深度的 pregrasp poses、lateral alignment 和 VAMP 规划后，gpt-6.3-astra 通过 Codex CLI 将 StrictCF 从 3.8% 提高到 25.0%（13/52，包含 6/22 shelf tasks）。使用 streaming Freefall 时，同一模型按原始协议为 42.3%，但 StrictCF 只有 13.5%，相差 28.8 个百分点。DeepSeek-V4.1-Flash 在最大 reasoning 且无时间上限时达到 9.6% StrictCF，而在 low reasoning 且 300 s 上限时为 0.0%。这些结果表明，需要将 closed-loop control 与 semantic 和 geometric planning 以及局部接触技能结合起来。我们发布 FetchBench++，一个 drop-free 35 N MuJoCo evaluation stack，以及带签名的公开 leaderboard。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人从货架、抽屉、深筐等封闭杂物空间里取出目标且不碰容器，是家庭、仓储和厨房等场景的基础问题。过去两年，运动规划、6-DoF 抓取生成、闭环 VLA、代码执行型 RUA 和 computer-use agents 等六类方法都在各自偏好的测试条件上报告强结果，但还没有在同一 partial observation 和同一 collision audit 口径下被系统比较。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "常见评测有时用完整几何、宽松位移阈值或开放桌面成功条件，容易把轻微撞墙、脏取物和擦碰误判为成功。作者要解决的是：当换成 exact triangle-mesh 审计后，各方法真实可用到什么程度，失败到底卡在规划、抓取、遮挡还是闭环控制。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近原有做法的方法会在完整网格、完整点云或只看位移的宽松指标下报告 SOTA。作者改的是评测口径：把六类方法放到 FetchBench++ 固定 52 个狭窄检索任务上，用 MuJoCo 保持 35 N 夹持，并用 FCL exact triangle mesh 定义 StrictCF，要求目标被取出、干扰物移动小于 0.10 m，并且接近和取出全程都不与静态容器、障碍、机器人本体和随身目标网格碰撞。这样可以把干净成功和脏成功分开。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000014"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "作者把原 FetchBench 的 52 个固定任务搬到 MuJoCo 里，保留程序化场景、FR3 运动学和 35 N 夹持条件，并用 FCL 对三角形网格做硬碰撞检查。成功不是只判断目标被抬出，而是同时要求未撞静态架体、障碍、自碰撞，以及抓取后随目标一起运动的碰撞体积不穿墙。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000014"
+        ]
+      },
+      {
+        "text": "开放轨道按能力拆开：Track A 给真值抓取，只比运动规划；Track B 固定 OMPL RRT-Connect，只比 6-DoF 抓取生成；Track C1 不给真值抓取，把抓取器和规划器两两配对。观测分为 Exact-Mesh、Full-PC 和 Partial-PC，其中 Partial-PC 只用两台固定 RGB-D 相机生成的点云，不喂手腕相机或真值掩码。",
+        "block_ids": [
+          "b000022",
+          "b000023"
+        ]
+      },
+      {
+        "text": "闭环轨道按各自原生输入协议评测：Track C2 测只吃两个 RGB 画面的 VLA，Track D 测 Fast-RUA 的 RGB-D 代码工具，Track E 测纯网页截图点击的 CUA。E1 只做基础点击和笛卡尔控制，E2 额外接入深度反投影预抓、侧向对齐、被携物体估计和 VAMP 规划。",
+        "block_ids": [
+          "b000018",
+          "b000023"
+        ]
+      },
+      {
+        "text": "开放和闭环的审计范围也不同：开放轨道主要检查规划命令序列，闭环轨道检查 60 Hz 实际执行帧；失败被切成起步非法、规划失败、接近碰撞、检索碰撞、物理抓滑等七类，用来区分是没抓到、撞上容器，还是抓不稳。",
+        "block_ids": [
+          "b000015",
+          "b000017"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "本文没有训练新策略。64 次开源运行在独占 NVIDIA GeForce RTX 4090 主机上完成，另外 10 次 CUA 运行在本地 CPU 仿真上成对调用两个云端模型家族。所有方法都用现成权重或开源实现，固定代码 commit，不做 FetchBench 微调、重训或 RL 后训练；任务来自原 FetchBench 的 52 个程序化场景，包括 4 On Table、8 In Drawer、22 On Shelf、18 In Basket。",
+        "block_ids": [
+          "b000012",
+          "b000021",
+          "b000022"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 52 个任务的 FetchBench++ 中，使用双相机 Partial-PC 且无 oracle grasps 时，开源模块化流水线 GraspGen + VAMP RRT-Connect 的 StrictCF 成功率为 21.2%。",
+        "benchmark": "FetchBench++",
+        "task": "cluttered confined retrieval",
+        "metric": "StrictCF success rate",
+        "method": "GraspGen + VAMP RRT-Connect",
+        "baseline": null,
+        "value": 21.2,
+        "unit": "%",
+        "condition": "Partial-PC, no oracle grasps, 52 tasks",
+        "block_ids": [
+          "b000026",
+          "b000042",
+          "b000003"
+        ]
+      },
+      {
+        "text": "在 Exact-Mesh 且给定 oracle grasps 的对照条件下，OMPL RRT-Connect 的 StrictCF 为 63.5%，说明运动规划在完美几何输入上仍有明显上限。",
+        "benchmark": "FetchBench++",
+        "task": "cluttered confined retrieval",
+        "metric": "StrictCF success rate",
+        "method": "OMPL RRT-Connect",
+        "baseline": null,
+        "value": 63.5,
+        "unit": "%",
+        "condition": "Exact-Mesh, oracle grasps, 52 tasks",
+        "block_ids": [
+          "b000026",
+          "b000030",
+          "b000033",
+          "b000003"
+        ]
+      },
+      {
+        "text": "在 direct Codex CLI 的成对 CUA 实验中，gpt-6.3-astra 从原始 GUI 点击的 3.8% 提升到加入深度反投影预抓、侧向对齐和 VAMP 后的 25.0% StrictCF。",
+        "benchmark": "FetchBench++",
+        "task": "cluttered confined retrieval",
+        "metric": "StrictCF success rate",
+        "method": "gpt-6.3-astra with E2 gui-vamp",
+        "baseline": "gpt-6.3-astra with E1 gui-basic",
+        "value": 25.0,
+        "baseline_value": 3.8,
+        "unit": "%",
+        "condition": "Codex CLI, 300 s cap, 52 tasks",
+        "block_ids": [
+          "b000044",
+          "b000047",
+          "b000003"
+        ]
+      },
+      {
+        "text": "在 streaming Freefall E2 下，gpt-6.3-astra 按 Original Protocol 为 42.3%，但 exact mesh StrictCF 只有 13.5%，说明宽松指标会掩盖 15/22 次脏取物。",
+        "benchmark": "FetchBench++",
+        "task": "cluttered confined retrieval",
+        "metric": "success rate",
+        "method": "gpt-6.3-astra Freefall E2 StrictCF",
+        "baseline": "gpt-6.3-astra Freefall E2 Original Protocol",
+        "value": 13.5,
+        "baseline_value": 42.3,
+        "unit": "%",
+        "condition": "streaming Freefall, FR3-patched VAMP, 52 tasks",
+        "block_ids": [
+          "b000026",
+          "b000028",
+          "b000047"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "论文里的 StrictCF 与七类失败分解，对 VLA、机器人 Agent 和世界模型评估有借用价值。只要仿真环境里有可碰撞的刚体几何，就可以把执行轨迹、被携目标体积和固定夹具一起做 exact mesh 检查，避免只看位移、抓成功帧或视频里目标离开原位置就判成功。它尤其适合用于检测策略是否只是钻了宽松指标的漏洞。",
+        "block_ids": [
+          "b000014",
+          "b000015",
+          "b000051"
+        ]
+      },
+      {
+        "text": "E1 与 E2 的对照说明，大型推理模型的空间能力很依赖工具界面：模型可以在截图里选择侧向进入，但不会仅从原始像素可靠生成无碰撞笛卡尔动作。这个机制可以用于 Agent Harness 设计，把慢模型放在语义规划层，几何查询、深度反投影和 collision planner 放在执行层，让模型负责策略选择而不是直接硬控关节。",
+        "block_ids": [
+          "b000023",
+          "b000047",
+          "b000054"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出所有结果都是单种子，1–2 个任务的差距小于随机方差，结构性结论主要依赖至少 5 个任务或 10 个百分点以上的差距。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000019",
+        "b000057"
+      ]
+    },
+    {
+      "text": "开放轨道和闭环轨道审计的轨迹范围、传感器配置不同，跨 track 分数只能看大趋势，不能直接当成同一输入条件下的公平比较。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000016",
+        "b000017",
+        "b000018"
+      ]
+    },
+    {
+      "text": "Track E 中 E2 相比 E1 的提升来自深度反投影、侧向对齐、被携物体估计和 VAMP 的组合包，不能单独归因给 VAMP；不同客户端还同时改变 reasoning、历史、时间上限和 planner patch。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000023",
+        "b000047",
+        "b000057"
+      ]
+    },
+    {
+      "text": "作者承认 MuJoCo 与原 Isaac Gym/PhysX 在微滑移动力学上未必等价，且评测限定在静态 7-DoF 刚体抓取，不包含可变形物体、铰接家具、双臂任务和真机部署。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000012",
+        "b000056",
+        "b000057"
+      ]
+    },
+    {
+      "text": "从分析角度看，这篇工作的核心证据仍是模拟审计，提出的分层架构是经验归纳，需要其他机器人本体和更开放任务族验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000062"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接评估具身操作中的运动规划、6-DoF 抓取、VLA、RUA 和 computer-use agents，属于机器人策略评估与具身基础模型评测的核心相邻问题。",
+      "block_ids": [
+        "b000005",
+        "b000006",
+        "b000020",
+        "b000023"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出 exact mesh collision audit、StrictCF 指标、七类失败分解和 E1/E2 工具包对照。这些机制可迁移到世界模型、VLA 和 Agent Harness 评估中，用于识别干净成功与脏成功，以及把模型决策与几何安全执行分层。",
+      "block_ids": [
+        "b000013",
+        "b000014",
+        "b000015",
+        "b000047",
+        "b000054"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25782",
+    "version": 1,
+    "input_sha256": "9f45bf1d311aac9f2e991c143fa9c6f4edef8bbb588171ca70f20b8c2a52f9f8"
+  },
+  "schema_version": "ohana-v61"
+}
