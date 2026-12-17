@@ -1,0 +1,220 @@
+{
+  "research_types": [
+    "multi-agent embodied coordination",
+    "LLM agents",
+    "code-as-policy",
+    "decentralized robot communication",
+    "runtime protocol synthesis"
+  ],
+  "abstract_zh": "在野外部署的机器人常需与从未遇到过的机器人协作。成功协调可能需要超越高层规划，建立耦合的低层控制，以克服部分可观测、信息不对称或异构性，同时保持安全并适应异步、动态的部署条件。为此，我们提出 Protocols with Code-as-Policy（P-CaP）。P-CaP 使机器人能够根据任务需求开发并部署 ad hoc 通信协议，在保持完全去中心化的同时实现协调控制。每台机器人依赖一个 LLM，先与同伴用自然语言协商消息 schema 和内容。然后，每台机器人将自己那侧协议直接实现到控制代码中。部署后，策略和协议在每台机器人自己的控制循环内运行，与 LLM 解耦；LLM 则随着任务展开继续推理、重新协商和重新部署代码。我们在四个涉及私有信息和互补感知的异步协调任务上评估 P-CaP。P-CaP 在每个任务上均匹敌或超过仅用语言和不使用通信的基线，能够处理时间关键情形，比仅用语言协调更快完成任务，并在混合不同 LLM 驱动的机器人团队中表现良好。网站 — https://www.proroklab.org/protocols-with-cap/",
+  "analysis": {
+    "problem": [
+      {
+        "text": "野外部署的机器人可能临时遇到陌生队友。很多任务里，一个机器人知道的目标、警报或障碍会直接决定另一个机器人下一步怎么动；如果只在自然语言层面商量，LLM 查询延迟太大，等消息回到高层规划时，控制周期已经过去。问题不是让 LLM 多聊几轮，而是让初次见面的机器人在没有事先协议的情况下，边执行任务边建立可运行的通信与控制耦合机制。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000018",
+          "b000019",
+          "b000024"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 Code-as-Policy：让 LLM 直接生成机器人控制代码。作者把这一步改成两条线：LLM 在慢速推理循环里用自然语言协商消息字段、含义和触发条件，再把同一台机器人负责的那半协议写进可部署控制代码；代码在快速控制循环里每个周期读取观测和同伴的结构化消息，同时产生动作和消息。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000029",
+          "b000032"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每台机器人内部有两个并发循环。慢循环负责思考：提示组装模块把本地观测 JSON、同伴 LLM 的语言消息、终端输出、文件内容、策略运行日志和错误状态整理成下一轮提示；LLM 输出被动作解析模块分发，可以发消息、写文件、编辑代码、运行命令、记录备忘，或请求部署新的 policy.py。文件系统里已有导航、避障、状态估计、消息解析等技能库，LLM 可以直接调用或重组成新策略。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "快循环负责执行：Policy Worker 在每次控制步把最新观测和同伴策略消息喂给已部署的 policy.py，输出动作和结构化协议消息。部署动作由 LLM 显式触发，修改代码不会打断当前控制循环；因此消息从被观测到被另一台机器人利用只受控制周期和通信延迟影响，不受 LLM 延迟影响。",
+        "block_ids": [
+          "b000039",
+          "b000040"
+        ]
+      },
+      {
+        "text": "协议不是中央规定出来的，而是两台机器人各写各的代码。自然语言消息和结构化消息走不同通道：LLM 之间谈抽象 schema，部署策略之间传控制周期可用的字段。如果任务中途出现协议没覆盖的事件，LLM 可以继续重新协商并重新部署；从 t=0 起总有 safe default policy，代码出错时回退到安全默认策略。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000046",
+          "b000047"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "没有训练或微调模型，评估是零样本实时推理。基座为四个 LLM backbone；每台机器人带人工 skill library 和 policy.py 骨架。任务在仿真中随机布局，每任务–backbone 五颗随机种子，cross-play 三颗随机种子，T_max=6 分钟；真实机器人只做 Crossed Waypoints 的五个 episode。",
+        "block_ids": [
+          "b000035",
+          "b000050",
+          "b000060",
+          "b000076"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在四个异步协调任务的零样本自玩中，使用最强 backbone 时，P-CaP 每个任务都达到 5/5 成功率；不使用通信的 CaP 在这四个任务上均为 0/5。",
+        "block_ids": [
+          "b000060",
+          "b000064"
+        ],
+        "benchmark": "Private Alarm / Crossed Waypoints / Blind Guidance / Blind Guidance with hazards",
+        "metric": "episode success rate",
+        "task": "四个任务 self-play",
+        "method": "P-CaP",
+        "value": 5,
+        "unit": "/5 episodes",
+        "baseline": "CaP",
+        "baseline_value": 0,
+        "condition": "T_max=6 min; five seeds per task-backbone; strongest backbone"
+      },
+      {
+        "text": "在 Blind Guidance 任务上，仅语言通信的 CaP 成功 3/5 次，而 P-CaP 成功 5/5 次，说明需要快速进入控制循环的信息不能只靠 LLM 对话传递。",
+        "block_ids": [
+          "b000064"
+        ],
+        "benchmark": "Blind Guidance",
+        "metric": "episode success rate",
+        "task": "Blind Guidance self-play",
+        "method": "P-CaP",
+        "value": 5,
+        "unit": "/5 episodes",
+        "baseline": "CaP with communication",
+        "baseline_value": 3,
+        "condition": "T_max=6 min; five seeds; strongest backbone"
+      },
+      {
+        "text": "真实 Robomaster 机器人上运行 Crossed Waypoints，使用 Gemini 3.8 Flash 和同一套 P-CaP 系统时，五个 episode 全部成功，中位完成时间为 240.6 秒。",
+        "block_ids": [
+          "b000076"
+        ],
+        "benchmark": "Crossed Waypoints",
+        "metric": "median completion time",
+        "task": "real-robot deployment",
+        "method": "P-CaP",
+        "value": 240.6,
+        "unit": "s",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "five real episodes; Gemini 3.8 Flash; same T_max=6 min budget"
+      },
+      {
+        "text": "模型选择决定协议能否形成：Gemini 3.8 Flash 在四个任务上至少 4/5 成功，而 DeepSeek V4.1 Flash 在两个 Blind Guidance 变体上失败。",
+        "block_ids": [
+          "b000065"
+        ],
+        "benchmark": "four tasks self-play",
+        "metric": "episode success rate",
+        "task": "Gemini 3.8 Flash P-CaP",
+        "method": "P-CaP",
+        "value": 4,
+        "unit": "/5 episodes",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "T_max=6 min; five seeds per task-backbone"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可以借用它的双循环机制：让 LLM 只在慢速通道里协商接口、写代码和重新部署，把低延迟动作控制留在本地运行层。这对异构 agent、机器人工具调用、多智能体通信协议动态生成等场景有参考意义，尤其是在需要临时约定消息字段、但控制信号又不能绕开 LLM 延迟的时候。",
+        "block_ids": [
+          "b000028",
+          "b000032",
+          "b000040",
+          "b000044",
+          "b000046"
+        ]
+      },
+      {
+        "text": "另一个可借鉴点是 cross-play 评估：不同 LLM 驱动的机器人配对时，单个模型自玩的成功率未必能预测协作表现，这对评测多智能体 agent harness 或异构具身系统很有用。",
+        "block_ids": [
+          "b000060",
+          "b000074"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出当前评估简化了部署条件：机器人是 2D holonomic 本体，观测无噪声，点对点通道可靠；未覆盖视觉/LIDAR、机械臂等本体、不可靠通信和更复杂感知。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000050",
+        "b000081"
+      ]
+    },
+    {
+      "text": "证据规模仍偏小：主仿真只报告四个任务、少量种子和 cloud inference；真实机器人只在 Crossed Waypoints 上做了五个 episode，不能判断更复杂操作或长时运行。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060",
+        "b000076"
+      ]
+    },
+    {
+      "text": "失败分析显示推理轮次不足、LLM 输出格式解析失败、策略 bring-up 错误和控制逻辑问题仍会拖垮系统，说明方法依赖强 LLM 指令跟随和稳定的本地代码工程。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000071",
+        "b000037"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文没有进行模型训练或微调，正文报告的是一组零样本 LLM 推理与代码生成评估。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心是 LLM Agent 驱动的去中心多机器人实时协调、协议生成与代码化部署，直接匹配 agent systems 和具身多智能体协作方向。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000028"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "双循环代码化协议机制可能迁移到需要低延迟工具调用或多智能体接口协商的具身系统：将高频控制信息编译进本地运行层，LLM 异步负责协商、监控和重部署；该迁移逻辑清晰但仍需在更广任务中验证。",
+      "block_ids": [
+        "b000032",
+        "b000040",
+        "b000044",
+        "b000046"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25186",
+    "version": 1,
+    "input_sha256": "fad526f7b67e5f8f75a9451edd6558aa44179a7668543e5f0c3d139dd54aaf40"
+  },
+  "schema_version": "ohana-v61"
+}
