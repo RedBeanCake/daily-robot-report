@@ -341,66 +341,47 @@
   },
   {
     "id": "2612.24998",
-    "version": 1,
+    "version": 2,
     "title": "Grounding Dexterous World Action Models in Physical Representations",
     "content_hashes": {
       "title_sha256": "d46280c2b116cc5909822844b1ffc5a6dbcc0f8000494745ce43571076ec6144",
       "abstract_sha256": "3c5b7f3a3cdb7f2c9a27e48ce40f4e85d1505681e6b833bd2afb6514ed3fd8d8"
     },
     "date": "2026-12-16",
-    "archive": "2026-12-16",
+    "archive": "2026-12-17",
     "tags": [
       "世界模型"
     ],
-    "status": "pending",
+    "status": "l1",
     "l1": {
       "id": "2612.24998",
       "title": "Grounding Dexterous World Action Models in Physical Representations",
+      "index": 4,
+      "inspiration_reason": "提出物理因子分解机制，将灵巧手视频-动作对应关系分解为3D点流、运动学拓扑和机器人动作，利用前向运动学约束保证关节命令的可解释性。该显式物理建模方法可迁移至复杂灵巧操作的世界模型，解决像素观测不足导致的对应关系模糊问题。",
+      "uncertain": false,
+      "inspiration": 5,
+      "relevance": 5,
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "index": 6,
-      "uncertain": false,
-      "exclude_reason": "",
-      "inspiration": 5,
-      "inspiration_reason": "利用物理先验（3D点流、运动学拓扑）显式约束视频动作对应关系，解决灵巧手像素观测不足问题，该物理因子分解范式可直接迁移至其他复杂具身模态对齐任务。",
-      "relevance": 5,
-      "title_zh": "基于物理表示的灵巧世界动作模型",
+      "title_zh": null,
       "topic": "世界模型",
-      "contribution": "提出 Sage-DexMan，通过联合预测视频、3D点流、手部拓扑和机器人动作，利用物理约束显式建立灵巧手动作与视觉观测的对应关系，提升真实世界操作成功率。",
-      "field_warnings": [],
+      "contribution": "提出Sage-DexMan，一种基于物理表示的灵巧操作世界动作模型(WAM)，联合预测视频、3D点流、运动学拓扑和机器人动作，通过物理约束增强动作-视频的对应关系，显著提升灵巧操作成功率。",
+      "field_warnings": [
+        {
+          "field": "title_zh",
+          "reason": "no_chinese_characters"
+        }
+      ],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-16T13:12:33.597462+00:00",
-      "announcement_date": "2026-12-16",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      5,
-      5,
-      0,
-      0,
-      309,
-      "2612.24998"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-16",
-    "triggers": [],
-    "first_key": "261edeae6ec0aaaa65e72407b9181f9df205dd04ef60f60c187c558ced3c4a15"
+    }
   },
   {
     "id": "2612.24990",
@@ -1567,66 +1548,42 @@
   },
   {
     "id": "2612.24688",
-    "version": 1,
+    "version": 2,
     "title": "Think, SteerACT, and Verify: Orchestrating Intent-Driven Robot Systems in Real Time",
     "content_hashes": {
       "title_sha256": "9cbbd8ef37e091126919f9251ee6e57b794684cbed4aa2c8b0169a8b36134eff",
       "abstract_sha256": "4c9600c69cbf72b9ff4c20f6e6cc98f0d46949d4b8ac217380450d97b7223c77"
     },
     "date": "2026-12-16",
-    "archive": "2026-12-16",
+    "archive": "2026-12-17",
     "tags": [
       "Agent系统"
     ],
-    "status": "pending",
+    "status": "l1",
     "l1": {
       "id": "2612.24688",
       "title": "Think, SteerACT, and Verify: Orchestrating Intent-Driven Robot Systems in Real Time",
+      "index": 5,
+      "inspiration_reason": "提出双时间尺度框架TSV，保持预训练骨干网络冻结，利用空间注意力偏置和锚定时间记忆引导视觉编码器。这种低延迟、模块化的推理机制可迁移至资源受限的具身系统，有效缓解灾难性遗忘并提升长程操作效率。",
+      "uncertain": false,
+      "inspiration": 4,
+      "relevance": 4,
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "index": 7,
-      "uncertain": false,
-      "exclude_reason": "",
-      "inspiration": 5,
-      "inspiration_reason": "TSV框架采用双时间尺度解耦策略，通过空间注意力偏置和锚定时序记忆引导冻结视觉编码器，并在控制循环外按需调用规划模块。这种冻结主干、外挂轻量级时空引导与异步验证的范式，为解决VLA/WAM灾难性遗忘与高数据需求提供了明确的技术路线。",
-      "relevance": 5,
-      "title_zh": "思考、转向与验证：实时编排意图驱动的机器人系统",
+      "title_zh": "Think, SteerACT, and Verify: 编排意图驱动的实时机器人系统",
       "topic": "Agent系统",
-      "contribution": "提出TSV轻量级双时间尺度框架，保持预训练骨干网络冻结，通过空间注意力偏置和锚定时序记忆在控制率下引导视觉编码器，并在控制循环外按需进行子任务规划与重规划，显著降低延迟并提升长 horizon 操作成功率。",
+      "contribution": "提出TSV轻量级双时间尺度框架，冻结预训练骨干，通过Think进行任务规划，SteerACT利用空间注意力和时间记忆引导视觉编码，Verify驱动状态转换，实现低延迟和高成功率。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-16T13:12:33.344632+00:00",
-      "announcement_date": "2026-12-16",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      5,
-      5,
-      0,
-      0,
-      330,
-      "2612.24688"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-16",
-    "triggers": [],
-    "first_key": "b322973dc8a0c64d4dd768a3a237a0e932363ac0ae2ab09d9f66b9ac7c80113d"
+    }
   },
   {
     "id": "2612.24678",
@@ -3645,66 +3602,42 @@
   },
   {
     "id": "2612.23979",
-    "version": 1,
+    "version": 2,
     "title": "UViP: Learning Action-Aligned Sensor Utility for Adaptive Visuotactile Manipulation",
     "content_hashes": {
       "title_sha256": "199b3e98a9a0f23a334768c47af9de83af1280f4a81cbb034bff33043665f164",
       "abstract_sha256": "2cf6b9f16632b881d11454a9542c00d77b97b7017a1a001dafaa2d46f302779f"
     },
     "date": "2026-12-16",
-    "archive": "2026-12-16",
+    "archive": "2026-12-17",
     "tags": [
-      "具身基础模型"
+      "生成式模型"
     ],
-    "status": "pending",
+    "status": "l1",
     "l1": {
       "id": "2612.23979",
       "title": "UViP: Learning Action-Aligned Sensor Utility for Adaptive Visuotactile Manipulation",
+      "index": 6,
+      "inspiration_reason": "提出UViP框架，从专家演示中提取无监督的连续传感器效用信号，用于调制感官特征和指导注意力。该自动感知效用估计机制可迁移至多模态具身Agent，优化视觉-触觉融合策略，提升接触条件下的操作适应性。",
+      "uncertain": false,
+      "inspiration": 4,
+      "relevance": 3,
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "index": 3,
-      "uncertain": false,
-      "exclude_reason": "",
-      "inspiration": 4,
-      "inspiration_reason": "UViP从专家演示中自动提取连续感官效用信号，无需人工标注即可指导特征调制与注意力分配，这种数据驱动的感知重要性评估机制可直接迁移至多模态融合与稀疏感知建模。",
-      "relevance": 4,
-      "title_zh": "UViP：学习动作对齐的传感器效用",
-      "topic": "具身基础模型",
-      "contribution": "提出UViP框架，通过测量掩码各传感器组对冻结教师损失的改变，从专家演示中提取连续的带符号传感器效用；学生策略根据历史观测预测这些效用，并据此调制感官特征和指导注意力，显著提升了视觉触觉操作任务的成功率。",
+      "title_zh": "UViP: 学习动作对齐的传感器效用以进行自适应视触操作",
+      "topic": "生成式模型",
+      "contribution": "提出UViP框架，无需额外标注即可从专家演示中提取连续传感器效用，指导学生策略调制感官特征和指导注意力，在ManiFeel等基准上显著提升视触操作成功率。",
       "field_warnings": [],
-      "category": "A",
-      "decision": "core_relevant",
+      "category": "B",
+      "decision": "technical_inspiration",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-16T13:12:51.868872+00:00",
-      "announcement_date": "2026-12-16",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      4,
-      4,
-      0,
-      0,
-      366,
-      "2612.23979"
-    ],
-    "reason": "double_four",
-    "waiting_since": "2026-12-16",
-    "triggers": [],
-    "first_key": "9e6a8284299e82fd46ee8066940c8406d47f284c98ff8b0d4b4291969a6b8d1e"
+    }
   },
   {
     "id": "2612.23959",
@@ -4766,66 +4699,42 @@
   },
   {
     "id": "2612.23741",
-    "version": 1,
+    "version": 2,
     "title": "Lumo-2-PT: Post-Training Lumo-2 for Fine-Grained Language Control",
     "content_hashes": {
       "title_sha256": "222dfffb7b7652e0d74d8942604331fd20df6ad25ced4767d6ce4152642674b5",
       "abstract_sha256": "70cd0850b1063c399618df808eaa4c24fa94639d2770c69b786b5b4f4a185153"
     },
     "date": "2026-12-16",
-    "archive": "2026-12-16",
+    "archive": "2026-12-17",
     "tags": [
-      "具身基础模型"
+      "策略学习"
     ],
-    "status": "pending",
+    "status": "l1",
     "l1": {
       "id": "2612.23741",
       "title": "Lumo-2-PT: Post-Training Lumo-2 for Fine-Grained Language Control",
+      "index": 7,
+      "inspiration_reason": "提出基于动词短语的动作类型标签和后训练采样调整机制，通过Bandit算法优化不同动作类型的采样概率。该后训练微调策略可迁移至大型VLA模型的指令跟随能力优化，缓解多技能学习中的灾难性遗忘问题。",
+      "uncertain": false,
+      "inspiration": 3,
+      "relevance": 4,
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "index": 2,
-      "uncertain": false,
-      "exclude_reason": "",
-      "inspiration": 4,
-      "inspiration_reason": "基于验证损失动态调整动作类型采样概率的Bandit机制，可迁移至具身基础模型的后训练阶段，有效缓解多任务指令微调中的灾难性遗忘问题。",
-      "relevance": 5,
-      "title_zh": "细粒度语言控制的VLA后训练",
-      "topic": "具身基础模型",
-      "contribution": "提出Lumo-2-PT框架，利用Bandit算法根据验证损失动态调整15种动作类型的采样概率，解决VLA模型在细粒度指令微调中的灾难性遗忘问题，显著提升物理机器人长程任务成功率。",
+      "title_zh": "Lumo-2-PT: 面向细粒度语言控制的Lumo-2后训练",
+      "topic": "策略学习",
+      "contribution": "提出Lumo-2-PT后训练方法，利用动词短语作为动作类型标签，通过Bandit算法调整采样概率，使VLA能够可靠地遵循细粒度自然语言指令，并在物理机器人上验证了有效性。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-16T13:12:47.744538+00:00",
-      "announcement_date": "2026-12-16",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      5,
-      4,
-      0,
-      0,
-      385,
-      "2612.23741"
-    ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-16",
-    "triggers": [],
-    "first_key": "856edeed48337a3961d0f00fc03c7ba75dd0cd6d470204f82b7f38f3dffff0c4"
+    }
   },
   {
     "id": "2612.23736",
