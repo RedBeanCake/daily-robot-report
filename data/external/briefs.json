@@ -3479,5 +3479,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "3a53696da94ab0b9b3d9da4938e72493d74fbc616326dfcc1b11980e5e519e6b": {
+    "title_zh": "DescripTok：让视觉 Token 对人类可读",
+    "brief": "现有 LVLM 解释方法多将视觉特征映射为概念列表或词袋，缺乏语义丰富度。本文提出 DescripTok，通过可学习的文本瓶颈，将每个不透明的视觉 token 转化为自由形式的自然语言描述。具体而言，作者设计了一个轻量级语言模型作为“描述器”生成文本，并用一个基于 T5 的“编码器”从文本重建原始视觉 token，从而在保持下游任务性能的同时实现细粒度检查与开放词汇控制。训练分为两阶段：先利用预训练 LVLM 生成的区域描述对进行监督预训练，再通过循环一致性损失和强化学习进行无监督微调以优化重建质量。实验表明，在 Qwen2.5-VL-7B 上应用该瓶颈后，VQA 平均准确率仅从 73.2% 降至 70.4%，且显著优于基线方法，支持通过编辑文本直接引导模型感知。",
+    "body_sha256": "139cbcbdd9df2bec7cfde923809a1fed2404701bbe22e30aa2444b08e8791d85",
+    "checksum": "390d5fa57e9c0f3a5d8f58ce2a670f32c12f79ead0e567dcc81b07d42f808f61",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11268,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "452715d108f7ded1c4e2422a1f60eddbddd15a3e653bbd930805cf270b5da7ec": {
+    "title_zh": "带权重的读书法改进了 Ramsey 数的上界",
+    "brief": "在估计对角线 Ramsey 数 $R(k,k)$ 时，现有方法多依赖固定大小的顶点集或均匀权重，导致在蓝色步骤中难以保留足够的“书页”（即候选顶点），从而限制了归纳步的增益。作者提出了一种加权归纳法：给两个顶点集分配概率权重以最大化一个基于红边密度的势函数；关键改动在于蓝色步骤不再裁剪页面集合，而是通过重新调整权重来保留所有页面。这种设计使得当蓝色步骤失败时，红色步骤能比传统无权重归纳保留更大比例的势函数，进而获得更优的底数。该证明完全无需计算机辅助，仅靠计算器验证参数即可。最终结果将 $R(k,k)$ 的上界底数降至 $3.546$，优于此前 Lu 和 Wang 的 $3.69507$ 以及 Campos 等人的 $3.9922$，同时也给出了三色和四色 Ramsey 数的新显式上界。",
+    "body_sha256": "39d8baf90029db5894211e717a2da7dba1537381f0b3f6d58fccc1a4d1a9ccfb",
+    "checksum": "b44609b4b348f1a81c0c6084e8d26a86afcca2a677e719de85756431ed0916b5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32934,
+      "output_tokens": 236,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c9fe151d732b8c35c567d57632d564ec192badbc7d266bbdcd4d78f1b4073e56": {
+    "title_zh": "具有亚临界长程非线性的一维散焦非线性薛定谔方程的初值散射问题",
+    "brief": "针对一维散焦非线性薛定谔方程，此前Hayashi等人虽确定了相位修正，但要求初始数据满足加权解析性及模的多项式下界。本文放宽条件，仅假设初始数据在带二次权重的L2空间中小即可证明L2修正散射，允许数据有零点且无需空间导数。作者改进了Kawamoto和Mizutani为终值问题设计的修正能量方法，将其适配于从解自身恢复渐近轮廓幅值的初值问题。通过构造包含模梯度的修正能量，利用密度演化恒等式抵消了线性化方程中关于二阶导数的关键非线性项，从而控制了v_{yy}的增长并确定相位修正。主要结果表明，当非线性指数sigma严格介于13/5和3之间（即4/5 < sigma < 1）时，对于小初值，解以O(epsilon t^{1-3sigma/2})的速率收敛至带有特定对数或多项式相位修正的唯一L2渐近轮廓W。",
+    "body_sha256": "801b0bc50210fe54c709c25e744fa9d33c9be22034a11b5eda3405d37679c895",
+    "checksum": "61e029f540413eb0107559c68458575757b36d0647ab7ce8c1b2085f56f739d2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 40051,
+      "output_tokens": 257,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dd56c36ae7dff8774b75c2406974bb6b037c02b2d1b2509c524bcfee5d9d57ec": {
+    "title_zh": "本地隐私多重采样",
+    "brief": "现有本地差分隐私（LDP）采样方法多局限于纯LDP下的单样本生成，若通过基础组合扩展至多样本，会导致效用严重退化。本文针对近似和Rényi-LDP框架，提出了一种原理性的多重采样方案。作者首先推导了单样本问题的闭式极小极大最优解，发现其具有简单的截断结构；随后利用隐私损失随机变量（PRV）对最优单采样器进行紧密组合，构建了多采样器。这一设计避免了传统数值近似的误差，实现了隐私曲线的精确刻画，并证明了在大量样本下效用差距随样本数平方根倒数衰减。实验表明，该方法在合成及真实数据集上的数据质量、下游Top-k选择准确率及稀有模式覆盖率上，均显著优于基于分布学习的基线及纯LDP采样基线。",
+    "body_sha256": "414e37d613fc1d0612a5c63a32a5fd396a2fdf90d984ca29f6b3e9b6a3799bfb",
+    "checksum": "911a3daf0131888145caa68c67d38a478bd248b2655626f7b4b56ce7169291a0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13473,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8bc70e198655326cd943367b993bcb2952106de3cbf742a057d0b041272c9fa3": {
+    "title_zh": "大语言模型音系能力的跨语言公平性：G2P 转换与 IPA 理解",
+    "brief": "现有研究多局限于单一语言的语音转换或仅将 IPA 作为辅助提示，缺乏对 LLM 在广泛语言中音系能力及其公平性的系统评估。本文针对 Qwen、GLM、GPT 等九种模型，在 108 种语言上测试字素到音素（G2P）转换，并在 60 种语言上进行正字法与全 IPA 输入的阅读理解对比。实验发现，不同模型在各语言上的错误率排名高度一致，低资源语言面临显著更高的音素错误率，且该差异主要受语系而非文字系统驱动。尽管模型口头置信度能反映音素层面的接近程度，但在高置信度下精确匹配准确率极低，尤其在低资源语言中不可靠。此外，五个目标语言示例能有效缩小高低资源间的绝对差距，而模型升级和推理努力则可能扩大这一差距。",
+    "body_sha256": "627ea528e9ec39688c370178e270910388f048dbf56c2c838d65ec506380c7e0",
+    "checksum": "d7053b14e32f0134d22be4117fe4ae0ecc0efa00ead4d06f730ee7a05f7d0c90",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 58447,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8b1fb32c8c3b8af6394a1437f94b7ca735c044203eded56a04aaed7a5c8d8616": {
+    "title_zh": "SemPose-Fi：基于语义CSI传输的无标签跨环境Wi-Fi姿态估计",
+    "brief": "现有Wi-Fi人体姿态估计在跨环境部署时，因无线传播特性差异导致严重域偏移，通常需目标场景数据重训或硬件校准。SemPose-Fi将任务重构为语义通信问题，核心改进在于引入双向量量化（VQ）码本，显式解耦可迁移的姿态语义与环境特定传播特征。执行上，边缘端仅量化并上传紧凑的语义索引，原始CSI与环境表征保留本地；服务端冻结解码器，通过TTVQ-A算法利用无标签目标CSI联合适配编码器与码本，实现免标注测试时自适应。该设计解决了通信效率与泛化能力的矛盾。实验显示，在MM-Fi数据集E04未见环境中，模型以0.49M参数实现266.4mm MPJPE，较基线降低25%，且在Raspberry Pi 4上达到146fps实时推理。",
+    "body_sha256": "dadd03b9e1f28655d1e21704988dbd6b245bce0eede6d27efc3c6f0074b44740",
+    "checksum": "99cab8047c22733552a431476db0c87b09fd897a7c341137620f49b64b54d3de",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19643,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ff8d55a0f47e253de05ca76fa0189bc0a5513b8f78b608bf11b526bb044fbe2e": {
+    "title_zh": "论 Whitehead 非球面猜想",
+    "brief": "Whitehead 猜想长期悬而未决，此前 Howie 等人仅在子复形的基群满足局部可指示性等特定条件下证明了该结论。作者通过引入任意群上无奇异方程组可解性这一代数性质，确立了收缩复形子复形的关键拓扑特征：欧拉示性数为正的有限连通子复形必为收缩的。证明采用反证法，构造一个极小化的组合映射，利用 turn graph（即 Whitehead 图）分析边界路径的转向结构，并通过同时 st-排序对边端点（darts）进行精细计数。最终推导出与 $H_1(X)=0$ 相矛盾的欧拉示性数不等式，从而在完全一般的情形下证明了该猜想。",
+    "body_sha256": "2294aa5334928a558284654ce95c074079ddcb5964f937939f69a6e9560839ae",
+    "checksum": "ef00b7404cf3de5a57a49366d4b19efd9aa9890ea28d7dae3cfa1b8f57f2591e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11079,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d4986ee8df476618faaa51b35dee989f2f4f68f6333ab41e2be53d7a596a1096": {
+    "title_zh": "EgoWrist：从头部和腕部视频重建世界坐标系下的手部交互",
+    "brief": "现有方法多依赖单视角或外部相机，难以在仅使用头显和腕部相机的第一人称场景中解决手指遮挡问题。作者提出 EgoWrist 框架，核心改进在于设计了 Multi-View Hand Transformer (MVHT)，将预训练的单视角手部先验模型扩展为可融合可变数量视角（头部及双腕）的特征提取器，并引入基于几何优化的后处理模块。该模块利用 VGGT-$\\Omega$ 初始化相机轨迹，并通过腕部相机与手部的物理附着约束及时间平滑项，将局部姿态估计转化为稳定的世界坐标运动。此外，构建了包含合成数据训练集和真实裸手操作测试集的基准。实验表明，在 EgoWristReal 数据集上，该方法在世界坐标手部运动误差（WA-MPJPE）和接触预测 F1 分数上均优于 WiLoR、HaWoR 等基线，证明了腕部视角对提升遮挡区域重建精度的有效性。",
+    "body_sha256": "fdad01f6ea71b5162e0ad3aa6168feb6610260abd62937dc776a9267e78264e6",
+    "checksum": "3927d0938e267a76369202c342f008e7484a34a1d2f0fb4699b3981ccf152dcb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13030,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5c63563129ab8d4028d7a17b94c39ec2dbde742f5b9f840e448d66fcf7bfaa5a": {
+    "title_zh": "基于对话驱动侧链闪避的电影级声源分离",
+    "brief": "现有电影音频合成数据集多采用线性叠加，忽略了真实制作中为保护对白清晰度而使用的侧链闪避（Ducking）等非加性处理，导致模型难以适应实际混音。作者提出 CineAudioGen 生成管线，利用 Director-Critic 架构规划场景并应用 DSP 效果，核心创新在于采用“线性混合”策略：在求和前对独立声轨施加闪避增益，既保留了真实的动态交互特征，又确保了声轨之和严格等于混合信号，从而兼容基于掩码的分离模型。同时发布包含真实 stems 的 CineAudioDB 用于评估。实验表明，Bandit v2 在混合数据上微调后，在 CineAudioSynth 测试集的对白分离 SI-SNR 达到 25.69 dB，显著优于基线，且在 MUSHRA 主观听测中对白质量评分提升至 68.8 分。",
+    "body_sha256": "26dc28be71ae88ffe7864f6a51aa42b90a4fdf2fb405fbc3f81476db4f2db996",
+    "checksum": "e3a965691cd384ce493b93efe228a861e303cbf26876dd2f88c6edf7371c39d7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8772,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6b4cc44b528559c75898044226824ec513d8c09128263e30a936a4d45b238b6a": {
+    "title_zh": "DriveRSI：用于端到端自动驾驶的世界动作模型递归自我改进",
+    "brief": "现有世界动作模型（WAM）的想象能力仅用于生成动作，后训练依赖外部固定规则或模拟器。作者提出 DriveRSI，在单一混合 Transformer 架构中统一策略、模拟器和评估器三个角色。通过因果掩码联合注意力，评估器能结合想象的未来轨迹对候选方案进行内部打分，实现闭环自改进。该框架采用“失败挖掘”和“联合后训练”两步循环：先在训练场景中筛选模型仍出错的样本集，再基于组相对策略优化（GRPO）更新策略权重，同时利用同一批候选轨迹及其想象未来同步微调评估器，而保持模拟器冻结以避免分布偏移。随着迭代进行，探索强度逐步提升以暴露新错误。实验显示，在无需推理时生成视频的情况下，DriveRSI 在 NAVSIM navtest 上取得 92.1 PDMS，并在 HUGSIM 零样本闭环测试中获得 45.1 HD-Score，均达到当前最优水平。",
+    "body_sha256": "c46e3b5855b587b2d99729a6f8c052888f7bf4a14f017cc935c0ce4b97caefb4",
+    "checksum": "e47e9fa717c46712d7d701e447d32b384bb298a7023f61c2cefb07af3abff6e0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20147,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
