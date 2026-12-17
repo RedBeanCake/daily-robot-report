@@ -2238,5 +2238,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "cbc0c35daaee4df012025d96cf0088316b3acfd025b68569d48bb25b2bcfdde0": {
+    "title_zh": "TWMI-Bench：跨多图主动视觉智能体基准测试",
+    "brief": "现有Think-with-Images评估多局限于单图操作、固定小工具集及僵化的过程监督，难以检验模型跨图协同能力。本文提出TWMI-Bench，包含1349个经人工验证的多图任务，显式区分强弱图间依赖，并开放61种视觉工具。评测框架涵盖Direct、Tool、Tool Search和Code四种协议，引入容忍等效操作与合法顺序变化的柔性轨迹指标（意图、步正确性、效率）。实验显示最强模型GPT-5.4 Thinking在Tool Search下准确率仅62.86%，而专用TWI模型低于29%；工具访问并非普遍有益，多数模型严重欠用多图工具，且高质量轨迹与最终准确率强相关，表明有效跨图推理依赖于工具的精准选择与协调，而非单纯的工具接入。",
+    "body_sha256": "9dccb284f517bd9ebc663803788241cf249dc114a108857b9e5b511256acdc73",
+    "checksum": "82b4716163f240ac16e20ba5342ef75bf6f630d6fe3190a75e6cf66dee58a7eb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25497,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e20c95580b971caf64712f81005c1d6ef5a1cda95f2d1fc95e2dfc3582b478f0": {
+    "title_zh": "MiniMax Code：面向智能体效率的工程框架",
+    "brief": "现有编码智能体框架常被视为模型的简单包装，导致同等能力下计算成本差异巨大。本文提出一种全系统效率模型，从Token、注意力和杠杆三个层面优化框架。通过工具搜索减少冗余声明、程序化调用合并请求、前缀缓存友好设计避免重复读取，以及协调者-工作者架构分离执行与决策上下文。在230个任务上对比八个主流框架，MiniMax Code在保持与Claude Code相当的任务通过率的同时，每任务消耗的原始token减少了57.1%，加权成本降低55.1%，实现了Pareto前沿的效率提升。",
+    "body_sha256": "26e2501b63f5d095edcc8336d4a644f05886972800de5cba9dc94b7f3abca16c",
+    "checksum": "7cd0071536ef77133db590ddca5497aa50961c9556b17ccb244dcfc9613733a9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 34133,
+      "output_tokens": 152,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "87b59461d218dd74a04c02abe3eb7cec0a1d574bc100370e77caa388276ac25b": {
+    "title_zh": "PsyPhys-Bench：视觉-语言模型能否从面部感知心理和生理状态？",
+    "brief": "现有以人为中心的基准主要评估面部可见的心理线索，缺乏对需通过细微颜色或运动变化感知的生理信号的系统测试。作者提出 PsyPhys-Bench，涵盖21个公开数据集的10,110个测试项，同时评估六类信号（含接触传感器标注的心率、呼吸率等）和三类依赖这些信号的状态。评测31个VLM发现，模型能较好识别情绪和眼部状态，但生理估计与传感器数据相关性极低（r≤0.17），导致其无法准确判断如近期运动等依赖生理指标的状态。分析表明，视觉编码器在早期层抑制了脉冲引起的微小颜色变化，且缺乏帧间比较机制。为此，作者构建 PsyPhys-VLM，在冻结编码器旁增加皮肤颜色平均和帧差处理模块。实验显示，该模型在未参与训练的数据集上将心率平均误差降至4.9 bpm，并基于自身读数将近期运动识别准确率提升至60.9%，显著优于现有VLM。",
+    "body_sha256": "3a6a1fe0edfc72a36d2c0d3fd815b78cc62bcf76ec7a5d1f9d1e65fff046d076",
+    "checksum": "723179b4b9ccf673899c06db2ce6b0100986e7355178a17d895e5c5444194c5c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9479,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1a66209bbcc7f4c8ff3f535b6c6b9d01ffad02dfb98c86b0284c48e260c6e49f": {
+    "title_zh": "罕见但充分：冻结视觉表示中的极稀疏原生支持",
+    "brief": "现有研究多通过随机子集采样分析预训练视觉模型的特征冗余，发现信息分布广泛，但这掩盖了特定通道组合在极端稀疏下可能具备的高预测能力。作者提出“原生支持”概念，即从冻结编码器输出的空间特征图中固定选取少数通道，不改变表示基，仅用这些通道从头训练分割解码器。为解决穷举不可行问题，设计了一种由粗到细的反向搜索算法，结合新鲜解码器的验证来识别候选支持。实验表明，在 ACDC 心脏 MRI 数据集上使用 DINOv3 特征时，仅需 4/384 个通道即可达到接近全量特征的 Dice 分数（0.787 vs 0.807），且优于所有均匀采样的同宽随机子集。这种高保留率现象在多个医学及自然图像数据集中重现，证明冻结表示中存在非唯一、高度结构化且极具能力的稀疏原生支持。",
+    "body_sha256": "1baeb0e13b5cdc0fc1ef436f6a03bea826b6b86e610f0f328168b56e58929854",
+    "checksum": "566ef9ec5bc9d5972f8390b0583eb1b0eab88de1dfb6fe3efac3443db852fe16",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11831,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "42aacbd4f9cbf8aaeceec5eccfaee83b6daf3c588a15eadfa11a793985b15e38": {
+    "title_zh": "GroupMedSAM：基于分组融合的轻量级文本引导医学图像分割",
+    "brief": "现有方法如BiomedParse需联合训练视觉语言模型，而OpenWorldSAM依赖大型预训练多模态编码器，计算成本高。作者提出GroupMedSAM，在冻结LiteMedSAM和BiomedCLIP的前提下，仅训练4.64M参数的适配器。核心改动是将密集图像特征通过层级竞争分组转化为与文本无关的空间感知视觉记忆，实现一次构建、多目标复用；随后结合学习到的内容注意力与语义余弦相似度进行文本条件读取，生成协作软提示引导解码器。这种设计避免了重复的跨模态密集交互，解决了嵌套结构中几何提示歧义的问题。实验表明，在五个医学数据集上，GroupMedSAM的平均Dice高于LiteMedSAM和OpenWorldSAM，且推理延迟和显存占用最低，显著优于标准交叉注意力融合策略。",
+    "body_sha256": "cca12644d567c0e4877891d826aec561158cc8cffa9d2c54608316e0b2700eab",
+    "checksum": "ac43c4ce781afd5dc4406237e8e9d146acdd0147c1d6d798ea4f75f980031467",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15035,
+      "output_tokens": 198,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bf036dd2efd07f781af15b1c59ccce730e187b4fba0879bbd1266caa46e4defa": {
+    "title_zh": "ReCAST：通过序列重采样实现长时程多轮图像编辑",
+    "brief": "现有做法在训练多轮编辑模型时，通常使用干净的参考图作为历史条件，导致推理时面对自身生成的误差会累积漂移。作者提出 ReCAST，核心改动是引入“序列重采样”策略：在训练每一轮时，利用当前模型对之前的真实参考潜变量进行部分加噪和去噪，生成带有微小瑕疵的伪历史状态。这样既让模型暴露于类似推理时的误差分布，又通过从真实锚点出发限制了偏离程度。实验表明，该方法在 EdiVal-Bench 上以 76.8% 的综合得分超越 Nano Banana 2（75.6%）；在 20 轮连续编辑中，相比预训练基线 FLUX.3 Klein Base，指令遵循率从 46.8% 提升至 79.4%，背景 LPIPS 降低 47.3%，显著抑制了长时程视觉漂移。",
+    "body_sha256": "d919e17168d051d73caecb3c9cb39358bcf0271ae87114df3ad36bc11a3c5d18",
+    "checksum": "8e24aade2b116822251fc782b72395aed4372e81659ad28b1a40ee14d9fe7d92",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 53580,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5709645bf1ec15c2c3e3f7275a3e5372e8ce0db36c0d1d34c733d7e1edcfbe86": {
+    "title_zh": "PostgreSQL 中受治理的活体智能体记忆：连续时间衰减信号、概念覆盖层与自审计本体",
+    "brief": "现有图 RAG 系统常通过破坏性覆写或硬删除来处理过时信息，导致历史查询失效且违反最小权限原则。post-graph-rag 在单一 PostgreSQL 数据库中引入三层非破坏性机制：一是基于 JSONB 累加器的连续时间信号，利用 SQL 惰性计算实现精确半衰期衰减与可逆撤回；二是构建无环 DAG 的概念覆盖层，并在时间点查询时自动抑制包含未来信息的档案以防泄漏；三是实施仅 UPDATE 的文档墓碑标记，结合预 top-k 过滤保障审计合规。实验显示，该方案在 LongMemEval 知识更新任务中达到 97.44% 准确率，彻底消除跨时代共享实体的污染（保护率 100%），并在 Boeing 财报测试中通过零删除策略将当前状态问答准确率提升至 100%，同时维持严格的租户隔离与溯源精度。",
+    "body_sha256": "1f2c5ed1315dc1b6b3b6295cdb9c93fe194415d017794d471a12f3a3ab87abf0",
+    "checksum": "f23188081d32e7fba19971a9d39ca7b2d25117117f81bef3cbb7923e7cb2ca13",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20246,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d33a1a1522c97b8445427b98552379045ced9e4c79639a7d890ee89d59fa0cbf": {
+    "title_zh": "SAMTok-v2：具备大规模密集定位数据的灵活提示对象分词器",
+    "brief": "SAMTok 虽用两个离散 token 表示对象，但其分词器仅接受掩码输入，训练数据缺乏密集的图文关联，且分割与理解能力难以兼顾。本文提出 SAMTok-v2，通过统一编码器将点、框、掩码映射为共享的两 token 表示，支持稀疏空间提示。同时构建 DenseWorld-v2 数据集，在 1120 万张 SA-1B 图像上生成包含短语到对象关联的密集描述，并采用交错文本与对象 token 的形式进行中期训练。后训练阶段分别构建四个任务专家，通过冷启动 SFT 和多教师在线蒸馏（MOPD）整合能力，平衡不同任务的损失贡献。实验显示，4B 模型在 GRES 基准上达到 79.5 gIoU，在 DGC 基准上的 grounded recall 达 65.5，较原版 SAMTok 提升显著，且在六个 VQA 基准上的平均分仅比原始骨干模型低 0.5 分。",
+    "body_sha256": "8a0214d97c84e393eb23e70ae2b45f61a1a1868b0501c5ef22dfcfa23b7ac5c3",
+    "checksum": "68810a576d61ac25b940adb39706e6db72e0d5f61a4acdf2c8bef5929d3ee4d5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 77707,
+      "output_tokens": 249,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8d9f0bf91ff9c4c788b3aacfb4fbc6a9df2441cd09a642d97ae782298d41262c": {
+    "title_zh": "易于重建，难以生成：衡量语音生成目标的“可写性”",
+    "brief": "现有语音生成模型多依据重建保真度选择表征（如codec或语义token），但这类目标往往难以被自回归模型精确拟合。本文提出“可写性”概念，即在固定训练预算下，生成器逼近其目标表征自身重建参考线的差距。作者统一使用350M talker和相同数据，对比了十种目标表征。实验表明，speech LLM的音频编码器空间比离散token更易写；codec的高难度主要源于离散化，将其连续潜变量作为目标可显著缩小差距。此外，未经领域微调的Whisper特征也难以生成，但在audio LLM中训练过的编码器则极易写。基于此，作者构建了全双工系统，让LLM直接读写自身的音频输入嵌入，在长回复测试中CER仅2.6%，且首包延迟低至0.24秒，验证了该方案的高效性与可行性。",
+    "body_sha256": "a9e1c59696873b268b4999d188a406f7b5676a2aebe942455fc74b126a59b2c9",
+    "checksum": "a3422c394b12936da40b342f12146c14af3f8289cdc3c86935845cdbfd71ff08",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16656,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f480e23cb1e3893595562a35b5a3c9ca8095e83f6468f2ad159e59f076c7a34e": {
+    "title_zh": "$\\mathcal{A}^{2}$-R1：通过强化学习绕过审美审查",
+    "brief": "现有文生图模型常因对齐主流审美而拒绝生成“反美学”图像，传统解决方案依赖负面提示词或修改模型内部机制（如NAG），这在许多API和蒸馏模型中不可用。本文提出 $\\mathcal{A}^{2}$-R1，一个仅通过重写正向提示词来绕过审美限制的方法。作者构建了包含17个维度的ACC-Bench基准，并使用DAPO算法训练Qwen3.5-9B作为提示词重写器。该模型将用户的反美学请求转化为特定的正向描述，利用冻结的Z-Image-Turbo生成图像。奖励函数结合了格式检查、图文匹配度及由决策模型评估的反美学维度得分，并通过组归一化优化。实验表明，在Z-Image-Turbo上，$\\mathcal{A}^{2}$-R1取得了最高的维度得分（4.124）和最低的HPSv3审美分（7.898），显著优于未微调的重写器和固定的NAG基线，且在未见风格和跨模型迁移中表现稳健。",
+    "body_sha256": "340d07bc3dbf84f1c15bb4ae6e345aa4481faeda6d260abad9dec42e8ca27374",
+    "checksum": "500ff3a9cf7788f384163d13770ca32669b56b7851b3dda0ca5b11a0e8e7a70a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18099,
+      "output_tokens": 268,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
