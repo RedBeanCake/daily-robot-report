@@ -1,0 +1,289 @@
+{
+  "research_types": [
+    "机器人强化学习",
+    "奖励塑形",
+    "实机操作策略评估",
+    "学得的奖励可靠性",
+    "数据筛选与离线 RL"
+  ],
+  "abstract_zh": "真实世界机器人强化学习利用学得的奖励，在稀疏终端反馈下提升样本效率。然而，学得的进度奖励相对于物理任务完成可能并不完整。策略优化会放大这种代理—完成不匹配，产生奖励高但成功率低的策略。我们把学得的进度奖励塑形中的权重形式化为 reward pressure，并引入 reward-pressure response，以系统刻画 reward pressure 增加时策略可靠性的变化。基于跨 3 个结构不同的操作任务开展的大量真实机器人训练与评测，我们的评测整合了在线受控 RL 扫描、静态代理诊断、固定数据离线 RL 筛选，以及使用 privileged diagnostics reward 的受控 reward contrast。我们发现有界可接受压力随完成关键谓词的模糊性增加而降低。回顾来看，离线 RL 筛选可通过剪除无效压力配置，显著减少在线机器人验证工作量。匹配的 LP-PD recovery profiles 进一步定位可能的 LP 失败来源，为面向完成条件的 reward 重设计提供可行洞察。我们的发现表明，学得奖励的可靠性不是模型的内在属性，而是由代理不完整、reward pressure 和任务完成结构相互作用产生的任务依赖行为。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "真实机器人 RL 常受稀疏终端反馈拖累：每次 rollout、复位和干预都消耗机器人时间。 learned progress reward 可以为训练提供密集进度信号，但它只是物理完成的任务代理，可能漏掉真正决定成功的关键条件。优化器一旦用力追随这个代理，就可能学出奖励很高、真实任务却不完成的策略。",
+        "block_ids": [
+          "b000015",
+          "b000016",
+          "b000003"
+        ]
+      },
+      {
+        "text": "经典 potential-based reward shaping 的理论保证只回答理想优化下的策略不变性，并不保证有限训练、函数近似和 off-policy replay 下每个 shaping 权重都能得到可靠策略。改变 LP shaping 的权重会同时改变 actor-critic 的更新目标和后续被采集到的数据分布，因此同一个 LP 模型在不同权重下可能把策略推向完全不同的行为。",
+        "block_ids": [
+          "b000016",
+          "b000043",
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000048"
+        ]
+      },
+      {
+        "text": "已有学得奖励评测多依赖静态轨迹排序、固定权重下的下游结果或少量选择点，较少系统刻画一整个压力网格上真实成功率、高进度失败率、人工干预率和训练效率如何随任务完成结构变化。",
+        "block_ids": [
+          "b000017",
+          "b000028"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近原有做法的是：用 learned progress 作为 PBRS potential，再加一份 terminal completion reward。作者把这层 shaping 权重明确定义为 reward pressure，并把策略可靠性的系统变化作为研究对象：固定 LP、学习器、初始化和交互预算，只扫 lambda，记录最终成功率、在线 HPF、干预率和达到 T-only 参考性能所需时间，从而得到每个任务的可接受压力集合。",
+        "block_ids": [
+          "b000015",
+          "b000016",
+          "b000017",
+          "b000052",
+          "b000053",
+          "b000056"
+        ]
+      },
+      {
+        "text": "作者主张的改动不是提出一个更强的奖励模型，而是给 learned reward 的可靠性建立一条诊断链：静态 LP 审计先暴露代理在 near-miss 上的缺口，固定数据 offline screening 先剪掉一部分高风险压力，真实在线 sweep 估计闭环响应，matched LP-PD contrast 再判断失败更像来自 LP 估算、完成表征，还是残余控制问题。",
+        "block_ids": [
+          "b000018",
+          "b000056",
+          "b000057",
+          "b000093",
+          "b000095"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "奖励构造先把物理完成保留为 terminal reward，再让 LP 模型从可部署观测归一化出进度 Phi。训练时采用 done-masked PBRS：在终止步把后继势贡献清零，每步奖励是 terminal reward 加上 lambda 乘 PBRS 势差。lambda 只改变 LP shaping 的影响强度，不改变 LP 模型本身和物理成功标准。",
+        "block_ids": [
+          "b000031",
+          "b000038",
+          "b000040",
+          "b000041",
+          "b000042"
+        ]
+      },
+      {
+        "text": "为了区分代理进度和物理完成，HPF 专门统计失败轨迹：在任务完成尝试到结束的相关窗口内，如果 LP 最大值越过按成功轨迹校准的高进度阈值，就计为 high-LP physical failure。高进度阈值来自成功轨迹的 5th percentile，使 near-miss 高进度问题更容易暴露。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000033",
+          "b000080"
+        ]
+      },
+      {
+        "text": "评测分三层进行。静态诊断用成功、失败和 near-miss 轨迹的 LP 最高分算 AUROC 与 near-miss 高 LP 率。离线筛选在固定 40 条成功 demo buffer 上按 lambda 网格训练 Cal-QL，取最高成功率压力及更低压力构成候选。在线 sweep 使用 BC/Cal-QL 初始化，结合 TD Q-learning 与 demo、修正干预数据上的 BC，按最终独立成功率、在线 HPF、干预率和到 T-only 参考性能的时间判断压力是否可接受。",
+        "block_ids": [
+          "b000080",
+          "b000082",
+          "b000083",
+          "b000085",
+          "b000086",
+          "b000088",
+          "b000089",
+          "b000090"
+        ]
+      },
+      {
+        "text": "PD contrast 把 LP 换成基于 AprilTag 的归一化几何进度，用目标位置距离构造 Phi。它在每任务选定的失败压力上复用相同 learner seed、初始化、交互预算和评测协议，再按 PD-LP 成功率差、LP-PD HPF 与干预率差判断恢复。若 PD 普遍改善，主要问题更像 LP；若仍有残差，则指向完成表征或控制瓶颈。",
+        "block_ids": [
+          "b000074",
+          "b000075",
+          "b000076",
+          "b000094",
+          "b000095",
+          "b000096"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是开源 8B GRM，每个任务用 100 条成功轨迹全参数微调后冻结；Drawer Open 按夹爪事件划分阶段子集训练和打分。机器人是 Franka Research 3 配 Robotiq 2F-85，策略输入侧相机、腕部相机 RGB 和本体状态，输出 12 Hz 笛卡尔位姿增量交给阻抗控制器。RL 使用 ConRFT-style actor-critic：离线先以 40 条成功 demo 预训练，actor 由 BC、critic 由 Cal-QL 初始化；在线用 TD Q-learning，actor 目标为 Q maximization 与 demo、修正干预数据上的 BC 加和，权重分别为 1.0 和 0.3。每 500 次 learner 更新，即 1500 步机器人交互，保存 checkpoint；训练在八张 A800 的云端服务器运行。",
+        "block_ids": [
+          "b000069",
+          "b000072",
+          "b000085",
+          "b000086"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在线压力 sweep 显示，Key Press 的最高可接受 reward pressure 为 lambda=3；当压力升到 lambda=5 时，最终独立成功率均值为 0.875，在线 HPF 率为 0.593，超出接受条件。",
+        "block_ids": [
+          "b000099",
+          "b000100"
+        ],
+        "task": "Key Press",
+        "benchmark": "真实机器人在线 RL",
+        "metric": "最大可接受 reward pressure",
+        "method": "LP shaping",
+        "baseline": "T-only 与默认 lambda=1 条件",
+        "baseline_value": null,
+        "value": 3,
+        "unit": "lambda",
+        "condition": "三个独立 seed，每个 checkpoint 用 40 次 no-intervention 评测"
+      },
+      {
+        "text": "在线压力 sweep 显示，Peg Insert 的最高可接受 reward pressure 仅到 lambda=0.3；lambda=0.5 时最终独立成功率均值为 0.933，未满足 0.95 接受阈值。",
+        "block_ids": [
+          "b000099",
+          "b000100"
+        ],
+        "task": "Peg Insert",
+        "benchmark": "真实机器人在线 RL",
+        "metric": "最大可接受 reward pressure",
+        "method": "LP shaping",
+        "baseline": "T-only 条件",
+        "baseline_value": null,
+        "value": 0.3,
+        "unit": "lambda",
+        "condition": "三个独立 seed，40 次 no-intervention 评测"
+      },
+      {
+        "text": "固定数据 offline RL screening 回顾性可剪除 21 个非零压力 cell 中的 8 个，即 38.1%，同时保留全部 10 个在线可接受 cell；但保留候选中仍有 3/13，即 23.1%，后来未通过在线标准。",
+        "block_ids": [
+          "b000082",
+          "b000104",
+          "b000105"
+        ],
+        "task": "三个操作任务的 lambda 网格",
+        "benchmark": "固定数据离线 RL 筛选",
+        "metric": "非零压力 cell 剪除比例",
+        "method": "offline RL screening",
+        "baseline": "全部在线 sweep 候选",
+        "baseline_value": null,
+        "value": 38.1,
+        "unit": "%",
+        "condition": "每任务每压力 3 次 Cal-QL 训练，每 policy 用 40 次 no-intervention 评测"
+      },
+      {
+        "text": "在 Key Press lambda=5 的 matched LP-PD 对比中，PD 相对 LP 的最终成功率恢复 11.7 pp，在线 HPF 率降低 45.7 pp，干预率降低 17.0 pp。",
+        "block_ids": [
+          "b000110"
+        ],
+        "task": "Key Press",
+        "benchmark": "真实机器人在线 RL",
+        "metric": "PD 相对 LP 的成功率恢复",
+        "method": "privileged diagnostics reward",
+        "baseline": "LP shaping",
+        "baseline_value": null,
+        "value": 11.7,
+        "unit": "pp",
+        "condition": "同一 lambda=5、同一 seed 与初始化，3 对配对运行"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 reward pressure 当作可扫描系统变量，并联合记录最终成功、HPF、干预率和到参考性能的时间，给 learned reward model 的可靠性评估提供了一个闭环评测协议。对于机器人策略后训练、RLHF reward model、agent 自改进或 VLA reward model 的优化强度选择，这种协议比静态相关性或单一权重下的下游分数更能暴露代理奖励被放大后的失效边界。",
+        "block_ids": [
+          "b000052",
+          "b000053",
+          "b000056",
+          "b000116"
+        ]
+      },
+      {
+        "text": "静态 near-miss audit 加 fixed-data offline screening 可以在昂贵实机 RL 前剪掉部分高风险压力配置。其迁移前提是有可靠物理完成标签、可离线重标注的数据池，以及能复用同一 learner 和初始化协议。对机器人在线学习、world-model reward 测试或 agent 自我奖励优化，这种低成本预筛能减少无效 rollout 和人工干预。",
+        "block_ids": [
+          "b000080",
+          "b000082",
+          "b000083",
+          "b000105"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出研究限于单一 Franka 机械臂操作和离散 lambda 网格，跨平台泛化和自适应 reward pressure tuning 还未覆盖。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000117"
+      ]
+    },
+    {
+      "text": "固定数据离线筛选只是回顾性候选压缩，保留的候选中仍有 23.1% 后续未通过在线标准，因此不能替代闭环实机验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000105"
+      ]
+    },
+    {
+      "text": "跨任务压力边界排序基于三个操作任务和人工定义的 completion predicate，文中将其作为对其他任务的假设动机，并未证明可广泛外推。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000017",
+        "b000100"
+      ]
+    },
+    {
+      "text": "LP-PD 对比只在每任务一个选定失败压力上进行，恢复 profile 能定位可能原因，但不是对失败机制的系统穷举。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000094",
+        "b000095",
+        "b000115"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文已报告基座模型、机器人、策略初始化和在线训练目标。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文已报告在线压力 sweep、离线筛选和 LP-PD 对比的主要结果。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "正文方法提供了可迁移的奖励可靠性评测和候选压力筛选机制。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题直接属于机器人操作强化学习中的策略学习与奖励模型评估：在真实机器人上研究 learned progress reward 在不同 shaping 权重下如何影响策略可靠性。",
+      "block_ids": [
+        "b000003",
+        "b000015",
+        "b000017",
+        "b000052",
+        "b000065"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出 reward-pressure response、静态 near-miss audit、fixed-data offline screening 和 matched LP-PD recovery profiles 等机制；这些机制可用于机器人 RL、RLHF/agent 奖励模型或 VLA 后训练中评估代理奖励被优化强度放大后的失效边界，因为真实策略更新、数据采集分布和物理完成标签都是闭环可靠性的决定因素。",
+      "block_ids": [
+        "b000052",
+        "b000053",
+        "b000056",
+        "b000057",
+        "b000080",
+        "b000082",
+        "b000095",
+        "b000116"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24602",
+    "version": 1,
+    "input_sha256": "7a3429ec25317c2535a8dca810611332f00ec8e5918b0b1980e68744e97dc026"
+  },
+  "schema_version": "ohana-v61"
+}

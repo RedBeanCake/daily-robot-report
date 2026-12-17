@@ -1,0 +1,247 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "机器人操作策略",
+    "VLA",
+    "WAM",
+    "实时控制",
+    "空间智能",
+    "策略学习",
+    "数据与评估"
+  ],
+  "abstract_zh": "端到端机器人基础模型，例如视觉-语言-动作（VLA）模型和世界动作模型（WAM），在长时序操作中面临两个瓶颈。第一，在机器人数据上微调预训练骨干网络会造成灾难性遗忘。第二，在单一模型中联合训练视觉、语言和动作会带来高得多的数据需求。同时，现有分层或模块化流水线仍然笨重，要么依赖沉重的 VLA/WAM 控制器，要么依赖复杂的外部工具链，延迟很高。为解决这些限制，我们提出 Think、SteerACT 和 Verify（TSV），一种轻量级双时间尺度框架，它保持预训练骨干网络冻结。在控制回路之外，Think 规划“指令-焦点”子任务，并且只在目标复核和重规划时按需调用。在控制频率上，SteerACT 通过空间注意力偏置和锚定时间记忆引导冻结视觉编码器（每次调用 16.6 ms；每次调用延迟比 π0.5 和 Fast-WAM 分别低 11.5 倍和 34 倍），同时 Verify 在相同特征上异步运行，以驱动阶段切换并丢弃过期的动作块。在 7,050 次仿真试验中，我们的 470M 参数策略在 LIBERO 上达到 98.70%，在 LIBERO-CF 上达到 48.07%（大于 π0.5 的 2 倍），在 LIBERO-Dynamic 上达到 52.28%。此外，在不使用 VLA 预训练、仅用 450 条真实机器人演示训练的情况下，TSV 在八个泛化探针（480 次试验）上达到 71.7%，比 π0.5 高出 27.1%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "长时序机器人操作要把高层任务推理和快速闭环控制接起来。现有端到端 VLA/WAM 把视觉、语言和动作放在一个模型里训练，一方面在机器人数据上微调预训练骨干容易灾难性遗忘，另一方面要求动作、场景、指令组合的数据覆盖很广，面对参照物干扰、指令变化和动态目标时容易过拟合视觉捷径。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "已有分层或模块化系统虽然拆开了规划和控制，但常保留重量级 VLA/WAM 控制器，或串联外部工具，导致延迟较高；如果动作块是开环执行，动态场景中就可能跟不上环境变化。",
+        "block_ids": [
+          "b000006"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用 VLM 做任务规划，再让 VLA/WAM 或外部工具执行子任务。作者改成冻结 VLM 和视觉骨干，把系统拆成慢速 Think 和快速 SteerACT/Verify：Think 只在开始、复核或失败重规划时输出动作意图和视觉焦点，控制循环内 SteerACT 用焦点偏置读取同一冻结视觉特征，Verify 用这些特征判断完成、继续或恢复。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000012"
+        ]
+      },
+      {
+        "text": "这样做把“做什么”和“看哪里”分开，避免实时策略反复调用重型多模态主干，同时用共享特征减少规划、感知和动作之间的重复计算。",
+        "block_ids": [
+          "b000018",
+          "b000038"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "TSV 接收目标指令 G、俯视/腕部两路 RGB 和 8 维本体状态。Think 用 VLM 把任务拆成若干阶段，每阶段给动作说明 a_k 和视觉焦点 f_k；调度器在 Verify 确认后才切换阶段，并在失败时按恢复路线处理。",
+        "block_ids": [
+          "b000016",
+          "b000017",
+          "b000018",
+          "b000019"
+        ]
+      },
+      {
+        "text": "SteerACT 不重新训练视觉主干，而是把 f_k 的 RoBERTa embedding 注入冻结 DINOv2 ViT 的门控交叉注意力，得到两路 336×336 图像特征和 patch 级定位概率。12 个 action query 读取视觉 token、a_k 文本 token 和状态 token 预测动作块；定位概率转成有界 log-prior，只加到 8 个 heads 中的 4 个，其余 heads 保留场景和本体线索。",
+        "block_ids": [
+          "b000021",
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000026"
+        ]
+      },
+      {
+        "text": "策略先生成当前空间动作特征 S_t，再用 16 个 anchor 把每帧压成 16 token，缓存 2 秒内约 0.2/0.4/0.6 秒的历史、状态差和时间差；S_t 作为意图条件读取历史，融合结果通过门控残差加回 S_t 后输出 12 步动作。Verify 复用同一视觉特征和 f_k，用 GRU 对 8 帧分类继续/完成/恢复；部署时异步切换阶段、丢弃过期动作，最后阶段结束后才调用 Think 复核目标。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000038",
+          "b000043",
+          "b000044"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Think VLM 不训练，仿真执行用固定阶段计划，真实机器人使用 GPT 6.1-sol。SteerViT 先在约 2.4M image-mask pairs 上适配 focus connector、门控注意力头和定位头，同时冻结 DINOv2 和 RoBERTa；随后冻结视觉部分，训练下游 token projection、anchor resampler、temporal fusion、decoder 和共享动作 MLP，损失包括动作 L1 和 spatial auxiliary L1。Verify 在冻结特征上单独训练。真实机器人只用 450 条 DOBOT 演示，没有 VLA 或视频生成预训练。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000053",
+          "b000062",
+          "b000063"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO 四套任务均分：470M 的 TSV 达到 98.70%，高于 π0.5 的 96.55%。",
+        "block_ids": [
+          "b000049",
+          "b000058"
+        ],
+        "benchmark": "LIBERO",
+        "task": "标准长时序操作",
+        "metric": "成功率",
+        "value": 98.7,
+        "unit": "%",
+        "method": "TSV",
+        "baseline": "π0.5",
+        "baseline_value": 96.55,
+        "condition": "470M policy，四套任务均分"
+      },
+      {
+        "text": "LIBERO-CF 五套均分：TSV 的 Success F 为 48.07%，高于 π0.5 的 23.28%；Grounding F 为 85.28%，高于 π0.5 的 39.68%。",
+        "block_ids": [
+          "b000049"
+        ],
+        "benchmark": "LIBERO-CF",
+        "task": "反事实指令跟随与目标定位",
+        "metric": "Success F",
+        "value": 48.07,
+        "unit": "%",
+        "method": "TSV",
+        "baseline": "π0.5",
+        "baseline_value": 23.28,
+        "condition": "同时报告 Grounding F；五套均分"
+      },
+      {
+        "text": "LIBERO-Dynamic：TSV 平均成功率为 52.28%，略低于 π0.5 的 56.89%，但高于 TurboVLA 的 34.72% 和 Fast-WAM 的 31.67%。",
+        "block_ids": [
+          "b000049",
+          "b000056",
+          "b000058"
+        ],
+        "benchmark": "LIBERO-Dynamic",
+        "task": "动态目标跟踪",
+        "metric": "平均成功率",
+        "value": 52.28,
+        "unit": "%",
+        "method": "TSV",
+        "baseline": "π0.5",
+        "baseline_value": 56.89,
+        "condition": "1,800 个条件；异步队列"
+      },
+      {
+        "text": "真实机器人 Task A：TSV 在八个泛化探针的 480 次试验中总体成功率为 71.7%，高于 π0.5 的 44.6%，且不用 VLA 预训练；控制调用延迟为 16.6 ms。",
+        "block_ids": [
+          "b000062",
+          "b000063"
+        ],
+        "benchmark": "真实机器人 Task A",
+        "task": "真实机器人泛化探针",
+        "metric": "总体成功率",
+        "value": 71.7,
+        "unit": "%",
+        "method": "TSV",
+        "baseline": "π0.5",
+        "baseline_value": 44.6,
+        "condition": "450 条真实演示，无 VLA 预训练；八个探针共 480 次试验"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把子任务拆成动作意图和视觉焦点，再用焦点产生的 patch 先验只给部分 attention 头加权，可能适合 VLA 或策略学习中目标被参照物、背景干扰的问题；前提是有可训练的 focus mask 或目标描述，并希望保留冻结视觉主干的通用语义表征。",
+        "block_ids": [
+          "b000018",
+          "b000021",
+          "b000024",
+          "b000025",
+          "b000026"
+        ]
+      },
+      {
+        "text": "先用当前观察得到空间动作特征，再把历史压缩为少量空间锚点并作为门控残差注入，可能适合机器人操作策略在 chunked control 中需要速度、接触趋势，又不想让长历史 token 破坏 grounding 和实时性的场景；前提是有短时历史缓存、本体状态和可控的 anchor 查询。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000033",
+          "b000034"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者在讨论和结果中指出，模型在新几何、动态跟踪和背景变化下仍有边界，LIBERO-CF 的 OOD completion 明显落后于 grounding。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000058",
+        "b000063",
+        "b000065"
+      ]
+    },
+    {
+      "text": "作者说明 LIBERO-CF 结果依赖 focus adaptation 的数据，不是完全 zero-shot OOD 泛化；适配数据与基线差异也使架构归因受限。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000053"
+      ]
+    },
+    {
+      "text": "仿真主表使用固定阶段计划，而基线接收完整指令，真实机器人才用在线 Think，因此部分对比的评测条件不完全对齐。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000053"
+      ]
+    },
+    {
+      "text": "消融表为单轮 10-epoch EMA checkpoint，方差未知；真实机器人实验集中在 Task A 的八个探针，作者提到的更长任务尚未给出完整结果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000059",
+        "b000062",
+        "b000065"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向具身基础模型中的 VLA/WAM 长时序操作、实时闭环控制、视觉语言动作联合策略学习和真实机器人泛化评估，属于重点研究方向的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000005",
+        "b000010"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出的机制包括：在冻结视觉编码器上用 focus 生成 patch-level attention prior，以及用空间 anchor 缓存短时历史并以门控残差融入当前动作特征。这两者可能迁移到 VLA/WAM 的 grounding 受干扰、多帧历史与实时 action chunking 冲突等问题中；其合理性在于机制直接作用在视觉注意力、历史压缩和动作解码接口上，而不是泛泛替换更大模型。",
+      "block_ids": [
+        "b000009",
+        "b000021",
+        "b000024",
+        "b000029",
+        "b000030"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24688",
+    "version": 2,
+    "input_sha256": "cd481d2fa8bc08bfef688075faaee3690d089d444e17355f30fffdf8168f63b0"
+  },
+  "schema_version": "ohana-v61"
+}
