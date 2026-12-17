@@ -1,0 +1,271 @@
+{
+  "research_types": [
+    "具身智能",
+    "世界动作模型",
+    "机器人操作策略",
+    "多模态生成模型",
+    "注意力调制",
+    "在线策略学习"
+  ],
+  "abstract_zh": "联合视频-动作模型，也就是世界动作模型，会在每个动作块生成一个想象中的未来，并让动作去关注它。联合建模策略完全依赖这个未来，无视频策略则完全不依赖，但二者都不是每个任务上的最优选择。本文提出 Cardea，学习模型在每个状态下应多大程度依赖想象中的未来。想象门控对动作 token 到想象未来 token 的注意力进行缩放，同时保持未来本身不变。其两端精确恢复两种固定策略；只在两端训练，也能让中间任意门控产生合理动作。随后一个轻量门控策略在冻结模型之上根据任务成功学习，在每个动作块之前设置门控。在 RoboTwin 2.0 上，Cardea 在七个困难任务上达到 63.8% 成功率，超过最优端点策略（59.7%）和三种固定门控中的最好 oracle（61.3%）。在真实机器人上，Cardea（45%）也优于两种固定策略（25.0% 和 30.0%）。此外，学习到的门控揭示了依赖程度如何随状态演化而变化。代码和模型将发布于 https://orangesodahub.github.io/Cardea/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在 joint video-action model 中，机器人策略生成动作时会先产生一段想象的未来视频，并让动作 token 关注这些 future token。Fast-WAM 一类做法把这种关注固定成两端：joint-modeling policy 完整依赖想象未来，video-free policy 则不依赖，也不在测试时生成未来。问题在于最优依赖不是全局常数：RoboTwin 任务上，读未来对 Hanging Mug、Turn Switch 等有利，对 Press Stapler、Place Can Basket 等有害；同一任务的不同场景或不同操作阶段也可能偏好不同。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000016",
+          "b000028",
+          "b000080"
+        ]
+      },
+      {
+        "text": "作者需要把依赖变成一个单模型内的连续变量，并用任务成功学习每个状态下该依赖多少。难点不只是加一个门，而是让未专门训练的中间门仍然能产生可用动作，以及在稀疏二值成功信号下稳定学出可解释的状态门控。",
+        "block_ids": [
+          "b000009",
+          "b000032",
+          "b000044",
+          "b000048",
+          "b000050"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是两种固定策略，或用 classifier-free guidance 在推理时组合两个端点。Cardea 只改动作到想象未来这一条注意力路径：用一个共享标量 γ 给注意力 logits 加 log bias，使 γ=1 精确回到 joint-modeling，γ=0 精确回到 video-free，同时不改变视频生成路径。它只在两端做端点训练，让中间 γ 像连续插值一样保持动作合理；再在冻结主模型上外挂一个轻量 gate policy，从任务成功学出每个动作块的 γ。作者的核心主张是：世界动作模型的收益不仅来自想象得更准，也来自学会看多少想象。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000036",
+          "b000044",
+          "b000048"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Cardea 沿用 Fast-WAM 的 mixture-of-transformers 联合模型：video expert 处理 context 和 future token，action expert 处理 action token；动作生成会读 context、future 和自身，未来生成不读动作。想象门只作用于动作到未来的注意力：在 softmax 前给这些 logits 加 log γ。γ=1 不加偏置，γ=0 变成负无穷，因此精确恢复 joint-modeling 和 video-free 两种固定策略。由于 future 不读 action，想象视频本身不被门改变，只改变动作分配给 future token 的注意力比例。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "主模型训练时只采样 γ=0 或 1，用 Bernoulli p=0.5 混合两端；损失仍是 flow matching 的视频项加 λ 倍动作项，视频项不随 γ 变化。这样同一套权重分别拟合两种固定策略。正文报告，在固定观测和噪声下扫描 γ 时，动作在 γ 轴上的移动趋势随门值变化，说明中间门虽未直接训练也给出合理动作。部署时不再像 CFG 那样做两次前向，而是按当前 γ 做一次联合模型前向。",
+        "block_ids": [
+          "b000044",
+          "b000045",
+          "b000046",
+          "b000085",
+          "b000086"
+        ]
+      },
+      {
+        "text": "gate policy g_φ 冻结主模型，从每个动作块的观测 latent 预测两级门：全局 ξ 和局部 u_k。组合为 γ_k=sigmoid(ξ)·min(1,e^{u_k})，即在 log 空间加性。全局项决定任务平均依赖，局部项只让某些状态降低依赖，且不会超过全局上限。u_k 每步居中并限制标准差，避免饱和。",
+        "block_ids": [
+          "b000049",
+          "b000052",
+          "b000053",
+          "b000054",
+          "b000055",
+          "b000066"
+        ]
+      },
+      {
+        "text": "训练信号是整条 episode 的二值成功。全局 ξ 每条 episode 扰动一次并共享给所有 chunk，局部 u_k 每 chunk 小噪声，便于区分需要低依赖的状态。用 GRPO 在同一初始场景的多条 rollout 间比较，剔除无对比信号的组。测试时取确定性门值，每个动作块额外一次小网络前向。",
+        "block_ids": [
+          "b000057",
+          "b000059",
+          "b000060"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座沿用 Fast-WAM，视频 expert 从 Wan2.2-TI2V-5B 初始化；每次条件为一帧所有相机观测和语言指令，去噪 2 个 future latent frames 和 32 个动作，共 10 个 Euler step。RoboTwin 2.0 的端点训练在全部 50 个任务的 clean demonstrations 上进行，γ 两端各半，跑 5 个 epoch。门控策略按每个困难任务单独训练，参数量少于 100M，读同一 observation latent；在 32 个训练场景、每场景 8 条 rollout 上根据成功更新，最多 250 个 Adam step。真实机器人任务先在重建仿真中收集 50 episodes，再在 RealMan 双臂上测试。",
+        "block_ids": [
+          "b000062",
+          "b000064",
+          "b000075",
+          "b000113"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboTwin 2.0 七个 hard tasks 的 clean-to-clean 评测中，每任务使用一个 gate policy，Cardea 成功率为 63.8±0.6%，高于 joint-modeling 端点 59.7%、video-free 端点 48.7%，也高于逐任务 oracle fixed γ* 的 61.3%。",
+        "block_ids": [
+          "b000068",
+          "b000079",
+          "b000080"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "seven hard tasks",
+        "metric": "success rate",
+        "method": "Cardea",
+        "value": 63.8,
+        "unit": "%",
+        "baseline": "joint-modeling 端点 γ=1",
+        "baseline_value": 59.7,
+        "condition": "每任务一个 gate policy，100 个 held-out scenes per task，报告三 seed 均值±标准差"
+      },
+      {
+        "text": "在全部 50 个 RoboTwin 2.0 任务的平均值上，Cardea 达到 81.5%，高于 oracle fixed γ* 的 80.1%、joint-modeling 的 78.3% 和 video-free 的 77.6%。",
+        "block_ids": [
+          "b000068",
+          "b000079"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "all 50 tasks",
+        "metric": "success rate",
+        "method": "Cardea",
+        "value": 81.5,
+        "unit": "%",
+        "baseline": "oracle fixed γ*",
+        "baseline_value": 80.1,
+        "condition": "与固定端点和逐任务 oracle 在同一协议下比较"
+      },
+      {
+        "text": "在真实双臂 RealMan 的 Adapter Packing 任务上，Cardea 在 20 次试验中成功 9 次（45%），高于 joint-modeling 端点的 6 次（30%）、video-free 端点的 5 次（25%）和 Fast-WAM 的 5 次（25%）。",
+        "block_ids": [
+          "b000113",
+          "b000114",
+          "b000115"
+        ],
+        "benchmark": "RealMan real-world evaluation",
+        "task": "Adapter Packing",
+        "metric": "success rate",
+        "method": "Cardea",
+        "value": 45.0,
+        "unit": "%",
+        "baseline": "joint-modeling γ=1",
+        "baseline_value": 30.0,
+        "condition": "在重建仿真中训练，再部署 20 trials"
+      },
+      {
+        "text": "在七个 hard tasks 的平均成功率上，Cardea 63.8% 优于固定 classifier-free guidance 的最高 60.0%、Temporal Ratio 自适应 guidance 的 61.9%（后者每个去噪步需两次前向），也优于同训练成本下 Flow-based RL 的 62.1% 和 demonstration fine-tuning 的 58.6%。",
+        "block_ids": [
+          "b000088",
+          "b000089",
+          "b000094"
+        ],
+        "benchmark": "RoboTwin 2.0 seven hard tasks",
+        "task": "adaptive guidance and training-cost comparison",
+        "metric": "success rate",
+        "method": "Cardea",
+        "value": 63.8,
+        "unit": "%",
+        "baseline": "Temporal Ratio",
+        "baseline_value": 61.9,
+        "condition": "固定 γ、CFG、Temporal Ratio、fine-tuning 和 Flow-based RL 与 Cardea 在同一硬任务平均口径下比较"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "单条跨模态注意力的连续门控值得迁移：当模型同时有动作 token 和昂贵辅助 token，比如想象视频、检索文档、工具反馈或世界模型 rollout，某些状态下辅助信息有帮助，某些状态下有害。Cardea 的做法是用一个共享标量 bias 控制读取强度，并通过端点训练保留完整读取和零读取能力，再让任务成功学习门值。这对 VLA 或 Agent 系统中的测试时调度有借鉴意义。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000044"
+        ]
+      },
+      {
+        "text": "全局项和局部项的乘性 gate 组合，可用于稀疏二值成功信号下的在线学习。把任务级依赖和状态级依赖拆成两个低维部分，避免局部噪声吞掉全局学习信号，同时让局部偏差只向下调节。这个思路可能适用于持续学习、工具调用置信度控制或测试时自适应模块。",
+        "block_ids": [
+          "b000050",
+          "b000052",
+          "b000053",
+          "b000057"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，学习 gate policy 需要在线 rollout，真实机器人上成本高；real-to-sim-to-real 只能缓解，sim-to-real gap 仍然存在；Cardea 的推理计算量接近 joint-modeling policy，没有降低前向成本。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119",
+        "b000062"
+      ]
+    },
+    {
+      "text": "真实机器人只在 Adapter Packing 一个任务上测试 20 次，样本较小，而且流程依赖重建仿真质量，因此还不足以支撑广泛真实部署结论。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000113",
+        "b000115"
+      ]
+    },
+    {
+      "text": "门控策略按任务单独训练，RoboTwin 上每个困难任务一个 gate policy；正文未报告跨任务、跨场景池或跨具身的泛化性能。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000075",
+        "b000064"
+      ]
+    },
+    {
+      "text": "关于依赖随操作阶段、初始场景和任务变化的解释，主要来自学习后的 rollout 统计；没有 phase 标签或独立因果干预，因此能说明门值与状态相关变化，不能证明该机制是唯一原因。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000093",
+        "b000096",
+        "b000098"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文已说明基座模型、训练数据、端点训练和门控策略训练配置。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文给出了仿真主结果、全任务结果、真实机器人结果和主要替代方法比较。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "论文实际提出了可迁移的门控机制和在线学习组合方式，足够给出潜在启发。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 joint video-action / world action model 的机器人策略学习，核心问题是动作应依赖多少想象未来，涉及 VLA、世界模型、策略优化和跨模态注意力调制。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000020",
+        "b000030"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制是在动作到想象未来的注意力上增加共享标量 log bias，并用端点训练实现连续插值；再在冻结模型上学习轻量 gate policy。该机制可迁移到 VLA 或 Agent 系统中，用于动态控制模型读取昂贵世界模型、检索上下文或工具反馈的程度。迁移逻辑是这些模块同样存在跨模态条件时好时坏的问题，而任务成功可以作为弱监督信号。",
+      "block_ids": [
+        "b000036",
+        "b000038",
+        "b000044",
+        "b000048",
+        "b000057"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27229",
+    "version": 1,
+    "input_sha256": "0867c561d27de463eed2caad6cf361afb46bf71c157a6a09cc60e3f30939e991"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,229 @@
+{
+  "research_types": [
+    "世界模型",
+    "机器人策略评测",
+    "动作条件视频生成",
+    "具身评测协议"
+  ],
+  "abstract_zh": "动作条件世界模型正被越来越多地用于在不执行真实 rollout 的情况下评估机器人策略，近期系统报告了想象成功率与真实成功率之间接近完美的相关性。然而，先前工作把开环动作重放按视频保真度打分，把闭环 rollout 按总体相关性打分，因此尚未弄清单次判定是否与真实机器人一致，以及哪些想象 rollout 可信。我们提出 TwinTrial：在 Franka DROID 平台上的一种配对协议，其中开环重放和闭环 rollout 都从三个策略的 419 个真实试验的初始帧开始，并由一个在真实视频上校准过的裁判评分（与人工标签一致率 97.1%）。为研究是什么让这类评估器可靠，我们设计了 Ego-100k，一个以第一视角人类视频预训练、无需相机标定的世界模型。通过其受控变体，并以 Ctrl-World 作为外部参照，它分离了人类视频预训练、post-training 长度和真实策略 rollout 的影响。我们发现相关性不等于一致性：世界模型可以按完全真实的顺序对策略排序（τ=1），却会错掉 46% 的判定，并把成功率低估 43 个百分点。即使在给定测量运动的情况下，世界模型也只复现了 39–61% 的真实判定，且几乎所有错误都是把真实成功渲染成干净失败，这与先前工作报告的乐观倾向相反。在闭环中，一致率只有 48–52%，远低于重复真实试验之间的 71%。人类视频预训练和更长的 post-training 会减少这些虚假失败，而真实策略 rollout 能在它们所属的场景中提高一致率。最后，单次 rollout 的可信度信号能捕捉退化视频和犹豫判定，但会漏掉裁判最自信的那类干净虚假失败，因此必须针对每个世界模型用真实结果加以验证。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人策略在真实环境里评测成本高：每次要执行、复位并由人判定，不同初始状态又难以完全复现；物理模拟器可重复，但新场景需要手工资产和调参，sim-to-real 残余差距还可能打乱策略排序。动作条件世界模型可作为第三条路线，用生成视频代替真实环境，但现有系统通常把开环重放按视频保真度打分，把闭环评测按总体成功率相关性打分，因此看不出每条想象 rollout 的成败判定是否与真实机器人一致，也不知道哪些判定可信。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "另一个问题是可靠性的设计因素不清楚：已发布世界模型检查点往往按固定配方训练一次，难以拆开分析；而且一些方法要把动作渲染进图像，需要相机标定，但 DROID 和 RoboArena 并不提供可用外参。作者因此需要一套能审计逐条判定、又能控制预训练、post-training 和真实 rollout 数据影响的评测方式。",
+        "block_ids": [
+          "b000010",
+          "b000041"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者没有把世界模型只当作视频生成器，而是当作可审计的测量仪器：先用同一个真实试验初始帧做开环重放来校准判定器，再在闭环里按实际用法评测新策略；同时把 Ego-100k 的设计选择拆成可控变量，并用 Ctrl-World 作外部参照。核心是把评价从聚合相关性下推到逐试验一致率、错误方向（FSR/FFR）、成功率偏置和视频有效性，判断策略排序正确是否等于每条判定正确。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000031",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "世界模型被拆成两部分：动作到机器人状态的动力学模型 D，以及状态到三视角视频的视频模型 W。开环重放把真实试验测得的状态序列直接喂给 W；闭环评测则让策略在生成帧上输出动作，D 把动作转成状态，W 继续渲染。",
+        "block_ids": [
+          "b000026",
+          "b000029",
+          "b000045"
+        ]
+      },
+      {
+        "text": "每条想象 rollout 都和同一条真实试验配对。裁判只看真实或生成的视频，不知道来源、策略和真实标签，输出成功概率、判定和有效性。指标同时看聚合排序（Pearson r、Kendall τ、MMRV、MAE、bias）和逐判定表现（AUROC、agreement、FSR、FFR），无效 rollout 仍计入，避免靠删除样本抬高分数。",
+        "block_ids": [
+          "b000031",
+          "b000047",
+          "b000049",
+          "b000067"
+        ]
+      },
+      {
+        "text": "Ego-100k 以 Wan2.2-TI2V-5B 为底，先在第一视角人类视频上预训练，再在 DROID 上 post-train。统一动作表示把双臂、末端位姿、夹爪、指尖和相机自运动写进同一动作向量，并用掩码区分未观测和零动作；机器人状态在 base frame 表示，腕部位姿在片段首帧相机系表示，因此不需要相机外参。",
+        "block_ids": [
+          "b000035",
+          "b000037"
+        ]
+      },
+      {
+        "text": "闭环时，用 Ctrl-World 的 action adapter 把关节速度命令转成关节位置，再经 forward kinematics 得到 base-frame 末端位姿。视频生成记忆使用场景锚点、上一步已执行窗口末两帧潜变量和当前帧，只生成未来 12 帧；rollout 中复用已生成潜变量而不重编码，并在 post-training 中对历史潜变量轻度加噪，以减少长 rollout 中的漂移和误差累积。",
+        "block_ids": [
+          "b000039",
+          "b000045"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Ego-100k 用 2.23M 个第一视角片段（Ego4D、EPIC-KITCHENS、EgoDex、EgoScale 等）预训练，再在 DROID 上 post-train 100k 步。对照设置包括 20k 步 Ego-20k、跳过第一视角预训练的 Wan-init、以及在最后 5k 步混入 RoboArena 真实策略 rollout 的 + real rollouts；Ctrl-World 使用 released checkpoint。真实机器人数据为 Franka DROID 上 pi0、pi0-FAST、pi0.5 三种策略的 7 类任务、419 条真实试验，其中 66% 成功；RoboArena 用于 119 条开环回放。",
+        "block_ids": [
+          "b000055",
+          "b000063",
+          "b000059",
+          "b000061"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Franka DROID 开环重放中，Ego-100k 按策略汇总成功率时能把三个策略排成真实顺序（τ=1），但逐试验一致率只有 53.9%；同一裁判在真实视频上的一致率为 97.1%。这说明排序正确并不意味着每条判定可信。",
+        "block_ids": [
+          "b000071",
+          "b000056"
+        ],
+        "benchmark": "Franka DROID open-loop replay, 419 trials",
+        "task": "world-model verdict vs real outcome",
+        "metric": "Agreement",
+        "method": "Ego-100k",
+        "baseline": "same judge on real videos",
+        "value": 53.9,
+        "baseline_value": 97.1,
+        "unit": "%",
+        "condition": "policy-level ranking vs per-trial verdict"
+      },
+      {
+        "text": "错误方向非常单向：Ego-100k 在开环中把 66.9% 的真实成功判成失败，而真实视频裁判的假失败率只有 1.8%；两者假成功率都是 5.0%。主要问题是把真实成功渲染成干净失败，而不是凭空判成成功。",
+        "block_ids": [
+          "b000073",
+          "b000056"
+        ],
+        "benchmark": "Franka DROID open-loop replay, 419 trials",
+        "task": "false-failure direction",
+        "metric": "FFR",
+        "method": "Ego-100k",
+        "baseline": "same judge on real videos",
+        "value": 66.9,
+        "baseline_value": 1.8,
+        "unit": "%",
+        "condition": "real successes judged as failures"
+      },
+      {
+        "text": "在闭环评测中，策略直接观看生成帧并行动，Ego-100k 的逐试验一致率只有 52.3%，低于重复真实试验之间 71.4% 的天花板。也就是说，即使按实际使用方式评估，模型仍未可靠复现真实机器人结果。",
+        "block_ids": [
+          "b000077",
+          "b000056"
+        ],
+        "benchmark": "Franka DROID closed-loop evaluation",
+        "task": "world-model verdict vs real outcome",
+        "metric": "Agreement",
+        "method": "Ego-100k",
+        "baseline": "repeated real trials",
+        "value": 52.3,
+        "baseline_value": 71.4,
+        "unit": "%"
+      },
+      {
+        "text": "单 rollout 可信度信号不能直接跨模型复用：对 Ego-100k，裁判置信度在真实成功上的 AUROC 只有 0.37，低于随机 0.5，说明它最容易自信地错过干净假失败；validity 筛选对 Ctrl-World 更有用，对 Ego-100k 的提升有限。",
+        "block_ids": [
+          "b000092",
+          "b000094"
+        ],
+        "benchmark": "open-loop trust audit on DROID",
+        "task": "selecting trusted rollouts",
+        "metric": "AUROC",
+        "method": "judge confidence on Ego-100k real successes",
+        "baseline": "chance",
+        "value": 0.37,
+        "baseline_value": 0.5,
+        "condition": "per-rollout trust signal"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "TwinTrial 的思路值得迁移到任何想用动作条件世界模型替代真实 rollouts 做策略评测的工作：先在同一初始帧上用真实状态做开环重放，校准裁判和指标；再进入闭环，但始终报告逐判定一致率和错误方向，而不是只看聚合相关。前提是至少有一部分真实试验、成功标签和可校准的裁判，适合做模型上线前的可信度审计。",
+        "block_ids": [
+          "b000009",
+          "b000045",
+          "b000047"
+        ]
+      },
+      {
+        "text": "用第一视角人类视频预训练、再配合统一动作表示和 base-frame 条件，可能启发其他需要无相机标定输入的动作条件视频生成任务，尤其是接触导致物体状态变化的操作场景。它提供了从泛化手部交互迁移到机器人状态条件的思路，但本文也表明这仍不能消除闭环假失败，因此更适合作为增强接触状态建模的预训练配方，而不是完整可靠评测器。",
+        "block_ids": [
+          "b000035",
+          "b000037",
+          "b000082"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是动作条件世界模型作为机器人策略评测器，研究想象 rollout 与真实机器人结果之间的逐条一致性，直接属于世界模型、具身评测和动作条件视频生成的重点方向。",
+      "block_ids": [
+        "b000007",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "作者实际提出了 TwinTrial：把开环重放和闭环 rollout 都配对到同一真实初始条件，并用同一裁判审计逐判定一致率、FSR/FFR 和可信度信号。该机制可直接迁移到世界模型驱动的策略评测中，用来暴露聚合相关性掩盖的假失败；若结合第一视角预训练和无外参动作条件，还可为跨具身世界模型评估提供可复用思路。",
+      "block_ids": [
+        "b000009",
+        "b000045",
+        "b000047",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出，即使 Ego-100k 在闭环中生成最稳定（14.3% 无效），逐试验一致率也只有 52.3%，远低于重复真实试验的 71.4%，因此还不能把它当成可靠的单条判定器。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000098",
+        "b000056",
+        "b000068"
+      ]
+    },
+    {
+      "text": "作者强调，单次 rollout 的可信度信号不能跨模型直接使用：validity 和裁判置信度对 Ctrl-World 较有效，但 Ego-100k 上裁判置信度甚至偏向自信地误判真实成功，必须逐模型用真实结果验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000092",
+        "b000094"
+      ]
+    },
+    {
+      "text": "从正文看，主要机器人实验集中在一套 Franka DROID 平台和三种策略，RoboArena 也主要用于开环审计；是否能推广到其他具身、任务分布和策略族，正文未直接给出完整证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000059",
+        "b000061"
+      ]
+    },
+    {
+      "text": "闭环 rollout 固定 30 秒，比真实执行允许更多命令；作者认为这只会让想象成功更容易，因此闭环一致率偏低更可能是低估而非高估，但也意味着该数值不宜直接换算成更短 horizon 下的性能。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.26425",
+    "version": 1,
+    "input_sha256": "4852845bf23b09e47a808fc3efd04f1cf5f5e5b049fa16e30c7860332d8a5ccb"
+  },
+  "schema_version": "ohana-v61"
+}
