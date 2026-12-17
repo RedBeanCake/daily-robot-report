@@ -2368,5 +2368,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f81aff12147a37648bdfb8c2858e8f6c9c752eff42719aac60348510d760e19f": {
+    "title_zh": "AuthorityKV：防止 KV-Cache 压缩中的权限反转",
+    "brief": "现有 KV-cache 压缩方法（如 StreamingLLM、H2O）仅依据注意力权重或近期性保留 token，这可能导致“权限反转”：模型在缓存未压缩时遵循系统指令，但在压缩后因高权重的低权限注入文本挤占空间而失效。本文提出 AuthorityKV，一种无需训练的排序规则。它利用编排器已有的元数据，将 token 分为受保护（系统/开发者）、降级（不可信来源）和合格（其他）三层。在保持原有评分器内部排序不变的前提下，强制优先保留受保护 token、优先驱逐降级 token，从而确保高权限指令不被误删。实验显示，该策略在 IH-CacheBench 上消除了 91% 至 100% 的权限反转案例，并在 System-IFEval 和 LongBench 任务中显著提升了系统提示遵从度及抗注入能力，且未增加计算开销或改变缓存预算。",
+    "body_sha256": "200fb264fcf0344fd28632f54a7b59a265b7840fc8f57aed6046dc53d1a7ce42",
+    "checksum": "333465322f41fbbdbca2162db6792f4ed5c91bcd5993f2bcc180e5250712395d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14484,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d8a173249c7f011a098e3de625bb0e651938a5603aa13d6e83563008c3f83154": {
+    "title_zh": "ProofKV：将完整证据链编译为可复用的 KV 记忆以支持结构化证据问答",
+    "brief": "现有长上下文模型通过逐 token 或 chunk 打分进行 KV 缓存驱逐或提示压缩，这在多跳问答中失效，因为答案依赖完整的证据链，缺失任一环节均导致推理失败。ProofKV 提出以“完整链条”为保留单元，首先对文档构建一次性的、与查询无关的证据索引，记录片段及其潜在链接；针对每个问题，利用轻量评分器通过束搜索组合出候选证据链，并在字节预算约束下选择能容纳的最优完整链条，仅对这些位置执行预填充。实验表明，在 MuSiQue 数据集上，该方法使 512 token 预算下的完整黄金链保留率从独立排序的 27.0% 提升至 46.0%，且在五项任务中以相同 token 数比 LLMLingua-2 高出 19.33 F1，验证了保持链条完整性对提升多跳推理准确性的关键作用。",
+    "body_sha256": "c511daf41891649cfb652ba4fd33c088c9ba3eec91a0131e8b0a9844ef42f4ff",
+    "checksum": "8ec497ff17d3c0e75db5bc9fc75c79285826025a17c484070e9130a230867263",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14037,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "20c7219622f7c2646e386cdf86e076258da88c08ff890c1286df1694183dc87a": {
+    "title_zh": "基于条件吸引与边缘排斥的文本到图像扩散蒸馏",
+    "brief": "现有分布匹配蒸馏（DMD）和漂移模型在训练少步生成器时，均需估算动态变化的条件生成分布，导致需额外训练辅助模型或为每个提示词生成大量样本，计算开销巨大。CAMR框架通过保留条件吸引并将排斥目标改为边缘参考来解决此瓶颈。具体而言，它结合教师派生的场（利用条件-无条件得分差提供语义引导）和样本派生的场（利用跨条件共享队列近似演化的生成器边缘分布进行排斥）。这种设计无需辅助评分估计或大规模每条件样本集。实验表明，在三个Stable Diffusion 3骨干网络上，4步生成的CAMR相比DMD2将训练时间减少约80%，同时实现了更优的生成质量。",
+    "body_sha256": "6c5ec5cebc76e7d700ac4b4b38fe7bb55a2e8e05f9d59622892100669ccaab2a",
+    "checksum": "1ec556fb8910f6c4a2cb48cbfcf47a6ab5d0539d89c155798545fbc643ddde4a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19946,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a29e49f1b65df056751213e835c1498f1d5f016e6c199773291bd9568f0dd792": {
+    "title_zh": "ReDefiNER：基于规则定义的命名实体识别",
+    "brief": "现有方法中，开放型编码器仅依赖类型描述，难以处理边界和冲突；生成式大模型虽能遵循指南但参数巨大且推理慢。作者提出 ReDefiNER，一个 0.8B 参数的非生成式模型，通过缓存纯英文规则手册的编码状态，结合“回声嵌入”技术复用因果注意力上下文，实现高效抽取。具体而言，模型将文本重复输入以获取全局语境，利用跨度头评分候选片段，并通过标签头匹配预存的类型标记状态，从而在不重训权重的情况下动态响应规则编辑。实验显示，在 GoLLIE 的 13 个数据集上，其未加权平均 F1 达 59.8，略高于 GoLLIE 34B 的 58.1；若排除用于开发选型的七个数据集，其余六个数据集均分为 48.0，低于对照组的 55.7，表明其在部分场景下泛化能力仍有提升空间。",
+    "body_sha256": "980b08a80f2cd2168060200b2d8702e1b0c65e354f1531115abc6868c35a8a33",
+    "checksum": "353be4c8f5bb9caa411fa259835890315d4e516772235f0aff0e8322e61b214a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17639,
+      "output_tokens": 237,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eae288d6ff4630cb5a392ad5615550b1b927a767027f4b25f185157151a820f9": {
+    "title_zh": "AnomCraft：一种无掩膜参考引导异常生成的数据流水线与基准",
+    "brief": "现有工业异常生成方法多依赖缺陷特定学习、文本条件或预定义目标掩膜，难以兼顾新缺陷泛化与灵活空间控制。作者提出 AnomCraft 范式，通过构建包含正常图像、异常参考和粗略定位指令的训练四元组，使预训练图像编辑模型习得无掩膜的参考引导生成能力。具体而言，利用修复模型重建配对正常图，通过跨背景混合解耦外观与上下文，并基于五区域划分标注粗略位置及进行多位置增强，从而在不提供精确掩膜的情况下实现忠实的外观迁移与可控的空间布局。实验表明，在五个主流骨干网络上，该方法显著提升生成质量，例如 FLUX.2-dev 的空间对齐准确率从 62.41% 提升至 90.98%，且其合成数据训练的下游检测器在 MVTec AD 上的像素级 F1 达到 64.1±0.0%，优于现有基线。",
+    "body_sha256": "074a4fc51fcdc7ae6065558b60d336ef9b8495382edc29990bffca3aade110cb",
+    "checksum": "364801e0e3289b7dafc3f6dbd32ba7c075c22475877354db7c0b90caec396ecd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13860,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ac1b37918817a7d17bef374401df48f3176c94c5ade9b66eccf5676c0f329dc9": {
+    "title_zh": "多LoRA训练：所有设备都不需要同步",
+    "brief": "现有分布式多LoRA训练系统（如基于流水线并行或FSDP的系统）因同步集合通信和固定适配器绑定导致GPU空闲等待。MintZero利用主干冻结且租户适配器独立的特点，彻底消除GPU间同步。它通过单边读取分片基础权重、将LoRA梯度异步卸载至主机共享内存并在CPU上执行优化器更新，实现GPU完全解耦。在线调度器按序列长度打包任务并动态窃取尾部批次以平衡负载。实验显示，在Qwen3.5-9B和27B模型上，并发训练时MintZero吞吐量最高达FSDP2的5.58倍；即便对比已集成批处理和异步优化的增强版FSDP2，仍提升1.04–1.45倍；在突发流量下维持98.2%的GPU利用率。",
+    "body_sha256": "c2ef09734cd41d5e9539fb5137d9305c18d0ba603d8d1e8c1783bf8df57ac6cf",
+    "checksum": "1018c0b8ba0d46e62ec27bc0649917c561df703e78d1e3819b9d19af876a259e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 37209,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bb1a9a146a1bea7ed7e5065852a6dc91d7fa00ee987a9d9274688763f70bb1b2": {
+    "title_zh": "重新思考视觉语言模型权重剪枝中的校准：源选择、流设计与模块特异性敏感度",
+    "brief": "现有VLM权重剪枝通常固定使用配对数据并通过单一多模态前向传播收集所有模块的统计信息，忽视了校准作为独立优化维度的潜力。本文系统探究了校准源与流设计对异构模块的影响。作者对比了联合校准（共享多模态流）与因子化校准（按模态解耦输入），发现任务匹配并非可靠的选源依据，语义邻近度无法预测激活保真度。关键改进在于根据语言模型是否经过多模态适配来动态选择校准流：冻结LLM偏好因子化以保护文本表征，而适配后的LLM则受益于联合校准以维持视觉-文本耦合。实验在BLIP-2和Qwen2-VL等五个骨干网络上验证了这一规则，例如在BLIP-2 FlanT5-XL上，因子化校准使SparseGPT的平均准确率提升3.00%，而在Qwen2-VL-7B上联合校准则更优，揭示了跨模态异质性是解锁压缩性能的关键。",
+    "body_sha256": "d2b263c97b415637e0fce77806a5d2b140a83f4d2f4d0793377bf8db63fc5bed",
+    "checksum": "97d001c23784ae4849b61513a3c3f8e6beb9513b14295ab6bf8c95c849f42c56",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21520,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2374e4be6365a9052febb8165e7a5397be9245572fc56e09a996ca223c599c9a": {
+    "title_zh": "面向三维高斯泼溅的保形不确定性校准",
+    "brief": "现有3D重建不确定性方法多针对特定误差源或任务，缺乏统一解释且常不可靠。本文提出在预测图像空间使用保形预测（CP）进行后处理校准，将多种原始不确定性分数转化为具有有限样本、分布无关覆盖保证的逐像素预测集。核心设计是将RGB残差的无穷范数除以归一化的不确定性分数作为评分函数，从而生成自适应宽度的颜色区间。实验表明，在MipNeRF360等数据集上，该方法能在维持90%目标覆盖率的同时保持较窄的区间宽度。应用层面，利用校准后的深度下界进行自由空间断言时，违规率稳定控制在1%，优于未校准基线；用于模型剪枝的风险控制则确保平均PSNR下降严格低于用户设定的容差阈值。",
+    "body_sha256": "ed52066bbb0209d6ce453fd3114cc71ad5755b00aeab549d0d28c5d708489411",
+    "checksum": "c84f22ca33c46fc6943fe1749c76552a3fb29951b78f0f75fa0147a94ed79607",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11270,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e80948a85fd50307e7c01e113dbc6d1558d139bdc4a810b93ce31faa405cf0d3": {
+    "title_zh": "MixLoop：通过模型-系统协同设计实现循环语言模型的混合深度服务",
+    "brief": "现有方法在应对不同算力预算时，要么直接复用预训练模型导致浅层精度受损，要么为每个深度维护独立全量模型造成显存浪费。本文提出 MixLoop，核心在于“深度特定低秩适配”与“感知深度的调度”。作者冻结循环骨干网络，针对每个目标递归深度独立训练 LoRA 适配器，以补偿省略计算带来的性能损失。在服务端，采用循环级调度将不同深度的请求在同一迭代内批量处理，并实施感知深度的内存管理，仅按实际调用次数分配 KV Cache，避免预留冗余空间。实验表明，该方案在 HRM-Text-1B 和 Ouro-2.6B 上显著提升了浅层推理精度（如 HRM-Text 深度2提升27.68个百分点），且在 NVIDIA L4/H100 GPU 上，相比基于 SOTA 系统的基线，吞吐量最高提升至 2.36 倍，同时降低了在线延迟。",
+    "body_sha256": "989624c4548935aba74114df893c4823d0f8105fc744a70baa1703c5136a8269",
+    "checksum": "94078fcaf4d8adcd558cb090e5bfe0de3e8c7e2f5e94ccd8e7bdd3fe11374bf6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 37808,
+      "output_tokens": 235,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
