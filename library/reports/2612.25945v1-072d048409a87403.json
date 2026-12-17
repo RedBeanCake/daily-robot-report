@@ -1,0 +1,233 @@
+{
+  "abstract_zh": "在真实机器人部署中，物体经常运动，同一任务也会反复执行，因此策略必须对移动目标动作。现有视觉语言动作模型的桌面基准大多运行在静止场景中。我们提出 LIBERO-Belt，一个在 LIBERO 上沿两个时间轴扩展的模拟基准，用来衡量当前模型的真实水平。物体或其目标容器在传送带上以受控速度运动，多实例场景要求在一条不给出数量的指令下重复执行操作周期。每个策略都以异步服务方式运行，并按其测得推理延迟在仿真时间中扣除。对六个通用模型、两帧变体以及两个为移动物体设计的模型进行评估后，得到三点发现。第一，在我们重新训练的三模型中，第二个输入帧是其中两模型最大的单项改进。第二，扣除延迟会改变模型排名。第三，没有任何模型在任一保留轴上大幅超越其训练范围。公开 π0.5 经两个差分图像通道微调，并用优化服务路径部署，称为 πΔ，在十个评估设置上的均值最高，比最强 VLA 基线两帧 π0.5 高 13.7 分，其中在保留速度和不熟悉重复深度上的优势最大。在真实传送带上，πΔ 在五个部署策略中成功次数最多。",
+  "research_types": [
+    "vision-language-action benchmark",
+    "机器人操作",
+    "延迟感知评测",
+    "移动目标操作",
+    "重复操作",
+    "flow matching"
+  ],
+  "analysis": {
+    "problem": [
+      {
+        "text": "LIBERO-style VLA 评测多为静止桌面任务且只做一次，模型高成功率并不能说明它能在传送带目标或反复搬移时稳定工作。",
+        "block_ids": [
+          "b000006",
+          "b000015",
+          "b000007"
+        ]
+      },
+      {
+        "text": "移动世界还让推理延迟变成性能的一部分：策略计算时场景继续前进，不扣实测延迟的排名可能失真。",
+        "block_ids": [
+          "b000008",
+          "b000032"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把原有 LIBERO 扩展成两个时间轴：皮带速度和重复次数，并用异步评测扣除实测推理延迟。",
+        "block_ids": [
+          "b000007",
+          "b000023",
+          "b000032"
+        ]
+      },
+      {
+        "text": "为验证评测难度，他们在公开 π0.5 上加差分图像通道、轻量微调和更快采样，得到 πΔ。",
+        "block_ids": [
+          "b000040",
+          "b000011"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "仿真把 LIBERO 桌面资产接到 25 Hz 传送带：物体或目标篮靠接触摩擦移动，而不是脚本轨迹。十种固定速度套件和两种重复套件一起训练，重复套件只在场景里放 N 个实例，语言指令不报数量。",
+        "block_ids": [
+          "b000023",
+          "b000025",
+          "b000026",
+          "b000028"
+        ]
+      },
+      {
+        "text": "评测用异步客户端-服务端循环，每 40 ms 推进一步仿真。先测各模型中位推理延迟，向上取整成延迟步数 k；新动作块晚 k 步安装，旧动作块继续执行。这样快的策略占更小的延迟档，慢的策略可能因动作块耗尽而 hold last action。",
+        "block_ids": [
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "πΔ 输入当前 base view、wrist view，以及 ΔI2 和 ΔI8 两个像素差通道，分别看 80 ms 与 320 ms 移动。训练只更新 SigLIP 编码器、动作专家和 rank 64 LoRA 参数；推理用两步 flow 采样和批量图像编码，把延迟压到 69.9 ms、k=2。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000045",
+          "b000049",
+          "b000051",
+          "b000050"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "公开模型主要在十二个训练套件上微调，共 4,320 条 oracle 示范和 1,005,792 个控制步；三个通用模型另加第二帧。πΔ 使用公开 π0.5 基座和 LoRA rank 64，不喂机器人状态。真实传送带实验用 324 条 teleoperated 示范分别微调五个策略。",
+        "block_ids": [
+          "b000026",
+          "b000037",
+          "b000045",
+          "b000083"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "训练速度传送带上，πΔ pick 成功率 97.5%，高于两帧 π0.5 的 92.1%，且实测延迟处于 k=2 档。",
+        "benchmark": "LIBERO-Belt",
+        "task": "Belt pick",
+        "metric": "SR",
+        "condition": "trained speeds, k=2",
+        "method": "πΔ",
+        "value": 97.5,
+        "unit": "%",
+        "baseline": "two-frame π0.5",
+        "baseline_value": 92.1,
+        "block_ids": [
+          "b000035"
+        ]
+      },
+      {
+        "text": "保留速度 pick 上，πΔ 为 89.3%，两帧 π0.5 为 67.0%，DynamicVLA 为 62.0%，最大优势出现在训练带之外。",
+        "benchmark": "LIBERO-Belt",
+        "task": "Extrap pick",
+        "metric": "SR",
+        "condition": "random speeds outside trained 0.05–0.25 m/s",
+        "method": "πΔ",
+        "value": 89.3,
+        "unit": "%",
+        "baseline": "two-frame π0.5",
+        "baseline_value": 67.0,
+        "block_ids": [
+          "b000035",
+          "b000066"
+        ]
+      },
+      {
+        "text": "未知重复深度 place 上，πΔ 为 64.5%，两帧 π0.5 为 34.2%，说明它缩小但没关闭重复外推差距。",
+        "benchmark": "LIBERO-Belt",
+        "task": "Unseen depth place",
+        "metric": "SR",
+        "condition": "N=4,5",
+        "method": "πΔ",
+        "value": 64.5,
+        "unit": "%",
+        "baseline": "two-frame π0.5",
+        "baseline_value": 34.2,
+        "block_ids": [
+          "b000035",
+          "b000069"
+        ]
+      },
+      {
+        "text": "真实传送带五策略中，πΔ pick 成功 34/54 次，约 63%，是最高，但单帧 π0.5 在快速皮带上仍局部更好。",
+        "benchmark": "real conveyor belt",
+        "task": "pick",
+        "metric": "成功次数",
+        "condition": "three speeds, 18 trials per speed",
+        "method": "πΔ",
+        "value": 34,
+        "unit": "次",
+        "baseline": "one-frame π0.5",
+        "baseline_value": null,
+        "block_ids": [
+          "b000083",
+          "b000084"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套差分图像通道和延迟折算机制可迁移到快速机器人策略：在 VLA 或 WAM 中把近期移动差和稍长移动差作为输入，再用实测端到端延迟决定 chunk 安装，能更好处理流水线抓取或异步控制回路。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000032",
+          "b000033",
+          "b000080"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "基准仍是模拟环境，延迟只按一台参考加速器测得，未包含传感、传输和驱动延迟。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "πΔ 配方主要在 π0.5 上调出，是否适合其他 VLA 架构没有完整验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087",
+        "b000045"
+      ]
+    },
+    {
+      "text": "πΔ 在未知深度和暂停场景仍只有 47.5–64.5% 左右，说明泛化差距只是缩小。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000035",
+        "b000069"
+      ]
+    },
+    {
+      "text": "真实实验总体 Fisher p=0.12 和 0.18，πΔ 对单帧 π0.5 的优势在快速皮带上并不稳定。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000084"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "正文只给出 πΔ 相对两帧 π0.5 的十设置平均领先 13.7 分，未列出绝对均值。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 在移动和重复操作中的评测与策略，属于具身基础模型、策略学习和评估中的核心问题。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000023"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "它提出的像素差分输入可迁移到快速响应 VLA 或世界模型的运动条件建模；把实测延迟折算成仿真控制步数的协议也可用于异步机器人策略训练和评测。",
+      "block_ids": [
+        "b000042",
+        "b000043",
+        "b000032",
+        "b000033"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25945",
+    "version": 1,
+    "input_sha256": "e9c9bc9fec6a7f9c25194360f19b7c5112406c0e00b5a4f251bd3fce1f3f316e"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,204 @@
+{
+  "research_types": [
+    "world model",
+    "neural operators",
+    "embodied simulation",
+    "physics-based machine learning",
+    "cross-simulator transfer"
+  ],
+  "abstract_zh": "当前动物模拟器把环境交互和感官物理锁在模拟器专属、预先写死的模块中，这些模块不随实证数据扩展，也不能跨模拟器和物理介质迁移。作者构建了一个可训练的世界模型环境平台，覆盖 worm、fly、fish 六套模拟系统，同时保持各模拟器的神经回路和运动控制器固定。该平台既能作为实时求解器阶段反馈模块耦合宿主身体积分器，也能作为无求解器动力学引擎运行。扩大平台训练介质覆盖后，60 秒留出 worm rollout 速度误差降低 96%。相比最近邻查询，学习算子使留出 load 预测误差降低 42–94%。在与 recorded worms 和 flies 对比的未见环境中，平台耦合模拟使多性状 squared errors 降低最多 89%，比未修改模拟器在原生环境中更接近真实动物。在 NeuroMechFly 上训练的一个切向接触算子将 clearance error 降低 95%，并可 zero-shot 转移到 flybody，使 clearance error 降低 34%。学习到的力模型和感官模型以超过 98% 的准确率复现跨介质 neural-knockout 对比，以 99.8% fidelity 捕获 2.3 倍 wet-granular propulsion speedup，并在 MaleCNS 中驱动 zero-shot connectome stumbling reflexes，速度误差降低十倍。与 136-neuron BAAIWorm circuits 耦合后，solver-free rollouts 降低相对 recorded N2 worms 的 planar head-path RMSE，并较使用 remote procedure calls 的 coupled finite elements 加速至多 21.0 倍。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "动物行为由神经、身体和环境闭环决定；但 BAAIWorm、modWorm、Boyle、NeuroMechFly/FlyGym、flybody 和 articulated fish swimmer 都把阻力、接触和感官公式写死。要换介质并固定神经回路，就得改每个模拟器，难随数据扩展，也难跨模拟器迁移。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "放进 active body integrator 的世界模型还要稳定数千步：异步缓存精确力会引入误差，40–400 ms refresh 会让 fish rollouts 全失败，live solver-stage callback 才能复现 Euler/RK4。",
+        "block_ids": [
+          "b000014",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者用 typed adapters 把共享 neural operator 接到各模拟器，保持神经回路和运动控制器冻结，只替换力、载荷、感官观测或身体推进。",
+        "block_ids": [
+          "b000009",
+          "b000012"
+        ]
+      },
+      {
+        "text": "这让环境物理变成可训练、可组合、可跨模拟器复用模块，用更多介质数据降低 rollout error。",
+        "block_ids": [
+          "b000027",
+          "b000028"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入是身体状态、环境参数和空间几何；输出包括 worm loading、fly wing wrenches、fish generalized forces、leg contact 和 odor observation。GeoTransolver、X-MeshGraphNet、DoMINO 做 backbone，adapter 管单位和坐标帧。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000012"
+        ]
+      },
+      {
+        "text": "耦合时，模型在每个 solver 子步返回力；solver-free 时，短暂 warm start 后停掉 body integrator，用冻结 backbone 上的 linear ridge readouts 从肌肉或关节命令推进环境 load 和 intrinsic body coordinates。",
+        "block_ids": [
+          "b000046",
+          "b000031",
+          "b000014"
+        ]
+      },
+      {
+        "text": "5-task 学五种互动物理，TEN 加四类 recorded motion 和 3D CFD field，JEPA 预测未来 latent，并用 EMA target 和 spread loss 保留轨迹方差。",
+        "block_ids": [
+          "b000050",
+          "b000051",
+          "b000055"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "backbone 从 pretrained aerodynamic CFD surrogate 初始化；互动物理标签由 simulator 或 analytical physics 生成，含 4,320 worm、16,560 fly、7,200 fish 和每通道 12,000 walking frames。TEN 加入 Pidde、Zhao、Stupski、larval-fish 和 Houle CFD；评估只用未见 recordings。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000057"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在未见 12× viscosity 的 modWorm 3-s speed 上，GeoTransolver JEPA 对 recorded worms 的 Wasserstein-1 distance 为 0.114 BL s-1，native prewritten drag 为 0.251 BL s-1。",
+        "block_ids": [
+          "b000019"
+        ],
+        "task": "modWorm viscosity generalization",
+        "metric": "3-s speed Wasserstein-1 distance",
+        "condition": "unseen 12× viscosity, 17% dextran, n=102 segments",
+        "method": "GeoTransolver JEPA",
+        "baseline": "native prewritten drag",
+        "value": 0.114,
+        "baseline_value": 0.251,
+        "unit": "BL s-1",
+        "benchmark": "Ji dextran recordings"
+      },
+      {
+        "text": "Boyle worm 在 unseen agar-like 的 60-s rollout 中，训练介质从三种扩到七种后，speed error 从 18.40 µm s-1 降到 0.76 µm s-1。",
+        "block_ids": [
+          "b000027"
+        ],
+        "task": "Boyle worm medium-coverage scaling",
+        "metric": "60-s closed-loop speed error",
+        "condition": "unseen agar-like viscoelastic medium",
+        "method": "GeoTransolver TEN trained on seven media",
+        "baseline": "GeoTransolver TEN trained on three media",
+        "value": 0.76,
+        "baseline_value": 18.4,
+        "unit": "µm s-1",
+        "benchmark": null
+      },
+      {
+        "text": "X-MeshGraphNet tangential contact operator 在 NeuroMechFly 训练后 zero-shot 用于 flybody，median body-clearance error 从 0.0261 TL 降到 0.0173 TL。",
+        "block_ids": [
+          "b000028"
+        ],
+        "task": "cross-simulator contact transfer",
+        "metric": "median body-clearance error",
+        "condition": "zero-shot flybody, 23/24 completed closed-loop configurations",
+        "method": "X-MeshGraphNet tangential contact operator trained on NeuroMechFly",
+        "baseline": "flybody without platform adaptation",
+        "value": 0.0173,
+        "baseline_value": 0.0261,
+        "unit": "TL",
+        "benchmark": null
+      },
+      {
+        "text": "耦合 BAAIWorm 后，solver-free TEN 把对 recorded N2 worms 的 planar head-path RMSE 从 native finite elements 的 0.784 BL 降到 0.744 BL。",
+        "block_ids": [
+          "b000034"
+        ],
+        "task": "BAAIWorm solver-free rollout",
+        "metric": "planar head-path RMSE",
+        "condition": "64 windows from eight N2 recordings over 1.4 s, 0.1-s warm start",
+        "method": "solver-free GeoTransolver TEN",
+        "baseline": "native finite-element BAAIWorm",
+        "value": 0.744,
+        "baseline_value": 0.784,
+        "unit": "BL",
+        "benchmark": "OWMD N2 recordings"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "live solver-stage callback 可借给机器人世界模型接身体积分器；solver-free intrinsic-coordinate readouts 可用于快速 rollout 且保几何约束，前提是有低维身体坐标和动作-环境数据。",
+        "block_ids": [
+          "b000014",
+          "b000031",
+          "b000038"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出监督仍来自 simulator 或 analytical physics，需高速 pose tracking 和 substrate force sensing 拟合真实介质。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000040",
+        "b000057"
+      ]
+    },
+    {
+      "text": "本文只在 worm、fly、fish 固定回路验证，机器人或 VLA 迁移是推测；异步缓冲和 Cartesian 状态会破坏闭环，迁移需保留子步反馈和 intrinsic coordinates。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000009",
+        "b000037",
+        "b000014",
+        "b000031"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "核心问题直接落在可训练世界模型、具身闭环仿真、跨模拟器环境层和物理动态预测上，而不是某个单一动物生物力学结果。",
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000008"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "typed interface 加 live solver-stage feedback、solver-free intrinsic-state readout、JEPA 未来 latent 约束和跨模拟器 contact operator transfer，可能用于给机器人或 agent 世界模型替换固定物理环境；迁移合理但尚未在机器人系统上验证。",
+      "block_ids": [
+        "b000014",
+        "b000031",
+        "b000051",
+        "b000028"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.23869",
+    "version": 1,
+    "input_sha256": "e992483d10db48ee32bbc8ea13478297b4c1e6386a6e9b58323716c0b82500e4"
+  },
+  "schema_version": "ohana-v61"
+}
