@@ -1,0 +1,266 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人操作策略",
+    "CVAE动作头",
+    "模仿学习",
+    "强化微调",
+    "Sim-to-Real"
+  ],
+  "abstract_zh": "条件变分自编码器（CVAE）动作头能够实现单次连续动作生成，但近期视觉-语言-动作（VLA）系统中，它们已很大程度上被扩散、流匹配或离散 token 动作头取代。ACT 风格的 CVAE 头在部署时使用固定且与观测无关的 latent prior，造成训练与推理之间的不匹配。我们提出 ADAPT-M，一种带有 adaptive prior 的 CVAE 动作头，能够从部署时可获得的观测预测 latent 统计量。在保持 posterior 和 decoder 固定的情况下，posterior-prior Kullback-Leibler（KL）散度的期望可分解为一个不可约的条件信息项和一个可约的 prior 近似项；任何包含固定 prior 的 adaptive prior 族所能达到的 KL 都不大于固定 prior 对应的 KL。仅改变 prior，ADAPT-M 就使 LIBERO 上的平均 supervised fine-tuning（SFT）成功率从 94.8% 提升到 97.5%，使 RoboTwin2.0 上的平均成功率从 58.3% 提升到 65.8%，且这些提升发生在任何强化学习之前。在冻结 adaptive-prior policy 的基础上进行 residual refinement 后，成功率达到 98.6% 和 79.5%，同时把成功步数减少 16.2%，并且无需真机微调即可迁移到 physical dual-arm platform。在 matched budget 下，adaptive-prior 动作头也优于 diffusion、flow-matching 和 normalizing-flow 动作头，说明 adaptive-prior CVAE 可以作为有竞争力且可扩展的 VLA 动作头。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "多任务 VLA 机器人操作里，CVAE 动作头本可以一步生成连续动作 chunk，但 ACT 风格做法训练时由观测和示范动作共同得到 latent，推理时却把固定各向同性 latent 喂给 decoder。这样 latent 分布不随当前场景变化，会造成训练与推理不匹配；在不同任务共享局部动作、又需要任务特有行为时，这种设计可能限制动作分布的表达。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000014",
+          "b000045"
+        ]
+      },
+      {
+        "text": "更细的设计问题是：只按任务身份切换 prior 只能处理任务间差异，仍不能跟随当前观测或轨迹阶段变化；而直接换成可训练的 observation-conditioned prior 是否能在有限架构和固定训练预算下带来收益，需要匹配对照来回答。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000048",
+          "b000082"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是 ACT/MT-ACT 式 fixed-prior CVAE head：posterior 和 decoder 结构不变，仅把部署 prior 换成由观测预测的 Gaussian 均值和方差。训练时仍让 posterior 看见示范动作，用 KL 迫使 prior 从观测预测它；推理时只从 prior 采样 latent，再单 pass 解码。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000030",
+          "b000037",
+          "b000041"
+        ]
+      },
+      {
+        "text": "作者还用 KL 分解限定改动范围：在 posterior 和 decoder 固定时，posterior-prior KL 的期望分成动作信息不可约项和 prior 近似可约项；由于 adaptive prior 族能表达常数固定 prior，最好情况下的 KL 不高于固定 prior。",
+        "block_ids": [
+          "b000050",
+          "b000058",
+          "b000060"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "VLM 先被适应到机器人数据：基座是 InternVL2-8B，先在 Open X-Embodiment 和 Ego4D 上继续预训练，再用 benchmark 示范微调。每条输入包含 multi-view RGB、proprioception 和语言指令，目标输出包含动作监督和一个 <ACT> token。VLM 用下一 token 预测训练；之后冻结 VLM，只取 <ACT> 的最后一层 hidden state，与视觉特征和本体感知共同组成 o_t。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029"
+        ]
+      },
+      {
+        "text": "动作头按 chunk 预测 H 步连续动作。训练时 posterior 同时看 o_t 和示范 chunk，得到 diagonal Gaussian latent，并用 reparameterization 采样；decoder 看 o_t 和该 latent 重构动作。目标是 beta-weighted CVAE loss：重构用有效、未 padding 的 normalized action chunk 上的 L1，KL 用 beta 权重把 posterior latent 拉向 adaptive prior p_eta(z|o_t)。测试时不用 posterior，只从 p_eta 采一个 latent 并单 pass 解码。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000035",
+          "b000036",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000042"
+        ]
+      },
+      {
+        "text": "对照 fixed-prior baseline 使用完全相同的 posterior、decoder、数据和训练 schedule，只把 prior 固定为 N(0,I)；另一个诊断设定按 task identity 索引 Gaussian，用来检验任务标签是否足以解释 prior 的收益。理论比较只围绕 prior 族变化，因此动作头和视觉表示的其它部分被控制为同一设置。",
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000048",
+          "b000049",
+          "b000060"
+        ]
+      },
+      {
+        "text": "残差 RFT 把 SFT policy 完全冻结：VLM 和 CVAE head 不动，base 先给出 chunk，再让 residual actor 融合 frozen hidden state、pooled visual features、proprioception 和 base chunk，输出 bounded tanh correction。奖励同时含任务成功和每步惩罚，使成功轨迹越短回报越高；critic 和 actor 在 chunk-level 上以 SAC 更新，早期还有 BC anchor 和 demo warm-start。",
+        "block_ids": [
+          "b000061",
+          "b000062",
+          "b000064",
+          "b000066",
+          "b000067",
+          "b000072",
+          "b000076",
+          "b000077"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练分两类：先让 InternVL2-8B 在 Open X-Embodiment 和 Ego4D 等 robot/egocentric 数据上继续预训练，再在 benchmark-specific expert demonstrations 上微调；之后冻结 VLM，只训练 CVAE head。LIBERO 用官方示范过滤失败示范，评测每套件 500 episodes；RoboTwin2.0 用六个双臂任务、每任务 1,000 randomized demonstrations，评测每任务 100 held-out seeds；真机设置沿用 RoboTwin2.0 训练 policy 直接 transfer，不做 real-robot fine-tuning。实验在 8 张 NVIDIA A800 80GB 上进行。",
+        "block_ids": [
+          "b000025",
+          "b000029",
+          "b000080",
+          "b000085",
+          "b000086"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 上，仅把 ACT-style fixed prior 换成 ADAPT-M adaptive prior，四套件平均 SFT success rate 从 94.8% 提高到 97.5%，且 Spatial、Object、Goal、Long 四个套件都上升。",
+        "block_ids": [
+          "b000088",
+          "b000089"
+        ],
+        "method": "ADAPT-M adaptive prior",
+        "baseline": "ADAPT-M fixed prior",
+        "benchmark": "LIBERO",
+        "task": "四套件平均 SFT",
+        "metric": "success rate",
+        "value": 97.5,
+        "baseline_value": 94.8,
+        "unit": "%",
+        "condition": "每套件 500 episodes，单一训练 run"
+      },
+      {
+        "text": "在 RoboTwin2.0 六个双臂任务上，仅改变 prior 使平均 SFT success rate 从 58.3% 提高到 65.8%，其中 PEC 和 MCP 各提升 12 个百分点。",
+        "block_ids": [
+          "b000090",
+          "b000091"
+        ],
+        "method": "ADAPT-M adaptive prior SFT",
+        "baseline": "ADAPT-M fixed prior SFT",
+        "benchmark": "RoboTwin2.0",
+        "task": "六任务平均",
+        "metric": "success rate",
+        "value": 65.8,
+        "baseline_value": 58.3,
+        "unit": "%",
+        "condition": "每任务 100 held-out seeds，无 RL"
+      },
+      {
+        "text": "对冻结的 ADAPT-M adaptive-prior SFT policy 做 residual RFT 后，RoboTwin2.0 平均 success rate 到 79.5%，高于表中最强 baseline OpenVLA-OFT RFT 的 72.0%。",
+        "block_ids": [
+          "b000090",
+          "b000091"
+        ],
+        "method": "ADAPT-M RFT",
+        "baseline": "OpenVLA-OFT RFT",
+        "benchmark": "RoboTwin2.0",
+        "task": "六任务平均",
+        "metric": "success rate",
+        "value": 79.5,
+        "baseline_value": 72.0,
+        "unit": "%",
+        "condition": "每任务 100 seeds"
+      },
+      {
+        "text": "从 RoboTwin2.0 模拟策略不做真机微调直接部署到 physical dual-arm platform 时，ADAPT-M RFT 的总 success 为 61.7%，高于 OpenVLA-OFT RFT 的 53.3%。",
+        "block_ids": [
+          "b000098",
+          "b000099"
+        ],
+        "method": "ADAPT-M RFT",
+        "baseline": "OpenVLA-OFT RFT",
+        "benchmark": "physical dual-arm platform",
+        "task": "六任务真机迁移",
+        "metric": "success rate",
+        "value": 61.7,
+        "baseline_value": 53.3,
+        "unit": "%",
+        "condition": "每任务 10 trials，共 60 trials"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 action head 的 latent prior 从固定分布改成由部署观测预测的 Gaussian 统计量，可能适合需要低延迟单 pass 动作生成的 VLA 或模仿学习：训练 posterior 能从示范动作提取多模态 latent，而部署只有 observation，此时 observation-conditioned prior 可以让 decoder 拿到随场景变化的 latent。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000030",
+          "b000045",
+          "b000061"
+        ]
+      },
+      {
+        "text": "KL 分解可迁移到 latent action head、策略蒸馏或 latent skill prior 的诊断：把不可约的动作-潜变量条件信息和可约的先验近似误差分开，能判断差距来自 posterior 本身还是 prior 网络表达力；前提是可构造 observation-action-conditioned posterior 并控制 decoder/posterior 不变。",
+        "block_ids": [
+          "b000050",
+          "b000060",
+          "b000082"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文没有检验 out-of-distribution generalization，因此目前结果只支持 LIBERO、RoboTwin2.0 和所测真机布局内的趋势。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "RoboTwin2.0 上 RFT 同时改善 fixed-prior 和 adaptive-prior base，所以该阶段只说明 CVAE policy 可被 residual refinement 改善，不能单独证明 adaptive prior 让 RL 更有效。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103",
+        "b000091"
+      ]
+    },
+    {
+      "text": "真机实验每任务仅 10 trials，策略来自模拟且不做真机 RL，因此硬件结果只支持趋势，不是对真实世界影响的直接量度。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103",
+        "b000099"
+      ]
+    },
+    {
+      "text": "LIBERO 主表为单次训练 run，每套件 500 episodes；作者给出的 Wilson 区间说明单个套件增益存在数个百分点波动，2.7 点平均增益主要依赖四套件一致上升，而不是单点强显著性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000089"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文研究 VLA 中的 CVAE action head 如何影响多任务操作策略的训练-推理一致性与后训练，直接对应具身基础模型、连续动作生成和策略学习。",
+      "block_ids": [
+        "b000012",
+        "b000015",
+        "b000023",
+        "b000082"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是把 ACT-style fixed prior 替换为 observation-conditioned Gaussian prior，并给出 posterior-prior KL 分解；这些机制可迁移到 VLA 单 pass 动作头、策略蒸馏或 latent skill prior 的多模态动作建模中，用来减少 action-conditioned posterior 与 observation-only 推理 latent 的不匹配。该迁移成立依赖于可训练 posterior/decoder 和观测覆盖；论文未验证 OOD 和真实世界 RL 效果。",
+      "block_ids": [
+        "b000030",
+        "b000050",
+        "b000060",
+        "b000061",
+        "b000072",
+        "b000100"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25728",
+    "version": 1,
+    "input_sha256": "21da9715f7759346b3719d948c6a2bbb4c48c16a0c1a6f8634dd3484283c4be7"
+  },
+  "schema_version": "ohana-v61"
+}
