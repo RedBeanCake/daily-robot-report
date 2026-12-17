@@ -1,0 +1,243 @@
+{
+  "research_types": [
+    "具身智能基准",
+    "LLM Agent",
+    "长期记忆与规划",
+    "环境仿真",
+    "策略评估"
+  ],
+  "abstract_zh": "在真实家庭中部署 LLM 驱动的具身智能体，远不只是在干净的仿真环境里执行一次性指令：有用的家用机器人必须记住之前发生了什么，对不断变化着的世界作出反应，并在连续时间中的合适时机行动。现有具身基准很少强调这些方面，它们把智能体放在静态环境中，其中每个任务都可以被孤立地解决，与任何先前交互无关。为了弥补这一差距，我们提出 LivingGrid，一个基于网格、可持续数天的家庭模拟器；世界会自主动态以及人物代理的日常 routine 推动演化，并在任何机器人任务之前、之中和之后持续运行。在 LivingGrid 之上，我们构建了 CapabilityBench，一个终身基准，包含 23 个场景，覆盖对真实部署至关重要的四类能力簇：Foundational 短程与长程操作、Memory 跨时间间隔的记忆、Dynamic 对变化世界的在线适应，以及 Temporal 基于时间和事件的动作。我们评估 SayPlan、LookPlanGraph、AutoGPT+P 和带记忆机制的 ReAct 等现有强方法满足这些需求的程度。代码和数据公开发布于 https://github.com/CognitiveAISystems/CapabilityBench。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "具身智能体在真实家庭里按指令执行操作时，原有 benchmark 多采用单幕、重置、任务可独立完成的设置。这使智能体能从空白状态开始，但无法评估它是否需要记住几小时前的观察、应对别人造成的状态变化，或只在某个时间窗口采取行动。",
+        "block_ids": [
+          "b000003",
+          "b000006",
+          "b000007",
+          "b000017"
+        ]
+      },
+      {
+        "text": "即便近期工作分别加入记忆、人物协作或动态世界，这些压力通常仍被单独放在一个编写好的 episode 里测试，因而难以体现多能力同时约束时的困难。",
+        "block_ids": [
+          "b000018",
+          "b000019"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是在单幕具身环境里给 agent 一个目标并评分。本文改为把任务插入一条不重置的数天时间线：LivingGrid 先让人物和自主规则持续改变世界，CapabilityBench 再把不同能力簇的 milestones 分别打标签，使同一个 rollout 能同时测操作、记忆、动态适应和时机行动，并按簇拆分能力画像。",
+        "block_ids": [
+          "b000003",
+          "b000019",
+          "b000039",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "LivingGrid 把家庭表示为带文本接口的网格世界，而不是物理控制环境。状态包含一个按秒推进的时钟、一个层级 scene graph 和一个格子布局：scene graph 记录房间、家具、物品、表面和 agent，以及表面上、容器内、随身库存中等关系；格子布局负责可达性。场景由配置程序化生成，物品来自基线库存、人物随身物和任务道具三类来源。所有 agent 共享一组 primitive action，高层意图会展开成这些动作，物理交互限制在第一人称视野和可达范围内。",
+        "block_ids": [
+          "b000024",
+          "b000026",
+          "b000028",
+          "b000030",
+          "b000065"
+        ]
+      },
+      {
+        "text": "状态变化只通过 transition 发生。每个 tick 先执行 agent 动作，再执行世界自身规则：时钟继续走，电器过程、开闭状态和其他按时间或状态触发的事件也会发生。人物按 daily routine 和 scenario 行动，即使机器人空闲，家里也会被改变。",
+        "block_ids": [
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000036"
+        ]
+      },
+      {
+        "text": "CapabilityBench 在这种环境中插入可评分 scenario，但不重置世界，而是一条连续多日 rollout。每个 scenario 分成 milestone；milestone 第一次满足条件就得到 1 分，并按其依赖条件分成 Foundational、Memory、Dynamic、Temporal 四类。评估时，agent 每 tick 收到结构化文本观测，用 benchmark action interface 返回动作，动作只有在目标可见可达时才被接受。指标包括 SR、Score、per-cluster Score、与 privileged oracle 比较的 Efficiency、Executability 和 token 消耗。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000048",
+          "b000057",
+          "b000060",
+          "b000063",
+          "b000065"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有训练基座或策略。评测把现成 LLM 放入 agent harness：主实验用 GPT-6 Sol 运行全部架构，在 Apartment、House、Office 三类场景各跑三个 seed；另用 GPT-6 Luna、Qwen 3.8 27B、Qwen 3.8 Max 检查模型规模影响。所有方法共享同一 agent contract 和 seed，每个 agent 完整经历同一组多日 episodes；LLM 调用使用 temperature 0。",
+        "block_ids": [
+          "b000066",
+          "b000079",
+          "b000081"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 GPT-6 Sol、Apartment、三 seed 平均的全场景 Score 中，ObsMem 达到 78.9%，高于 ReAct 的 50.9%。",
+        "block_ids": [
+          "b000084"
+        ],
+        "benchmark": "CapabilityBench / LivingGrid Apartment",
+        "task": "多场景持续 household rollout",
+        "metric": "Score",
+        "method": "ObsMem",
+        "value": 78.9,
+        "unit": "%",
+        "baseline": "ReAct",
+        "baseline_value": 50.9,
+        "condition": "GPT-6 Sol，Apartment，mean over 3 seeds"
+      },
+      {
+        "text": "在 GPT-6 Sol 的 Apartment、House、Office 场景中，SayPlan、LookPlanGraph、AutoGPT+P 的 Temporal Scorec 均为 0.0%，而 privileged Oracle 为 100.0%。",
+        "block_ids": [
+          "b000079",
+          "b000069"
+        ],
+        "benchmark": "CapabilityBench / LivingGrid",
+        "task": "Temporal 能力簇评分",
+        "metric": "Temporal Scorec",
+        "method": "SayPlan / LookPlanGraph / AutoGPT+P",
+        "value": 0.0,
+        "unit": "%",
+        "baseline": "Oracle",
+        "baseline_value": 100.0,
+        "condition": "GPT-6 Sol，Apartment/House/Office"
+      },
+      {
+        "text": "在 House、GPT-6 Sol 的 Temporal Scorec 中，ReAct 加 scheduler 达到 71.4%，高于 ReAct 的 14.3%。",
+        "block_ids": [
+          "b000069",
+          "b000082"
+        ],
+        "benchmark": "CapabilityBench / LivingGrid House",
+        "task": "带 scheduler 的时机行动",
+        "metric": "Temporal Scorec",
+        "method": "ReAct + scheduler",
+        "value": 71.4,
+        "unit": "%",
+        "baseline": "ReAct",
+        "baseline_value": 14.3,
+        "condition": "GPT-6 Sol，House"
+      },
+      {
+        "text": "在 GPT-6 Sol 上，十种架构的平均 Score 从 Apartment 的 46.6% 降到 Office 的 32.3%。",
+        "block_ids": [
+          "b000089",
+          "b000084"
+        ],
+        "benchmark": "CapabilityBench / LivingGrid Office",
+        "task": "环境规模扩展",
+        "metric": "mean Score",
+        "method": "十种架构平均",
+        "value": 32.3,
+        "unit": "%",
+        "baseline": "十种架构平均",
+        "baseline_value": 46.6,
+        "condition": "GPT-6 Sol，Apartment vs Office"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "它的 persistent days-long rollout 和按依赖类型打标签的 milestone，可以借给长期具身 agent 或策略学习评估：在 VLA、WAM 或高层 planner 上，可以构造跨时间等待、人物改变环境、延迟提交目标等任务，不再只用单幕 success rate 判断能力。",
+        "block_ids": [
+          "b000019",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "scheduler 变体给出的 clock、delay、event reminder 机制，适合迁移到 agent harness 中的延迟承诺问题：当机器人必须等待某个时间或事件时，由外部调度器唤醒它，比完全依赖模型自己记住更可控。但论文也显示这只降低未唤醒失败，目标判断错误仍需要记忆和 grounding 解决。",
+        "block_ids": [
+          "b000073",
+          "b000086"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述任务只是接近真实家务的简化问题，分数只能部分反映真实帮助能力。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000094"
+      ]
+    },
+    {
+      "text": "作者自述人物代理按 scripted routine 行动，不会针对机器人调整行为，也不会回答机器人问题。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000095"
+      ]
+    },
+    {
+      "text": "作者自述仿真使用 deterministic symbolic transitions，不建模 motor noise、perception errors 或连续身体交互，因此 SR、Executability、Efficiency 不应当作部署预测。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "分析：文本和网格抽象适合测高层规划，但不能直接验证 VLA、机器人低层控制或真实感知误差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000024",
+        "b000096"
+      ]
+    },
+    {
+      "text": "分析：实验依赖固定 seeds、特定 LLM families 和同一 scenario pool；对其他具身架构、长上下文/多模态 agent 或动态人类交互的泛化未被验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000079",
+        "b000081"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文的核心问题直接落在具身 agent 与 LLM agent 系统：评估持续家庭环境中的长期记忆、动态适应、时间/事件行动和长程操作，属于重点关注方向的核心研究范式。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000012",
+        "b000039"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出不重置的多日时间线、按依赖类型打标签的 milestone、privileged oracle reference time 和 scheduler reminder 等具体机制。这些机制可迁移到长期具身 agent 的评估或数据构造，例如为 VLA/WAM 生成延迟任务和动态变化，或用事件触发器解决等待类承诺问题。迁移逻辑清晰，但论文主要验证 benchmark 与现有方法差距，未提出并训练新策略，因此不到 5 分。",
+      "block_ids": [
+        "b000019",
+        "b000041",
+        "b000057",
+        "b000073"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.23203",
+    "version": 1,
+    "input_sha256": "5b5dbaa58f2400504737e1c0cae44e5daf177e03deb23b87bf3a1364a62748cb"
+  },
+  "schema_version": "ohana-v61"
+}

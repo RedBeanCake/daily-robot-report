@@ -1,0 +1,272 @@
+{
+  "research_types": [
+    "VLA",
+    "具身操作策略",
+    "视觉基础模型",
+    "模仿学习",
+    "Sim-to-Real"
+  ],
+  "abstract_zh": "视觉—语言—动作模型把语言指令、视觉观察和机器人动作连接起来，但可靠操作仍然依赖能保留细粒度物体结构和空间关系的表示。本文研究一种视觉优先、语言条件化的策略：预训练视觉 Transformer 作为主要策略工作空间，语言只提供任务级条件。作者用 DINO-v3 和 PE-Spatial 实例化该设计，二者分别提供密集对应和空间结构化视觉特征；标准 Mixture-of-Transformers 让两个视觉骨干在深度上交换信息，层级动作读出把视觉表示转成连续动作块。未使用大规模机器人动作或具身预训练，策略在 LIBERO 上达到 96.95% 平均成功率，在完整 LIBERO-Plus 上达到 68.3% 综合成功率。在 RoboTwin 前 12 个任务的单任务训练下，clean 场景达到 69.25% 成功率，randomized 场景达到 26.75%。在 Franka 真实机器人平台上，五个任务并测试了分布外场景变化，平均成功率达到 73.64%，超过在同一演示上微调的两个基线。这些结果表明预训练视觉表示可以作为语言条件化物理操作的强策略工作空间，而语言扰动下的剩余差距和更广多任务评估也说明完整鲁棒性主张还需要更多证据。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 模型能把语言指令、视觉观察和机器人动作连起来，但精细操作仍然依赖保留小目标接触区、物体结构和空间关系的表示；常见路线用语言或统一多模态 backbone 做中间工作空间，视觉预训练多被当成前端，难以直接承担从观察到连续动作的计算。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用预训练语言或多模态模型作为策略核心，视觉特征只作条件。作者改成视觉优先：两个预训练 ViT 构成策略工作空间，语言通过编码器投影成少量 token，只提供任务条件；再用 MoT 在深度上交换 DINO-v3 和 PE-Spatial 的特征，并用按层对齐的动作头读出连续动作块。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000018",
+          "b000032"
+        ]
+      },
+      {
+        "text": "这样做的目标是让密集对应保留接触定位，空间结构特征保留布局与部件关系，语言只决定目标，而不是让语言 token 承担所有控制推理。",
+        "block_ids": [
+          "b000032",
+          "b000070"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入是多视角图像、指令和机器人状态。图像分别按原生 tokenization 进入 DINO-v3 和 PE-Spatial：DINO-v3 用原 PatchEmbed 展平特征格，PE-Spatial 用原 stride conv patch projection，并在启用时加位置嵌入，二者保留各自 RoPE。指令用冻结 Qwen-GTE 池化成表示，再投影进每个视觉空间；动作查询和语言 token 一起拼在观察 token 后面。",
+        "block_ids": [
+          "b000023",
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000066",
+          "b000067",
+          "b000068"
+        ]
+      },
+      {
+        "text": "两个分支先在原生空间处理若干层：DINO-v3 前 8 层、PE-Spatial 前 3 层分别形成支路表示。随后在 24 个 MoT global attention stage 中配对，DINO-v3 第 8 到 31 层对应 PE-Spatial 的奇数层。各支路把 token 投影到共同宽度后做 joint attention，再切回两支路并恢复原生宽度；每个 stage 的联合表示同时送入动作头。",
+        "block_ids": [
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000052",
+          "b000057",
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064"
+        ]
+      },
+      {
+        "text": "动作头有 24 层，和 24 个视觉读出对齐。它先用 action chunk 的查询做 self-attention 建模时间依赖，再和投影后的机器人状态做 cross-attention，最后通过 tanh 门控 cross-attention 读取视觉与语言 context。线性层输出 K 步连续动作，训练使用动作的 L1 loss；机器人状态只在动作头进入，推理时直接生成动作块。",
+        "block_ids": [
+          "b000070",
+          "b000071",
+          "b000074",
+          "b000075",
+          "b000076",
+          "b000077",
+          "b000078",
+          "b000079",
+          "b000080",
+          "b000081",
+          "b000084"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "作者从 DINO-v3 和 PE-Spatial 预训练权重初始化视觉骨干，语言编码 Qwen-GTE 冻结；不使用 OXE 或大规模机器人动作/具身预训练，直接在 LIBERO、RoboTwin 和真实任务演示上训练。视觉骨干用 LoRA 适配，任务模块全量训练，评估约 500M 参数策略的 EMA。LIBERO 和 RoboTwin 按每个任务 50 条标准演示训练并分别评测；真实 Franka 五个任务使用 50、79、60、50、21 条演示，每条件 20 次，OpenVLA 和 pi0.5 也在相同真实演示上微调。",
+        "block_ids": [
+          "b000032",
+          "b000066",
+          "b000084",
+          "b000085",
+          "b000091",
+          "b000095",
+          "b000123"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 标准四套件、两视角协议下，Ours（MoT，无动作预训练）平均成功率为 96.95%，略高于 pi0.5 的 96.9%，也高于 UniVLA 的 95.2%。",
+        "block_ids": [
+          "b000103",
+          "b000104",
+          "b000107"
+        ],
+        "benchmark": "LIBERO",
+        "task": "Spatial、Object、Goal、Long 四套件",
+        "metric": "success rate",
+        "method": "Ours (MoT, no action pretraining)",
+        "baseline": "pi0.5",
+        "value": 96.95,
+        "baseline_value": 96.9,
+        "unit": "%",
+        "condition": "standard two-view input protocol"
+      },
+      {
+        "text": "在完整 LIBERO-Plus 上，从 LIBERO checkpoint 零样本评测，Ours 的 Total 成功率为 68.3%，高于 pi0-FAST 的 61.6%、pi0 的 53.6% 和 OpenVLA 的 15.6%。",
+        "block_ids": [
+          "b000113",
+          "b000114"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "task": "seven perturbation dimensions",
+        "metric": "Total success rate",
+        "method": "Ours (MoT, no action pretraining)",
+        "baseline": "pi0-FAST",
+        "value": 68.3,
+        "baseline_value": 61.6,
+        "unit": "%",
+        "condition": "zero-shot on all generated instances, no tuning on LIBERO-Plus"
+      },
+      {
+        "text": "在 RoboTwin 2.0 前 12 个任务、单任务训练、每任务 50 条 clean 演示下，Ours 的 clean 成功率为 69.25%，randomized 成功率为 26.75%；randomized 比未动作预训练对照中的 pi0 高 5.00 个百分点，pi0 为 21.75%。",
+        "block_ids": [
+          "b000090",
+          "b000098",
+          "b000100"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "first 12 tasks",
+        "metric": "randomized success rate",
+        "method": "Ours",
+        "baseline": "pi0",
+        "value": 26.75,
+        "baseline_value": 21.75,
+        "unit": "%",
+        "condition": "single-task training, clean/randomized evaluation, 100 trials per task"
+      },
+      {
+        "text": "在 Franka 真实机器人五任务、分布外 layout、distractor、lighting 变化、每条件 20 次试验下，Ours 的 11 个任务-条件行平均成功率为 73.64%，高于 pi0.5 的 65.00%，OpenVLA 为 14.55%。",
+        "block_ids": [
+          "b000115",
+          "b000123",
+          "b000126"
+        ],
+        "benchmark": "Franka real robot",
+        "task": "five tasks with OOD scene variations",
+        "metric": "average success rate",
+        "method": "Ours",
+        "baseline": "pi0.5",
+        "value": 73.64,
+        "baseline_value": 65.0,
+        "unit": "%",
+        "condition": "same real-robot demonstrations for baseline fine-tuning, 20 trials per condition"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "论文把预训练视觉表示直接当成动作策略状态空间，而不是只做感知编码器；在 VLA 或世界模型中，当任务主要困难来自物体几何、接触区和空间关系而非语言理解时，可以把文本、指令或记忆压缩为少量条件 token，让 DINO/PE 类 dense spatial features 承担主体推理。",
+        "block_ids": [
+          "b000009",
+          "b000018",
+          "b000032"
+        ]
+      },
+      {
+        "text": "MoT 的双骨干深度交换和层级动作读出也适合迁移到需要同时预测多步动作的系统，例如动作条件视频世界模型、机器人规划头或操作策略头：低层特征帮助局部定位，高层特征帮助任务级关系，门控 context 可以避免语言条件过度稀释视觉证据。",
+        "block_ids": [
+          "b000048",
+          "b000070",
+          "b000074",
+          "b000077"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "该论文直接研究 VLA 和具身操作策略，把预训练视觉表示、语言条件化和连续动作生成结合起来，并覆盖 LIBERO、RoboTwin、LIBERO-Plus 与真实机器人评估。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000011",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制包括双预训练 ViT 作为策略工作空间、MoT 深度交换、层级门控动作读出；这些机制可能迁移到 VLA、空间智能和世界模型中的几何状态表示，但迁移仍需在新任务上验证。",
+      "block_ids": [
+        "b000010",
+        "b000048",
+        "b000070",
+        "b000079"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "RoboTwin 实验只覆盖前 12 个任务，且采用单任务训练；作者明确不把该结果当作完整 50 任务排行榜结论，随机化设置对所有方法仍然很难。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000090",
+        "b000098",
+        "b000131"
+      ]
+    },
+    {
+      "text": "语言扰动是主要弱点：在 LIBERO-Plus 的 language 维度成功率只有 53.2%，低于 NORA 和 UniVLA；作者也把该差距列为完整鲁棒性主张还需要证据的地方。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000118",
+        "b000003"
+      ]
+    },
+    {
+      "text": "真实机器人只在一台 Franka、五个任务、每条件 20 次试验上评测，跨具身和更广多任务鲁棒性尚未覆盖。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000123",
+        "b000127",
+        "b000131"
+      ]
+    },
+    {
+      "text": "消融显示预训练视觉初始化和 LoRA 很关键，但零初始化加全量微调仍可达到 94.45%，说明部分性能也能由下游微调恢复；论文没有给出跨任务、跨平台条件下预训练初始化影响的统一结论。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000109",
+        "b000110",
+        "b000131"
+      ]
+    },
+    {
+      "text": "图 3 和图 4 的视觉 grounding 案例在正文中只是示例描述，当前输入没有可独立复核的画面内容，因此不能据此确认定性成功/失败对比。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000119",
+        "b000120",
+        "b000129"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.24082",
+    "version": 1,
+    "input_sha256": "95450fb19d665d125221ec26a76ee713d3314a68508d4a1f63a3691b6f844cf1"
+  },
+  "schema_version": "ohana-v61"
+}
