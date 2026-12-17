@@ -4207,5 +4207,57 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f311576450b4897357155c83b4c920a27e1cc2852ff365d140f160a787ca3cf1": {
+    "title_zh": "Reissner-Nordström 与 Kerr-Newman 黑洞的准正规模：Matsubara 频率与代数特殊频率之间的相互作用",
+    "brief": "以往计算带电旋转黑洞（Kerr-Newman）引力扰动谱时，因方程耦合难以精确追踪高过泛音及黎曼面分支。作者将 Hintz 分离后的方程引入 Leaver 连分式法，通过解析延拓至相邻黎曼面，高精度求解了 RN 和 KN 黑洞的 $\bar{\boldsymbol{l}}=m=2$ 准正规模。研究发现，从相邻黎曼面涌现的非传统模式在电荷增加时阻尼迅速减小，不仅改变了衰减层级排序，还填补了零阻尼模塔的空缺。此外，推导了 KN 的 Teukolsky-Starobinsky 恒等式以定义代数特殊频率，证实这些非传统模式仅在 Matsubara 频率与代数特殊频率重合处穿越负虚轴。数值验证显示，该方法能精确定位此类交叉点及相关的例外点，揭示了热力学温度频率对谱结构的组织作用。",
+    "body_sha256": "d0969b5c03927ad2322ab4ce40b189ff9444d8ea30daa54a6077a76d72df5077",
+    "checksum": "e457d90033ba902553494fbe64405c7504f6edfc55285fa736fe832dca518cd1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24336,
+      "output_tokens": 242,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b34df6f7d93357fcc3940787ac8fb0c0be1760cd099530c94786b34a0533b8d3": {
+    "title_zh": "GeoCooker：面向遥感视觉模型的增益感知配方搜索",
+    "brief": "现有自动模型迭代多依赖聚合指标反馈，难以精准定位遥感图像中因目标尺度、朝向或观测条件差异导致的具体性能瓶颈。本文提出 GeoCooker，将模型改进转化为可执行的“配方”搜索问题。其核心在于利用大语言模型结合遥感诊断信息生成针对性修改方案，并引入 EO-UCT 算法进行树搜索。该算法不仅依据训练评估后的质量增益更新分支价值，还通过对比预测效应与实际诊断反馈来动态调整探索优先级，从而在有限预算下高效筛选最优模型结构或训练策略。实验表明，该方法在 HRSC2016 数据集上将 AP50:95 提升了 4.94 个百分点，且在达到相同开发集精度阈值时，相比贪心 LLM 方法节省了 79% 的 NPU 小时算力成本。",
+    "body_sha256": "3daeb5dc0935a057a9e51ac1ad7c61b556b27d05ace25fcabfbd07548eba7d77",
+    "checksum": "a1057cc8ea96164924cd43e9c644b812b84a5b1a53581dacdc4d25e3f86de4c5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13069,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d6320b2ad696e7ff7e8eb91527e8eb621b1b3412c6c7e1d858d2a17995216bf2": {
+    "title_zh": "CR-Grasp：通过可微接触优化实现灵巧抓取",
+    "brief": "现有灵巧抓取方法多依赖视觉预规划，执行时因感知误差或物体移动导致实际接触与计划不符。传统改进手段如力调节仅优化接触力而不改变位姿，学习类方法则需针对特定硬件重新训练。本文提出 CR-Grasp，一种免训练的闭环抓取优化框架。其核心在于每次迭代中固定二值化接触读数，利用正向运动学将传感器位置与法向转化为关于手腕位姿和关节角的可微函数。作者构建了基于观测接触的力封闭目标函数，联合优化手腕姿态与手指角度以改善接触分布并促进新接触形成。实验显示，在 LEAP 手上配合 T(R,O) Grasp 规划器，该方法将十种物体的平均抓取成功率从 54.0% 提升至 88.7%，显著优于同传感配置下的力调节基线（最高提升 9.3 个百分点），且无需调参即可泛化至 Allegro 手。",
+    "body_sha256": "81f653bf4e57348e64caab96fd0437949cd6cf9ee59e53ee6685f8b5f51f99ac",
+    "checksum": "b190bbd31745a9e269537a3468e14bba74ca3a33a97bc9d81d246c6f5477fc11",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24136,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a423223ab16d52e5b3aa533560e9df8ff36c6fe8207008d6635ea17ac3f105d6": {
+    "title_zh": "缓存感知 LLM 路由器背后的资源争用泄露",
+    "brief": "现有做法通过给请求加盐（salt）隔离 KV Cache，防止跨租户复用缓存状态，从而阻断基于“缓存命中导致响应变快”的时序侧信道攻击。作者发现，若路由器的亲和性键值仅依赖提示词文本而忽略盐值，不同租户的请求仍会被调度到同一副本。这导致共享前缀的攻击者探针因等待受害者任务排队而响应变慢，形成反向的时序泄露。为此，作者提出 RouteLeak 框架审计字段转发与放置策略，并设计了一种将命名空间标记置于文本之前的路由键，强制不同盐值的请求在索引根节点即分离。实验表明，在 SGLang 等路由器上，尽管加盐阻止了缓存命中识别，但争用仍使攻击者能以 100% 准确率推断受害者活动；采用新路由键后，该识别率降至 12%，接近随机猜测水平。",
+    "body_sha256": "332f4d5b1a44d3943008b5671f62356170dadeea70b491e209f49cc3071e91a6",
+    "checksum": "d11fef3651d5c7006e678efb5887e8bde4d6d653727f18058cb815717a295b75",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14803,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
