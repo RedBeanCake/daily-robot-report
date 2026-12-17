@@ -1,0 +1,210 @@
+{
+  "research_types": [
+    "VLA 后训练",
+    "强化学习",
+    "on-policy distillation",
+    "机器人操作策略",
+    "人类在环学习"
+  ],
+  "abstract_zh": "在 vision-language-action（VLA）后训练中，稀疏奖励下的强化学习会压低失败轨迹里仍然有效的中间动作，拖慢早期收敛。On-policy distillation 提供密集的老师引导，但不直接优化任务成功率，并可能限制后续提升。本文提出 Reinforced On-Policy Distillation（ReOPD），动态把优先级从老师引导转到环境反馈，只有当次要 credit 与主信号支持同一策略更新方向时才保留它。这让学生策略先快速起步，并继续探索以超过老师。ReOPD 支持并行离散和 flow-matching 连续动作生成，分别实现为 ReOPD-OFT 和 ReOPD-Flow。作者进一步提出 HIL-ReOPD，把人工纠正的轨迹段与自主 rollout 一起使用，用于高效真机机器人学习。在 LIBERO 和 RoboTwin 2.0 benchmark 上，两种实现都快速收敛，并优于仅用 RL 的训练；得到的 1B 学生策略最终在任务性能上超过各自对应的 4B 老师。在两个机器人本体、四个真机任务上，HIL-ReOPD 相比监督微调和 RL 基线提高任务成功率与泛化，训练出的学生策略相比老师推理快 2.1 倍。项目页：https://zzzyzh.github.io/reopd.github.io/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 从演示学出来的策略自己执行时会偏离演示分布，误差累积；大模型推理又慢。在线 RL 可以靠交互提高成功率，但稀疏奖励会把失败轨迹中的有效中间动作一起压低，早期收敛慢。OPD 用老师给学生采样动作打密集分数，启动快，但只优化像老师，不直接优化成功，也可能卡在老师能力附近。作者要让 1B 学生先用老师反馈快速起步，再靠环境反馈超过老师，并在真机上少用数据、快推理。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把环境回报带来的 advantages 和老师打分带来的 distillation credits 放进同一条 PPO-like 更新里，但不是简单加权。早期以老师为主，环境信号只保留和老师同向的部分，过滤失败轨迹里的反向惩罚；后期切换为以环境为主，老师信号只作为同向补充。这样保留密集监督的启动优势，也允许后续突破老师。真机场景再把人工纠正的轨迹段当可信高回报样本并入更新。",
+        "block_ids": [
+          "b000008",
+          "b000028",
+          "b000030",
+          "b000058"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每轮先让学生快照跑闭环轨迹，记录采样 token 概率、终局成功和 value 估计。环境侧用 GAE 得到 chunk 级 advantage；老师侧对同一采样动作给 log 概率差，得到 token 级 distillation credit 并归一。用随训练进度从 1 降到 0 的融合系数定主从：权重大的信号为主，另一路只有同向才相加，随后用带 clip 的重要性比逐 token 更新，value head 回归环境回报。",
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000035",
+          "b000037",
+          "b000039"
+        ]
+      },
+      {
+        "text": "离散动作版把动作维度切成 action bins，单次并行解码，概率来自 softmax。flow-matching 版默认做 5 步去噪，每个 chunk 随机选两步把 Euler 更新换成高斯过渡，用高斯密度算 credit 和 ratio，其余步仍确定性执行。两类学生都用 Qwen3-VL 骨干，1B 学生取 4B 老师前四分之一层。",
+        "block_ids": [
+          "b000042",
+          "b000046",
+          "b000048",
+          "b000052",
+          "b000041"
+        ]
+      },
+      {
+        "text": "HIL 真机训练时，操作者可在自动 rollout 中接管机器人。人做的动作被切成同样长度 chunk，用学生自己的 tokenizer 变 token。每条人纠正 chunk 直接拿当前批次最大环境 advantage，不做老师 credit 融合；自主轨迹仍按 ReOPD 更新。",
+        "block_ids": [
+          "b000058",
+          "b000059"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "仿真实验先在自定义数据上预训练，再在 LIBERO 和 RoboTwin 2.0 上 SFT warm-up 后做在线 ReOPD。LIBERO 是单臂 Franka 四个任务套件，RoboTwin 2.0 是双臂 Agilex Piper 十二个任务，评测分别为每任务 50 次和 128 次，输入单视角 256×256 图像。真机实验用 Franka 和 Tianji 两个双臂平台、四个任务，三视角 256×256 RGB；Franka 每任务采 100 条演示，Tianji 每任务采 200 条，只拿其中 30 或 50 条做学生 warm-up，在线交互也限制在 100 或 200 条以内。",
+        "block_ids": [
+          "b000061",
+          "b000063",
+          "b000068",
+          "b000069"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboTwin 2.0 十二任务平均成功率：ReOPD-Flow 的 1B 学生为 86.9%（三次运行平均，SD 2.0），高于 7B SimpleVLA-RL 的 68.8%，也高于对应 4B SFT 老师 74.5%；ReOPD-OFT 为 84.3%（SD 2.1），老师为 72.1%。",
+        "block_ids": [
+          "b000055",
+          "b000066"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "12 tasks average",
+        "metric": "success rate",
+        "value": 86.9,
+        "unit": "%",
+        "method": "ReOPD-Flow (1B)",
+        "baseline": "SimpleVLA-RL (7B)",
+        "baseline_value": 68.8,
+        "condition": "three-run average; ReOPD-OFT 84.3%"
+      },
+      {
+        "text": "LIBERO 四套件平均成功率：ReOPD-Flow 为 98.6%（SD 0.1），ReOPD-OFT 为 98.3%（SD 0.2），高于 7B VLA-OPD 的 93.4%，也与 3B π_RL 的 98.3% 持平或略优。",
+        "block_ids": [
+          "b000056",
+          "b000066"
+        ],
+        "benchmark": "LIBERO",
+        "task": "four suites average",
+        "metric": "success rate",
+        "value": 98.6,
+        "unit": "%",
+        "method": "ReOPD-Flow (1B)",
+        "baseline": "VLA-OPD (7B)",
+        "baseline_value": 93.4,
+        "condition": "three-run average; ReOPD-OFT 98.3%"
+      },
+      {
+        "text": "四个真机任务平均成功率：HIL-ReOPD 为 75.8%，高于 RL-Token 的 65.8%、π0.5 SFT 的 61.7% 和 4B teacher 的 56.7%；在物体、光照、背景变化下平均泛化成功率为 71.7%，高于 RL-Token 的 59.7%。",
+        "block_ids": [
+          "b000064",
+          "b000071"
+        ],
+        "benchmark": "Real-world manipulation",
+        "task": "four tasks average",
+        "metric": "success rate",
+        "value": 75.8,
+        "unit": "%",
+        "method": "HIL-ReOPD",
+        "baseline": "RL-Token",
+        "baseline_value": 65.8,
+        "condition": "original-scene average; generalization average 71.7%"
+      },
+      {
+        "text": "真机推理中，1B 学生 HIL-ReOPD 的单步模型延迟为 37.6 ms，相比 4B 老师快 2.1 倍。",
+        "block_ids": [
+          "b000071"
+        ],
+        "benchmark": "Real-world manipulation",
+        "task": "model inference",
+        "metric": "inference speedup",
+        "value": 2.1,
+        "unit": "×",
+        "method": "HIL-ReOPD",
+        "baseline": "4B teacher",
+        "baseline_value": null,
+        "condition": "37.6 ms student latency"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种“两路 credit 先定主从、只加同向信号”的做法可能适合 agent 或 VLA 中同时存在过程监督和稀疏结果反馈的更新，尤其是失败轨迹动作标签噪声大时。对 flow/diffusion 式动作生成，随机挑几步把确定性更新换成高斯过渡来算 teacher/student log-density，也比直接对整条去噪轨迹建模更省 likelihood 计算。",
+        "block_ids": [
+          "b000030",
+          "b000048",
+          "b000049"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理 VLA 后训练、在线 RL、on-policy distillation、机器人操作策略和真机部署，核心问题属于具身基础模型与策略学习的重点关注方向。",
+      "block_ids": [
+        "b000002",
+        "b000006",
+        "b000041",
+        "b000058"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的阶段自适应主从 credit 融合，把密集教师反馈和稀疏环境反馈的冲突显式过滤，迁移到 agent 后训练、VLA 动作生成和人类在环机器人学习中有具体价值；flow-matching 版本还给出了生成式动作策略中 teacher/student likelihood 的轻量算法，迁移逻辑清楚。",
+      "block_ids": [
+        "b000010",
+        "b000030",
+        "b000048",
+        "b000059"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者说明真机对比中省略了 OPD baseline，因为 VLA-OPD 实现当时未公开，因此真机部分无法直接比较 ReOPD 与纯 OPD 的效果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000070"
+      ]
+    },
+    {
+      "text": "主文验证集中在 LIBERO、RoboTwin 2.0 和四个真机任务，且方法依赖 4B SFT 老师、GAE value head 和手工 schedule；正文未给出预训练数据构成、完整 teacher 对照和更大规模跨具身实验，收益边界仍不确定。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000041",
+        "b000055",
+        "b000056",
+        "b000063",
+        "b000068"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文只提到先使用自定义数据预训练，再在 benchmark 上 SFT warm-up，未列出数据集来源、样本规模、训练轮数或计算预算。"
+    },
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "正文只在 RoboTwin 结果分析中直接给出 4B teacher 平均值，LIBERO 的 teacher 对照和失败轨迹分析未在主文表内完整呈现。"
+    }
+  },
+  "paper": {
+    "id": "2612.26675",
+    "version": 1,
+    "input_sha256": "f28441faec1c6da5ce596dec227cb7248d2ab93ce425848f06ccb015b88dc794"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,251 @@
+{
+  "research_types": [
+    "具身智能体",
+    "VLA/机器人操作",
+    "动作前验证",
+    "技能树自进化",
+    "Sim-to-Real迁移"
+  ],
+  "abstract_zh": "近期的智能体操作系统将预训练机器人策略与视觉-语言模型（VLM）结合起来，用于高层规划和失败恢复。然而，即使规划准确，执行仍然受制于不精确的动作提议所导致的、事后干预已无法挽回的失败。本文提出 ARISE（Action Rehearsal with Iterative Stage-wise Evolution），由 VLM 在执行前检查每一条被提议的工具中心点（TCP）轨迹。利用图像和按需 3D 点查询，VLM 评估该轨迹的预期物理后果，并决定是原样执行还是修改它。为了指导排练，我们将自然语言指令组织成阶段结构的技能树，在不同任务间共享物理阶段模块，规定要检查什么、如何修改被提议的运动、以及每个阶段何时完成。ARISE 通过离线递归自我改进（RSI）从记录的 rollout 中自动构建并演化这棵树，把失败归因到因果阶段，将反复出现的修正整合为共享模块，并在选择性验证修订后才保留。经过三轮 RSI，ARISE 将冻结的 pi_0.5 在 RoboTwin 2.0 Hard 上提升到 94.2%（+17.4 pp），将 InternW0-Delta 在 RoboDojo 上提升到 58.1%（+34.1 pp），同时技能树的词数仅为等价逐任务扁平提示的 42%。演化后的技能树还能零样本迁移到未见动作来源，使 LingBot-VLA2 在 RoboTwin 上达到 96.0%，并使前沿 VLM（GPT-6.2）在物理 Franka FR3 上直接控制时从 3/10 提升到审查自身动作提议后的 10/10。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "当前基于预训练机器人策略和 VLM 的操作系统，VLM 多用于高层规划、执行监控或候选挑选；真正难的地方是动作执行前已经出现空间或几何误差，若直接执行就可能把物体碰倒、抓取失败或挂放不稳，之后再靠失败恢复常常来不及。作者想解决的是：如何在动作发给机器人执行之前，利用 VLM 的空间推理和按需 3D 查询发现并修正 TCP 轨迹错误。",
+        "block_ids": [
+          "b000003",
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "另一个问题是经验如何组织和更新。如果每个任务都手写长提示，规则会重复、难迁移，也难以判断哪条规则导致失败。作者希望把任务经验自动整理成可共享、可按阶段演化的技能树，并用失败 rollout 做递归改进。",
+        "block_ids": [
+          "b000008",
+          "b000017"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是在冻结 VLA 或 WAM 后加 VLM agent，用于动作候选选择、执行中监督或失败后恢复。ARISE 把干预点移到执行前：机器人策略先提出一段 TCP 轨迹，VLM 按任务阶段规则检查它会造成什么后果，能放行就放行，不能就修改轨迹。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000015",
+          "b000030"
+        ]
+      },
+      {
+        "text": "为了让 VLM 知道检查什么和怎么改，作者把自然语言任务经验组织成 category、task skill 和 shared stage module 的技能树，并让树从失败中自动生长：先按阶段找错，再把重复修正合并进共享模块，最后验证后才保留。",
+        "block_ids": [
+          "b000008",
+          "b000021",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行侧，冻结策略给出 K 步动作 chunk 后，ARISE 用正运动学把关节动作转成世界坐标 TCP 轨迹，包含双臂位置、四元数和夹爪开合。真机没有机器人策略时，VLM 直接提出同格式轨迹，最后再由逆运动学下发控制。",
+        "block_ids": [
+          "b000030",
+          "b000034"
+        ]
+      },
+      {
+        "text": "VLM 每次收到多视角 RGB、拟执行轨迹，以及从技能树检索出的任务提示。它先按 Done criterion 定位当前阶段，再检查 Check-Edit 规则；若对齐、深度或接触点不清楚，可调用 3D point query，或在下一轮换腕相机视角。轨迹可行就执行，否则输出修正后的轨迹。",
+        "block_ids": [
+          "b000028",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "进化侧先从无排练 rollout 生成初版树。后续每轮先做 episode-level diagnosis，把失败归因到具体阶段；再为相关任务补 Check-Edit 规则；最后把多个任务重复出现的修正合并成 shared stage modules。共享模块改动要在源任务和未改动 sentinel 任务上验证，提升且不回退才写入新树。",
+        "block_ids": [
+          "b000037",
+          "b000039",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000050",
+          "b000051"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "ARISE 不更新机器人策略或 VLM 权重，只离线演化自然语言技能树。基座 VLM 是 GPT-6.2 Astra，同时用于在线排练和离线进化。仿真数据包括 RoboTwin 2.0 Hard 的 50 个任务和 RoboDojo 的 42 个任务，每任务使用 5 个开发种子和 10 个测试种子；真机只测试技能零样本迁移，没有真机训练数据。",
+        "block_ids": [
+          "b000055",
+          "b000057",
+          "b000037",
+          "b000082"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboTwin 2.0 Hard 上，冻结 pi_0.5 的成功率从 76.8% 升到 94.2%，高于同等 VLM 后端的 Harness VLA 84.6%、Spotter 71.8% 和 standalone GPT-6.2 Astra 72.0%，平均 episode 时间为 6.7 分钟。",
+        "benchmark": "RoboTwin 2.0 Hard",
+        "task": "双臂仿真操作",
+        "metric": "success rate",
+        "method": "ARISE + frozen pi_0.5",
+        "baseline": "frozen pi_0.5",
+        "value": 94.2,
+        "baseline_value": 76.8,
+        "unit": "%",
+        "block_ids": [
+          "b000062",
+          "b000059"
+        ]
+      },
+      {
+        "text": "RoboDojo 上，冻结 InternW0-Delta 的成功率从 24.0% 升到 58.1%，高于 standalone GPT-6.2 Astra 26.2% 和论文报告的最强 agent 基线 RoboDawn 47.2%。",
+        "benchmark": "RoboDojo",
+        "task": "跨维度仿真操作",
+        "metric": "success rate",
+        "method": "ARISE + frozen InternW0-Delta",
+        "baseline": "frozen InternW0-Delta",
+        "value": 58.1,
+        "baseline_value": 24.0,
+        "unit": "%",
+        "block_ids": [
+          "b000062",
+          "b000059"
+        ]
+      },
+      {
+        "text": "跨策略零样本迁移时，用 pi_0.5 演化出的技能树直接用于 LingBot-VLA2，成功率从 92.8% 升到 96.0%，失败率相对下降 44.4%。",
+        "benchmark": "RoboTwin",
+        "task": "未见动作来源策略迁移",
+        "metric": "success rate",
+        "method": "transferred ARISE skill tree + LingBot-VLA2",
+        "baseline": "frozen LingBot-VLA2",
+        "value": 96.0,
+        "baseline_value": 92.8,
+        "unit": "%",
+        "block_ids": [
+          "b000064"
+        ]
+      },
+      {
+        "text": "物理双臂 Franka FR3 上，ARISE 在 Hanging Mug 和 Fold Clothes 两个任务各 5 次尝试中全部成功，合计 10/10；同样 VLM 直接执行只有 3/10，即挂杯 1/5、叠衣 2/5。",
+        "benchmark": "real Franka FR3",
+        "task": "零样本 sim-to-real 操作",
+        "metric": "successful trials",
+        "method": "ARISE",
+        "baseline": "GPT-6.2 Direct",
+        "value": 10,
+        "baseline_value": 3,
+        "unit": "trials",
+        "block_ids": [
+          "b000082",
+          "b000084"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "执行前动作审查是一个具体可借用的机制：让冻结 VLA/WAM 先提出动作，再由 VLM 按几何和阶段规则检查并修改 TCP 轨迹，适合重训成本高、误差不可逆、又希望保留原策略权重的场景。它也可用于机器人数据生成中的轨迹过滤，先按阶段筛掉会碰撞或无法完成的动作 chunk。",
+        "block_ids": [
+          "b000013",
+          "b000030",
+          "b000077"
+        ]
+      },
+      {
+        "text": "stage-structured skill tree 对 agent memory 和 RSI 有迁移空间：把经验按物理阶段而不是任务文本切分，用源任务和 sentinel 任务共同验证共享规则，可能在持续积累经验时减少规则膨胀和负向泛化。若用于长上下文 agent，可考虑用类似的阶段归因和共享模块压缩工具调用经验。",
+        "block_ids": [
+          "b000023",
+          "b000048",
+          "b000051"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，VLM 推理会在观测和执行之间引入延迟，场景在执行前变化会使已检查过的轨迹失效，因此当前方法主要适用于 quasi-static 操作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "真机证据较薄，只覆盖双臂 Franka FR3 上的两个任务、每任务五次尝试，不足以说明更广泛硬件、物体布局或动态任务下的可靠性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000082",
+        "b000084"
+      ]
+    },
+    {
+      "text": "方法依赖 GPT-6.2 Astra 同时做在线排练和离线技能进化，正文报告了 episode 时间和 VLM 决策轮数，但没有完整量化 VLM 调用成本、延迟分布或对 VLM 版本的敏感性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057",
+        "b000059",
+        "b000087"
+      ]
+    },
+    {
+      "text": "每任务只用 5 个 development seeds 和 10 个 test seeds，虽然开发集与测试集分离，但场景覆盖仍有限，可能低估跨场景泛化问题。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文报告了技能树进化所需的数据来源、开发/测试种子划分、基座模型和真机迁移设置。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文给出了主要仿真、跨策略、跨基准和真机结果。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "全文提供了可用于动作修复、数据过滤和 agent 技能演化的具体机制。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA/WAM 智能体操作系统中的动作精度和失败预防，核心问题是机器人动作执行前审查、阶段技能演化和跨策略/跨真实环境迁移，完全落在具身基础模型、机器人策略和 agent 系统的重点方向。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000037",
+        "b000062"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文实际提出的机制是冻结策略输出 TCP 轨迹后的执行前审查，以及按因果阶段组织并选择性验证的 skill tree evolution。前者可迁移到 VLA/WAM 的不可逆空间误差修复和机器人数据过滤，后者可迁移到 agent memory、工具调用经验和 RSI 中的规则压缩与防退化。消融显示去掉排练、3D 定位或技能后性能显著下降，跨策略和真机迁移也支持这些机制具有具体借鉴价值。",
+      "block_ids": [
+        "b000030",
+        "b000032",
+        "b000048",
+        "b000077"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24235",
+    "version": 1,
+    "input_sha256": "c8ff4294e933574f9a743b04ff0b9d28f6e5ca199a46d22c0ddd08216bef1d76"
+  },
+  "schema_version": "ohana-v61"
+}

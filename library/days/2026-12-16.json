@@ -12,8 +12,8 @@
     "code": true,
     "signals": {
       "github_stars": {
-        "value": 3,
-        "observed_at": "2026-12-16T13:14:03.729700+00:00"
+        "value": 4,
+        "observed_at": "2026-12-17T08:06:48.498154+00:00"
       }
     },
     "status": "l1",
@@ -35,7 +35,7 @@
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "parsed",
     "reason": "max_score",
     "r": 5,
     "t": 4,
@@ -69,7 +69,12 @@
     "tags": [],
     "heat": 0,
     "code": false,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-17T08:06:07.933816+00:00"
+      }
+    },
     "status": "l1",
     "r": 3,
     "t": 2,
@@ -107,8 +112,8 @@
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 12,
-        "observed_at": "2026-12-16T13:13:07.101504+00:00"
+        "value": 16,
+        "observed_at": "2026-12-17T08:06:07.913234+00:00"
       }
     },
     "status": "pending",
@@ -126,9 +131,35 @@
     "archive": "2026-12-17",
     "title": "Grounding Dexterous World Action Models in Physical Representations",
     "tags": [
-      "世界模型"
+      "世界动作模型",
+      "灵巧操作",
+      "具身策略学习",
+      "三维几何表示",
+      "多模态生成模型"
     ],
-    "status": "l1",
+    "heat": 2,
+    "code": true,
+    "signals": {
+      "hf_upvotes": {
+        "value": 9,
+        "observed_at": "2026-12-17T08:06:07.912900+00:00"
+      },
+      "github_stars": {
+        "value": 5,
+        "observed_at": "2026-12-17T08:06:21.666807+00:00"
+      }
+    },
+    "status": "complete",
+    "report": "2612.24998v2-6324becc35c2c460.md",
+    "stage1": "complete",
+    "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 5,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -197,9 +228,14 @@
     "tags": [
       "Agent系统"
     ],
-    "heat": 0,
+    "heat": 1,
     "code": false,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 1,
+        "observed_at": "2026-12-17T08:05:45.964520+00:00"
+      }
+    },
     "status": "pending",
     "reason": "double_four",
     "r": 4,
@@ -220,7 +256,7 @@
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "parsed",
     "reason": "max_score",
     "r": 5,
     "t": 4,
@@ -294,7 +330,7 @@
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "fetch_pending",
     "reason": "max_score",
     "r": 5,
     "t": 5,
@@ -315,8 +351,8 @@
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 8,
-        "observed_at": "2026-12-16T13:13:49.390173+00:00"
+        "value": 13,
+        "observed_at": "2026-12-17T08:05:45.964520+00:00"
       }
     },
     "status": "pending",
@@ -413,13 +449,26 @@
     "archive": "2026-12-16",
     "title": "Predicting Semantic Latents for Robust and Efficient World-Action Models",
     "tags": [
-      "世界模型"
+      "世界动作模型",
+      "机器人操作策略",
+      "视频生成模型后训练",
+      "语义潜在表征",
+      "实时闭环控制"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.24777v1-8a7dd8700cd9268e.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -523,7 +572,11 @@
     "tags": [
       "Agent系统"
     ],
-    "status": "l1",
+    "heat": 0,
+    "code": false,
+    "signals": {},
+    "status": "pending",
+    "reason": "double_four",
     "r": 4,
     "t": 4,
     "category": "A",
@@ -542,7 +595,7 @@
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "parsed",
     "reason": "max_score",
     "r": 5,
     "t": 4,
@@ -610,7 +663,11 @@
     "archive": "2026-12-16",
     "title": "Done or Gone Wrong, at a Glance: An Online Judge for Closed-Loop Embodied Agents",
     "tags": [
-      "Agent系统"
+      "具身智能体在线监控",
+      "视觉语言模型决策接口",
+      "执行失败检测",
+      "闭环策略部署",
+      "机器人评估数据"
     ],
     "heat": 0,
     "code": false,
@@ -620,8 +677,17 @@
         "observed_at": "2026-12-16T13:13:48.981557+00:00"
       }
     },
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.24607v1-4a46b385395c72e4.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -655,13 +721,26 @@
     "archive": "2026-12-16",
     "title": "PHASE: History-Aware Perception for Memory-Dependent Robot Manipulation",
     "tags": [
-      "具身基础模型"
+      "具身基础模型",
+      "VLA",
+      "世界动作模型",
+      "机器人操作",
+      "上下文记忆"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "partial",
+    "report": "2612.24579v1-8acdf6546e89d657.md",
+    "stage1": "partial",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -770,7 +849,7 @@
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "parsed",
     "reason": "max_score",
     "r": 5,
     "t": 4,
@@ -901,7 +980,7 @@
     "signals": {
       "github_stars": {
         "value": 4,
-        "observed_at": "2026-12-16T13:14:27.088598+00:00"
+        "observed_at": "2026-12-17T08:07:07.960730+00:00"
       }
     },
     "status": "l1",
@@ -918,18 +997,31 @@
     "archive": "2026-12-16",
     "title": "From States to Transitions: Revisiting Representation Alignment in World-Action Models",
     "tags": [
-      "世界模型"
+      "World-Action Models",
+      "机器人操作策略",
+      "表征对齐",
+      "世界模型",
+      "鲁棒性评估"
     ],
     "heat": 2,
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 7,
-        "observed_at": "2026-12-16T13:13:48.566915+00:00"
+        "value": 8,
+        "observed_at": "2026-12-17T08:05:45.964520+00:00"
       }
     },
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.24271v1-986bfbabeb81edbf.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 4,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -943,13 +1035,26 @@
     "archive": "2026-12-16",
     "title": "When to Observe Again: Adaptive Execution Horizons for World Action Models",
     "tags": [
-      "世界模型"
+      "世界动作模型",
+      "具身基础模型",
+      "机器人操作策略",
+      "自适应执行",
+      "注意力引导决策"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.24268v1-5841fe072ba0e29f.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -963,13 +1068,27 @@
     "archive": "2026-12-16",
     "title": "Internalizing Sensorimotor Foresight Without Goal Images: Brain-Inspired Goal-Free Predictive JEPA Approaches Calibrated Visual Subgoal Ceilings",
     "tags": [
-      "具身基础模型"
+      "具身 VLA",
+      "长时程机器人操作",
+      "预测世界模型",
+      "JEPA/潜空间预测",
+      "多模态尺度校准",
+      "模拟闭环评估"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.24257v1-f42c2072081904a1.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -983,13 +1102,26 @@
     "archive": "2026-12-16",
     "title": "ARISE: Rehearsing Robot Actions with a Self-Evolving Stage-Structured Skill Tree",
     "tags": [
-      "Agent系统"
+      "具身智能体",
+      "VLA/机器人操作",
+      "动作前验证",
+      "技能树自进化",
+      "Sim-to-Real迁移"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "partial",
+    "report": "2612.24235v1-a9318430554c92d2.md",
+    "stage1": "partial",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 5,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -1205,6 +1337,9 @@
     "tags": [
       "生成式模型"
     ],
+    "heat": 0,
+    "code": false,
+    "signals": {},
     "status": "l1",
     "r": 3,
     "t": 4,
@@ -1272,10 +1407,15 @@
     "tags": [
       "具身基础模型"
     ],
-    "heat": 0,
+    "heat": 2,
     "code": false,
-    "signals": {},
-    "status": "pending",
+    "signals": {
+      "hf_upvotes": {
+        "value": 25,
+        "observed_at": "2026-12-17T08:05:45.897647+00:00"
+      }
+    },
+    "status": "fetch_pending",
     "reason": "max_score",
     "r": 5,
     "t": 5,
@@ -1552,6 +1692,9 @@
     "tags": [
       "策略学习"
     ],
+    "heat": 0,
+    "code": false,
+    "signals": {},
     "status": "l1",
     "r": 4,
     "t": 3,
@@ -1857,13 +2000,26 @@
     "archive": "2026-12-16",
     "title": "Semi-Privileged Critics for Real-World RL",
     "tags": [
-      "策略学习"
+      "具身强化学习",
+      "真实世界机器人操作",
+      "VLM辅助奖励与状态标注",
+      "off-policy RL",
+      "生成式策略微调"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.23433v1-8a49dbd3fd1184c9.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -1920,7 +2076,7 @@
     "signals": {
       "github_stars": {
         "value": 14,
-        "observed_at": "2026-12-16T13:14:19.118143+00:00"
+        "observed_at": "2026-12-17T08:07:00.978430+00:00"
       }
     },
     "status": "l1",
@@ -1988,13 +2144,26 @@
     "archive": "2026-12-16",
     "title": "RoboWorld4D: A Coherent 4D World Model Toward Real-Time Scene Forecasting for Robotic Manipulation",
     "tags": [
-      "世界模型"
+      "机器人操作世界模型",
+      "4D 几何预测",
+      "刚体运动耦合",
+      "目标流引导扩散策略",
+      "实时闭环策略学习"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.23210v1-78c86ca4e7905032.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -2028,13 +2197,27 @@
     "archive": "2026-12-16",
     "title": "Human, Meta-Human, Humanoid: One Small Step Toward Scaling Whole-Body Dexterous Humanoid Data from Third-Person Videos",
     "tags": [
-      "数据与评估"
+      "具身基础模型",
+      "人形机器人操作",
+      "视频到机器人数据",
+      "世界模型控制",
+      "多模态代理编排",
+      "全身运动重定向"
     ],
     "heat": 0,
     "code": false,
     "signals": {},
-    "status": "pending",
+    "status": "complete",
+    "report": "2612.23185v1-1dd069bc53bfc1fc.md",
+    "stage1": "complete",
     "reason": "max_score",
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "protocol": "ohana-v61",
     "r": 5,
     "t": 5,
     "category": "A",
@@ -2069,12 +2252,12 @@
     "tags": [
       "基础模型架构"
     ],
-    "heat": 0,
+    "heat": 1,
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-16T13:13:47.032022+00:00"
+        "value": 1,
+        "observed_at": "2026-12-17T08:05:45.897647+00:00"
       }
     },
     "status": "pending",

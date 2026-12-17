@@ -1,0 +1,248 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "人形机器人操作",
+    "视频到机器人数据",
+    "世界模型控制",
+    "多模态代理编排",
+    "全身运动重定向"
+  ],
+  "abstract_zh": "日常活动为 humanoid robots 提供了丰富的 whole-body manipulation demonstrations。单个 third-person camera 可以记录人们操作物体时如何协调双手、转移重心并绕过障碍。要把这些日常观察变成物理可执行的人形机器人演示，需要什么？我们提出 Human, Meta-Human, Humanoid，一种面向 monocular video 的三阶段框架。首先，Agent-Guided 4D Reconstruction (A4R) 利用多模态代理识别的接触区间来拟合人和物体运动。在每个稳定持握区间内，一个共享的 object-relative wrist pose 让清晰帧约束模糊或被遮挡帧。其次，Contact-Guided Whole-Body Retargeting (CWBR) 将接触区域映射为机器人手腕目标，并优化姿势和落足以保持平衡与间隙。最后，Differentiable World-Model Control (DWMC) 通过穿过 predicted object motion and contact 进行微分，训练负载下跟踪用的 residual policies。在 18 个 InterCap clips 上，A4R 的 macro contact F1 为 0.941，而 CARI4D-Wild 为 0.690。在 6 个任务上，125 段视频产生 85 段 whole-body references。在 10,880 个 randomized MuJoCo trials 中，跟踪成功率为 76.7%，且中途没有 object resets。项目更新将发布在 https://swjthedad.github.io/hmh/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "第三视角单目视频作为人形机器人全身操作数据来源，难点在交互本身看不全：拍全身时手很小，擦地时手会模糊或被物体挡住，系统很难区分手是握住工具、沿工具滑动还是松手；单目深度有一点误差，拖把头就可能悬空或穿地。",
+        "block_ids": [
+          "b000009",
+          "b000013"
+        ]
+      },
+      {
+        "text": "即使能重建人体和物体，把动作转到不同体型的人形机器人时，仍要同时保住手和物体的接触、不撞家具、脚下不打滑，机器人需要重新选择握姿、重心和落足。",
+        "block_ids": [
+          "b000010",
+          "b000050"
+        ]
+      },
+      {
+        "text": "有了运动学参考轨迹，也不等于能完成带负载任务；物体运动变化会反作用到机器人平衡和接触，开环回放容易失败。",
+        "block_ids": [
+          "b000014",
+          "b000063"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是先做 human-object video reconstruction，再把人体或手部轨迹 retarget 到机器人，并用控制器回放参考；作者提出保留物体运动和任务相关接触关系，允许机器人自己调整握姿、姿势和落足。",
+        "block_ids": [
+          "b000012",
+          "b000019",
+          "b000050"
+        ]
+      },
+      {
+        "text": "框架的核心是 Meta-Human：在共享房间坐标系里同时表示人体运动、物体轨迹和接触。A4R 用多模态代理判断接触区间，再用几何求解器把清晰帧的约束传到遮挡帧；CWBR 把接触区域变成机器人手腕和手指目标，再优化全身平衡；DWMC 把机器人运动、物体运动和接触一起放进可微世界模型，让残差策略学会带负载跟踪。",
+        "block_ids": [
+          "b000013",
+          "b000037",
+          "b000038",
+          "b000051",
+          "b000065"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "A4R 先按房间建共享几何：用单目深度、mask 和人物高度先验统一尺度，多视角合成物体 mesh；代理生成碰撞房间，只有通过间隙检查和 GPU simulation preflight 才锁定复用。",
+        "block_ids": [
+          "b000034",
+          "b000041",
+          "b000045",
+          "b000047"
+        ]
+      },
+      {
+        "text": "随后逐视频拟合物体 6-DoF 轨迹，把物体系作为手的局部参考。代理标出 hold、slide、release 区间及接触区域；稳定持握时拟合共享 object-relative wrist pose，用清晰帧约束遮挡或模糊帧，再联合拟合 SMPL-X 和 MANO 手。",
+        "block_ids": [
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039"
+        ]
+      },
+      {
+        "text": "CWBR 用重建接触转机器人目标：手掌分 12 个区域，按表面距离、锚点、法线和可信度加权，在物体坐标系优化手腕和主动指；再用 SQP 优化身体轨迹和站足锚点，约束手腕容差、支撑、间隙、碰撞和 ZMP margin，最后上采样到 50 Hz。",
+        "block_ids": [
+          "b000051",
+          "b000052",
+          "b000055",
+          "b000057",
+          "b000058",
+          "b000060"
+        ]
+      },
+      {
+        "text": "DWMC 按房间训练残差控制器：actor 读 SE(2)-invariant 状态和物体/接触信号，输出限幅残差；世界模型预测速度增量和接触 logits。策略在想象 rollout 中用物体跟踪、接触相位和站足代价的 soft-survival reward 优化，评估禁止中途重置物体。",
+        "block_ids": [
+          "b000065",
+          "b000066",
+          "b000072",
+          "b000074",
+          "b000075",
+          "b000082"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "重建阶段不单独训练一个端到端网络，而是组合多模态代理、单目 depth/masks、SMPL-X/MANO 和 object mesh；控制器阶段基于 SuperMimic 式 GPU parallel rigid-body simulation，在 MuJoCo-Warp 中按房间分别训练。数据包括 7 个房间的 125 段单目视频、18 段 InterCap clips、52 段 retargeting clips，以及由 CWBR 生成的 85 条 references；动态参数在 4,096 个并行环境中随机化，world model 用状态和接触标签训练，residual policy 通过 imagined rollouts 优化。",
+        "block_ids": [
+          "b000034",
+          "b000063",
+          "b000072",
+          "b000086",
+          "b000087",
+          "b000089"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在18个 InterCap clips 的单目 human-object reconstruction 上，A4R 的 macro contact F1 为 0.941，CARI4D-Wild 为 0.690。",
+        "block_ids": [
+          "b000088",
+          "b000094"
+        ],
+        "benchmark": "InterCap",
+        "task": "monocular human-object reconstruction",
+        "metric": "macro contact F1",
+        "value": 0.941,
+        "unit": null,
+        "method": "A4R",
+        "baseline": "CARI4D-Wild",
+        "baseline_value": 0.69,
+        "condition": "18 clips"
+      },
+      {
+        "text": "在52段 retargeting clips 上，CWBR 的 mean room penetration 为 0.00 mm，HOI-Retarget 为 122.73 mm。",
+        "block_ids": [
+          "b000096"
+        ],
+        "benchmark": "retargeting benchmark",
+        "task": "whole-body retargeting",
+        "metric": "room penetration",
+        "value": 0.0,
+        "unit": "mm",
+        "method": "CWBR",
+        "baseline": "HOI-Retarget",
+        "baseline_value": 122.73,
+        "condition": "同一 52 clips；EMR 为 60.49 mm"
+      },
+      {
+        "text": "在6个任务、7个房间的125段视频中，85段生成 references；在10,880次 randomized MuJoCo trials中，整体 tracking SR 为 76.7%。",
+        "block_ids": [
+          "b000097",
+          "b000108"
+        ],
+        "benchmark": "MuJoCo",
+        "task": "closed-loop whole-body tracking",
+        "metric": "SR",
+        "value": 76.7,
+        "unit": "%",
+        "method": "DWMC",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "85 references；Safe SR 73.6%，Stable SR 46.3%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "如果研究视频到机器人数据，A4R 用代理给出接触区间、再用物体坐标系共同 wrist pose 让清晰帧约束遮挡帧，这个机制可用于从视频恢复 hidden contact states 和 affordances。前提是物体或工具轨迹可靠，且稳定持握阶段物体-手相对运动较小。",
+        "block_ids": [
+          "b000013",
+          "b000037",
+          "b000038"
+        ]
+      },
+      {
+        "text": "如果研究 world-model driven manipulation，DWMC 把机器人速度、物体速度和接触 logits 放进同一个可微世界模型，并用 soft-survival imagined rollouts 和站足代价训练残差策略，可能适合评估或训练需要负载下接触稳定性的 policy。这里仍是 simulation 证据，迁移到真实硬件需要另行验证。",
+        "block_ids": [
+          "b000065",
+          "b000072",
+          "b000074",
+          "b000086"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向具身基础模型的数据扩展问题：把第三视角 human video 转成人形机器人 whole-body manipulation demonstrations，并连接 world model、agent orchestration、retargeting 和 closed-loop tracking，属于重点关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000012",
+        "b000061",
+        "b000086"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出了两个具体机制：Meta-Human 层面的接触区间与 object-relative wrist pose 可用于从视频恢复 hidden contact states；DWMC 的 robot-object-contact 可微世界模型与 soft-survival imagined rollouts 可用于世界模型驱动策略训练或物理可行性评估。迁移逻辑较清楚，但当前证据主要停留在 simulation。",
+      "block_ids": [
+        "b000013",
+        "b000038",
+        "b000065",
+        "b000072",
+        "b000086"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者明确说明所有 humanoid results 都来自 simulation，sim results 不能证明 hardware safety；物理部署还需独立验证 actuation and contact limits。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084",
+        "b000130"
+      ]
+    },
+    {
+      "text": "作者指出只看 tracking 不够充分：加入 lower-body contact 后 overall SR 从 76.7% 降到 73.6%，再要求 stable gait 后降到 46.3%，说明很多运动存在足下打滑或姿态不稳。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000097",
+        "b000126"
+      ]
+    },
+    {
+      "text": "A4R 的接触指标更好，但 body PA-MPJPE 为 40.3 mm，高于 CARI4D-Wild 的 30.6 mm，mean penetration volume 为 24.78 cm3 也高于 3.21 cm3，说明重建优化并非全面占优，且对遮挡手指构型仍有多解。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000088",
+        "b000094"
+      ]
+    },
+    {
+      "text": "框架按房间和单一 embodiment 分别训练与审计，cross-embodiment transfer 和真实机器人操作尚未验证；agent loop 依赖 skill contracts、确定性求解器和审计工具，鲁棒性可能受代理判断和工具限制影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000030",
+        "b000063",
+        "b000122"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.23185",
+    "version": 1,
+    "input_sha256": "b97d13ca6a417711375c66d081c070cd338fb4c5c375a0d9dc246777f53db07a"
+  },
+  "schema_version": "ohana-v61"
+}
