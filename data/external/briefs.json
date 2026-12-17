@@ -3726,5 +3726,109 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "0e2ca9de4818ca3ac9a6654019b8f00b54ab928eb0c7944f1b97faff564e82aa": {
+    "title_zh": "EmuSpMM：在AI加速芯片上模拟FP64稀疏矩阵乘法",
+    "brief": "现有FP64模拟多针对稠密GEMM，直接用于稀疏SpMM会因内存流量放大而抵消算力优势。作者提出EmuSpMM，通过双级Roofline模型区分计算受限与访存受限矩阵并动态路由后端。实现上，它将每个FP64标量拆分为8个共享指数的INT8切片以保持数据体积不变；利用循环L2缓存环流式传输B矩阵活跃行以避免DRAM往返；并在寄存器中跨分组稀疏行复用稠密B块以突破L2带宽墙。在RTX 4090/5090上，该方法对517个计算受限矩阵相比原生FP64库取得1.70x至2.27x的几何平均加速比，并在无原生FP64支持的华为Ascend 910B3上实现了高精度FP64 SpMM。",
+    "body_sha256": "f66292ed983e519c5daf130cee1ea1c76b623b680f03f4c2b4f355d3da1a4dfd",
+    "checksum": "b4859f85a4b5417d8f6409a48ced4936c5c11ddaf6c9ffaa836a3a2b60d0ddff",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32424,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2ac1ea79bff7d0720efccfec9f346d430833f172c79cadad1218219b4da5bcb5": {
+    "title_zh": "基于AI智能体的程序化视觉特效生成",
+    "brief": "现有生成模型多输出扁平视频，缺乏可编辑性。VFXGen提出一种智能体框架，直接生成可执行的Adobe After Effects项目文件。其核心改进在于将After Effects项目结构化为JSON表示，并拆分为Planner和Executor两阶段：Planner根据提示词和参考图制定构图计划，Executor结合效果参数库将其转化为具体操作与参数。这种结构化接口避免了低效的GUI交互，大幅降低Token消耗与项目复杂度。针对训练数据稀缺，采用混合策略：利用Unreal引擎资产和教程学习时空结构，仅用少量艺术家AE项目监督执行层。实验显示，在200例基准测试中，该方法DOVER得分最高，用户偏好率达47.8%，且生成的项目保持完整可编辑性。",
+    "body_sha256": "ccd1d7ce5c02de898f43d9951368a7a3978051fef8e19da852c62d22e1f5ea53",
+    "checksum": "c52a95bffda8443adec07edb9c11475f8be2d177e6079940331709564659e8f8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11569,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "17abda62a5c3a8535de65ea97a1a919159ec7eb95e0b2d4aa6b81c4b5b1b2bc6": {
+    "title_zh": "仅凭动作计数实现最优遗憾下的最后迭代收敛",
+    "brief": "针对Muthukumar等人提出的猜想，即仅观察对手累计动作计数的玩家无法在保持O(√T)遗憾的同时使当前策略收敛到混合均衡，本文通过构造反例予以否定。作者设计了一对联合确定的计数表，利用匹配便士游戏中四轮同时行动产生的高阶项，将一方计数的不平衡符号转化为另一方可见的计数漂移信号。接收方通过周期性响应读取该信号以修正自身策略，且这种通信机制被证明具有有界的原始函数，从而将修正带来的遗憾成本控制在最优阶数内。实验与理论分析表明，对于任意固定的竞争性二元博弈，该协议不仅实现了几乎必然的最后迭代收敛，还确定了在此信息结构下收敛速率的紧确上界为t^{-1/8}√(log log t)，证明了在不依赖单调性假设的情况下，仅凭计数即可打破遗憾与收敛之间的传统张力。",
+    "body_sha256": "f4d4e3ca7994edc1e844aa6c367b11a8235bf0122885f33713151feb7d8c16d1",
+    "checksum": "5b30538d19a07eebef62bebf9bce9aecfd8318c1dcf0d6de3f0f94710a3416b9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14565,
+      "output_tokens": 213,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "46e40fee3485ce4dbc5312e91fab5de0dce939f784b0bd818d0602b111752070": {
+    "title_zh": "PreferTripPlan：基于大语言模型评测偏好感知规划",
+    "brief": "现有旅行规划基准多将用户偏好简化为静态画像或孤立属性约束，缺乏对优先级、权衡、时序等复杂结构关系的联合建模与细粒度评估。作者提出 PreferTripPlan 基准，在 TravelPlanner 数据基础上构建八类结构化偏好范式，并引入与查询意图可能冲突的长期用户画像以模拟真实场景偏差。评测机制不再仅看整体通过率，而是追踪至单个谓词，识别平凡满足等投机行为。实验显示，Qwen-3.8-27B 在直接规划模式下仅有 20.9% 的计划完全符合偏好；通过智能体检索与修复循环，该指标提升至 31.1%，但模型仍表现出显著的历史画像偏置及规避条件触发导致的平凡满足率虚高现象。",
+    "body_sha256": "7df5e4bc2da36439b8e3db2b871673e6d15a73f763e93e5fd711ea40347e86f9",
+    "checksum": "db7218f5427ed3acb60bf7e7891688e9a2441288a714ea582c9c10f4bd541336",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11108,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eedb398d560e83d4926596daa41030d6abbf92c4143a97e949eb178bc7176092": {
+    "title_zh": "贝叶斯回溯推断唯一确定量子理论",
+    "brief": "现有研究多从不可逆过程或纯化等抽象公理出发，试图推导量子态空间的对称性以重建量子理论，但往往难以统一界定所有物理过程。本文提出“贝叶斯回溯推断”作为核心原则，即要求由观测结果反推原因的过程必须是该理论内可实现的物理过程，并满足恢复先验、对合性及与复合操作兼容等自然条件。作者证明，在包含经典系统且满足局部层析的有限维操作性概率理论中，这一要求能迫使状态空间具备高度对称性，进而完全确定系统的张量积结构以及所有允许的通道为完全正保迹映射（CPTP）。主要结果显示，只有带超选择定则的复数量子理论才能容纳这种自洽的回溯推断机制，其具体规则恰好对应于Petz映射；反之，给定该回溯规则即可唯一导出量子理论的形式体系。",
+    "body_sha256": "fd6d82e82efbb5124d5d711cbcb64e7ec83838c3f89350803652750d6ee95cca",
+    "checksum": "6392e0c51ca7ea01b4e69bccd7a071cb86df55ba7bb1b7d2e60405bb4fd9f94b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 67806,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2e548123ca757274f364bad3be15e42aad6840d4468a055a58173f3c8fd6eece": {
+    "title_zh": "星斑揭示双星系统中的自旋-轨道对齐",
+    "brief": "测量恒星自旋与伴星轨道的夹角通常依赖光谱或星震学，样本局限于数千颗高温恒星，难以检验大量冷主序星的自旋-轨道对齐情况。作者利用Gaia DR4数据，提出一种纯光度统计方法：将92.8万颗具有天体测量轨道的冷矮星按颜色、亮度等特征分组，对比不同轨道倾角下恒星的星斑调制信号。若自旋与轨道对齐，面朝地球的恒星（极向观测）因星斑旋转视场变化小，其光度变幅应显著低于侧向观测者。结果显示，在匹配对照组中，面朝向轨道的恒星被检测为变星的概率比侧向轨道低14%，且平均变幅小10%。该趋势在轨道测定更精确的子集中增强，并在打乱倾角后消失，证实了分离约几AU内的冷恒星自旋确实与轨道平面保持对齐。",
+    "body_sha256": "ae8e5e64a2104368b4fbe7415bca613df15d8a4a86299bc74be7cfb5a2e696e3",
+    "checksum": "75a593fd03c46dd95a7e12d7745da5bd0781b76ff36ae8ed2138b86bb1e68a2a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9134,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "92c5a2f326922f3a41a5b611b26771379408ae06c9a30e6b97c5905da665c60c": {
+    "title_zh": "ConstructionBench：协作式视觉构建如何随规模扩展？",
+    "brief": "现有研究多关注智能体在静态推理或离散工具调用中的协作，缺乏对动态物理环境中并发操作影响的评估。本文提出 ConstructionBench，让 AI 团队在共享空间中协作拼装拼图和搭建 3D 积木结构，其中部分任务强制要求多名智能体共同搬运重物。通过独立调整团队规模、任务复杂度及协作约束，作者量化了智能体在实时改变环境时的协调效率与干扰成本。实验显示，扩大团队能加速构建但收益递减，且过大团队因相互干扰反而降低准确率；而在需要协同搬运的任务中，更多智能体能显著缓解瓶颈并提升整体速度。例如，将拼图团队从 1 人增至 2 人带来 1.7 倍的中位加速，而从 16 人增至 32 人仅提升 1.2 倍。",
+    "body_sha256": "693328388ecb8e4db21a66e3c04e23ee297c081ce2513f1f8212919854bc2467",
+    "checksum": "718deb207b6bb9e37a794d31507429ee4b8418c6ca805bdd427d0f22c661aa49",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7714,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ed35dc8e48e759e4fb049b779a4f49f2c5929b2556bd0d35d8957a46749f9b5b": {
+    "title_zh": "发挥所长：将任务目标与人形机器人运动跟踪器的能力相匹配",
+    "brief": "现有预训练人形运动跟踪器各有所长但难以独立完成复杂长时程任务，传统做法多依赖人工规则或固定切换逻辑。本文提出 MATCHA，一种基于强化学习的调度器，它不直接指定控制器，而是接收用户或 LLM 给出的四个追踪目标（全局位置、姿态、手腕位姿、物体状态）的权重。MATCHA 每 0.2 秒根据机器人当前状态和这些权重，动态选择运行哪个冻结的跟踪器，并决定从参考动作的哪一帧开始执行；若机器人落后于参考，它会“回退”参考时间线以让机器人追赶。实验表明，在 IsaacSim 和 MuJoCo 的未见长任务中，MATCHA 的任务完成率分别达到 84.1% 和 68.5%，比最强单一跟踪器高出约 37.6 和 27.7 个百分点，且显著优于硬编码切换策略；在真实 Unitree G1 上成功完成 28/30 次在线测试。",
+    "body_sha256": "aecfad950baadccb53924ab2216f7bd6984c8db546fb696b4fdc2be022cd8cc3",
+    "checksum": "2538bfe722f508f5b811bce45ecb4dbc4c5e4e772f0f4d2b1184ebb0f7442253",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19152,
+      "output_tokens": 257,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
