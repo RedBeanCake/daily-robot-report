@@ -3830,5 +3830,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "e8edef8d17a0a6049a2c278cd781cee7e2e906e88568e3a5315d3dc6ba544185": {
+    "title_zh": "BlitzRank++ 结合决策模型：以更低成本实现高效重排序",
+    "brief": "传统重排序多依赖生成式列表模型或独立打分的点式模型，前者成本高且延迟大，后者缺乏候选间上下文对比。作者提出将决策模型直接用于重排序，并引入 BlitzRank++ 调度算法。该方法通过自适应选择子集进行并行初始比较，利用分数差距和打破循环的边际阈值来解决冲突偏好，同时保留近似平局。实验在 TREC DL、BEIR 等四个基准上进行，结果显示最便宜的 pplx-decider 模型在四基准平均 nDCG@10 上分别超过 Cohere Rerank 5 Pro 和 Voyage rerank-3 约 1.8 和 0.6 分，而 API 成本仅为后两者的 59% 和 52%，证明了决策模型在无微调情况下兼具高性价比与有效性。",
+    "body_sha256": "1fcaba165bd39c7060d58971436c36b713c9d08931ddbcf8b89664c7443159fd",
+    "checksum": "6bbc47d7abe174c20039e40594dda1dc5748d83166ef885dc0c5e30b39b53e2b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15771,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "708edf41da075d1ace86e7c407c9f0a75243aa7e4884665d2f49d92c5b02bcc0": {
+    "title_zh": "逼近量子假设检验的极限：达到常数因子精度的最优错误概率",
+    "brief": "在量子Stein引理的有限块长扩展中，已知前两项为线性项和平方根修正，但第三项（对数级）对于非交换态难以精确确定。作者针对固定维数、相对熵方差为正且满足支撑包含关系的量子态对，证明了最优第二类错误概率的对数展开式中的第三项系数为1/2，即误差概率由 $nD(\rho\\\\|\\\\sigma) + \\\\sqrt{nV}\\\\Phi^{-1}(\\\\varepsilon) + \\\\frac{1}{2}\\\\log n$ 决定，余项有界。为此，他们构造了一种基于Schur-Weyl对偶的测量方案：先应用Schur变换分解置换对称性，读取Young图标签后，在保留的子空间上执行Neyman-Pearson二元测试。关键创新在于通过谱平移技术和迹不等式，将压缩后的重叠度之和均匀地控制在 $O(n^{-1/2})$ 量级，从而消除了阈值对常数因子的影响。该结果与Cheng和Liu的反向定理匹配，完全确定了发散项，使最优错误概率在常数因子精度下得以解析。",
+    "body_sha256": "266c6a992ba0163319255835c88edc15b4b10dfde4e425b021b7c1a339263039",
+    "checksum": "86f92f16a3e4208c2f14bd2a58d4a44ab4b155e2862d5d0f77be5789bd7763ed",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 46001,
+      "output_tokens": 281,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "844e7fed3d5de2d0ca3a756b660369dd533c3bfc33f4ccf9f21b2124843789a7": {
+    "title_zh": "Reins：自主代理式自动驾驶",
+    "brief": "传统自动驾驶依赖专用模仿学习或VLA模型，但在长尾场景泛化能力差。本文提出Reins框架，让通用前沿大模型通过工具调用实现闭环驾驶。核心改动在于提供“操作员指南”解释车辆控制特性（如轨迹执行方式），并赋予Agent编写代码和调用感知工具的能力，使其能自主处理传感器输入并规划轨迹。实验显示，在CARLA的Bench2Drive基准上，Gemini 4 Neon以94.5的驾驶得分刷新了仅使用摄像头方法的SOTA；在Fail2Drive长尾场景中，其谐波均值达89.4且无性能衰减，显著优于所有基于传感器的现有方法，证明了通用Agent在复杂交通情境下的适应潜力。",
+    "body_sha256": "2225711b28221fb98c96cc2abf4ed864db09e44979db58cd7dc6b49dac6159cb",
+    "checksum": "af7874ba12291f2f64c385d901f2ec2bc2375a1cc001548fe75cea53de3c5a4c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17434,
+      "output_tokens": 179,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9a993fbfd5f0a51f694e964fe3ccf2dd902a02474164e1ebe1d3aa29820b7c26": {
+    "title_zh": "我们能看到世界的尽头吗？",
+    "brief": "传统宇宙学假设空间是平滑无界的流形，而本文探讨如果存在“世界末日膜”（ETW branes）作为空间的边界，我们需要多近才能探测到它。作者将边界建模为对静态曲率扰动施加Dirichlet条件的表面，计算了带边界空间的本征模如何投影到观测者子体积内，并比较了有界与无界模型的协方差矩阵以量化可探测性。结果显示，只有当边界位于观测区域边缘外约2–4%的距离内时才可被检测到，且边界的几何形状（平面、圆柱或球形）对可探测性的影响不显著。例如，对于球状观测体积，当边界距离边缘小于0.036倍直径时，KL散度超过1，意味着该边界仅在紧贴CMB最后散射面之外时才具有可观测效应。",
+    "body_sha256": "a514bbb3797c323f6ae5a7940182d143b590d424af7c90f0501704914a9c44d2",
+    "checksum": "ae54da3e59ede0c713edd5f8f0fee22934f16d0667d02b2344163033855e203a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24205,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "593ce4fff7a45f673a4b289f224ea7ecde9d77e2c0eb3d9a57dd49d4b574d4a0": {
+    "title_zh": "文本大模型能直接读写音频吗？前沿模型的跨域听觉体检",
+    "brief": "现有基准多依赖专用音频模块或单一任务，难以全面评估纯文本LLM的听觉能力。作者提出AudioGram基准，通过统一文本接口让模型读取数值化频谱图以理解声音，并编写Python程序合成音频，无需额外训练。该设计解耦了感知质量与指令遵循度，覆盖语音、通用音频和音乐三大领域的12项任务。实验显示，GPT 6.3 Astra在生成和理解上均领先，但存在显著不对称性：多数模型语音合成优于转录，而音乐转录优于合成。这表明LLM具备声学建模潜力，但在语义恢复上仍有瓶颈。此外，高分辨率频谱图像表现不如数值矩阵，原生音频虽提升语义理解却牺牲了精细声学敏感度。",
+    "body_sha256": "b9299cc9a703b159128bc661d2f14a9657277250fb2f93545b0ae00f0c11f876",
+    "checksum": "6397c2d71c3b5f4c090e4b6a0b1bfe2e08b63e5168873b149ed2b299affb4366",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24846,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2ee1f6519802cbb65d0bd6b86de94a537ef9b075c31dc4e5fc6570039f4900df": {
+    "title_zh": "Gaia DR4 金样本中从巨行星到恒星伴星的恒星倾角",
+    "brief": "以往对1-3 au间距冷伴星自旋轨道对齐的测量极少，主要依赖热木星凌星时的RM效应。作者结合Gaia DR4暗伴星天体测量轨道与TESS全天空旋转巡天的光变调制，统计推断恒星倾角。若自旋与轨道对齐，侧向轨道（高倾角）宿主因赤道朝向观测者应表现出更强的旋转调制幅度。研究将伴星按质量比分为巨行星、褐矮星和恒星伴星。在q<0.1的亚恒星伴星中，调制幅度随轨道倾角显著增加，前向建模得出约15度的低倾角弥散，支持盘内形成模型；而q≥0.1的恒星伴星无此趋势，暗示其可能源于云核湍流碎裂导致的初始不对齐。",
+    "body_sha256": "374b28be6b5e3ec69fc9100049134f5085bbffd43ec036c427d874e8b558e0d3",
+    "checksum": "65206849528d234fbdc1d03fa9e769962d60fb71f74d6b7ac277acd34da83d81",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9579,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f75e3d9234093c0a867d9da1e3a65246d1a691dacc2b9a57ae7e65b987e399e2": {
+    "title_zh": "DeepPCB：AI模型能否成为实用的PCB协同设计师？",
+    "brief": "现有PCB设计基准主要依赖连通性、线长和DRC通过等通用指标，难以反映电路特定的电气与热学约束。DeepPCB针对这一局限，构建了包含14个任务、107项工程准则的基准，要求模型从原理图自主推断并满足隐式设计规范，如去耦电容位置、信号线匹配及散热孔布局。实验显示，尽管97%的生成布局能通过KiCad自动检查且完全连通，但仅31%满足所有工程准则。即使表现最佳的模型，其符合全部要求的比例也仅为44%，表明当前AI在应用具体电路约束时仍缺乏一致性，尚无法作为可靠的协同设计师。",
+    "body_sha256": "44056c137782b641fb3f2916bef09a4b9d6201f37edc39005a225ce4c18708cd",
+    "checksum": "017803c75202a3dc33b7cdff8f4ad567358ebf9e695b232f89b84062499740d4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 2152,
+      "output_tokens": 177,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "597385a3a38467ca2dcd62e9be7e41f4b63391fe85674a89e301c7223b4e4652": {
+    "title_zh": "GenMap：利用视频生成先验扩展前馈式3D重建",
+    "brief": "现有前馈式3D重建模型多依赖图像自蒸馏预训练骨干（如DINO），随着容量增加，其几何精度提升逐渐饱和。作者提出GenMap，改用视频扩散Transformer作为基础，通过单次前向传播从稀疏无位姿图像中联合预测场景几何、相机位姿及度量尺度。核心改进在于将输入图像独立编码为潜在帧以保留空间分辨率，并直接回归几何参数而非通过VAE解码或迭代去噪，从而有效处理缺失标注并保证像素级一致性。实验表明，在相同数据和监督下，视频骨干随规模扩大的性能增益显著优于DINO；14B模型在MapAnything基准测试中表现最佳，相比同数据量的MapAnything (Apache)，平均点云误差降低超30%，且所需训练图像数量大幅减少。",
+    "body_sha256": "7f157bf888dd00e296c090208fb28875a59e60bfec5548854f0912177ea3eff1",
+    "checksum": "3722f76551fef16265605757b42991e7d3e9072865f9ca3feee17a1043bec562",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18894,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a43308ab17c3da1d15a5b5e0cd43c6d0f0c7695f6d49870fe81e63a48ffaf374": {
+    "title_zh": "ImPress: 通过接触压力引导的重定向，从 VR 人类演示中进行模仿学习",
+    "brief": "现有方法通常将人手几何映射到机器人，或仅跟踪物体运动，难以在形态差异大时保持交互效果。ImPress 提出在物理仿真中通过 VR 收集带密集接触压力的演示，利用该压力场指导 MPPI 重定向：将压力分布转化为采样先验，使机器人优先在人负载区域建立接触，无需部件对应即可适应不同末端执行器。随后基于成功轨迹训练扩散策略，并用源自机器人自身执行的接触奖励进行 RL 微调，以保留关键交互而非死板跟踪动作。实验显示，跨三种机器人的平均重定向成功率达 72.4%，远超最强基线 SPIDER+CG 的 32.0%；在未见配置下，接触引导 RL 将行为克隆的平均成功率从 32.9% 提升至 55.7%，优于运动引导 RL。",
+    "body_sha256": "00892d6506e16e0f4c7ebc1695d00bf7247fdc02a6a974b582b46e46ef7ef9aa",
+    "checksum": "6e1925f7c10a9792b17886232b3f75c7bd7b83381b7e853014bb3edeb72d0003",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16161,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d7de3b09f5bb689ab9ccd78ef77f2e132f4e989b31c49489b9a1a688fbc1f340": {
+    "title_zh": "BigRabbit：面向动态右尺寸批处理的并发本地 MoE 服务",
+    "brief": "现有本地引擎在专家权重卸载至主机内存时，常因静态或贪婪的批处理策略导致请求状态与专家缓存争抢 GPU 显存，引发性能抖动。BigRabbit 提出一种基于性能模型的动态并发控制机制，通过在线学习专家流行度偏斜和请求内复用两个参数，实时计算并追踪使解码吞吐量最大化的最优批大小。系统利用 CUDA VMM 实现请求状态与专家缓存间的物理块动态重映射，避免数据拷贝开销，并结合主机状态层实现低成本的请求暂停与恢复。实验表明，在 RTX 5090 上运行 Qwen3.8-Flash-Next 模型时，BigRabbit 的解码吞吐量最高达到 Strata 基线的 1.75 倍，且其在线调度结果与已知请求长度的离线最优解相比，平均总解码时间仅高出 1.4%。",
+    "body_sha256": "8ac093ca1586640d20b1d480bd138211b7c787c1f28e4dbcc92493048a7f5990",
+    "checksum": "191e609b9a9635ce2e41701957211c63272541b78dd4d12fead2ebf8ad01ed91",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17507,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
