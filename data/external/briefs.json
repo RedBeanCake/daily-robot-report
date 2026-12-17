@@ -3369,5 +3369,115 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "2c7f5752a349078d33e2a21aa88c9f8ee07772e73c904b5548028cf2437799cd": {
+    "title_zh": "QuantModelBench：AI Agent 能否构建具有泛化能力的金融模型？",
+    "brief": "现有金融基准多测试报告理解或指定策略的代码生成，未验证 Agent 能否独立构建可泛化的量化模型。本文提出 QuantModelBench，聚焦因子择时和多因子选股两项任务，评估 Agent 从给定信号构建预测流程的能力。其核心改进在于“冻结代码”的滚动样本外评测协议：Agent 提交自包含源码后，系统在12个连续月度窗口仅用当时可得数据重新拟合并执行，杜绝隐藏反馈与过拟合。实验覆盖5,325次尝试，结果显示所有主流 LLM Agent 在综合财务得分上均显著落后于传统基线（如12个月收益 t-统计量规则和 Rank-based MLP），且轨迹审计揭示其在可复现性和执行约束检查上存在频繁疏漏，表明当前 Agent 虽能生成可运行代码，但在严谨的量化建模和研究纪律上仍有巨大提升空间。",
+    "body_sha256": "b40aec2e1c85834b0fc2a7d79cc3ea9eeeb4bfda7db423d207c0e61109549fa2",
+    "checksum": "e151b0ba5ee8fc7d1a13b985cce92ca3e4512a6e561a74c7e5113578e2bd1d68",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11051,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c0ca19dd3e421d011ac88558577c139d98a4cecfd0947e05957b57d8a6c38cb7": {
+    "title_zh": "AgentMerge：面向 Token 高效 LLM 多智能体系统的拓扑无关角色合并",
+    "brief": "现有优化方法仅能生成或删除节点与边，无法将多个角色整合为一个原子单元。作者提出 AgentMerge，通过合并系统提示词构建复合角色，在保留功能的同时降低开销。该方法离线学习拓扑无关的角色对合并概率，运行时结合输出相似度进一步精简节点。实验显示，在 Deepseek-V3 上，AgentMerge 平均准确率高于 SOTA 剪枝方法，同时减少 47.1%–56.1% 的 token 用量，且无需重新训练即可适应不同拓扑结构。",
+    "body_sha256": "18e15e115ceb5f484751abfaf74b89bab295be728f8e2e15de65aadfd8cd6f0c",
+    "checksum": "71bf82913d156626cff83c66715bc8115e6f6d23f1807e4bc757240d8144f50c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18030,
+      "output_tokens": 150,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0d0cf3723607127e1cf6165e949964efe9e48705d23a233e478180c04f2cff34": {
+    "title_zh": "VGGM-Nexus：统一的视觉几何基础模型",
+    "brief": "现有前馈式视觉几何重建模型多针对静态场景，动态扩展方案在稀疏追踪或稠密高分辨率重建时计算效率低下。作者提出 VGGM-Nexus，引入“点到块”查询范式，由单一根查询预测目标时刻的局部三维点阵，以共享计算开销。核心改动是设计稀疏到稠密预测头（SDP）：通过层级上采样将稀疏查询扩展为稠密点场，并融合源帧特征以区分邻近子查询；同时采用仅针对目标帧的交叉注意力检索时序证据，避免对所有输入帧进行昂贵的全局注意。实验显示，该模型在 WorldTrack 3D 点追踪任务中表现优异，例如在 Panoptic Studio 数据集上 APD 达 87.79%，EPE 降至 0.1170m，且在处理 23万个点的64帧追踪时仅需4.3秒，显著优于 ARROW 等基线方法。",
+    "body_sha256": "00093fcdaf922f60c0ed14776fd1d6254f3a6cc15d5e354e5ac78dfb58975f9e",
+    "checksum": "d8e9d97ad7af068d657d286841f44ecfd12a63adcceea42b1b98e2961b19e887",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15672,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f50d966fc7d5a38525136197229405f2413dd7469da7f3b1bd00f59226607ae5": {
+    "title_zh": "从拟合到采样：面向稀疏心脏磁共振的快速可控生成式高斯表示",
+    "brief": "针对常规心脏MRI切片间距大导致体积重建病态的问题，现有方法多依赖逐受试者优化连续表示，计算昂贵且缺乏群体先验。作者提出一种条件流匹配模型，直接根据稀疏切片生成各向异性3D高斯表示，将逆问题求解摊销至群体训练阶段。该方法利用高斯解析卷积特性高效模拟采集物理过程，并通过匈牙利匹配处理无序集合。实验表明，在UK Biobank数据集上，仅输入一半短轴切片时，该模型在0.27秒内完成重建，比逐受试者高斯拟合快63倍，未观测切片的PSNR比最强基线CaLID高1.28 dB，且在长轴视图外推中表现更优。",
+    "body_sha256": "913310f54a7935b30b688b0831394dce7adc25c083da375b9b344127d025666f",
+    "checksum": "b2d0319e21025a36de4d5a2ce3ddc62f8304ec2a9850d4a50d5d59b548a1faf9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12168,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bc7220276ceb7f5ab78dcd2de018fc29dfd5dd911f2c2f2218134e79959ebf8e": {
+    "title_zh": "Endless-Harness：面向长时程智能体的并行上下文管理与按需技能路由",
+    "brief": "现有长时程智能体常因上下文窗口限制而丢失关键早期信息，且难以在任务演变中动态适配新方法。作者提出 Endless-Harness 插件，核心包含 Context Manager 和 Skill Router。Context Manager 作为独立子代理并行运行，实时记录发现、追踪证据支持的论断并标记推理错误；它通过摘要冗余片段释放空间，同时保留原始内容链接以便精确回溯，避免主代理中断工作去手动管理记忆。Skill Router 则提供技能目录，允许主代理根据当前步骤需求按需加载特定程序卡片。实验在数学、物理等四个基准上对比 DeepSeek-V4.1-Flash 配置显示，结合两者相比标准 DSH 平均相对提升 11.8%，其中在 BrokenArXiv 0926 基准上得分达 65.41%（基线为 49.69%），证实了该架构在保持长程推理连贯性和准确性上的有效性。",
+    "body_sha256": "53c0af905a77ec74331fc0ff42bd637e3855b3232439696d9387cdb58c232b90",
+    "checksum": "8a04b250de9148da3a17ff0d25620c2399549159e7fbe88e88d803e8f88774b6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 6941,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a655235576ed8e7a3de18fe8bc482cbf4e99e38dce2268e1321e376816687932": {
+    "title_zh": "Sumeru-4B：在4B规模下拓展科学推理的前沿",
+    "brief": "现有大模型的多领域后训练流程（如先监督微调再强化学习最后蒸馏）直接应用于小参数模型时，容易因分布过度集中而丧失探索空间，且难以有效整合冲突的专家知识。作者提出“归一化后整合”策略：首先通过熵正则化的在线策略蒸馏（ER-OPD），将数学证明先验转移至基础模型，在保留推理能力的同时维持较高的预测熵以利于后续RL；接着基于物理RL的不同阶段及化学、生物、代码任务分别训练出四个互补的教师模型；最后利用教师优势数据（即根据实测成功率为每个问题匹配最强教师）进行多教师在线蒸馏，构建无需路由的单模型Sumeru-4B。实验显示，该模型在FrontierScience-Olympiad上的准确率从基线的42.0%提升至59.0%，SciCode得分从11.60升至32.51，全面超越所有≤4B参数的紧凑基线，并在AMO-Bench上达到63.00分，优于部分更大规模的模型。",
+    "body_sha256": "b9f2dea485cc676a34ca758b539d5ffcd21bdea04ccb681cb6cb0fa5e7955605",
+    "checksum": "36a86334681705ecb938ba78b8227ec778b287c591af33ecee678956dccb076a"
+  },
+  "2a74d3fe0e226c1f16fcfa09ff7d1d9cf697aa5be1381123af8ee11dc88393a1": {
+    "title_zh": "CamTrace：图像到3D生成器中涌现的对应关系揭示相机位姿",
+    "brief": "现有体素类图像转3D模型（如TRELLIS）虽能重建完整几何，但输出的是物体自身坐标系下的形状，缺失其在场景中的相机位姿。传统方法需依赖外部位姿估计器或专门训练预测头，成本高且易受生成网格误差干扰。作者发现，这些模型的交叉注意力机制在训练中自发学习了3D体素与2D图像块之间的投影对应关系，却未显式监督。CamTrace利用这一现象，提出一种免训练的读出方案：首先通过无标签搜索识别出符合单一相机投影一致性的“相机头”，随后在生成过程中汇聚这些头的互相关键点，结合单目深度信息，使用PnP-RANSAC算法直接解算出旋转、平移及尺度。实验表明，该方法无需渲染或GPU加速，在SA-3DAO和Aria Digital Twin基准上，其旋转误差比最强外部估计器降低11–35%，甚至优于经过位姿监督训练的SAM 3D原生输出。",
+    "body_sha256": "b386777568dd438d744b39081cca6b49d330a17e0e357826cab67e078f3ce6b8",
+    "checksum": "87f3db4346423629b2f74f5ce158c8c4d057ef70d31c637f270a67519fdcfa0f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16347,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "509aef42020aa0482e33d9734b71eb6e7cb086f8e1904352d046de420ad1bb31": {
+    "title_zh": "通过结构化核心演化实现无任务状态的类增量学习",
+    "brief": "现有基于预训练模型的类增量学习方法通常依赖保留辅助任务状态（如提示池、子空间或统计量）来缓解遗忘。作者提出更严格的“无任务状态”设定，仅允许当前模型权重作为跨会话的唯一状态载体。为解决由此带来的灾难性干扰与可塑性受限的矛盾，作者设计了 SPACE 方法：在预训练权重的固定 SVD 基坐标系中，对线性层进行结构化参数化更新。具体而言，SPACE 主要通过乘法方式演化对角系数以保护已有知识，同时引入稀疏的梯度引导切向配对提供受控的非对角灵活性。这种设计使得每个会话的局部参数在训练后可直接合并入主模型并丢弃，无需存储任何历史辅助信息。实验表明，SPACE 在 CIFAR-100 和 ImageNet-A 等基准上，平均增量准确率显著优于全量微调和 Seq-LoRA，且在完全不保留辅助状态的情况下，性能可与 InfLoRA 等先进状态依赖型方法竞争。",
+    "body_sha256": "dd33dd0b132214025f768d1eb0bcc9255e72878285911537d82db8e677762f5d",
+    "checksum": "b243f63aa174038bc415fec4e2560190ae2896415b37fb222e9bbc5c7a9131f0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 26501,
+      "output_tokens": 238,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "26d6485e97e6a19219d006c59d63200f94478555e0e7dff3e4df73a813e9f13c": {
+    "title_zh": "知识图谱上任意结构查询的零样本逻辑推理",
+    "brief": "现有复杂逻辑查询回答方法通常受限于树状查询或固定知识图谱，且多依赖单链接预测器分解原子，难以直接建模变量间的联合依赖。VASIL 提出首个面向此类任务的基座模型，通过动态查询合成器合并随机游走以覆盖任意合取结构，实现零样本泛化。其核心在于自回归地解析变量：按距离从远至近分组求解相互依赖的变量，利用查询中的原子对知识图谱实体和关系进行条件标注，并通过消息传递生成与查询耦合的组合表示，从而直接预测变量的概率分布。实验显示，在需要超越简单链接预测的推理任务中，如包含非树状结构或多自由变量的基准测试（例如 EFO3-Small），VASIL 在 Hits@10 指标上显著优于所有基线及预训练模型 UltraQuery，验证了直接建模变量分布的有效性。",
+    "body_sha256": "ef0caf60011125874df2c93541c0fa78881e95580bffc4cc006f63ab477bdd08",
+    "checksum": "fe05c570521a1077bb20e92548042ecf9eae739ec9e37081ad5f6c29bd18983e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15499,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
