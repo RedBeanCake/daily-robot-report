@@ -158,7 +158,7 @@ def events(paper):
             yield dict(event, day=day)
 
 
-def project(site, rows, cache):
+def project(site, rows, cache, *, checks=None):
     root = site / "library"
     index = read_json(root / "index.json", {})
     shards = defaultdict(list)
@@ -201,11 +201,18 @@ def project(site, rows, cache):
             shards[first_day].append(dict(item, event=None, discoveryOnly=True,
                                           observedSources=sorted(ext["sources"])))
         for e in appearances:
+            # Retain earlier observations so an as-of view never uses a later rating.
+            if e["source"] in ("radar", "hf"):
+                e["observations"] = sorted(
+                    [[x["at"], count(x.get("rating" if e["source"] == "radar" else "upvotes")),
+                      count(x.get("version")), count(x.get("position"))]
+                     for x in ext["sources"][e["source"]].values() if x["source_day"] == e["day"]])
             shards[e["day"]].append(dict(item, event=e))
     for day, items in shards.items():
         write_json(root / "external" / (day+".json"), items)
     for day, items in texts.items():
         write_json(root / "external" / ("text-"+day+".json"), items)
+    index["source_checks"] = checks or {}
     index["latest_hot"] = latest_hot[:10] if latest_hot else None
     index["latest_hot_at"] = latest_hot
     index["external_days"] = sorted(shards, reverse=True)

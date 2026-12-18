@@ -134,6 +134,16 @@ class Discovery(TestCase):
         d.run(self.site, self.archive, self.out, payload)
         self.assertNotIn("hf_complete_through", d.read_json(self.path, {}))
 
+    def test_empty_success_and_failed_collection_are_distinct(self):
+        for status in ("success", "invalid_payload"):
+            snapshot = {"observations": [], "diagnostics": {"hf": {"query_dates": []},
+                        "hot": {"status": "partial"}, "radar": status}}
+            with patch.object(d, "discover", return_value=snapshot):
+                d.run(self.site, self.archive, self.out)
+            state = d.read_json(self.path, {})
+            self.assertEqual(list(state["source_checks"].values())[-1]["radar"], status)
+            self.assertFalse(state["papers"])
+
     def test_unavailable_sources_are_explicit(self):
         budget = d.HttpBudget(100, 600, 20)
         self.addCleanup(budget.close)
