@@ -227,6 +227,13 @@ def run(site, archives, output, snapshot=None, *, alpha_key=None):
             state["hf_complete_through"] = max(state.get("hf_complete_through", ""),
                                               max(day["date"] for day in dates))
         merge(state, snapshot["observations"])
+        if online:
+            # Empty and unavailable runs cannot be inferred from paper events.
+            info = snapshot["diagnostics"]
+            state.setdefault("source_checks", {})[today.isoformat()] = {
+                "at": utc_now(), "radar": info.get("radar"), "hot": info["hot"]["status"],
+                "hf": {d["date"]: bool(d["complete"]) for d in dates},
+            }
         hot_info = snapshot.get("diagnostics", {}).get("hot", {})
         if hot_info.get("collected_at"):
             stamp = hot_info["collected_at"]
