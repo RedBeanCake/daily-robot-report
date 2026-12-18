@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "机器人基础模型评测",
+    "VLA 泛化",
+    "层次化策略",
+    "自动数据生成",
+    "世界模型",
+    "Agent 工具调用",
+    "Sim-to-Real"
+  ],
+  "abstract_zh": "关于机器人基础模型泛化能力或失败原因的证据常常不确切。真实世界评测很少独立改变相机视角、物体布局或任务结构，而大多数大型机器人模型的训练数据不公开，无法审计。仿真基准可复现，但很少提供大规模训练数据或控制数据生成方式。本文提出 ToyBlocks，一个面向带语义标注积木的接触丰富和非抓取操作的仿真框架，其中一份符号化任务规范统一驱动数据生成、策略训练和评测。ToyBlocks 不需要遥操作，就能通过在数百个并行环境中用任务和技能规划器编排运动规划与强化学习技能，生成经验证的长时程演示；它在此基础上训练层次化和端到端策略，并用基于谓词的成功率和部分进展指标进行评测。由于评测时可获得同一规范，ToyBlocks 能按构造留出部分任务空间，并把层次化策略的任一层替换为 oracle。本文用 ToyBlocks 做了五项研究：微调后的视觉-语言-动作模型在留出的工作空间区域和堆叠高度上泛化较差，而训练数据的简单改动能恢复很大一部分成功率；层次化 VLA 的失败可归因到规划器或控制器；一个前沿模型通过 ToyBlocks 技能行动时规划可靠，但会出现感知错误；视频世界模型比潜空间世界模型更能预测积木交互；仅在 ToyBlocks 数据上训练的策略可零样本迁移到真实机器人。所有代码、数据、模型和训练配方均公开。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人基础模型尤其是 VLA 的泛化证据常被混杂因素污染：真实评测同时改变相机、物体布局和任务结构，训练数据又往往不公开，无法判断失败来自数据、模型还是评测。",
+        "block_ids": [
+          "b000007",
+          "b000010"
+        ]
+      },
+      {
+        "text": "常规仿真基准虽然可复现，但通常只提供固定演示集或有限可控生成，难以支撑大规模长时程训练、留出新空间或结构、层次策略责任划分、世界模型效用等实验。",
+        "block_ids": [
+          "b000009",
+          "b000012",
+          "b000032"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把最接近的固定仿真基准改成：一份符号任务规范同时定义成功条件、数据生成、训练标签和评测留出，让训练分布与测试分布成为可控制的实验变量。",
+        "block_ids": [
+          "b000011",
+          "b000032"
+        ]
+      },
+      {
+        "text": "数据不用遥操作，而是用任务与技能规划器生成并验证长时程轨迹；评测时可把层次策略的高层规划或底层控制分别替换成 oracle，以定位失败原因。",
+        "block_ids": [
+          "b000014",
+          "b000033",
+          "b000088"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "状态被映射为带几何容差的谓词集合，任务由初始状态和目标公式表示。动作不是裸轨迹，而是带前提、效果和控制器的技能：pick/place 由运动规划连接，flip/rotate/push-align 可用脚本或 RL 执行接触阶段。",
+        "block_ids": [
+          "b000038",
+          "b000040",
+          "b000047",
+          "b000048",
+          "b000050"
+        ]
+      },
+      {
+        "text": "规划前先计算翻转空间、阻挡关系等派生事实，再用 PDDL planner 生成技能序列；执行每步后检查谓词效果，失败可重试或重规划。数百环境并行推进，物理、渲染和记录分离，同一轨迹可重做光照、背景、材质和相机随机化。",
+        "block_ids": [
+          "b000054",
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000067"
+        ]
+      },
+      {
+        "text": "策略侧常用高层 VLM 选技能和目标像素，低层 VLA 执行并输出完成信号；异步推理只在技能边界调用高层，减少中途改指令。评测用谓词成功率和部分进展，并可替换 oracle 做组件诊断；同一技能还可作为工具暴露给前沿模型做 Agent 评测。",
+        "block_ids": [
+          "b000078",
+          "b000079",
+          "b000080",
+          "b000081",
+          "b000085",
+          "b000086",
+          "b000087",
+          "b000088",
+          "b000089"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练集来自约 106 万条自动演示、约 7.59 亿帧和约 8400 小时机器人执行，最多 24 个技能，无遥操作数据；策略仅以仿真图像、关节状态和标签为输入。高层可加指向或推理监督，低层以目标热图和执行状态条件化，真实部署不采集真实演示。",
+        "block_ids": [
+          "b000070",
+          "b000071",
+          "b000077",
+          "b000079",
+          "b000080",
+          "b000081",
+          "b000092"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在左侧训练、右侧评测的空间泛化设定中，co-training、mid-training 和 delta actions 组合使底层 VLA 在留出区域达到 84% 成功率，接近分布内的 88% 到 91%。",
+        "benchmark": "ToyBlocks",
+        "method": "co-training、mid-training 与 delta actions",
+        "metric": "success rate",
+        "task": "held-out spatial region",
+        "condition": "left-to-right generalization",
+        "value": 84,
+        "unit": "%",
+        "block_ids": [
+          "b000097",
+          "b000100",
+          "b000101"
+        ]
+      },
+      {
+        "text": "高层 Molmo2-4B 配 low-level oracle 在 easy 可见积木堆叠上达 97.5% 成功，换成 ManiFlow 为 72.0%，说明执行失败是主要缺口之一。",
+        "benchmark": "ToyBlocks",
+        "method": "Molmo2-4B + Oracle",
+        "baseline": "Molmo2-4B + ManiFlow",
+        "metric": "success rate",
+        "task": "three-letter stacking, easy seen blocks",
+        "condition": "online simulation",
+        "value": 97.5,
+        "baseline_value": 72.0,
+        "unit": "%",
+        "block_ids": [
+          "b000105",
+          "b000106",
+          "b000107"
+        ]
+      },
+      {
+        "text": "Wan 2.2 的 rollout 加入无演示留出区域后，策略在该区域成功率从 19% 提高到 74%，显示视频世界模型可用于操作策略训练。",
+        "benchmark": "ToyBlocks",
+        "method": "ManiFlow + Wan 2.2 rollouts",
+        "metric": "success rate",
+        "task": "policy learning with world-model data",
+        "condition": "held-out region",
+        "value": 74,
+        "baseline": "no held-out region demos",
+        "baseline_value": 19,
+        "unit": "%",
+        "block_ids": [
+          "b000121",
+          "b000125"
+        ]
+      },
+      {
+        "text": "仅在 ToyBlocks 数据上训练的 ManiFlow RGB 策略零样本部署到真实 FR3，在 52 次单技能试次中达到 69.2% 技能级成功率。",
+        "benchmark": "ToyBlocks",
+        "method": "ManiFlow RGB",
+        "metric": "skill-level success rate",
+        "task": "real single skills",
+        "condition": "zero-shot real robot",
+        "value": 69.2,
+        "unit": "%",
+        "block_ids": [
+          "b000127",
+          "b000129",
+          "b000130"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种“一份规范控制生成、训练、留出和 oracle 替换”的机制，适合用于 VLA、层次策略和 Agent harness，帮助把泛化失败拆成数据覆盖、规划错误和执行错误。",
+        "block_ids": [
+          "b000032",
+          "b000088"
+        ]
+      },
+      {
+        "text": "世界模型 benchmark 不只看图像质量，而用位姿、交互结果和策略训练收益来筛选，可直接迁移到具身世界模型、WAM 和仿真器评估。",
+        "block_ids": [
+          "b000121",
+          "b000122",
+          "b000125"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出当前只覆盖积木、单一机械臂和单一夹爪，且真实实验试次较少。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000133"
+      ]
+    },
+    {
+      "text": "从正文看，多数结论来自仿真和有限的真实单技能、三块堆叠试次，跨物体类别、跨具身和开放场景的可推广性仍需验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000130",
+        "b000133"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接围绕机器人基础模型、VLA、层次化策略、世界模型和 Agent 工具调用构建评测与数据生成平台，属于核心关注方向。",
+      "block_ids": [
+        "b000005",
+        "b000012",
+        "b000014"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "其符号规范控制数据分布和评测、oracle 替换做组件责任划分、以策略读出和世界模型 rollout 训练收益评估 WMs，都可具体迁移到具身基础模型、世界模型和 Agent 系统研究。",
+      "block_ids": [
+        "b000032",
+        "b000088",
+        "b000121",
+        "b000125"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.27334",
+    "version": 1,
+    "input_sha256": "610762754b4e19f9956db2bbf72fb56dbd5c07c889f3271fcd65dee1e7c68f75"
+  },
+  "schema_version": "ohana-v61"
+}

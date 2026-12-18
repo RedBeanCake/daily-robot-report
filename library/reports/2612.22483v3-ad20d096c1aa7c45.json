@@ -1,0 +1,215 @@
+{
+  "research_types": [
+    "robot-use agents",
+    "embodied manipulation",
+    "online 3D metric mapping",
+    "planning-control interface"
+  ],
+  "abstract_zh": "语言模型现在能够操作机器人：通过机器人摄像头观察、编写控制代码并读回执行结果。然而操作是 metric 问题：插头与插座之间只差几毫米，图像本身不说明物体在哪里。我们提出 Uni-MapX，一个 robot-use agent，其感知、规划和操作共享同一个状态：由 RGB 腕部相机运动在线构建的 metric 3D point cloud，不使用 depth sensor。每个点记录自身的 precision 和 recency；被反证的点会被删除，未被观测的空间保持 empty。控制器基于该点云执行并预览动作，规划器在决定运动前把它作为 measurements 和 metric views 查询。在 RoboDojo Agent tasks 上，without task-specific training，Uni-MapX 使用 GPT-6.3 Astra 得分 98.58/100（success 98.7%），使用 Gemini 4 Neon 得分 92.36，二者都高于 public Agent board 上所有条目。完整代码和原始评估数据见 https://github.com/zhaolin-Sun-AI/Uni-MapX。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "robot-use agent 想用通用语言模型直接操作机器人，但插装、扣合、抓取这类接触任务要求机器人基座标系里的位置、尺寸和间隙达到毫米级；只用 RGB 图像时，模型必须猜深度，也无法从单帧看出哪些区域从未被观测、哪些物体已被移动。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "已有机器人 Agent 可按查询或按帧拿几何，有的把深度当输入；真正缺的是从日常腕部运动中在线积累的 metric 地图，能在场景被自己改动后保持有效，并同时支持控制器和规划器。",
+        "block_ids": [
+          "b000011",
+          "b000017",
+          "b000018"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是让语言模型看图像、写控制代码，并在需要时调用深度或几何工具。作者把共享状态换成一张机器人基座标系里的 metric point cloud：从腕部相机运动恢复深度，给每个点带 precision、recency 和可信标记，反证点删除，未知留空；控制器用它计算和预览，规划器查询 measurement 与 metric view，把不确定性记账交给确定性代码。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000024"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "腕部相机平移 4 mm 或旋转 1.5° 后存关键帧；夹爪闭合或松开把 episode 切成 scene epoch，只有同相机、同 epoch 的帧才配 stereo。配对偏向横向基线，再用 stereo matcher 估距离，距离误差随距离增大、随基线减小而变大；多帧按权重融合，并剔除机器人本体、深度跳变、低于已知桌面和夹持物无 parallax 的像素。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000030",
+          "b000031"
+        ]
+      },
+      {
+        "text": "地图是 2 mm cell 里的 surfel，记录位置、颜色、误差、观测帧数、视角覆盖和最后时间。精度下限由已知桌面残差估算，平均观测不能假装消除系统误差。新证据可沿视线删除被穿过的旧点，物体被移走后清空原区域，旧帧不能把离开物体补回；若两帧之间另一臂在动，点会被标为不可信，查询默认过滤。",
+        "block_ids": [
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038"
+        ]
+      },
+      {
+        "text": "没测到的区域保持空，容器内和物体背面不被脑补；只看到轮廓但没扫描时，可给带粗误差的 silhouette hull。控制器用它做避障、提取物体尺寸、冻结夹持物形状，并 dry-run 序列检查抓取闭合与间隙。规划器每轮看摘要、测量、world mm 三向 metric views 和动作后果，可请求侧扫或把假设 3D 点画进投影，再写控制代码。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "无任务训练；GPT-6.3 Astra 和 Gemini 4 Neon 作为 planner，共用同一 perception/controller prompt。输入是 RGB 图像、joint angles 和夹爪宽度，相机内参来自规格，腕位姿来自机器人描述。RoboDojo Agent Track 取 46 个非 open tasks、每任务前 5 个 valid layouts，以官方 graded score 评估；每轮只把示范摘要和关键帧给 planner，不回放示范位姿。",
+        "block_ids": [
+          "b000023",
+          "b000053",
+          "b000056",
+          "b000057",
+          "b000058"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboDojo Agent Track 的 46 个非 open tasks、每任务前 5 个 valid layouts 下，Uni-MapX with GPT-6.3 Astra 的 graded score 为 98.58/100，success 为 98.7%（44/46 tasks 满分），高于公开榜最高 HexaShell* 89.80/100。",
+        "benchmark": "RoboDojo Agent Track",
+        "task": "bimanual tabletop manipulation",
+        "metric": "graded score",
+        "value": 98.58,
+        "unit": "score",
+        "baseline": "HexaShell*",
+        "baseline_value": 89.8,
+        "condition": "GPT-6.3 Astra planner",
+        "block_ids": [
+          "b000056",
+          "b000059",
+          "b000061",
+          "b000067",
+          "b000068"
+        ]
+      },
+      {
+        "text": "同样设置换用 Gemini 4 Neon，Uni-MapX 的 graded score 为 92.36/100，success 为 86.1%，仍高于 HexaShell* 89.80/100。",
+        "benchmark": "RoboDojo Agent Track",
+        "task": "bimanual tabletop manipulation",
+        "metric": "graded score",
+        "value": 92.36,
+        "unit": "score",
+        "baseline": "HexaShell*",
+        "baseline_value": 89.8,
+        "condition": "Gemini 4 Neon planner",
+        "block_ids": [
+          "b000056",
+          "b000059",
+          "b000065",
+          "b000067",
+          "b000068"
+        ]
+      },
+      {
+        "text": "precision 分项中，Uni-MapX with GPT-6.3 Astra 为 95.00/100，with Gemini 4 Neon 为 97.50/100，均高于公开榜最高 PyRUA-REAL* 93.04/100。",
+        "benchmark": "RoboDojo Agent Track",
+        "task": "precision manipulation",
+        "metric": "precision graded score",
+        "value": 97.5,
+        "unit": "score",
+        "baseline": "PyRUA-REAL*",
+        "baseline_value": 93.04,
+        "condition": "same 46 tasks and perception/controller setup",
+        "block_ids": [
+          "b000059",
+          "b000065",
+          "b000067",
+          "b000068"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 robot-use agent/VLA 系统，这张带误差、时效和空值的 metric map 可作共享 3D 工作记忆：策略不必只依赖当前 RGB，而能在机器人坐标里查“哪里可信、哪里没见过”。对世界模型或策略评估，其 carving、vacating、veto 更新规则可作动态几何状态的在线维护；前提是腕部运动、URDF 和 stereo 标定足够准，且任务能容忍 RGB-only 的尺度误差。",
+        "block_ids": [
+          "b000012",
+          "b000037",
+          "b000039",
+          "b000045"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 robot-use agent 在 metric 操作中的感知、规划与控制共享状态，属于具身智能体、机器人操作和空间建模的交叉核心问题。",
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000056"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其在线 metric surfel map 显式记录误差、时效、遮挡和空值，并作为控制器与规划器共用的状态；这一机制可迁移到具身 Agent 的工作记忆、世界模型的动态几何更新以及 VLA 策略的 3D 条件输入，RoboDojo 结果支持其在仿真接触任务中的可用性。",
+      "block_ids": [
+        "b000012",
+        "b000032",
+        "b000037",
+        "b000056",
+        "b000068"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "预览只做静态几何检查，不建模摩擦、松动和放置后的沉降；夹持物若滑动需要重测再绑。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000045"
+      ]
+    },
+    {
+      "text": "实验只报告 RoboDojo 每任务前 5 个 valid layouts、single prescribed seed 和仿真 RGB-only，未给出真实机器人或更广任务覆盖。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000056",
+        "b000058"
+      ]
+    },
+    {
+      "text": "未知区域保持空白，需要 planner 额外请求 scan，可能增加感知回合和延迟。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000027",
+        "b000039",
+        "b000053"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.22483",
+    "version": 3,
+    "input_sha256": "ce649835a7769d3332e1c92280fab181cd099fec600d3984372edbb4707793f5"
+  },
+  "schema_version": "ohana-v61"
+}
