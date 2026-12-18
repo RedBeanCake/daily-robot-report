@@ -56,9 +56,7 @@ def audit(site, external):
         rolling = set(radar)
         for d, sources in events.items():
             if 0 < (date.fromisoformat(day)-date.fromisoformat(d)).days < 7:
-                rolling.update(pid for pid in sources["radar"] if any(
-                    e["at"][:10] <= day and e["source_day"] == d
-                    for e in papers[pid]["sources"]["radar"].values()))
+                rolling.update(sources["radar"])
         external_ids = hf | hot | radar | seen[day]
         union = base | external_ids
         freq = Counter(pid for ids in (base, hf, hot, radar) for pid in ids)

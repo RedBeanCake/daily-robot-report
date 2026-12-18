@@ -154,12 +154,39 @@ const baseDays=new Set(), externalDays=new Set();
 const names={hf:'HF',radar:'Radar',hot:'alphaXiv',arxiv:'arXiv'};
 function eventLabel(e){
   if(e.source==='hf')return 'HF 收录 '+e.day+(e.upvotes==null?'':' · ↑ '+e.upvotes);
-  if(e.source==='hot')return 'alphaXiv 观测 '+e.day+' · #'+e.position;
+  if(e.source==='hot')return 'alphaXiv 观测 '+e.day+(e.position==null?'':' · #'+e.position);
   return 'Radar 加入 '+e.day+(e.rating==null?'':' · 评分 '+e.rating);
 }
 function displayDay(p){
   if(state.source==='fresh')return p.discovered.slice(0,10);
   return p.events?.[state.source]?.day||p.rangeDay||p.date;
+}
+// Membership follows the platform day. Dynamic fields belong to one UTC snapshot.
+function historicalEvent(raw,end){
+  const {source,day}=raw;
+  const cutoff=Date.parse(end)+86400000;
+  if(source==='hot'){
+    const ts=Date.parse(raw.at);
+    if(!(ts<cutoff)||new Date(ts).toISOString().slice(0,10)!==day)return null;
+    return {source,day,at:raw.at,position:raw.position,version:raw.version};
+  }
+  const history=raw.observations??[[raw.at,source==='hf'?raw.upvotes:raw.rating,raw.version,raw.position]];
+  let latest;
+  for(const entry of history){
+    const ts=Date.parse(entry[0]);
+    if(ts<cutoff&&(!latest||ts>Date.parse(latest[0])))latest=entry;
+  }
+  const [at,value,version,position]=latest||[];
+  return {source,day,at,version,position,[source==='hf'?'upvotes':'rating']:value};
+}
+function historicalSignals(p,end){
+  const entries=Object.entries(p.signals||{});
+  const visible=entries.filter(([,s])=>Date.parse(s?.observed_at)<Date.parse(end)+86400000);
+  // A composite level cannot be reconstructed from a subset of its inputs.
+  if(visible.length!==entries.length||!entries.length){
+    p.signals=Object.fromEntries(visible);
+    p.heat=null;
+  }
 }
 async function addExternal(byId,days){
   const lookups=new Map();
@@ -172,22 +199,11 @@ async function addExternal(byId,days){
     for(const item of items){
       const {libraryDay,event:raw,...extra}=item;
       if(extraDay&&raw?.source!=='radar')continue;
-      let event=raw;
+      let event=raw&&historicalEvent(raw,end);
       const stamp=sourceChecks[day]?.hotAt;
-      if(raw?.source==='hot'&&stamp&&Date.parse(raw.at)!==Date.parse(stamp)){
-        // Earlier same-day entries remain first discoveries, not current ranks.
+      if(raw?.source==='hot'&&(!event||(stamp&&Date.parse(raw.at)!==Date.parse(stamp)))){
         if(extra.discovered.slice(0,10)!==day)continue;
         event=null;
-      }
-      if(raw?.observations){
-        const seen=raw.observations.filter(([at])=>at.slice(0,10)<=end).at(-1);
-        // An exact added date is a retrospective platform record. Never borrow
-        // a later observation to fill an earlier rolling window.
-        if(!seen&&extraDay)continue;
-        const [at,value,version,position]=seen||[];
-        event={...raw,at,version,position:position??raw.position};
-        if(raw.source==='radar')event.rating=value;
-        else event.upvotes=value;
       }
       let paper=byId.get(extra.id);
       if(!raw&&!extra.discoveryOnly){
@@ -269,6 +285,7 @@ async function refresh(preferred){
     if(request!==currentLoad)return;
     externalError=failed;
     papers=[...byId.values()];
+    for(const p of papers)historicalSignals(p,days[0]);
     // Legacy shares used base IDs. Never substitute a different explicitly requested version.
     const linked=preferred && papers.find(p=>pid(p)===preferred||p.id===preferred);
     if(linked)preferred=pid(linked);
@@ -316,7 +333,7 @@ function rank(a,b){
   if(mode==='native'&&externalSource()){
     if(state.source==='fresh')return b.discovered.localeCompare(a.discovered)||a.id.localeCompare(b.id);
     const x=a.events[state.source], y=b.events[state.source];
-    return y.day.localeCompare(x.day)||(x.position??0)-(y.position??0)||a.id.localeCompare(b.id);
+    return y.day.localeCompare(x.day)||(x.position??Infinity)-(y.position??Infinity)||a.id.localeCompare(b.id);
   }
   if(mode==='title')return a.title.localeCompare(b.title,'en');
   const x=a.report?fullRating(a):a, y=b.report?fullRating(b):b;
@@ -392,7 +409,7 @@ function sourceNote(){
   const end=dateRange()[0], check=sourceChecks[end]||{};
   const radar=papers.map(p=>p.rollingRadar||p.events?.radar).filter(Boolean);
   const newest=radar.map(e=>e.day).sort().pop();
-  const stamp=check.radar&&check.at||radar.map(e=>e.at).filter(Boolean).sort().pop();
+  const stamp=check.radar&&Date.parse(check.at)<Date.parse(end)+86400000&&check.at||radar.map(e=>e.at).filter(Boolean).sort().pop();
   const notes=[];
   if(singleDay())notes.push('Radar 单列近7日精选');
   if(state.days===null)notes.push('外部新增、Hot 仅计最新');
@@ -408,7 +425,7 @@ function sourceNote(){
   if(externalError||(!externalDays.size&&!Object.keys(check).length))notes.push('缺少外部数据');
   if(singleDay()&&!check.hot&&!papers.some(p=>p.events?.hot))notes.push('无 Hot 快照');
   if(singleDay()&&state.source==='fresh'&&!Object.keys(check).length)notes.push('无采集记录');
-  if(['radar','hf'].includes(state.source)&&papers.some(p=>p.events?.[state.source]&&!p.events[state.source].at))
+  if(['radar','hf'].includes(state.source)&&(state.source==='radar'?radar.some(e=>!e.at):papers.some(p=>p.events?.hf&&!p.events.hf.at)))
     notes.push('含按收录日补录的论文');
   $('#sourceNote').textContent=notes.join(' · ');
 }
@@ -660,7 +677,7 @@ function renderReport(node,md){
 }
 async function paperInfo(node,p){
   node.append(el('h4','','论文信息'),el('p','','来源 · '+[...new Set([...(p.externalOnly?[]:['arxiv']),...(p.observedSources||p.sources)])].map(k=>names[k]).join(' / ')),
-    el('p','',p.externalOnly?'首次发现 · '+p.discovered:'公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)));
+    el('p','',p.externalOnly?'首次发现 · '+p.discovered:'公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)+'（当前阅读版本）'));
   if(p.published)node.append(el('p','','首次提交 · '+p.published));
   if(!p.externalOnly&&p.discovered)node.append(el('p','','外部首次发现 · '+p.discovered));
   for(const event of Object.values(p.events||{})){

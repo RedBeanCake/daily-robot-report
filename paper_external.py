@@ -199,7 +199,9 @@ def project(site, rows, cache, *, checks=None):
         appearances = list(events(ext))
         if not any(e["day"] == first_day for e in appearances):
             shards[first_day].append(dict(item, event=None, discoveryOnly=True,
-                                          observedSources=sorted(ext["sources"])))
+                                          observedSources=sorted(
+                                              k for k, history in ext["sources"].items()
+                                              if any(x["at"][:10] <= first_day for x in history.values()))))
         for e in appearances:
             # Retain earlier observations so an as-of view never uses a later rating.
             if e["source"] in ("radar", "hf"):

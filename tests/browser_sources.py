@@ -19,6 +19,7 @@ def verify(browser, url, out):
     for day in range(14, 19):
         f("#date").select_option(f"2026-12-{day}")
         expect(f("#count")).not_to_have_text("…")
+        expect(counts.last).to_have_text(["34（68）","40（92）","40（92）","25（70）","9（47）"][day-14])
         print(day, counts.all_text_contents())
     expect(counts).to_have_text(expected)
     expect(f("#count")).to_have_text("64")
@@ -95,14 +96,38 @@ def verify(browser, url, out):
     g = synthetic.locator
     g('[data-days="1"]').click()
     g('[data-source="radar"]').click()
-    expect(g("#count")).to_have_text("1")
-    expect(g(".item")).to_contain_text("评分 0")
+    expect(g("#count")).to_have_text("2")
+    expect(g(".item .hot")).to_have_text(["","评分 0"])
     g('[data-source="hot"]').click()
     expect(g("#count")).to_have_text("1")
     g('[data-source="radar"]').click()
     g("#date").select_option(days[1])
     expect(g("#sourceNote")).to_contain_text("采集失败")
-    expect(g("#count")).to_have_text("0")
+    expect(g("#count")).to_have_text("3")
+    expect(g(".item .hot")).to_have_text(["","",""])
+    expect(g("#sourceNote")).to_contain_text("补录")
+    g('[data-source="fresh"]').click()
+    expect(g("#count")).to_have_text("1")  # Only the Hot discovery, no Radar backfill.
+    expect(g(".item")).to_have_attribute("data-id","2612.00001v1")
+    assert synthetic.evaluate("""() => {
+      const end='2026-12-17', at=end+'T22:00:00Z', later='2026-12-18T00:00:00Z';
+      const paper={heat:2,signals:{hf_upvotes:{value:1,observed_at:at},
+          radar_rating:{value:3,observed_at:later},alphaxiv_rank:{value:4}}};
+      historicalSignals(paper,end);
+      if(paper.heat!==null||Object.keys(paper.signals).join()!=='hf_upvotes')return false;
+      for(const source of ['hf','radar','hot']){
+        const row={source,day:end,at:later,rating:4,upvotes:6,version:9,position:1};
+        const absent=historicalEvent(row,end);
+        if(source==='hot'){
+          if(absent||historicalEvent({...row,at},end).position!==1)return false;
+          continue;
+        }
+        if(absent.at||absent.position||absent.version||absent.upvotes||absent.rating)return false;
+        const e=historicalEvent({...row,observations:[[later,4,9,1],[at,0,2,null]]},end);
+        if(e.at!==at||e.version!==2||e.position!=null||(e.rating??e.upvotes)!==0)return false;
+      }
+      return true;
+    }""")
     assert not errors, errors
 
 

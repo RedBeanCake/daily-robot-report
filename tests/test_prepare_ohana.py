@@ -193,13 +193,17 @@ class PublicSiteTests(TestCase):
         state = dict(schema_version=SCHEMA, papers={})
         merge(state, [dict(id=pid, source="hf", position=15, source_day="2026-12-14",
                            observed_at="2026-12-15T00:00:00Z")])
+        merge(state, [dict(id=pid, source="radar", source_day="2026-12-14", url="https://embodied-ai-radar.com/",
+                           observed_at="2026-12-16T00:00:00Z")])
         state["papers"][pid]["metadata"] = metadata(dict(id=pid, title="Title", version=1, abstract="Text"))
         self.put("data/external/discovery.json", state)
         self.put("data/external/ledger.json", {"secret": "PRIVATE"})
         self.put("data/external/briefs.json", {"hidden": "PRIVATE"})
         prepare(self.root, self.site)
         folder = self.site / "library/external"
-        self.assertTrue(json.loads((folder/"2026-12-15.json").read_text())[0]["discoveryOnly"])
+        first = json.loads((folder/"2026-12-15.json").read_text())[0]
+        self.assertTrue(first["discoveryOnly"])
+        self.assertEqual(first["observedSources"], ["hf"])
         self.assertEqual(json.loads((folder/"2026-12-14.json").read_text())[0]["event"]["position"], 15)
         self.assertFalse((self.site/"data/external").exists())
         self.assertNotIn("PRIVATE", "".join(p.read_text() for p in folder.glob("*")))
