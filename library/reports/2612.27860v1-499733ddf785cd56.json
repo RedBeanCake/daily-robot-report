@@ -1,0 +1,224 @@
+{
+  "research_types": [
+    "具身智能体",
+    "机器人操作",
+    "经验驱动学习",
+    "视频演示上下文内学习",
+    "冻结 VLM 策略学习"
+  ],
+  "abstract_zh": "机器人策略通过微调适应陌生任务，需要额外训练和任务特定的机器人数据。智能体式机器人策略可以在推理时利用冻结的基础模型生成动作或可执行控制程序，从而避免任务特定训练。然而，通过自我探索来适应，仍然可能需要反复的机器人-环境交互。这些挑战促使人们研究能够复用过往经验来辅助新任务决策的学习机制。本文提出一个经验驱动学习框架，它通过面向任务的自我探索与自我反思，发展可泛化策略并积累可复用知识。利用一个冻结的视觉语言模型，该框架使智能体能够反思过去的观察、动作和结果，从成功与失败中提取高层次洞见，并将其整合起来，指导未来的决策、动作选择和恢复。本文还研究了从视频演示中进行上下文内学习，以减少适应新任务所需的机器人-环境交互。在 RoboDojo 上，该框架相对 PyRUA-Lean 将加权平均任务分提高 5.8 分。随着经验通过迭代交互不断积累，任务表现持续改善；与仅从交互中学习相比，视频演示在五轮上下文内学习后额外提高 10.15 分，同时模型参数保持不变。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在机器人操作里，如果靠微调 VLA 或 WAM 来适应新任务，需要针对任务继续收集机器人数据并训练；如果改用冻结 foundation model 做 agentic policy，虽然可以不更新参数，但新任务中的试错、失败恢复和验证仍要消耗多次 robot-environment interaction。",
+        "block_ids": [
+          "b000006",
+          "b000003"
+        ]
+      },
+      {
+        "text": "过往轨迹和可执行技能并不天然可迁移。新任务中物体支撑关系、目标位姿或抓取条件可能不同，所以系统需要判断过去的经验是否仍然适用，并能在失败时给出检查点和恢复动作。",
+        "block_ids": [
+          "b000006"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用冻结模型在执行时生成动作或程序，并把成功尝试保存为技能或条件指导。本文把重点从继续训练 policy 改成维护一个可检索、可校验的条件知识库：每段交互和视频都被离线复盘成文本化经验，指导后续动作选择和失败恢复，同时模型参数保持冻结。",
+        "block_ids": [
+          "b000007",
+          "b000020"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行端以冻结 VLM 作为动作选择器。提示内容包含任务指令、RGB 图像、机器人状态、执行反馈和剩余环境步数预算。VLM 每轮先区分当前尝试是成功、失败、未完成还是证据不足，再选择工具；motion request 给出抓取点笛卡尔坐标和 gripper 目标，未指定分量沿用当前观测值，planner 把抓取点目标转成 joint-space trajectory。",
+        "block_ids": [
+          "b000020",
+          "b000025",
+          "b000031",
+          "b000034"
+        ]
+      },
+      {
+        "text": "持久知识被分成 compact memory 和 strategy library。memory 保存简短的决策规则、环境约定和物理常识；每条 strategy 包含适用条件、操作流程、检查项、恢复方式和限制，用来把建议动作和可观测条件绑定起来。episode 开始时，系统把 memory 加载进 prompt，并让模型根据策略目录选择读取哪些策略文档，使用前还要用当前观测判断是否适用。",
+        "block_ids": [
+          "b000037",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "经验更新不是直接保存整段轨迹。episode 期间有一个异步 reviewer 定期查看对话快照并更新 memory；episode 结束后，terminal reviewer 读取包含观测、动作、模型响应和执行结果的 episode journal，再提出新的条件策略或修改已有知识。所有写入都要满足证据引用、目标读取和文档版本检查，通过后才持久化，否则知识保持不变。",
+        "block_ids": [
+          "b000045",
+          "b000047"
+        ]
+      },
+      {
+        "text": "视频演示走另一条离线路径。reviewer 按时序读取 RGB frames，必要时在不确定转场附近补充采样，不要求动作轨迹或官方成功标签。它会提炼子目标以及顺序约束，重点处理对齐、保持抓取、支撑转移和释放等关系，并把结果写入同一个 strategy library；新增策略需要看到完整 baseline frames、阅读相关已有文档，并至少引用两个不同时间戳的证据。",
+        "block_ids": [
+          "b000049",
+          "b000051",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "框架没有梯度参数训练，基座是冻结 VLM。RoboTwin 2.0 和 RoboCasa365 的对照系统统一使用 GPT-6 Astra 通过 Codex CLI 推理，并共用机器人栈、primitive 实现和冻结 VLA policies；RoboCasa365 还使用 SAM-3 和 RLDX-1。经验主要来自 RoboDojo、RoboTwin 2.0、RoboCasa365 的任务交互以及视频演示。采集阶段每任务用四个 seed 反复探索，评估阶段冻结知识快照，每任务用五个 seed，并关闭持久知识更新。",
+        "block_ids": [
+          "b000062",
+          "b000063",
+          "b000065"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboDojo 上，本文方法的类别平衡成功率达到 57.82%，PyRUA-Lean 为 50.35%，提升 7.47 个百分点。",
+        "benchmark": "RoboDojo",
+        "task": "五个能力类别",
+        "metric": "category-balanced success rate",
+        "unit": "%",
+        "method": "本文框架",
+        "baseline": "PyRUA-Lean",
+        "value": 57.82,
+        "baseline_value": 50.35,
+        "condition": "每个任务 5 个 seed，评估时冻结知识快照",
+        "block_ids": [
+          "b000059",
+          "b000071"
+        ]
+      },
+      {
+        "text": "在 RoboDojo 的 Generalization 任务上，任务分从 PyRUA-Lean 的 43.17 提升到本文方法的 68.87，增加 25.70 分。",
+        "benchmark": "RoboDojo",
+        "task": "Generalization",
+        "metric": "task score",
+        "unit": "points",
+        "method": "本文框架",
+        "baseline": "PyRUA-Lean",
+        "value": 68.87,
+        "baseline_value": 43.17,
+        "condition": "同一评测协议下的能力维度对比",
+        "block_ids": [
+          "b000076"
+        ]
+      },
+      {
+        "text": "在 RoboTwin 2.0 的 Stack & order 任务上，成功率从 RPent 的 56.67% 提高到本文方法的 80.0%，提升 23.33 个百分点。",
+        "benchmark": "RoboTwin 2.0",
+        "task": "Stack & order",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "本文框架",
+        "baseline": "RPent",
+        "value": 80.0,
+        "baseline_value": 56.67,
+        "condition": "两者使用相同 VLM、primitive 实现和冻结 VLA policies",
+        "block_ids": [
+          "b000062",
+          "b000072"
+        ]
+      },
+      {
+        "text": "在 RoboDojo 54 个任务的五轮经验积累评测中，视频演示辅助的 task score 第 5 轮为 65.40，仅靠交互为 55.25，额外提高 10.15 分；视频辅助第 2 轮约 57.41，已经超过仅交互第 5 轮的约 55.25。",
+        "benchmark": "RoboDojo",
+        "task": "54 个任务的五轮经验积累",
+        "metric": "task score",
+        "unit": "points",
+        "method": "本文框架 + video demonstrations",
+        "baseline": "本文框架仅使用 robot interaction",
+        "value": 65.4,
+        "baseline_value": 55.25,
+        "condition": "每轮一个 seed，不同 seed 重复同一组任务，模型参数保持冻结",
+        "block_ids": [
+          "b000055",
+          "b000083"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "论文中把轨迹复盘成带适用条件、检查项、恢复方式和限制的策略，并要求每条知识写入都引用当前 episode 证据。这个机制可以迁移到具身智能体的少交互任务适配：当 VLA 或 agentic policy 不方便频繁重训时，可以用条件化经验替代简单保存成功轨迹，把“这个物体这样抓”变成“在支撑、对齐、释放满足什么条件时才这样做”。",
+        "block_ids": [
+          "b000037",
+          "b000047"
+        ]
+      },
+      {
+        "text": "视频 reviewer 只从时序 RGB frames 中提取子目标、前提和排序约束，不要求动作轨迹或成功标签。这提示一种可能的测试时适应方式：面对真实机器人或昂贵交互场景，可以先从人类演示、回放视频或仿真录像中抽取可校验的任务结构，再作为 in-context guidance 指导动作选择，但需要额外验证它在复杂接触和遮挡下的可靠性。",
+        "block_ids": [
+          "b000049",
+          "b000051",
+          "b000083"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "评估集中在仿真机器人操作，并使用预定义感知和控制接口；迁移到真实机器人时，传感噪声、接触不确定性、执行器误差等问题没有被直接验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000085"
+      ]
+    },
+    {
+      "text": "视频派生知识依赖采样帧的解释，接触力和被遮挡交互可能无法从视频中完全确定。作者认为需要更丰富的传感反馈和针对性执行测试来确认这些指导什么时候适用。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000085"
+      ]
+    },
+    {
+      "text": "主要结果大多来自同一批任务上的经验积累与冻结快照评估，视频增益也主要在 RoboDojo 的五轮曲线上报告。关于从不同 source tasks 迁移到完全不同 target tasks、长期知识一致性以及策略库规模增长后的检索退化，正文证据仍有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000065",
+        "b000080",
+        "b000085"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文没有梯度参数训练阶段，适配发生在推理时，通过更新 memory 和 strategy library 完成。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "核心问题是冻结 VLM 驱动的机器人智能体如何通过经验积累和上下文内学习减少新任务交互，直接落在具身智能体、机器人操作策略和测试时适应方向；但它不是新的 VLA/WAM 架构或世界模型本身。",
+      "block_ids": [
+        "b000006",
+        "b000020",
+        "b000058"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出的证据约束条件策略库，以及从无动作标签视频中抽取子目标和排序约束的机制，可能迁移到少交互具身策略学习和 VLA agent 的推理时适配。迁移合理性在于，它把成功轨迹转化为可检索、可校验、包含恢复路径的决策规则，而不是依赖参数更新。",
+      "block_ids": [
+        "b000007",
+        "b000037",
+        "b000047",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27860",
+    "version": 1,
+    "input_sha256": "333be518f64cf128227f329d9c96ccf258aee6e61ea6292d43c1e8d8ae5c92ef"
+  },
+  "schema_version": "ohana-v61"
+}

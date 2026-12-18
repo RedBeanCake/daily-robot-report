@@ -1,0 +1,213 @@
+{
+  "research_types": [
+    "潜在世界模型",
+    "视觉导航",
+    "目标导向规划",
+    "空间智能",
+    "具身基础模型"
+  ],
+  "abstract_zh": "潜在世界模型通过预测并评估候选动作的后果来支持视觉规划。在部分可观测的图像目标导航中，很短的想象式 rollout 往往停在中间视角，这些中间视角与目标之间的潜在相似性可能误表示沿剩余路线的进展。作者提出 NavLWM，一个基于联合嵌入预测架构（JEPA）的任务导向潜在世界模型。它联合学习视觉动态、剩余测地距离和受阻运动风险，并用这些代价来评估想象动作序列。在 200 个 Gibson episodes 上，用显式距离代价进行学习和规划，将到达成功率从 40.5% 提升到 62.5%。加入受阻运动预测及其规划代价后，成功率进一步提升到 71.0%，并将受阻动作率从 35.4% 降到 17.8%。训练和规划消融还显示，联合学习这些代价并用它们选择动作都有帮助。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "图像目标导航要求机器人只靠第一视角 RGB 历史和一张目标图到达远处目标；路线要穿过门、走廊和房间，观测并不暴露完整连接。用潜在世界模型规划时，常见做法是把短 rollout 的终点潜变量和目标潜变量做相似度比较。问题是终点如果还没接近目标，或者刚穿过门后外观仍不像目标图，相似度排序会误导候选动作，让智能体低估真正缩短剩余路径的中间动作。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000022"
+        ]
+      },
+      {
+        "text": "另一个执行问题是，候选轨迹即使看起来更接近目标，也可能包含很多被障碍挡住的前向动作，白白消耗动作预算，因此还需要评估局部运动可行性。",
+        "block_ids": [
+          "b000010",
+          "b000044"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是动作条件 JEPA 或 latent dynamics 配 terminal latent L2 评分。作者改在同一个预测模型旁加两个任务头：预测 rollout 终点的剩余测地距离，以及逐步预测候选动作是否会受阻；规划时用这两项显式代价替代或补充 latent similarity，从而直接给中间动作赋予导航价值。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000029"
+        ]
+      },
+      {
+        "text": "这样设计把世界模型的学习目标从预测画面变化拉回到评估是否推进目标路线和是否可行，同时让任务梯度也参与更新共享表征和动态模型。",
+        "block_ids": [
+          "b000053",
+          "b000012"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入为最近若干帧 RGB 观测、对应动作历史和目标图。每帧由冻结 DINOv2 提取 patch 特征，再平均池化到 16 个空间 token 并投影成 256 维 latent。动作条件动态模型自回归预测未来 K 帧，每个预测帧会进入下一步 rolling context，形成候选动作序列的 latent rollout。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000034",
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "剩余距离头读取 rollout 结束后最近 H 个想象 latent 和目标 latent，先做 cross-attention 对齐到目标，再池化空间 token，并用因果时序注意力输出终点距离。训练目标是模拟器给出的当前真实状态到目标的测地距离，对真实窗口和想象窗口都监督，用 Smooth L1；规划时转成米并截断到非负。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000042",
+          "b000043"
+        ]
+      },
+      {
+        "text": "受阻运动头在每个候选步读取动作前的 latent 和动作 embedding，attention pool 后走 MLP 和 sigmoid，输出该动作被挡住的风险。训练标签来自模拟器：前向动作实际终点偏离预期超过 0.05 米就算 blocked；损失对真实、想象以及额外候选分支都用带权 BCE。规划成本把终点距离加上各前向动作风险之和，转弯不扣分，然后用 CEM 选序列，只执行第一步并 replan。",
+        "block_ids": [
+          "b000045",
+          "b000047",
+          "b000048",
+          "b000056",
+          "b000058",
+          "b000059"
+        ]
+      },
+      {
+        "text": "训练时距离、碰撞和视觉重建损失联合优化，视觉预测用 detach 目标；任务头 warmup 后梯度更新共享 projection 和 dynamics，骨干保持冻结。推理只需要 RGB、动作历史和目标图，不构造显式地图。",
+        "block_ids": [
+          "b000051",
+          "b000052",
+          "b000053",
+          "b000054"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "室内模型基于冻结 DINOv2-S/14 和六块动作条件动态网络，用 8 帧历史和 8 步 rollout 训练。数据来自 Gibson/Habitat 图像目标轨迹，共 32,400 条训练轨迹和 3,600 条验证轨迹，覆盖 72 个训练场景；动作空间是 0.25 米前移和左右 30 度转。评估固定 200 episodes，含 100 个 seen scenes 和 100 个 held-out scenes。",
+        "block_ids": [
+          "b000037",
+          "b000063",
+          "b000064"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在同一 200 个 Gibson image-goal episodes、一米到达阈值、120 步离散动作预算和相同规划预算下，L2 评分模型到达成功率 40.5%，加入剩余距离监督后为 62.5%，再加碰撞监督与规划代价为 71.0%；SPL 从 0.310 提升到 0.560。",
+        "block_ids": [
+          "b000072",
+          "b000075"
+        ],
+        "baseline": "L2",
+        "baseline_value": 40.5,
+        "benchmark": "Gibson 200 image-goal episodes",
+        "condition": "same visual architecture, CEM budget, 1 m arrival threshold, 120 discrete actions",
+        "method": "NavLWM",
+        "metric": "Arrival Success Rate",
+        "task": "image-goal navigation",
+        "unit": "%",
+        "value": 71.0
+      },
+      {
+        "text": "同一 200 episodes 上，NavLWM 到达成功率 71.0%，高于重训的 DINO-WM 42.0%、LeWorldModel 39.0%、NWM 23.5% 和 RAE-NWM 21.0%；ViNT 与 NoMaD 为 13.0% 与 24.0%，但 RFSG 参考策略达到 77.5%。",
+        "block_ids": [
+          "b000076"
+        ],
+        "baseline": "DINO-WM",
+        "baseline_value": 42.0,
+        "benchmark": "Gibson 200 image-goal episodes",
+        "condition": "same benchmark; external baselines use their reported training or released checkpoints and native control protocols",
+        "method": "NavLWM",
+        "metric": "Arrival Success Rate",
+        "task": "indoor image-goal navigation",
+        "unit": "%",
+        "value": 71.0
+      },
+      {
+        "text": "从只使用距离规划的 Distance 到 Distance+Collision，全部执行动作中的受阻动作率从 35.4% 降到 17.8%，hard 任务到达成功率从 37.9% 升到 60.6%。",
+        "block_ids": [
+          "b000072",
+          "b000075",
+          "b000105"
+        ],
+        "baseline": "Distance",
+        "baseline_value": 35.4,
+        "benchmark": "Gibson 200 image-goal episodes",
+        "condition": "same trained model families, denominator is all executed actions",
+        "method": "Distance+Collision",
+        "metric": "Blocked-action rate",
+        "task": "image-goal navigation",
+        "unit": "%",
+        "value": 17.8
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "如果 VLA 或操作世界模型用短 rollout 评估候选动作，且目标在较远处、中间状态外观不像最终成功状态，可借鉴这种剩余任务距离加局部风险的双头规划代价。操作任务中可以让模型从想象状态预测剩余动作数、目标物体可达性或碰撞失败概率，并把这些标签与动作 chunk 联合训练，让 CEM 或采样规划直接优化可执行进度。",
+        "block_ids": [
+          "b000043",
+          "b000048",
+          "b000058"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "正文说明模拟器测地距离和 blocked-motion 标签用于训练，推理只用 RGB 历史、动作和目标图，但没有报告真实机器人环境部署。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000048",
+        "b000054"
+      ]
+    },
+    {
+      "text": "主要评测局限于静态室内 Gibson/Habitat、离散动作和较短 horizon，未展示动态障碍、连续控制、开放场景或跨具身任务的效果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000063",
+        "b000064"
+      ]
+    },
+    {
+      "text": "外部基线比较受控制器、预算和 checkpoint 选择差异影响；RFSG 成功率更高，说明论文主要证明显式代价对该类 latent world model 有效，而非全面最优。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000076"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究动作条件潜在世界模型如何评估候选动作后果，并用显式导航代价改进部分可观测目标规划，属于世界模型、具身空间推理和策略规划的交叉。",
+      "block_ids": [
+        "b000008",
+        "b000029",
+        "b000043"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的剩余测地距离头和受阻运动风险头是具体机制，可迁移到操作 VLA、动作 chunk 评估或世界模型规划中，前提是任务里存在可见状态与真实成功进度不一致的情况；但其验证主要集中在室内图像目标导航。",
+      "block_ids": [
+        "b000043",
+        "b000048",
+        "b000058"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27870",
+    "version": 1,
+    "input_sha256": "0dc8d3a0b4895fbfed3032d38bcf14a4c474812dddc697c43764ab21bf1f4782"
+  },
+  "schema_version": "ohana-v61"
+}
