@@ -4766,5 +4766,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "5a64b064fb0d7125045aeda1492939571aa211fdcf2d3ea00da656199b3cd0d0": {
+    "title_zh": "量子信息扰动实验的经典模拟",
+    "brief": "针对近期声称超出经典算法处理能力的Google、IBM和BlueQubit的OTOC及Loschmidt echo实验，本文提出了一种“缩减量子寄存器”（RQR）方法。与依赖张量网络或严格状态向量模拟的传统做法不同，作者将系统分解为两部分：对承载算符扩散主要支撑度的少量量子比特进行精确的量子态模拟，而将其余大部分量子比特近似为采样的经典变量。这种混合处理方式避免了因切割电路带来的指数级额外开销，其精度仅取决于未被精确模拟的那部分算符权重。在Google的65量子比特实验中，该方法在约34个量子比特的寄存器下即达到与硬件噪声相当的相关性；在IBM的56量子比特Echo中，结合簇展开技术成功验证了深层电路下的理论衰减行为；对于BlueQubit的电荷守恒电路，模拟结果落在实验误差范围内。这些结果表明，通过合理选择核心量子比特，经典计算仍能高效交叉验证大规模量子随机化实验数据。",
+    "body_sha256": "ee867cf812db97b18892b7b93248021345041d4d415ca4676b368a83b2426d07",
+    "checksum": "dc1222983260b6b13018ee410b0a83d906eb3629cbe936bcf7bb9a918c33a66a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10338,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "23e7823c6ca24a89295a0a4217ddee959a66233ab0fbe9e3e7cf07fbed76aded": {
+    "title_zh": "基于双分态蒸馏的双向辅助量子容量与密钥容量",
+    "brief": "此前，双向辅助量子容量 $Q_{\\leftrightarrow}$ 和密钥容量 $P_{\\leftrightarrow}$ 通常通过正则化公式或特定通道的模拟来界定，难以直接计算。本文证明，对于任意有限维无记忆量子信道，这两个容量分别等于单次传输后所得双分态的最大可蒸馏纠缠和最大可蒸馏密钥。作者提出了一种新的反证法：将自适应协议中的每一次传输，用多份独立的共享输出态进行模拟。关键在于利用强超加性，即使模拟出的各份状态之间存在关联，也能同时从这些边缘态中提取资源。此外，通过凸分裂技术控制模拟误差，证明了无需即时反馈，仅需在传输结束后进行联合 LOCC 操作即可达到最优速率。这一结果简化了容量计算，并确立了相关容量的连续性与可达性。",
+    "body_sha256": "7ff08c53dc1a6393e747a49c556038cc2787b2a3a86b3f46ea8fc9db055f1719",
+    "checksum": "68b2965d8099f600a672990a1763021c7f73baa1307d2fd2e1c928b4431b57f1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 39974,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "05844ad53aea689aec83ebe4f8c432d03c95912c09ca788add53b3ae34e01256": {
+    "title_zh": "听见音符，错过旋律：为何前沿音频模型需要关系型音高几何",
+    "brief": "现有音频大模型虽能识别单音绝对音高，但在相对音高与和声理解上严重不足，根源在于原生音频令牌破坏了音高对数频率的平移对称性。作者提出 Pitch-RoPE，通过轻量侧流将旋转位置编码引入音高空间：利用对数频率旋转注意力实现移调不变性，并引入三阶色度双谱区分共享成对音程的大小调和弦。配合仅读取问题文本的门控机制自动路由音高信息，抑制捷径学习。在 Qwen2.5-Omni-7B 上，该方法使 PitchBench 相对音高准确率从同数据微调的 36.3% 提升至 51.9%，和声从 23.2% 升至 53.5%，并在未见过的真实乐器录音中达到 86.0% 准确率，显著超越 GPT-6.3 Astra 等前沿模型，同时保持语音性能无损。",
+    "body_sha256": "71dfffab3819d6acd640236bfa2261dce90b4410977f38f1ea43f466403277a4",
+    "checksum": "5b881cf55aab255f48f35d61f71a3a801f3f0a9ac4d92e22c505e4697c5c4842",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18473,
+      "output_tokens": 242,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4c9edaec2e8f80486301f77ba7c403227aa58822192d048bd8c7ebd864fec17a": {
+    "title_zh": "用互联网照片环游世界",
+    "brief": "现有方法难以从稀疏且外观不一致的互联网照片中生成连贯视频：重建法依赖密集视角，生成法易混淆不同照片的光照与内容。WorldTour 基于预训练视频模型 Lyra 2.0，通过角色分离机制解决此问题。它将参考图、支持图和已生成帧分别投影并标记来源，利用空间记忆区分三者功能——参考图定外观，支持图补几何，生成帧保时序。为训练该能力，作者构建 Wild DL3DV 数据集，对多视角数据的支持图施加模拟真实场景变化的编辑（如天气、光照），迫使模型学习忽略支持图的外观差异而仅提取结构。实验表明，在 MegaScenes 用户研究中，相比最强基线 Lyra 2.0，WorldTour 获得 83% 的总体偏好率；在 NeRF-OSR 上，其 PSNR 达 16.56 dB，LPIPS 低至 0.354，显著优于 WildSplatter 等先进方法。",
+    "body_sha256": "64602a785d594e79c62bacbe1da24674f1b61668de87cbf35cce928c62de6691",
+    "checksum": "12d302ed483b2829786b58c8b52d97cd3635380a685b4e52257edbfd72b18d3e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11921,
+      "output_tokens": 238,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d87307b053f7de9e6f61bd66c929612f23930950eab182d653b49ae82f56672b": {
+    "title_zh": "SafeUMM：基于学习式改写与效用感知奖励的统一多模态模型安全对齐",
+    "brief": "现有统一多模态模型的安全对齐往往顾此失彼：直接联合优化理解与生成任务时，图像安全性难以提升；而零样本提示词改写虽能改善图像安全，却会误改良性请求并降低生成质量。SafeUMM 针对这一痛点，引入可学习的提示词改写机制，让模型利用自身理解能力在合成前将有害请求转化为安全的替代方案，同时保持良性请求不变。为解决单纯追求安全导致的“拒绝回答”或“无关输出”问题，作者设计了融合安全性、有用性、内容保留度和图像忠实度的复合奖励函数，并通过 GRPO 对理解、改写和生成分支进行联合优化，且为每个分支计算独立的优势值以防止信号掩盖。实验表明，该方法在 Janus-Pro 和 BAGEL 上显著提升了多模态理解与图像生成的安全性，同时在 BeaverTails-V 等基准测试中保持了高有用性，且在 MOSSBench 上的过度拒绝率接近基线模型，有效平衡了安全与通用能力。",
+    "body_sha256": "07337a8097d286bb406dfa0d33b4ef35a114df7e97af121d73d62d3717c241ec",
+    "checksum": "136ae095c902f6d10e59a7fa064726c68faf557e2b3322b00ec1d7b6b8e1eefe",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19006,
+      "output_tokens": 251,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "de185b229ab4798349e77ad0947e1b5d87d14554842669c35712ed1412157ee7": {
+    "title_zh": "PokeBot：仅凭手机拍摄与戳推构建具备物理交互能力的数字孪生",
+    "brief": "现有real2sim方法能重建物体外观，但无法从视觉推断摩擦、质量分布等交互物理属性，通常依赖昂贵的实验室设备或机器人探索。PokeBot提出一种低成本方案，通过手持力传感器配合手机RGB-D录制人类对物体的“戳推”动作，利用视觉模型追踪运动轨迹，并在JAX模拟器中通过CEM搜索拟合出精确的物理参数。实验表明，在35个物体和404次未见过的戳推测试中，该方法将交互运动预测误差相比VLM猜测降低了58-72%，并成功支持三种机器人在129次真实操作中的规划与安全执行。",
+    "body_sha256": "36dd029d835bf2a65a4a6daf94441c589558c2788634c733aca09378dd8e77d9",
+    "checksum": "938910d401ce5e729d246cfb4e38002c9dccf2384c578b2e9f96382dd4897b64",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9619,
+      "output_tokens": 174,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5393cc4671554507109b99316914a8adb316335d12df4064412d240feefd850a": {
+    "title_zh": "AGX Cave：面向自主重型机械与移动机器人的基于物理的学习框架",
+    "brief": "现有机器人学习框架如 Isaac Lab 和 ManiSkill 虽支持通用任务，但难以处理涉及地形变形、材料位移及复杂耦合动力学的重型机械场景。作者提出 AGX Cave，将高性能多体动力学仿真引擎 AGX Dynamics 与声明式建模语言 OpenPLX 集成，通过管理器架构解耦可复用的物理资产、场景配置与学习任务定义，使研究者能便捷构建包含挖掘、林业作业等复杂交互的 Gymnasium 兼容环境。实验表明，在 Unitree H1 人形机器人于可变形沙地行走的任务中，相较于仅在刚性地面训练的基线策略（在所有测试中均跌倒），在地形变形条件下训练的策略能适应足部下陷带来的支撑变化，在困难等级为 5 的 20 次测试中成功完成 14 次，验证了高保真物理交互对习得行为的关键影响。",
+    "body_sha256": "d8de307bf74b1d95d1423d557d4123ddd2d963f4e36a3d897ffc87abd34ac563",
+    "checksum": "5f08c0fbe27933fb6c6e579d96b1b6f39257d8331842f6ce464361852e229a6d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15229,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1c64e896d070de05f255ea1ee07fc4fd128e7e8f5c1d1162251d3e50f14dc0e6": {
+    "title_zh": "重新思考地球观测基础模型的语义分割策略",
+    "brief": "当前地球观测基础模型在下游分割任务中，普遍沿用经典做法，即在冻结的骨干网络后挂载 UPerNet 等大型层级解码器。这种设计假设预训练特征已适配下游需求，但往往忽略了遥感任务对高频空间细节和多光谱信息的特殊要求，且计算开销巨大。作者提出一种轻量级适配框架，不再依赖复杂解码器，而是引入一个可训练的卷积“细节模块”直接从原始图像提取高分辨率局部特征及多光谱信息，并与骨干网络的粗粒度语义特征融合；随后用一个极简的“精炼模块”替代 UPerNet 进行像素级预测。该设计将重点从复杂的解码转向高效的特征上采样与输入对齐。实验表明，在七个光学及多光谱数据集上，该方法以超过30倍的参数效率优势，平均 mIoU 比标准 UPerNet 微调基线提升 5.75 至 7.85 个百分点，尤其在道路和洪水等细结构分割任务中表现显著。",
+    "body_sha256": "4f5c7a1bbdf988532f70b7df946670fedf02ef14c4f92700c2b9debf810ac2b1",
+    "checksum": "904a9a96baa4ff3da0ce8ec87ccbd2261b132570fb9b5806e9c9a2fd9e101b7e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15175,
+      "output_tokens": 237,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6fa0dfb89059777b1edf9004b14bf31f9292bc8e66641b277b3f698044ee09ef": {
+    "title_zh": "BOXBOX：用于长周期性能优化的递归式执行框架自我改进",
+    "brief": "现有离线优化方法依赖基准测试反馈来改进智能体的执行框架，但在面对开放-ended且长周期的真实软件性能优化任务时，往往因无法适应任务进程中涌现的新困难而效果不佳。本文提出PerfRace基准和BoxBox框架，核心创新在于允许智能体在执行过程中自主触发对完整可执行框架的修改。通过内核管理的热重载机制，BoxBox能在暂停任务、保留执行上下文的同时加载新框架，实现基于当前轨迹经验的递归自我改进。实验表明，在50个PerfRace测试任务上，BoxBox在4小时预算内达到1.70x的最佳正确加速比，优于最强基线Harness Scaling（1.54x），且模型调用成本更低，验证了在线自适应框架优化在长周期任务中的有效性。",
+    "body_sha256": "a0e1c4b074ba1dbdd7b1b284ba4c9d9890fc1b03c76dc70885b4dd931990bbbd",
+    "checksum": "be6fc84034a089d2c6cd9903ce316630d542f46cddd53839d875172487cb64a4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10816,
+      "output_tokens": 198,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3c3102e5fa2a0902a15519be0a01e2414f23b5b02c423d6c4c96d290b7647ef8": {
+    "title_zh": "残差有序动作分词",
+    "brief": "在视觉-语言-动作（VLA）模型中，现有的OAT方法虽支持任意前缀解码，但单阶段有限标量量化导致细粒度动作信息丢失，而直接扩大词表会增加预测难度。作者提出ROAT框架，通过Affine Residual Quantization引入可学习的仿射变换，将窄范围的残差对齐至共享量化网格，从而在不增加词表大小的前提下恢复被丢弃的动作细节；同时采用Interleaved Pair Modeling，将基础与残差token交错排列并在预训练中按完整位置进行前缀掩码，确保截断时配对关系不破裂且后续预测能利用早期修正。实验表明，在LIBERO等四个仿真基准上，ROAT-8相比OAT-8平均任务成功率提升9.5个百分点，且在物理机器人操作中同样优于基线。",
+    "body_sha256": "26716d29721ce02528874f4c32989ac6dc1bcf4495c8f9da2bb3322e83d0c824",
+    "checksum": "eadad5b258dd605456f58ce139674949a4cbd75b2485543b940694701ff7af40",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15788,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
