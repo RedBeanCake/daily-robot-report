@@ -1,0 +1,276 @@
+{
+  "research_types": [
+    "世界模型",
+    "JEPA",
+    "潜空间规划",
+    "具身操作",
+    "动作可辨识性"
+  ],
+  "abstract_zh": "联合嵌入预测架构（JEPA）世界模型在潜空间目标条件规划中已被证明有效。然而，它们通常在专家演示上训练，限制了其泛化到超出专家轨迹目标的能力。现有大多数方法改进规划器或模型，但未能解决这一数据限制。我们认为专家训练得到的模型学到的是延续而非后果，因为专家的动作几乎完全由状态决定。我们提出 A²-JEPA，一个结合动作激励与动作推断的框架。动作激励在数据采集阶段扰动专家指令，以暴露不同动作的后果；动作推断在训练阶段利用逆动力学预测实际执行的动作，使表征对这些动作保持敏感。在七项 Meta-World 任务上，A²-JEPA 将超出专家轨迹目标的成功率从 23.9% 提升到 71.9%，且该激励策略可推广到其他规划器和世界模型。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "JEPA 世界模型要让 CEM 这类规划器在新目标前挑出合适动作，本质上需要预测“不同动作会导致什么后果”。但专家演示通常在同一状态下给出几乎相同的动作，模型只要预测“下一步继续发生什么”就能降低训练损失，不一定学会换个动作会怎样，所以遇到超出专家轨迹的目标时容易把动作后果排序错误。",
+        "block_ids": [
+          "b000005",
+          "b000007",
+          "b000022",
+          "b000026",
+          "b000027",
+          "b000035"
+        ]
+      },
+      {
+        "text": "现有方法多从更强的 planner、latent regularization 或 inverse-dynamics loss 入手，但这些改动仍建立在动作多样性不足的数据上。由于专家动作几乎可以由历史状态直接猜出，即便训练时加入逆动力学目标，模型也很容易只利用当前状态来恢复动作，而不是保留动作真正造成的画面变化。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000015",
+          "b000036",
+          "b000043",
+          "b000051"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是在专家演示上训练 LeWM，并可选地加入逆动力学辅助损失。作者把干预前移到数据采集：先让专家命令被扰动，使同一状态下出现不同执行动作；再把这些动作纳入训练目标，迫使模型区分不同动作的后果。",
+        "block_ids": [
+          "b000009",
+          "b000014",
+          "b000015"
+        ]
+      },
+      {
+        "text": "A²-JEPA 的核心是 action excitation 和 action inference 相互配合：前者提供动作差异，后者保证 encoder 不把动作差异丢掉。部署时模型和 planner 都不需要替换。",
+        "block_ids": [
+          "b000009",
+          "b000037",
+          "b000039",
+          "b000044"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "数据采集阶段不再原样记录专家命令。环境每一步先由专家策略给出命令，系统在每个动作维度加入独立零均值高斯噪声，再截断到动作范围后执行。真正执行的动作和随后观察被存成 transition，而不是只存专家本来想做的动作。专家会从扰动后的状态继续完成任务，因此轨迹仍与任务相关，但同一状态下动作不再几乎唯一。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "模型沿用 LeWM：encoder 把观察映射成 embedding，predictor 根据历史 embedding 和当前 action block 预测下一 embedding，主要损失是下一 embedding 的 MSE，并用 SIGReg 约束 embedding 接近高斯分布。A²-JEPA 额外加入一个逆动力学头，只从连续两帧 encoder 输出预测被执行 action block；不使用预测得到的下一 embedding，避免 predictor 把输入动作直接传下去。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000044",
+          "b000045",
+          "b000058"
+        ]
+      },
+      {
+        "text": "动作扰动把专家数据中很低的方向条件动作方差抬高一个量级以上，使 forward prediction 如果猜错动作后果就会受到真实惩罚。逆动力学则防止 encoder 为了降低预测损失而丢掉动作相关特征，避免出现不同动作预测几乎相同的表征坍塌。",
+        "block_ids": [
+          "b000035",
+          "b000041",
+          "b000043",
+          "b000051"
+        ]
+      },
+      {
+        "text": "部署时只保留 encoder 和 predictor，逆动力学头被丢弃。给定目标图像后，CEM 采样多条未来 action block 序列，用 predictor 逐步 rollout，选择预测终点最接近目标 embedding 的动作序列执行。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000046"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 LeWM，编码器为 ViT-tiny，预测器为六层 causal predictor，frame-skip 为 5。数据来自 Meta-World 七项操作任务，每任务使用 3000 条专家演示并固定初始状态；episode 长度通常为 100 步，Pick-place 和 Bin-pick 为 150 步。Action Excitation 对每步专家命令加入高斯噪声，噪声按专家动作标准差放大后截断。四个 LeWM 变体共享数据预算、架构、训练设置和 CEM 规划器，评估使用相同的 start-goal 对。",
+        "block_ids": [
+          "b000055",
+          "b000057",
+          "b000058",
+          "b000059"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "task": "Meta-World 七任务 shifted goals 平均成功率",
+        "benchmark": "Meta-World",
+        "condition": "同一专家演示预算，LeWM + CEM 规划，超出专家轨迹的目标",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Action Excitation + IDM",
+        "value": 71.9,
+        "baseline": "Expert Demos",
+        "baseline_value": 23.9,
+        "text": "在 Meta-World 七项操作任务上，面向 shifted goals 的平均成功率从 Expert Demos 的 23.9% 提高到 A²-JEPA 的 71.9%。",
+        "block_ids": [
+          "b000060",
+          "b000061"
+        ]
+      },
+      {
+        "task": "Meta-World 七任务 shifted goals 平均成功率",
+        "benchmark": "Meta-World",
+        "condition": "同一专家演示预算，LeWM + CEM 规划，对比只有 IDM 和同时有动作激励",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Action Excitation + IDM",
+        "value": 71.9,
+        "baseline": "Expert Demos + IDM",
+        "baseline_value": 23.6,
+        "text": "Expert Demos + IDM 的 shifted-goal 平均成功率为 23.6%，加入 action excitation 后提高到 71.9%，说明动作扰动是逆动力学带来规划收益的重要前提。",
+        "block_ids": [
+          "b000061",
+          "b000062"
+        ]
+      },
+      {
+        "task": "Meta-World 七任务 base goals 平均成功率",
+        "benchmark": "Meta-World",
+        "condition": "同一专家演示预算，LeWM + CEM 规划，专家轨迹上的目标",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Action Excitation + IDM",
+        "value": 84.2,
+        "baseline": "Expert Demos",
+        "baseline_value": 42.4,
+        "text": "在 base goals 上，A²-JEPA 的平均成功率为 84.2%，专家演示为 42.4%，说明学到动作后果也改善了专家原本演示过的目标。",
+        "block_ids": [
+          "b000060",
+          "b000061"
+        ]
+      },
+      {
+        "task": "Push 任务 shifted goals，iCEM 规划器",
+        "benchmark": "Meta-World",
+        "condition": "LeWM 上更换搜索方法为 iCEM，每 split 100 个测试 start-goal 对",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "Action Excitation",
+        "value": 57.7,
+        "baseline": "Expert Demos",
+        "baseline_value": 25.0,
+        "text": "在 Push 上使用 iCEM 时，专家演示训练的 LeWM shifted-goal 成功率为 25.0%，换用 action excitation 数据后提高到 57.7%，支持数据动作多样性比单纯更换搜索算法更关键。",
+        "block_ids": [
+          "b000064",
+          "b000065"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "动作激励可以作为在线或半在线机器人数据增强机制，迁移到 VLA 和世界模型数据收集：前提是能够执行安全的小幅扰动，并记录真正执行的动作而不是只记录策略输出。它能缓解专家数据里“状态几乎决定动作”的问题，让模型看到同一状态附近不同动作造成的差异。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000039",
+          "b000040",
+          "b000078"
+        ]
+      },
+      {
+        "text": "从两帧 latent 反推执行动作的做法，也可以用作潜空间世界模型或视频世界模型的表征诊断工具：当数据中存在足够动作差异时，如果动作敏感特征被 encoder 丢掉，逆动力学误差会上升；这有助于检查表征是否只记住当前场景而忽略动作效果。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000051",
+          "b000075"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 JEPA latent world model 在目标条件规划中的动作后果学习问题，涉及世界模型、表征训练和机器人操作规划，属于重点关注方向中的核心问题。",
+      "block_ids": [
+        "b000002",
+        "b000005",
+        "b000022",
+        "b000055"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文实际提出了数据采集阶段的动作扰动与训练阶段的执行动作逆推联合机制。该机制可能迁移到 VLA、机器人模仿学习和世界模型预训练中动作与状态强耦合的问题，因为提高条件动作方差能让 forward prediction 和 inverse dynamics 真正学到动作后果，而不是仅预测状态延续。",
+      "block_ids": [
+        "b000009",
+        "b000037",
+        "b000041",
+        "b000044",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者说明实验主要在 Meta-World 仿真中完成，并且数据采集需要在线查询专家；固定离线数据、每任务自适应噪声强度以及用学习策略替代专家仍是开放问题。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000055",
+        "b000126"
+      ]
+    },
+    {
+      "text": "评估目标主要是作者构造的 base goals 和 shifted goals，能够检查专家轨迹外泛化，但不一定覆盖更复杂、更长的真实机器人任务。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000061"
+      ]
+    },
+    {
+      "text": "Action Excitation 需要在执行端注入噪声并记录真实动作；在真实机器人上这类扰动可能受到安全、控制器权限或执行器响应限制，不能直接假设可无损迁移。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000037",
+        "b000039",
+        "b000040"
+      ]
+    },
+    {
+      "text": "论文的理论分析给出了固定 encoder 或较理想假设下为何动作多样性和逆动力学互补，但 joint training 下何时发生 encoder collapse 仍未完全刻画。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000043",
+        "b000123",
+        "b000126"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文已报告模型基座、数据来源、训练规模、扰动设置和主要评估配置。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文已给出主要成功率对照，覆盖 shifted goals、base goals 以及部分规划器泛化结果。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "正文已说明动作扰动和逆动力学机制，并给出可迁移性分析所需的证据。"
+    }
+  },
+  "paper": {
+    "id": "2612.28528",
+    "version": 1,
+    "input_sha256": "b65a5fa8d3070f8c210447f4f34ff9043c905c597de21e9b6fa45093690fd118"
+  },
+  "schema_version": "ohana-v61"
+}

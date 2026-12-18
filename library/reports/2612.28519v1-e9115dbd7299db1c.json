@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "世界模型",
+    "视觉规划",
+    "动作条件预测",
+    "流匹配",
+    "测试时计算控制",
+    "机器人控制"
+  ],
+  "abstract_zh": "基于 JEPA 的世界模型通过在潜空间中学习环境动力学，成为视觉规划的一种有前景的方法。然而，将预测的动力学转化为控制动作往往依赖计算代价高昂的在线规划，例如模型预测控制（MPC），这限制了它们在资源受限平台上的适用性。本文提出 CoWM，一种轻量的动作一致世界模型，通过学习动作候选生成和并行未来评估来取代迭代的候选分布优化，实现预算自适应规划。CoWM 在共享扩散 Transformer（DiT）中整合基于流匹配的 Action Head 和动作条件的 Latent Head，通过共享表示以及训练时使用估计动作输入，促进生成动作与预测未来之间的兼容性。为了适应不同的计算预算，CoWM 引入了包含三种模式的预算自适应推理框架：CoWM-Prediction 直接执行动作，CoWM-Selection 并行评估并选择候选，CoWM-Refinement 进行有界梯度优化。该框架无需重新训练即可实现灵活的延迟-质量权衡。我们在四个计算平台上的八个视觉控制任务中评估 CoWM。在标准基准上，CoWM-Selection 以仅 10.65M 参数达到 98.25% 的平均成功率，同时在所有四个平台上相对 LeFlow 实现 2.87-9.23 倍的决策延迟加速。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "基于 JEPA 的潜空间世界模型能把观察压成 latent 并预测未来，但 goal-conditioned visual planning 仍要把这些预测变成可执行动作。常见做法是在线用 MPC 或 CEM 反复采样候选轨迹、评估预测未来、再更新候选分布，计算开销集中在这套迭代搜索上；在资源受限平台上每个规划步可能超过 5 秒，难以满足实时控制。不同设备可用算力也不同，固定一套推理配置很难同时兼顾延迟和成功率。",
+        "block_ids": [
+          "b000003",
+          "b000006",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把原来靠 CEM/MPC 的迭代搜索改成由模型自己生成候选、再并行评估未来：动作生成分支用流匹配给出 goal-conditioned action proposals，未来预测分支一次性预测这些候选对应的 latent，再按与 goal 的距离选择动作；必要时还能对选中动作做局部梯度优化。这样同一个轻量世界模型就能按计算预算切换不同推理档位，而不必重新训练。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000053"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "规划时输入当前观察和 goal 对应的 latent，输出一段由 H 个 action block 组成的动作序列。CoWM 把动作生成和未来预测放在同一个视觉 encoder 与六层 DiT 中：动作生成分支接收当前 latent、goal latent 和噪声动作 token，用双向 attention 建模动作块之间的依赖；训练目标用 conditional flow matching，把 recorded action 与 Gaussian noise 的速度差作为回归目标，推理时从噪声走 S 个 Euler 步得到候选动作。",
+        "block_ids": [
+          "b000024",
+          "b000028",
+          "b000030",
+          "b000032",
+          "b000034"
+        ]
+      },
+      {
+        "text": "未来预测分支不靠自回归 rollout，而是把当前 latent、待评估动作和带位置的 learned query 拼成序列；因果 mask 让第 h 个 query 只看当前 latent、前 h 个动作和更早的 query，因此可以一次性预测 H 个未来 latent，再按与 goal latent 的距离给候选动作打分。",
+        "block_ids": [
+          "b000037",
+          "b000058"
+        ]
+      },
+      {
+        "text": "训练数据是 recorded observation-action windows，窗口最后一条观察作为 goal，使动作生成器学习把当前状态推向后续状态。未来预测不仅看 recorded action，还以一定概率把动作生成器自己估计出的动作混入输入，并对估计动作截断梯度；这相当于让未来预测器在训练时也见过部署时会出现的生成动作误差，减少 actor 和 scorer 之间的分布差异。总损失由动作流匹配损失、未来 latent 回归损失和 SIGReg 组成。",
+        "block_ids": [
+          "b000039",
+          "b000043",
+          "b000047",
+          "b000051"
+        ]
+      },
+      {
+        "text": "推理配置可按预算切换：Prediction 只生成并执行一个动作；Selection 并行生成 N 个动作、批式预测未来并选择 goal cost 最低者；Refinement 在选中动作附近做 K 次有界梯度更新。作者还提出用拟合后的延迟模型 T(S,N,K) 筛选满足目标平台预算的配置，并在预算内优先选择成功率更高的设置。",
+        "block_ids": [
+          "b000056",
+          "b000058",
+          "b000064",
+          "b000066"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "CoWM 在八个 visual-control tasks 上训练：标准四任务按 LeWM setting 训练 ViT from scratch，extended 四任务改用 pretrained DeiT-Tiny/16；主结果每任务一个 checkpoint，一个 training seed 和六个 evaluation seeds，消融和预算扫描用三个 training seeds。正文给出训练目标、窗口构造和评测协议，但未给出各任务训练数据规模。",
+        "block_ids": [
+          "b000075",
+          "b000077",
+          "b000079",
+          "b000080",
+          "b000051"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 TwoRoom、PushT、Reacher 和 Cube-Single 的标准四任务平均 closed-loop success 上，CoWM-Selection 为 98.25±0.42%，高于 LeFlow 的 96.25±1.60%，同时 CoWM 系统参数为 10.65M，LeFlow 为 32.18M。",
+        "block_ids": [
+          "b000081",
+          "b000083"
+        ],
+        "benchmark": "Standard visual-control tasks",
+        "task": "TwoRoom, PushT, Reacher, OGBench Cube-Single mean",
+        "method": "CoWM-Selection",
+        "baseline": "LeFlow",
+        "metric": "closed-loop success rate",
+        "value": 98.25,
+        "baseline_value": 96.25,
+        "unit": "%",
+        "condition": "one training seed, six evaluation seeds, 50 executions per seed"
+      },
+      {
+        "text": "在 OGBench Scene、Finger Turn (hard)、Cube-Double 和 FetchSlide 的 extended 四任务平均 closed-loop success 上，CoWM-Refinement 为 65.67±2.56%，高于 LeFlow 的 48.50±2.92%，参数为 10.67M 对 32.21M。",
+        "block_ids": [
+          "b000081",
+          "b000083"
+        ],
+        "benchmark": "Extended visual-control tasks",
+        "task": "OGBench Scene, Finger Turn (hard), OGBench Cube-Double, FetchSlide mean",
+        "method": "CoWM-Refinement",
+        "baseline": "LeFlow",
+        "metric": "closed-loop success rate",
+        "value": 65.67,
+        "baseline_value": 48.5,
+        "unit": "%",
+        "condition": "one training seed, six evaluation seeds, 50 executions per seed"
+      },
+      {
+        "text": "在 Raspberry Pi 5 CPU 上，标准四任务平均 observation-to-action decision latency 为 CoWM-Selection 739.73 ms，LeFlow 为 6830.68 ms。",
+        "block_ids": [
+          "b000088",
+          "b000090"
+        ],
+        "benchmark": "Cross-platform decision latency",
+        "task": "Standard four tasks mean on Raspberry Pi 5 CPU",
+        "method": "CoWM-Selection",
+        "baseline": "LeFlow",
+        "metric": "decision latency",
+        "value": 739.73,
+        "baseline_value": 6830.68,
+        "unit": "ms",
+        "condition": "250 timed calls per task after warm-up"
+      },
+      {
+        "text": "在 Jetson Orin Nano 上，达到相同四任务平均 success 98.44% 时，CoWM-Selection 配置 S/N/K=2/128/0 的延迟为 92.59 ms，而 CoWM-Refinement 配置 S/N/K=2/32/1 为 65.93 ms。",
+        "block_ids": [
+          "b000099",
+          "b000100"
+        ],
+        "benchmark": "Budget-adaptive inference Pareto comparison",
+        "task": "Standard four tasks mean on Jetson Orin Nano",
+        "method": "CoWM-Refinement",
+        "baseline": "CoWM-Selection",
+        "metric": "decision latency",
+        "value": 65.93,
+        "baseline_value": 92.59,
+        "unit": "ms",
+        "condition": "same observed mean success 98.44%, three training seeds"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "CoWM 的 actor 和 scorer 共享同一模型，并用并行未来预测代替 CEM 的迭代候选分布更新。这一机制可以迁移到资源受限的 VLA 或世界模型策略中：当在线 MPC 太贵时，可先让动作生成分支给出候选，再按预测未来到 goal 的距离选择；在不同算力平台上，可以重新分配计算给候选数量 N 或局部修正 K，而不需要重训。",
+        "block_ids": [
+          "b000009",
+          "b000053",
+          "b000058",
+          "b000099"
+        ]
+      },
+      {
+        "text": "把模型自估动作作为 future predictor 的输入训练，并对估计动作 stop-gradient，可能用于任何动作条件世界模型：它让 scorer 适应 policy 自己生成动作时的误差，从而降低 actor 与 world-model scorer 在闭环规划中的分布不匹配。前提是世界模型的动作条件头可微，且能并行预测多步 latent。",
+        "block_ids": [
+          "b000043",
+          "b000047",
+          "b000105"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心是 JEPA latent world model 下的 goal-conditioned visual planning，以及动作生成与动作条件未来预测的联合建模，直接匹配世界模型、动作条件预测和策略测试时计算等关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000009",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "它提出的 learned action proposal、parallel latent future scoring、estimated-action input coupling 和 budget-adaptive inference modes 是具体机制，可能迁移到边缘端 VLA/WAM 在线规划、世界模型 scorer 训练和测试时计算分配问题；但论文主要在 visual-control benchmarks 上验证，跨具身和长时域场景仍属可能方向。",
+      "block_ids": [
+        "b000009",
+        "b000021",
+        "b000022",
+        "b000026",
+        "b000053",
+        "b000099"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者将更可靠 goal scoring 和额外计算能否带来更大控制增益列为后续工作，说明当前 scorer 和 budget scaling 仍未完全解决。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000111"
+      ]
+    },
+    {
+      "text": "主要证据来自八个 visual-control tasks，goal 来自记录后 25 步观察，episode 最多两个 planning calls；正文没有给出真实机器人部署或长时域任务结果，因此跨任务泛化和实机控制能力仍未被本文证实。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000075",
+        "b000079"
+      ]
+    },
+    {
+      "text": "主结果使用一个 training seed 和六个 evaluation seeds，虽然提供了 eval variance，但训练随机性证据仍有限；跨任务模型质量和预算扫描结论主要来自三个 training seeds 的消融配置。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000080",
+        "b000094"
+      ]
+    },
+    {
+      "text": "预算自适应配置推荐依赖目标平台上的延迟模型拟合；正文展示了 RTX 4090 和 Orin Nano 的 cost ratio 及若干 Pareto 配置，但未给出所有平台和任务上的完整配置选择过程，外推能力不明确。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000099"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "insufficient_evidence",
+      "reason": "正文未报告各任务训练数据规模、完整训练步数和优化器设置，只给出训练目标、窗口构造、seed 数和 backbone 选择。"
+    }
+  },
+  "paper": {
+    "id": "2612.28519",
+    "version": 1,
+    "input_sha256": "c17db4e201b7381b23edbd6e2bd20aa896e655c098d9108a720c9e7b5caa83a3"
+  },
+  "schema_version": "ohana-v61"
+}

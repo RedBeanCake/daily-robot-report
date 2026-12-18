@@ -1,0 +1,220 @@
+{
+  "research_types": [
+    "世界模型",
+    "策略学习",
+    "模型强化学习",
+    "策略梯度估计",
+    "参考轨迹模仿"
+  ],
+  "abstract_zh": "模型内策略梯度——无论使用精确模拟器还是学到的世界模型——可以用路径式方式计算，通过把回报对模型求导（一阶，FO），也可以用分数函数估计器（如 REINFORCE 或 PPO）从采样的回报中计算（零阶，ZO）。实践中在这两种方式之间切换，却没有机制性解释：Dreamer 从路径式梯度（V1，以及 V2 在连续控制上）转向 REINFORCE（V3），而模仿追踪器需要按估计器区分的不同参考机制（PPO 需要重置到参考状态；可微物理需要示范回放）。我们论证，估计器本身不如两个问题属性重要：目标函数如何被平滑，以及优化器在哪里有支撑。我们建立三个结果。（1）不完美的参考会在一个尺度无关的阈值之上创建一个虚假局部最大值；充分的探索噪声可以移除它，并且由于含噪 FO 和 ZO 在任何噪声水平下具有相同的期望梯度，决定能否脱离的是噪声而不是估计器，而一个质量规则决定哪个峰值胜出。（2）回归世界模型也会平滑动力学，但仅在其数据覆盖范围内，且这个限制同时约束两种估计器。（3）ZO 需要在解附近设置起始状态，代价随任务长度呈指数；FO 则需要锚定在参考附近的短 rollout。预注册测试在 22 参数摆杆和一维接触墙上确认这些预测，低维稀疏奖励控制任务上的消融也与之一致。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在模型里训练策略时，pathwise/FO 和 REINFORCE/PPO 等 ZO 的选择长期靠经验：Dreamer 从 V1 的路径式梯度转到 V3 的 REINFORCE，模仿追踪中 PPO 依赖参考状态重置、可微物理依赖示范重放。现有解释多归结为方差或稳定性，缺少机制。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "不精确的参考轨迹还会让追踪目标和任务目标冲突：严格跟随参考可能不完成任务。作者想判断失败究竟来自估计器、目标平滑方式，还是优化器的支撑范围。",
+        "block_ids": [
+          "b000011",
+          "b000025"
+        ]
+      },
+      {
+        "text": "学到的世界模型还会平滑动力学但受数据覆盖限制，这是否同时影响 FO 和 ZO，也需要解释。",
+        "block_ids": [
+          "b000012",
+          "b000060"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者不再直接争哪个估计器更好，而把问题拆成两点：优化目标如何被平滑，以及梯度或回报信号在哪里有支撑。",
+        "block_ids": [
+          "b000010",
+          "b000023"
+        ]
+      },
+      {
+        "text": "具体做法是把参考数据拆成追踪奖励、RSI、锚定或想象起始和模型覆盖四个通道，并分别分析噪声平滑、回归平滑和长链任务支撑需求。",
+        "block_ids": [
+          "b000021",
+          "b000013"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "实验与理论共用一个 MDP 框架：策略输出高斯动作，模型可以是精确模拟器或回归世界模型；FO 把回报沿模型反向传播，ZO 用采样回报和似然比估计梯度，由此分出 Sim-ZO、Sim-FO、WM-ZO、WM-FO。",
+        "block_ids": [
+          "b000019"
+        ]
+      },
+      {
+        "text": "对于偏差参考，作者把追踪峰和任务峰近似为两个高斯，用峰距除以追踪核宽得到 Δ；超过阈值就会在参考侧形成虚假局部最大。加入探索噪声后峰形被平滑，超过噪声阈值就能消除陷阱；同一噪声下含噪 FO 和 ZO 期望梯度相同，但无熵时 FO 会自己收缩噪声，而最终偏向哪边由任务与追踪的质量比决定。",
+        "block_ids": [
+          "b000032",
+          "b000043",
+          "b000049",
+          "b000052"
+        ]
+      },
+      {
+        "text": "世界模型被当作对未观测扰动的条件平均，因此只在数据覆盖内平滑动力学；覆盖外梯度主要由归纳偏置决定，换估计器不能解决。支撑上，ZO 需要接近解的起点，FO 需要短且靠近参考的 rollout，学习到的奖励和价值头只在覆盖内为两者提供平滑目标。",
+        "block_ids": [
+          "b000060",
+          "b000065",
+          "b000071",
+          "b000072"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有大型预训练基座，主要用小型精确模拟器和合成数据验证理论。22 参数摆杆测试陷阱和噪声逃生；一维接触墙用 20,000 样本训练 Nadaraya-Watson、MLP-ReLU、MLP-SiLU，各 5 个种子；多步任务在 MuJoCo Playground 的 CartpoleSwingupSparse、BallInCup、PendulumSwingup 上训练 PPO、SHAC 或世界模型内 FO/ZO，评价从默认起点跑 100 个确定性回合并报告通过数和 IQM。",
+        "block_ids": [
+          "b000077",
+          "b000088",
+          "b000094"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "benchmark": "22-parameter pendulum",
+        "method": "deterministic FO",
+        "metric": "first trapped onset / predicted threshold",
+        "condition": "22 free directions; tracking kernel width doubled",
+        "task": "swing-up with biased reference",
+        "text": "22 参数摆杆上，追踪核宽加倍使确定性 FO 失败偏置从 0.18 rad 增到 0.37 rad，但按 Δ 归一后曲线重合；22D 首次被卡出现在 1.07–1.14 倍预测阈值，低于 0.85 倍没有种子被卡。",
+        "block_ids": [
+          "b000080"
+        ]
+      },
+      {
+        "benchmark": "22-parameter pendulum",
+        "method": "noisy FO and ZO",
+        "metric": "task pass and estimator agreement",
+        "condition": "six trapped cells; two cells with mass ratio below one",
+        "task": "swing-up with biased reference",
+        "text": "6 个卡住配置增加噪声后，noisy FO 均升到 10/10 通过；N/Z 初始梯度中位余弦相似度 0.98，56 点结果一致比例 92.9%，但在 κρ<1 的 7 个噪声水平共 0/280 通过。",
+        "block_ids": [
+          "b000082",
+          "b000083"
+        ]
+      },
+      {
+        "benchmark": "1D contact wall",
+        "method": "MLP-SiLU with noise-scale conditioning",
+        "baseline": "MLP-SiLU without noise-scale conditioning",
+        "value": 0.067,
+        "baseline_value": 0.231,
+        "metric": "median command error",
+        "condition": "target output y*=0.05; hidden action noise σ_data=0.30; contact-gap data",
+        "task": "world-model gradient bias",
+        "text": "一维接触墙中，隐藏动作噪声使有效平滑带宽近似 sqrt(σ_data^2+h0^2)，数据跨过接触缺口时 MSE 升高 90–25892 倍，MLP 梯度确认从 0.74 降到 0.43、0.78 降到 0.52；命令误差中位数从 0.231 降到条件化噪声规模后的 0.067，降低 71%。",
+        "block_ids": [
+          "b000090"
+        ]
+      },
+      {
+        "benchmark": "MuJoCo Playground",
+        "method": "PPO, SHAC, WM-ZO, WM-FO",
+        "metric": "pass seeds",
+        "condition": "reference channels toggled: RSI, anchoring, reference-seeded imagination",
+        "task": "CartpoleSwingupSparse",
+        "text": "通道消融显示 PPO 没有 RSI 为 0/3、有 RSI 为 3/3；SHAC 没有锚定为 0/3、有锚定为 2/3；同一世界模型中关闭参考种子想象，REINFORCE 从 7/8 降到 0/8，WM-FO 从 8/8 降到 5/8。",
+        "block_ids": [
+          "b000096",
+          "b000097"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对世界模型策略训练，最有用的不是固定选 FO 或 REINFORCE，而是先测三个量：追踪与任务是否形成可卡的双峰、探索噪声是否足够、模型覆盖是否支撑当前梯度。",
+        "block_ids": [
+          "b000010",
+          "b000099"
+        ]
+      },
+      {
+        "text": "把未观测动作噪声作为条件输入，并在需要确定命令时查询零噪声模型，可能减少接触边界处的系统偏差；这对模仿参考轨迹的世界模型评估有直接借鉴。",
+        "block_ids": [
+          "b000066",
+          "b000090"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 learned world model 和 exact simulator 中的策略梯度选择，属于世界模型与策略学习交叉问题；但其实验集中在低维控制，不涉及大规模基础模型或真实机器人闭环，所以不到 5 分。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000010",
+        "b000099"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出的 Δ 陷阱阈值、噪声逃生边界、世界模型覆盖带宽、噪声规模条件化，以及 RSI 与锚定的分工，都可以迁移到模型强化学习和机器人模仿训练中的诊断与训练设计；不过验证主要依赖低维模拟器，需要进一步实验确认迁移效果。",
+      "block_ids": [
+        "b000010",
+        "b000032",
+        "b000066",
+        "b000071",
+        "b000099"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出高维下阈值只预测是否开始被卡，不预测被卡比例，且只测了 Adam；一维逃生噪声估计会高估 22D 实际需要的噪声。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "偏差参考实验只测一个偏移量，没有估计 κ 和 ρ；质量规则只在宽度相等时严格证明。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "密度偏差界假设核回归，有效平滑带宽和覆盖证据主要来自一维接触墙；多步实验只有三个低维任务和少量种子，参考起始效应主要来自 CartPole。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "从全文看，结论的可迁移性还受限于低维状态和动作、手工参考轨迹以及小样本消融；真实机器人、视觉世界模型或大策略网络中是否仍由这些简单阈值主导，没有直接证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000094",
+        "b000100"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.28750",
+    "version": 1,
+    "input_sha256": "3a88a26ccc009a4ace4d844749c5f5c3dac94444f1bf67881c92ce6e4ec9b6c1"
+  },
+  "schema_version": "ohana-v61"
+}
