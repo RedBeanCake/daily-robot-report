@@ -4896,5 +4896,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "09dd9aeb2b54deb97f1612d4dba995359d9ed5bf8fe8517d2264bc82cd7490de": {
+    "title_zh": "接受、修复还是重启：基于步骤级风险感知的 SLM-LLM 协作",
+    "brief": "现有小模型与大模型协作方法多依赖响应级置信度或固定阈值进行路由，难以精准定位推理轨迹中的局部错误并自适应调整干预策略。本文提出 RADA 框架，将协作建模为风险感知的多动作决策问题。首先，利用共享编码器联合估计全局响应风险和步骤级局部风险；其次，通过动态阈值门控模块，根据历史动作的质量反馈实时校准升级标准，以决定是否需要大模型介入；最后，依据局部风险的分布特征及关键步骤的结构角色，在保留前缀的局部修订与完全重新生成之间做出选择。实验表明，RADA 在多个数学和通用推理基准上均优于现有基线，在 Gemma3-Instruct 4B-12B 组合中，平均数学推理准确率较最佳基线提升 4.33 个百分点，同时保持了良好的准确率与计算量权衡。",
+    "body_sha256": "3175eae60f3e8de89ff6590b75c4d9724b8273025e85bd0567ea490f0b883100",
+    "checksum": "038a59a4e64257aa5197646eccec16059a84a51b7f8f97d2d99fbd45fc7cc68d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16758,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "89e0f7c09ce1409e58155d590f96cbaeda1e8f439ac7b04127d20d87614eb3c9": {
+    "title_zh": "词即坐标：用反事实词汇基取代稀疏自编码器",
+    "brief": "现有机制可解释性研究主要依赖 Sparse Autoencoders (SAEs)，通过海量梯度训练获取匿名特征，再事后用大模型猜测其语义。作者提出 Counterfactual Lexical Basis (CLB)，完全摒弃训练过程，利用冻结 Transformer 的前向传播构建原生命名的坐标系。具体做法是：先用闭式线性回归分离出参考层的线性主干，提取残差；接着在自然语料中执行同位置真实 token 替换，计算隐藏状态的反事实位移方向，按“自身”与“上下文”角色聚合为字典列；最后通过 Gram-OMP 算法对未见状态进行稀疏编码。实验显示，CLB 在 GPT-2、Gemma-2-2B 和 Llama-3.1-8B 上，仅用极少数据（如 Gemma Scope 训练量的 0.003%）即在重建精度和控制性多义词消歧任务上大幅超越公开 SAEs，且能高保真复现因果翻转行为。",
+    "body_sha256": "f8ff44a2c04032e4862af111f11737e84f442dc1cba30c6d2e656c6efc552526",
+    "checksum": "58bd10ace072eabb468d4d4ad671b3d546c9d8f0b5bdf1c6c261aba3aa903c1a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 53534,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "38003f1a5d56218c4cda276e446a0ebc16d76bbfe85a205fd15d46e251ae4268": {
+    "title_zh": "Mathes：用于单视图3D重建的多智能体工具框架与演化策略",
+    "brief": "现有编码智能体在单视图3D场景重建中主要依赖2D视觉反馈，导致空间不一致、细节缺失及物理不合理等问题。虽然专用3D模块能弥补这一差距，但传统方法将智能体限制在预定义的固定流水线中，严重削弱了其自主规划能力。为此，作者提出Mathes多智能体框架，通过两个核心改进解决上述问题：首先，引入任务专用的3D子智能体（感知、生成、验证），将复杂3D模块标准化为可互换的“工具砖”，使子智能体能自主编排执行链并向主智能体提供可靠的3D证据，从而降低工具协调开销并减少感知幻觉；其次，设计一个演化顾问，利用经验库记录修复历史与结果，提炼出可复用的修复策略及其效用评分。该机制能过滤冗余反馈，优先推荐高成功率的修复方案，避免智能体陷入无效的微调循环。实验表明，在Mathes-Bench基准测试中，Mathes在资产保真度、布局精度及物理合理性等指标上显著优于GPT-6 Astra及其他基线方法，证明了其在提升重建质量与效率方面的有效性。",
+    "body_sha256": "9e18c1d1f946b02aacfe2fd4cd1d86c20faf4cdb9d28ce1a9f44dc0e90fb1496",
+    "checksum": "8728aff9edbee98b4e2d14c96dd9a9ab77a370d8d3b99f339e1ed35dded8ebc0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22956,
+      "output_tokens": 273,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dd7bca30d522b3a52bae072a0d214308c53405c31bab52a19cc54f4ff140448d": {
+    "title_zh": "当下何者重要？剖析多轮人机交互中的注意力错位",
+    "brief": "现有研究多假设用户会完整阅读AI回复，忽略了即时注意力错位带来的协作摩擦。作者提出“用户注意力预测”任务，构建40,375轮真实对话基准，利用后续用户回复中明确提及的内容作为金标准，要求模型在给定历史上下文和当前AI回复时，精准定位用户即将关注的行号。实验表明，受限的注意力接收会导致任务成功率从60.5%骤降至14.0%，而将预测焦点前置可显著减少对话轮次。然而，主流LLM在非末尾行的注意力预测上Top-1命中率均低于46%，且准确率不随通用能力线性提升；现有的用户画像、长期记忆及监督微调方法仅带来有限增益，难以捕捉由当前回复触发的动态即时意图。",
+    "body_sha256": "82e95876cf56bf972f92dda38a00b87773e65f08d84a5d3a537c1a4a582e771e",
+    "checksum": "8bc4ac7be5b6705177408b1876354289107a3f6e95e72f985955e0fb29918416",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12983,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "69ae671259f2e854571b6afe55594db0b10f39eafc4fa77a12575743ed9f5321": {
+    "title_zh": "Pull-Push 向量量化：无需辅助损失即可学习每个码本",
+    "brief": "传统 VQ 因最近邻分配不可导，需依赖 codebook 和 commitment 等辅助损失更新码本，但作者发现这些损失的梯度与重建目标严重错位甚至冲突。PPVQ 提出用高斯核计算编码器特征与各码本的相似度作为软分配概率，前向仍选最近码，反向通过直通估计器将重建梯度传递给所有码本。这种机制根据梯度贡献自动对码本执行“拉近”或“推开”操作，从而仅凭重建损失即可训练整个 Tokenizer 并维持高利用率。在 ImageNet 256×256 上，替换 FVQ/IBQ 的量化器后，rFID 均降低且码本利用率达 100%；在与 GEAR 联合训练时，gFID 相比 IBQ 基线降低了 18–30%。",
+    "body_sha256": "43ee7455508f28b55dc8d431a739ae17c8698c02b5b9078319802ff96aee8248",
+    "checksum": "bfe5b5209635c8ae5cee196efd34e3065c4935c5224ad8786868ad2b91c11c01",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16828,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "838f5dff05b20f46033b6336e1496fe4b702e5ba394a1ba155713b3d4591cfc3": {
+    "title_zh": "PoseSpecGS：基于光谱响应渲染的姿态对齐多模态高斯泼溅",
+    "brief": "现有多模态新视角合成方法常依赖同步采集或标定好的传感器外参，且难以在共享场景结构与保留各模态特有外观之间取得平衡。作者提出 PoseSpecGS，通过“光谱响应渲染”将每个高斯基元的共享谱特征与紧凑的模态通道响应算子分离，模拟传感器成像过程以生成特定模态图像；同时引入“跨模态对齐”，利用 RGB 引导的重投影一致性联合优化辅助相机姿态和场景参数，无需已知刚性外参或帧同步。该方法在 RGBT-Scenes 数据集上实现了最先进的重建质量，相比逐模态 Scaffold-GS 基线，模型存储量减少约 75%，并在 MMS-DATA 等基准上以更少的训练迭代次数获得了更高的 PSNR 和 SSIM 指标。",
+    "body_sha256": "cee32ba139437fdc1f93d60dbf62362022c4c5e5e6e2607d05f863cdb648e3e7",
+    "checksum": "8e058e5ece6c124403634c7b34c861a53bb89b3eea912b060a9b4dd729afeb41",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9460,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bf65fe35709c61396e2e5af374e1580edf66788c524187ad40ae21ab4df345cb": {
+    "title_zh": "让步厌恶：为何怀疑型语言模型人格会拒绝真实主张",
+    "brief": "针对怀疑型AI人格在直播场景中即使识别出真相也倾向于反驳用户（即“让步厌恶”）的问题，现有方法多依赖整体微调或通用提示，难以兼顾事实准确性与角色风格。作者提出一种基于“检查指令”的干预策略：在生成回复前，通过特定Prompt要求模型先进行事实核查并输出判定结果，再结合该判定生成符合人设的自然语言。实验显示，在Gemma-4-31B及LoRA适配器上，该方法将俄语和英语测试集中的正确立场响应率从约78%提升至99.2%-100%，同时保持甚至提升了回复的自然度评分，证明了显式核查步骤能有效缓解角色偏见导致的事实误判。",
+    "body_sha256": "ac83cfd3a8162fd9345a5c18b69f58988459022fca65d1cbbac6176de6d8f1d0",
+    "checksum": "4797a159352a85ccea10961d20ac820aaa3a27034fe54dbf88f2e0216c334827",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14651,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9fac533a0466756d93fd20fbc2c360856d2d8d599a04a89caff63554d542969e": {
+    "title_zh": "循环算作推理步骤吗？预训练循环语言模型中递归的本质",
+    "brief": "现有观点常将循环语言模型的每次迭代视为一个独立的推理步骤，类比于隐式的思维链。作者通过干预隐藏状态和追踪预测变化发现，在预训练模型中，后续循环主要是在细化已有的预测（提升置信度），而非逐步构建新的中间推理结果；且多数情况下，增加循环数带来的准确率增益会迅速饱和，远不如延长显式思维链有效。尽管隐藏状态可能收敛、漂移或循环，但下一个token的预测通常在默认循环次数内就已稳定。这一特性表明循环并非简单的深度堆叠，而是对当前状态的反复修正。实验显示，在GSM8K等数学任务上，同等计算量下扩展CoT长度比增加循环数更能提升准确率，但利用早期循环进行推测解码或共享KV缓存可显著优化推理效率。",
+    "body_sha256": "6ad15d6935495f3975a55dcea47283c604b99ed862af56f90a5b01f33f70fb75",
+    "checksum": "4a28de49244db492a2d8d55fde4a02222f1d0ec94d5f901ffc3570c1b62ea11c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10877,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "84407a441ee76cfea48a8614c602348fd329c10f2fec436a61c919ec83b3e505": {
+    "title_zh": "NavRSI：导航 Agent Harness 的多目标递归自我改进",
+    "brief": "现有Agent递归自我改进方法通常采用固定权重合并多目标，或仅在搜索后通过Pareto选择，导致难以动态平衡任务效用、安全性与执行成本等冲突指标。本文提出NavRSI框架，首先利用演化中的Pareto前沿动态确定优化方向，优先提升表现最弱的目标并探索未覆盖的权衡区域；其次引入轻量级技能库NavSkill，从历史修改的成功与失败中提炼经验，指导对特定Hook进行精准修改以避免破坏已有增益。在四个基准测试和五种骨干模型上，相同Token预算下NavRSI的最优Harness综合得分及Pareto前沿超体积均显著优于基线，且具备跨基准泛化能力。例如在AgentDyn基准配合Qwen3.5-9B模型时，NavRSI的综合得分达到1.50，较最强基线Meta-Harness提升约7%。",
+    "body_sha256": "fc76af6cbdfc78a74efb5af357a475a6c94aa64a4b883e172cbd4a9d1ad46cdc",
+    "checksum": "7240122e49cd73d966ff095f3eb235cf9cdc8cf0f3d063c1f1b1da1231181e3b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32819,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
