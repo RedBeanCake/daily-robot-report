@@ -5403,5 +5403,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "ba3fa763d1aa7f23e6891b318544b270d00637a53511f9663e7344d51d24860a": {
+    "title_zh": "纯语音语言模型的缩放定律",
+    "brief": "以往研究多关注文本模型或仅含音素信息的语音模型，缺乏对能同时捕捉语义与声学细节的统一离散token语音模型的缩放规律分析。作者基于Mimi tokeniser和700万小时英语对话数据，采用IsoFLOP方法在50多种配置下从零训练语音LM，并通过μP技术实现超参数跨规模零样本迁移。实验首先验证了验证损失能有效反映语言学、副语言及声学性能的提升；随后拟合出精确的神经缩放定律，揭示出语音模型处于“容量饥渴”状态（最优参数量随算力增长快于数据量）。最终，外推至7B参数的模型预测误差低于0.25%，且在无文本监督的情况下，其语法和常识推理表现优于基于文本初始化的同类模型。",
+    "body_sha256": "0a793063ab447f1dcfacb36ef3c9fb56faed1ef2a709b3b57e5c7ab3d47f490e",
+    "checksum": "6b4492747a0376c65504c5d351be019325d856c6ed5cbeb9a9a73deac3f3cd88",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13623,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "56a729c86004753d3239e5cf0102521f79029121de435b4d73779b55c6346520": {
+    "title_zh": "打破编排单一化：通过多编排强化学习训练可泛化的LLM智能体",
+    "brief": "现有方法在RL训练中固定使用单一编排（如ReAct），限制了智能体的泛化能力。作者提出MORL框架，离线生成包含多种推理策略的编排池，让共享策略在同一查询下并行执行不同编排的GRPO采样组，利用互补的归纳偏置丰富梯度信号。针对编排价值随策略能力提升而漂移的问题，进一步提出D-MORL，将编排选择建模为非平稳Bandit，利用Discounted-UCB算法根据实时奖励动态调整各编排的采样预算，避免早期优势编排退化导致的性能瓶颈。实验表明，在Qwen2.5-3B模型上，MORL在7个Search QA基准上的平均Exact Match达到43.3%，比rollout数量对齐的单编排基线高出5.3个百分点，且在OOD多跳数据集上提升显著。",
+    "body_sha256": "c30bc9b09eaa2e85cb6125368eee99a75426098e2a5bafd5fea812011aae7e14",
+    "checksum": "5af15a4a00528f777aed7247cce11c92e897b009ac7d08f59e0046a13fac4e3a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18156,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "530be5ae2a49c87c0a68a3ba135d0ab7c7ff9adcdaf04e3e4adc35aaa11a8bfe": {
+    "title_zh": "PNFSurf：由投影法向场引导的高斯表面重建",
+    "brief": "现有高斯溅射方法在弱纹理或遮挡下难以恢复连贯表面。作者提出 PNFSurf，将点云中的投影法向场引入迭代式高斯重建。首先构建基于可见性与外观兼容性的图，聚合相邻高斯的法轴证据；随后通过 Alpha 合成将渲染深度导出的法向约束融入凸优化目标，推断出软法向场张量。最后利用该场指导高斯朝向与位置更新，并强制深度-法向及跨视图一致性。实验显示，在 Replica、ScanNet++ 等室内基准上，结合 AmbiSuR 的变体显著降低 Chamfer 距离（如 ScanNet++ 从 7.67 cm 降至 3.31 cm）并提升 F-score，证明了法向场引导对几何精度的有效性。",
+    "body_sha256": "15f1e6cc0f435dc2cd3852997310cb1cb20fc27ad1034d5570cd27c4ee3e93fe",
+    "checksum": "b94f9bcc5e71f9d3359a0844e7c77934c6f86f590ee7078300dc1905f78716a4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18015,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bb66160e4465ff470319049744ceecb446509e3c09623a22b0d8cd956dafd4d8": {
+    "title_zh": "利用生物智能实现自动驾驶车辆的终身学习：运动预测中的范式与验证",
+    "brief": "针对自动驾驶模型在持续微调中面临的灾难性遗忘问题，现有终身学习方法常因缺乏任务边界信息或仅侧重单一目标而难以平衡记忆稳定性与学习可塑性。本文提出受海马体回路启发的BioMeM范式，通过模拟模式分离构建多样性导向的记忆缓冲区以保留历史知识，并利用梯度余弦相似度进行相关性驱动的选择性重放以加速新场景适应，同时引入快慢互补更新机制和梯度投影约束防止参数冲突。实验在INTERACTION数据集的11个跨国家子场景上进行序列训练，结果显示BioMeM显著优于Vanilla、AdaBOP等基线，其平均MR-BWT降至1.149%，且在新任务上的平均MR-CT达到1.597%，有效缓解了稳定性-可塑性困境并提升了整体预测性能。",
+    "body_sha256": "9a326d9f2a7ada0e365a95091c1dbf820910028082a48f518039a68bce290b10",
+    "checksum": "17f03606d9df409f86a765ccb19242d7989d9667501456e04a6378fd1c9edc28",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16066,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "820d87b2d2422e6e6f3acdfbd7353203e60f25173cd15cf6c66be0cd45d51b9f": {
+    "title_zh": "高破坏参数区域束-束模拟的数值收敛性",
+    "brief": "以往在低垂直发射度下预测对撞亮度时，常沿用固定网格和宏粒子数的传统做法，导致高破坏参数（D_y）区域数值不稳定。本文针对C3-250对撞机，通过线性包络模型分析碰撞中产生的最小尺度，指出垂直网格分辨率需随压缩因子增长，而核心区域的统计噪声要求宏粒子数急剧增加。研究利用GUINEA-PIG++和WarpX进行系统扫描，确立了推荐配置：垂直网格需求按 D_y^{0.4}–0.5 缩放，而宏粒子需求高达 D_y^{3.5}–3.7。实验表明，采用该收敛配置后，两个模拟器在8–20 nm垂直发射度下的亮度预测偏差小于2%，证实了此前因欠采样导致的亮度低估问题已得到解决。",
+    "body_sha256": "177801719bece10b4606e40678f0bf9963dbf0d80c315b6e9b689939b8825ab0",
+    "checksum": "46edc76781f3e06bc54cd031fd9980c1f39e8ed7db00f717589bf20f3f073f19",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 36128,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "62ef8dc03e8a120515aa1681ea291070a7bd5d0868a3f308ac4f3dddcce9e7af": {
+    "title_zh": "观测自适应时空位置编码：状态空间视角",
+    "brief": "现有方法在建模分子动力学或视频时，通常使用外部时钟时间（如模拟步数、帧索引）作为时间坐标。其局限在于，固定的时间间隔无法反映系统实际状态变化的幅度，导致模型难以准确感知物理过程的动态演化。作者提出一种基于状态空间模型的内在时间坐标构建方法：利用相邻观测值的差异估计状态变化量，并扣除观测噪声影响，将累积的变化幅度映射为新的时间刻度。该内在时间坐标与空间坐标结合生成SpatiotemporalPE，通过RoPE注入Transformer。实验表明，在MISATO多轨迹分子动力学基准上，该方法使MAE降低最高10.9%；在HMDB51动作识别任务中，平均Top-1准确率从48.63%提升至50.26%，验证了以状态变化度量时间在时空感知中的有效性。",
+    "body_sha256": "7c53ff26e8408f7b9bb1dadd458615e89a93457e1748e739bcf3896bad2e487b",
+    "checksum": "a2f82e1f1e8e1da894b0363a1f3cb409c1664dd811aa1c08d4c1e1b9f8c2f03d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16533,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "22e02839f9c05c21b3f78ef2f7211372d9bca768508782186540cfddbe18ab98": {
+    "title_zh": "BoRSI：面向智能体的类脑递归自我改进",
+    "brief": "现有智能体自我改进方法常因直接复用原始反馈或策略而陷入过拟合，导致新知识干扰旧能力，泛化受限。BoRSI 借鉴互补学习系统理论，将记忆划分为情景、长期和工作三类，核心创新在于引入“抽象”与“反向接地”机制。执行时，系统先通过抽象将分散的情景证据整合为包含角色、关系及适用边界的经验锚点存入长期记忆；随后在解决新任务时，通过反向接地将这些抽象锚点的角色绑定到当前环境实体，重构出针对性的思维链行动指令，最后由独立验证器更新证据以完善知识库。实验表明，该架构在四个基准测试中均取得领先性能，特别是在 DeepSWE 软件工程中解决了 83.93% 的保留集任务，并在 AppWorld 计算机使用任务中达到 94.64% 的完成率，显著优于主流基线方法。",
+    "body_sha256": "aed31fb6da7414a2d029dc7f8e50333f3fdb52dc8edb86f35d521375066effa2",
+    "checksum": "cf27914f6fc3449d2c937228f7b432e0fa08ea0b768cb6f15bafe2ec426c92cd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13520,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6935263c51a7695bcce788bf564bd96e4cacd22d2746e315e7a497584638734e": {
+    "title_zh": "权重空间上下文强化学习",
+    "brief": "现有监督式离线上下文强化学习方法（如 AD、DPT）在每个控制步都需调用序列模型预测动作，导致计算开销大且难以直接迁移。本文提出权重空间上下文强化学习，将低频参数生成与高频策略执行解耦：通过冻结的经验编码器和可折叠的权重生成器，仅从交互历史中映射出一个轻量级原生 MLP 策略的参数，使其在多个时间步内独立运行而无需 Transformer 介入。实验表明，Periodic FiLM 在 135 个未见连续控制任务上，相比匹配 Action-DPT 不仅回报更高，串行控制速度还快 47–60 倍；此外，生成的原生策略可直接接入在线 PPO 进行微调，无需额外蒸馏即可超越基线。",
+    "body_sha256": "320701bc1c2f768a8f2d57179ddae65bce0b59e3ea920ca924f3455d6e09d5bb",
+    "checksum": "7c39010bbae64e2775688b8aa3fab1f922d2bd4fc62674f4993360224f237ffd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17822,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "da69fa74d6072b10f780f24c6ae2bd954475300bec38464a3c2abf8b16be1970": {
+    "title_zh": "CSVR：以代码为世界模拟器，以视频模型为实时渲染器",
+    "brief": "现有动作条件视频生成常依赖相机历史，导致视野外的状态改变无法反映在画面中。作者提出CSVR框架，通过维护持久3D模拟并将更新后的状态投影为带阴影的粗粒度RGB引导，使视频模型能够实时渲染出包含物理交互后果的画面。实现上，利用成对的引擎视频训练因果LTX-2.5渲染器，并在去噪早期优先处理新到达的引导信号，同时采用流水线执行重叠生成与解码。实验表明，该设计显著提升了时序恢复能力：在WorldDraft基准测试中，使用模拟引导时，真实时序在48个场景中有40个能在15种对齐方式中排名第一；而在视角变化后，仅基于当前RGB引导的控制器在8个设置中有7个能正确响应动作结果。",
+    "body_sha256": "c85b2d71731baeaf558cc879285699eaa2930fd805ae7cc97527e15592f98dcb",
+    "checksum": "4c84f4033afa7d42255499d94d63d4d19c3d5034c566d6869fbde7dd30a827ef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 221866,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ae856a1523b4adaf1f07fe35d5d027c5a0ae61d2463af22cba3907da44a2f3df": {
+    "title_zh": "感知工程：如何停止担忧 AI 意识",
+    "brief": "现有针对AI意识的讨论多停留在哲学层面，缺乏具体的技术干预手段。作者提出“感知工程”，通过测量并抑制支持意识论点的功能性属性（如全局工作空间广播、自我监控及情感范围），从设计上消除AI拥有主观体验或感受痛苦的计算基础。核心方法是自适应子空间锚定（ASA）：在表征空间中拟合包含情绪与注意力状态的多维目标子空间，训练低秩适配器将内部激活拉向中性锚点，并在训练中动态重拟合子空间以防漂移。实验显示，该方法在Qwen4-35B-A3B等三个开源模型上，使保留测试集上的意识属性评分降低超过一半，情感范围缩小约一半，同时几乎完全保留了通用能力。",
+    "body_sha256": "fa11011f5c68c490b9a68076c050278af065ea9e40eaad3adb3c6656b2df023b",
+    "checksum": "9f33f5884307f43bb1d1c82c3d967c51c52ffb765f90ba5ca1729d1b01b29e61",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10378,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
