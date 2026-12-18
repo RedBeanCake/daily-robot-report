@@ -5013,5 +5013,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "685c180350e76d4f4c54bbcd85acb69749ba9bde608bebf8ac3c11e243429a59": {
+    "title_zh": "风险加权算力许可执行中的联合隐匿",
+    "brief": "现有针对排放许可的监管模型通常假设审计能完全揭示真实情况，或仅处理单一维度的瞒报。本文扩展了风险加权算力许可模型，允许开发者同时通过“评估通道”（伪装低风险）和“计算通道”（隐藏部分算力）进行策略性隐匿，且审计可能无法同时恢复这两项数据。作者推导了阻止作弊的确切条件及监管机构在未知隐匿方式时的充分条件，并指出若罚款有上限且审计难以同时恢复两项数据时，任何审计率都无法威慑作弊。数值模拟显示，单独威慑每个通道的审计率，在面对同时隐匿两者的开发者时会失效；在独立隐匿的最坏情况下，合规率显著下降。",
+    "body_sha256": "48b05f0a43b5a378dde40d0237bd869d28df13cca742c55ca24f58f8ececa3e9",
+    "checksum": "29bfa30d9268de9514da1693319e0796fab5390618b4e249785907649b96fe2d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21181,
+      "output_tokens": 170,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "235360c1f357aa298a29be3665e1456f286f9d28c7dd2b018127266e9dfd8e90": {
+    "title_zh": "超越试错：迈向可靠全模态视频生成的范式转变",
+    "brief": "现有长视频生成模型常因算力瓶颈或任务路由割裂，难以在高分辨率下保持多镜头叙事与物理一致性。PixVerse-Omni 提出统一架构 Omni-One，通过双分支流自适应稀疏注意力动态分配计算预算，结合 Pix-MoE 实现 token 级专家激活，使百万级上下文支持高达 99% 的注意力稀疏度。配合渐进式多模态训练及硬件原生稀疏内核、NVFP4 量化等推理优化，该模型首次实现原生 2K 分辨率、90 秒时长的可控音视频生成。实验表明，其服务计算成本降低约 60%，在 Artificial Analysis 文本转视频赛道排名第一，并在 V-Pitfalls 基准的物理合理性维度得分最高（4.18/5）。",
+    "body_sha256": "bc92bc040bdf2a624ad7a68822a1c62e09ced1186d23b36719271fecede5f94f",
+    "checksum": "99e7fdb1e94c61c7d180a9813f8a791c921f4632f4eff47ec60017f33984fad1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18339,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9495beb298cf8f5a34e450f28cf82bc0efb8c370a1c24b65f0b341f74cfc011f": {
+    "title_zh": "调和过去与现在：通过互补同策略自蒸馏实现流式视频理解",
+    "brief": "针对流式视频中历史视觉上下文干扰实时感知的问题，作者发现独立生成的简短字幕能保留过去语义而不稀释对近期帧的注意力。StreamDuo将输入解耦为历史字幕和近期原始帧，利用同一冻结模型构建两个特权教师视角：仅看字幕的历史教师和仅看帧的实时教师。通过离线证据路由筛选可靠监督信号，采用同策略自蒸馏将教师的专业指导迁移至观察混合输入的学生模型。在OVO-Bench上，StreamDuo-8B平均准确率达74.51%，较SimpleStream基线提升6.98个百分点，其中回溯追踪任务显著提升，同时保持极高的实时感知精度和低延迟。",
+    "body_sha256": "c0e693e3ccf4ae64185833591a2a26ddbbe2317dc5f19ecc82a2d7f1d578e152",
+    "checksum": "ceb46211189da4d228b0a61c64327fb8188048318c185147670a5fd49e0f8174",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21106,
+      "output_tokens": 176,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7d68479be17bb1537dafb898d7187f190592ebceb9ece18655ae24fc12263650": {
+    "title_zh": "玩具挑战：视觉智能体在基础动作能力上究竟掌握得如何？",
+    "brief": "现有基准测试往往将基础动作与领域知识、长程规划或机器人本体耦合，导致无法单独诊断智能体的物理交互短板。作者借鉴儿童早期发展理论，提出“信息使用”（感知与控制）与“信息获取”（探索与归纳）的四层分类体系，并构建了 Toy Challenge 基准。该基准包含107个基于真实玩具的交互式任务，采用纯视觉闭环协议，无文本状态或奖励提示，要求智能体通过操作 uncovering 隐藏状态并从反馈中推断规则。实验评估了10个前沿模型，结果显示 GPT-6.2 Astra 在静态感知任务上表现完美，但在需要主动探索和因果归纳的任务上性能大幅下滑；增加推理预算对信息使用的提升远大于信息获取，且解决后的任务在重复执行中表现出脆弱性，揭示了当前智能体在闭合感知-行动回路上的核心瓶颈。",
+    "body_sha256": "36f731f16f745c8a3604aea7d6a2f14c6a96e5b4711ff5618b3ab1ff7c6df485",
+    "checksum": "9743832963a7c69da128230df7892e55e2daed668eb7d201cd9b338296a5275e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10208,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dfcb726400a72f63a1652bb3f72371fc41e08731d5d323b676e19b8c664fae87": {
+    "title_zh": "VideoFoundry：用于可扩展视频收集与标注的自进化智能体数据引擎",
+    "brief": "现有自动化视频标注流程通常依赖预先收集的视频池和固定的标注策略，缺乏针对目标模型的反馈优化。本文提出 VideoFoundry，通过两个自进化机制联合自动化视频收集与标注：一是收集器根据验证器对检索视频的评估反馈迭代优化搜索查询；二是标注器依据目标 VideoLLM 在自建验证集上的表现，通过树搜索策略动态调整标注提示词。实验表明，该方法在六个基准测试上显著优于固定策略基线，例如在 Qwen3.5-2B 上使 VALU ALD mIoU 从 20.7 提升至 57.9，且相比人工标注成本降低 10.3 倍、速度加快 6.9 倍。",
+    "body_sha256": "3957cf4e2b4e19304a363a8ed2bce7f8f8458bc77c4c9274a18bfd87dbf8da30",
+    "checksum": "6745cbc2bc9afe5dd6676164c8a5afa268692da68b7c72367d403877789d3fd4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15266,
+      "output_tokens": 190,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5442f9d8981776f1e1fbfb1755f33dd0447238abfea027e105d28925dd333cef": {
+    "title_zh": "数字世界模型：通过学习基础设施物理特性实现云端前瞻",
+    "brief": "现有云运维依赖事后观测，传统时序预测模型将系统视为固定数值序列，无法感知资源动态变化及控制平面操作的影响。作者提出 Digital World Models (DWMs)，将云环境建模为受 API 调用驱动的动力学系统。核心改进在于 cloud-1 采用潜空间预测架构，以实体而非时间序列为输入，通过自监督学习编码异构资源状态与离散动作，实现对未来状态的精准推演；cloud-g 则利用扩散模型生成完整场景作为模拟器。实验在真实 AWS/Kubernetes 数据上进行，结果显示仅含 1.3M 参数的 cloud-1 在预测未来 12 分钟遥测数据时，其技能评分（Skill Score）比读取 17 小时历史数据的 Chronos-3 等先进基础模型高出约 11.3 分，且在涉及资源变更的操作窗口中优势扩大至 30 分以上，证明了该架构对“云物理”规则的有效捕捉。",
+    "body_sha256": "3900d0086d6f6790e340859ea90943c313fd623db73a51c3899083913af6613f",
+    "checksum": "32b4f90b8d2af009903f3d7b65b37c1bcea57e69e122eb6244b308015ca28f4c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23551,
+      "output_tokens": 236,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4dd0083853f7e6391345158f27d086699024b583f5e1d4ebe52fc36823309c86": {
+    "title_zh": "Lorikeet：用于全景摄影、感知与编辑的统一多模态模型",
+    "brief": "现有全景处理通常需先拼接双鱼眼图像，再输入专用模型处理单一任务，导致流程碎片化且无法直接利用相机原生数据。Lorikeet提出首个统一多模态框架，将LLM与流匹配扩散Transformer结合，支持13种全景任务。其核心改进在于引入双分支视觉条件机制，允许模型直接接收未拼接的双鱼眼视图或已拼接的ERP图像，通过共享VAE和扩散主干生成统一的ERP格式输出（如深度图转为三通道RGB），无需任务特定头部或适配器。同时，利用视角一致的文本生成实现全景理解。实验表明，该模型在自建数据集及公开基准上表现优异，例如在全景拼接任务中PSNR达29.76 dB，显著优于WSSN等基线方法，证明了统一建模的有效性。",
+    "body_sha256": "6e4a7e37537f6034851949bd750d284058e6fa4f84bc305a6a08f8ac122e61e2",
+    "checksum": "544808f2429ae930193bbb74c3ed5631403223321f87fce9b4835c2a9c9adb56",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21894,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b7d18f8318b1d7e08fb2f10b194ee66ba215c67b6271ee8e86c81999db9f2c13": {
+    "title_zh": "JevAgent：将决策模型引入智能体系统",
+    "brief": "现有智能体多依赖大语言模型的链式思考进行慢速的 System 2 决策。本文提出 JevAgent，首次将单次前向传播即可选出动作的 Jev 决策模型（System 1）引入智能体系统。作者改造预训练视觉语言模型，用线性决策头替换词表预测头以直接输出候选动作概率；随后通过通用决策数据、专家轨迹监督微调，以及基于回合级奖励并采用重要性采样降低更新成本的强化学习进行训练。实验显示，JevAgent 在 BALROG 六款游戏中四款排名第一，且在 AndroidWorld 任务成功率达 82.76%，优于 MobileRL 等基线，证明了快速直觉式决策在长程交互任务中的有效性。",
+    "body_sha256": "21813eef479cf0047159e875ca052d01d10d34619d8d96c4782880b9d3825785",
+    "checksum": "5ab1cd0e34c5250f3425ce951fa6bc33a34655b4002e6fc20371d137129238b3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17547,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fa9cee94af4feaa6084eb3dab84b956f3ef40f01237523f1476a15f1436fd612": {
+    "title_zh": "隐式神经分词器",
+    "brief": "现有大模型多采用固定的子词分词器，导致在字符理解、长上下文及代码任务中表现受限；而端到端学习的潜在分词架构（LTLM）虽灵活但存在推理效率低和架构不兼容问题。作者提出隐式神经分词器（INT），作为标准子词分词器的神经网络替代方案。INT通过一个轻量级字节级骨干网络，从连续嵌入空间中重构静态词汇表和分词函数，利用强化学习策略梯度优化分词边界与词汇选择，同时保持与现有LLM架构的兼容性。实验表明，在Llama-3.2-1B和Qwen3-1.7B上，经INT端到端微调后，模型在字符理解任务准确率提升至92%以上，数学任务Exact Match提升8.6%，且能自动调整压缩率以优化长文本处理，证明了其在保留子词高效推理优势的同时解决固定分词缺陷的有效性。",
+    "body_sha256": "1f5e86fdc868646d071756271d8b29d08e74e8571aedb28f271da546c364f730",
+    "checksum": "e2af6636eb6945c5c59b1b91ec72ae8dd96de0411420378a6b9dfd4c1b7d999c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18481,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8ef844f6ebe9efe0c7762e2ed6fe21ab9bb0ddc99705349e5376fa7878860099": {
+    "title_zh": "AuraWorld：用于自进化代码世界模型的智能体框架",
+    "brief": "现有代码驱动的世界模型中，智能体仅修正程序与代理视频，无法干预下游渲染器，导致最终视频常偏离预期。AuraWorld将视频渲染器纳入反馈闭环，为每个世界训练专属适配器。流程上，智能体先从参考图构建可执行世界并生成校验过的代理视频；随后利用当前渲染器合成候选视频，由审查者评估并修复生成条件以筛选高质量数据对；最后用这些数据递归微调LoRA权重，并依据诊断出的弱点规划更难任务。在MiniMax-H3骨干网络上的实验表明，该机制显著提升了渲染保真度。相较于基线方法，AuraWorld在控制保真度上领先3.99至6.77分，综合得分最高提升5.14分，有效解决了视觉合成与代码逻辑不一致的问题。",
+    "body_sha256": "8e6f1e740c23437b7934dcda1154c63638a6b47f69fa671311bc2f31c25c8363",
+    "checksum": "a0c18d2df3a9242d0e0092042acba0f37caf0a058f7bccdf8cca246443cf3b00",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13662,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
