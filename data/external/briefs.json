@@ -6040,5 +6040,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "11d44b75d9d405b50d91f6c2a01fa8374b970c23dfd46a8aad1143b132f73a35": {
+    "title_zh": "EgoReal: 面向真实场景的第一人称3D人体姿态估计规模化",
+    "brief": "现有第一人称3D姿态估计多依赖合成数据或难以获取的动捕标注，且通用2D关键点检测器在鱼眼畸变和严重遮挡下表现不佳。作者提出EgoReal方案，首先通过少量人工标注初始化目标域2D提取器，再利用四路同步视频进行联合SMPL拟合与时序平滑，经人工审核后迭代扩充伪标签数据集。模型EgoRealMesh创新地将无标定输入的共享2D视觉特征与带标定的相机射线嵌入结合，在关节Token中显式编码几何信息以支持跨设备迁移。实验表明，在UnrealegoRW基准上，仅使用目标标定而不使用其图像训练时，加入EgoReal数据使Hip-relative MPJPE从144.3 mm降至121.3 mm，显著提升了野外场景下的姿态恢复精度。",
+    "body_sha256": "32446393c501c94089155d83564f6cf90a8361d603d2eed6710774f3345012f7",
+    "checksum": "52cc4ce14b13decc4f47503237b411766e421c346b95fcb379bf544ae7de9898",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12416,
+      "output_tokens": 213,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1af2fdd802d7e73ebacf30bf06f06eb805a0d2620970e655ffe3eebf78d0a6a6": {
+    "title_zh": "MemFrontier：统一记忆与探索实现长期机器人导航",
+    "brief": "现有方法通常将目标发现（基于密集3D地图的探索）和目标回忆（基于持久场景图的检索）割裂处理，导致在半静态环境中难以无缝切换且维护成本高。本文提出 MemFrontier，一个仅依赖图像的框架，通过构建统一的视觉记忆来整合这两种能力。具体而言，机器人在使用 OpenFrontier 进行自主探索时，被动地将带位姿的 RGB-D 关键帧和代表未探索方向的视觉前沿存入共享嵌入空间。当新任务到来时，系统通过“检索-验证”流程评估这两类条目：若匹配到关键帧，则将其投影为3D目标直接导航；若检索失败，则激活记忆中与目标一致的前沿以引导继续探索。到达后利用视觉语言模型验证目标存在性并更新记忆。实验表明，该方法无需密集重建或微调，在 GOAT-Bench 上实现了最先进的零样本性能，显著提升了长程导航的成功率与路径效率。",
+    "body_sha256": "173310879d625efc72213ef6ed6211c16a1561d5fd606971183e2d3f6dba1d68",
+    "checksum": "8e324a425c1a98abc6dd62da9d74e35203dcb9809ebda4050cf37833c602560b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12723,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a26f047a70eaa9c4bc973adc34df9f2188a84fac8642f0f7edb0d1dd64e23d9f": {
+    "title_zh": "超越置信度：后果描述如何改变大语言模型的决策阈值",
+    "brief": "现有研究在提示模型注意高风险后果时，对其是否调整准确率、置信度或弃答策略的结论不一。本文通过三阶段实验分离了对象级回答、元认知监控与控制，发现高后果描述虽不显著改变强制选择准确率且对置信度的影响微弱不一致，但会一致地提高弃答率，即使固定置信度也是如此。这表明模型并非基于稳定的风险偏好或价值对齐约束进行推理，而是将高风险线索作为启发式信号收紧提交阈值。主要结果显示，这种由后果引发的谨慎并未改善整体正确决策率或线性效用，反而因过度保守而牺牲了部分正确答案的保留，揭示了当前模型在关键决策场景下缺乏校准的置信度与显式决策规则结合的问题。",
+    "body_sha256": "7c8ea3ec07a35fad09927773ad966682245f5248674d0b0570a7a3be2f11920e",
+    "checksum": "80ba7fd8ddce5dd3646417801f4962ca415b151349b8fd813e5264357ebe98d8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21729,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "28f81716abc571ad1c43a03553deb280a5471d65580f4acb46299295629019ff": {
+    "title_zh": "脑海中的相机：用于视频扩散 Transformer 的头内射线编码",
+    "brief": "现有为预训练视频扩散 Transformer 添加相机控制的方法，通常通过并行注意力分支或向查询/键注入绝对射线来实现。前者需从头学习注意力分布，无法复用预训练模型中已建立的跨帧几何对应关系；后者则依赖任意选择的世界坐标系，导致输出不具不变性。作者提出 InHeRE，将相对相机信息直接编码在预训练注意力头的值通道中。具体而言，部分头接收零初始化的额外值通道，这些通道以每个 token 的射线相机坐标表示。利用预训练头原本就聚焦于表面一致性的注意力权重，该机制能沿真实对应关系传递相对相机变换，且相机信息完全不进入注意力 logits。实验表明，在图像到视频生成任务中，InHeRE 在 RealEstate10K 测试集上的姿态 AUC@5° 达到 38.2%，显著优于 SCoPE（12.7%）和 UCPE（28.7%），且在保持同等视频质量的同时实现了更快的适应速度。",
+    "body_sha256": "2c9f9134e8f54d27c9db8f2f6c35bda92de637c28a3f377139662bb62b4ebb83",
+    "checksum": "6e746b057c901927a29ea2f8f2319c874ac4f4c3dffb58b92cb7f7d8cfa7c551",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22863,
+      "output_tokens": 249,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e35c1b891e17e221b5319a95d0faab8b21ce0990a7a309f126266b95903ee0aa": {
+    "title_zh": "对齐模态提示基线：从单比特奖励学习 Best-of-k 选择",
+    "brief": "现有方法若用单条回复的二元奖励训练，易混淆提示难度与回复质量。作者提出在保持参考策略可查询的前提下，将每条标注回复与一次无标签采样配对并随机化顺序，从而在不估计提示阈值的情况下构造出组内比较对。针对隐藏平局导致的统计代价，理论证明样本复杂度由 O(d/ε) 升至 Θ(d/ε²)，并通过部分类压缩和截断 Copeland 锦标赛实现最优学习率及防止大 k 过优化。实验显示，在 Qwen2.5-7B-Instruct 的 MATH-500 测试中（91% 平局），该方法在 Best-of-16 准确率上达 59.2%，优于 Pointwise BCE (56.8%) 和 KTO (57.6%)，接近双标签基准。",
+    "body_sha256": "e4d81316e9fdce3f017ec5ab7b22d62a6ca58e1d6ae6c49d79c6e7f755f575ec",
+    "checksum": "d84a58a2537b6674ce6da8463d94bea275e7a1fea9e08cdb0c311c761d804b2a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13845,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "685c20fea8ebd919e43e9c5a12e12f23c0862c2ae7ca96e4877af99b66cd71f4": {
+    "title_zh": "拓扑深度学习基础：领域、算子与架构",
+    "brief": "现有图神经网络通常将数据简化为顶点和边，难以区分多体同时交互与简单的三角连接，也无法自然表达几何边界或局部坐标系差异。作者提出以“组合复形”（cc）为核心统一框架，将不同阶数的单元视为一等公民，并严格分离计算域、定义在单元上的 cochain 信号以及跨阶算子。通过引入基于邻域函数的 cochain push-forward 算子，模型能沿包含、邻接等关系在不同 rank 间传递和聚合信息。该设计不仅使消息路径更短，还从构造上保证了对重命名的同构等变性。实验表明，在 CosMx 空间转录组数据的肿瘤-免疫界面预测任务中，采用三阶 cc 设计的模型在五个划分旋转下的主要测试集 R^2 达到 0.3895±0.1834，优于空间图注意力和集合池化基线。",
+    "body_sha256": "a6ab6e64c7ca4daaa91a2628be3be4d299d416709e28ff1c609c8072d57b14f8",
+    "checksum": "23ea658c813ee8d3cd74a749db972d7c93278302d2b9090d1920bd25a7a4dbe5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 155027,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e20ce8a081132205dd9583134de81c3b04fc8120daaaeff38f5936e5718cc3d9": {
+    "title_zh": "AgentTrickster：通过编码代理进行漏洞诱导的自适应问题生成",
+    "brief": "现有对抗性攻击虽能诱导编码代理引入漏洞，但缺乏针对项目防御机制的系统性规避策略。AgentTrickster提出一种联合搜索方法，同时优化恶意Issue文本与对应的代码补丁，利用静态分析、LLM审查及测试反馈迭代调整，以绕过自动化安全防线。在SecBench.js基准的186个真实JavaScript漏洞上，该方法成功为110个目标生成既能触发原始PoC又能逃避所有部署防御的Issue，总体规避率达59.1%。值得注意的是，当LLM代码审查器仅查看补丁而不参考诱导其生成的Issue时，检测率从40.9%显著提升至71.8%，表明分离上下文审查是更有效的防御手段。",
+    "body_sha256": "4bcc58e4518cbd7f6e6c52d77c6b771a0a39fcb78d4d6acdfa6ce2411525cd6f",
+    "checksum": "6f86b5c5100f4c8f12d902601434a380f515a7e9521d375c72451914871fcb77",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21848,
+      "output_tokens": 187,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dd4d6b8c3bd23cb3be1542f8bd71a0d8ef3beb9868f89a6df15f76c8ac4d4efd": {
+    "title_zh": "PMM：通过监督跟踪实现运动流形的物理化",
+    "brief": "现有做法通常将运动生成器与基于物理的跟踪策略分开训练，导致生成的动作常包含脚滑或穿模等身体无法执行的伪影。本文提出 PMM 框架，在单一训练循环中联合优化两者。作者利用学习到的动力学模型构建可微分的物理解码器，让跟踪策略执行生成器的输出，并将身体响应的梯度直接回传至生成器。这一闭环机制迫使生成器向“物理运动流形”靠拢，即身体能几乎原样执行的动作集合；同时，跟踪策略也在不断适应进化中的生成器分布。实验表明，该协同训练显著提升了动作的物理可行性与执行稳定性。在平地交互式移动任务中，PMM 生成的纯运动学动作所需的残余力比直接训练低约 1.65% 体重，且由配套策略执行时的摔倒频率比分离训练的 generate-then-track 基线降低一个数量级（0.009 次/分 vs 0.132 次/分）。",
+    "body_sha256": "193073e05da42e7936d7661cdcf8b628d989933e4ac4f02d75dbd39537d21ee6",
+    "checksum": "158a62e1f319652889de3363391baf20d69c70deb323955f342e5e747702e6ec",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 34155,
+      "output_tokens": 241,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "53d4377d5771532c5fcbcc7eb1901dd416afa72d960123d6a497bfabba6df293": {
+    "title_zh": "树唯一性阈值附近多自旋系统Glauber动力学的最优混合",
+    "brief": "此前在一般图上证明Glauber动力学快速混合，通常需要颜色数达到最大度的两倍左右，或依赖图的高围长结构。本文去除了这些限制，将反铁磁Potts模型和列表染色的快速混合阈值推进至接近树唯一性阈值。作者引入了加权谱独立性与度相关的归纳假设，并结合扩展的Bochner方法处理方差守恒。在局部化过程中，通过引入场动力学调整隐式硬核模型的参数，使得后验分布的活动度不再依赖于当前状态，从而获得更紧的协方差界。随后，利用度受限的熵独立性结合随机时间揭示策略，证明了近似张量化。主要结果：在最大度足够大时，只要颜色数满足 q ≥ (1+δ)Δ，单点Glauber动力学的混合时间即达到最优的 O(n log n)，该阈值几乎达到了采样问题变为NP难的下限。",
+    "body_sha256": "acb0d17dd0576d702fcfd3867bf2b35bbfe568130145a1f11f266a57d08a723c",
+    "checksum": "5c22f6b11f33444ef6e553521ad54d225806766995b850844e9c7d111003e400",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 91864,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
