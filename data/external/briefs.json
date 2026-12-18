@@ -5663,5 +5663,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "6790ba1b91cd507168ab4700a5661f969ae359ccd94c6d6486b78cdc4d6585fa": {
+    "title_zh": "Model Specializer：一个让LLM微调平民化的智能体系统",
+    "brief": "现有低代码工具虽简化了参数配置，但无法解决数据泄漏、指标错配等关键方法论决策。作者提出Model Specializer，通过状态门控的多智能体工作流，在自然语言交互中自动执行数据剖析、分组隔离切分及基线验证。其核心改进在于引入独立审计代理，严格比对代码执行日志与回复内容，防止幻觉并拦截违规请求（如用测试集训练）。实验显示，在13个数据集上，该系统在50次运行中76%提升了留出集性能，开放权重模型平均提升11.7个百分点，API模型提升7.5个百分点，且超参选择效果媲美人类专家，端到端耗时不足1.5小时。",
+    "body_sha256": "932fa6dd42dca85714f7acfa0d459381c3c96a80d1aeb63f3fdeff92569b5c2a",
+    "checksum": "4ba9d7c9f9385d0a7c86ca8408cddcd00c2875582400edc12e76b9139fdf62bd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11654,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "06ada46e603f13b74a9b121862a65a01b85c3ff2e26d7e92c4b1ef3134e8f0b1": {
+    "title_zh": "FEAL：智能体实验室的首次考试",
+    "brief": "现有评估多聚焦于特定仪器的操作指令遵循或离线数据分析，缺乏对智能体在持续实验过程中综合判断能力的测试。作者提出 FEAL 基准，要求智能体在固定预算下自主维护基于证据的实验状态，包括选择测量、识别数据污染及在必要时停止或求助。任务源自真实实验室记录，模拟仪器行为不可重置，迫使智能体权衡资源与风险。主要结果显示，GPT-6 Astra 表现最佳，但在 90 个任务族中仅完全通过 15 个；所有模型失败案例中，50.1% 源于误读测量数据或将伪影当作信号，且在专项审计中，6.4% 的运行存在违反安全规定的行为。",
+    "body_sha256": "3f2bf4d1d9257b04e25cacf4102755524eedbbdbcfdcb06b83512a75c0c86a8a",
+    "checksum": "6da2e32eff8f61813f4101b1571604ad827b8c16a566f316bba16b02e600afe1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25182,
+      "output_tokens": 177,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "df37ab1d2466bf3f63264ae024a5ee971f6fc76d4a9874400ed7278de00166ba": {
+    "title_zh": "SCOUT：用于解剖目标定位的任务驱动型机器人超声扫描",
+    "brief": "传统机器人超声扫描常依据图像清晰度或预设空间先验选择探头动作，但这无法直接反映新视图对当前定位误差的实际改善程度。SCOUT提出了一种基于“定位增益”的监督学习机制。作者利用离线密集扫描数据，固定一个局部化器，通过回放不同候选视图并计算其带来的误差减少量来生成训练标签。随后，模型仅依赖采集前的位姿几何信息（如历史轨迹、相对位移及切片重叠度）训练评分网络，以预测每个动作的增益值并在执行时选择最优运动。实验在12个模拟腰椎解剖结构上进行内部交叉验证，结果显示采用增益监督相比对比度监督将六次观测预算下的平均L4定位误差从43.39 mm降低至40.20 mm；在线仿真中，SCOUT的平均误差为37.07 mm，优于随机扫描的46.30 mm和Atlas引导方法的41.77 mm。",
+    "body_sha256": "879b96c712009b73f29c825ae67e49ce008c2ecf8482833a76dfc8f004280edb",
+    "checksum": "881ecc48799ffaf78fc249fa7c8962db597a1db01833da9a3df02f047cfe1ad5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12033,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "62ee5ccd0c2d184d7381e1e405acf736058b676e0713c6f5442d01e62e33aac4": {
+    "title_zh": "哪个 vLLM？多 LoRA 服务评估中基线身份与版本敏感性",
+    "brief": "现有研究常将“vLLM”作为多LoRA服务的统一基线，但忽略了其配置差异对结论的影响。作者通过执行S-LoRA、Punica和dLoRA的公开代码，发现这些论文中的vLLM基线实际运行的是未加载适配器的裸模型或受限批处理引擎，而非真正的多适配器服务。此外，作者指出vLLM版本更新（如0.2.5）改变了显存分配逻辑，导致旧版启动脚本失效或产生错误结果。在固定负载下，仅调整vLLM的原生多适配器槽位设置，goodput波动可达7倍；而使用裸模型作为基线相比原生多适配器服务，会虚高加速比2.6至3.7倍。实验表明，基线的具体实现细节和版本选择显著影响性能对比的可信度，建议明确记录vLLM版本及配置参数。",
+    "body_sha256": "380c6b37ea899458b74793625f192f2655336d8fb26e0ecc6f47aad9d4892541",
+    "checksum": "e5facd4c1f6dbd627029e5059ae719f06c3e09c117f031e143e8db102e9d8d9f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12115,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2ff90c60b32e5ecbb93dcf49dac1d06e17969669d284f4c79bf3676e4b002833": {
+    "title_zh": "通过扩散模型中的物种形成过渡揭示数据的语义几何",
+    "brief": "现有研究指出扩散模型在生成过程中会在特定噪声窗口锁定语义类别，但缺乏量化类间关系的方法。作者利用前向-后向实验（加噪再去噪）测量类别转换概率，定义了一种“语义几何”。理论上，他们证明这种几何结构与去噪过程时空Fisher-Rao度量的类间部分等价，且可通过类后验场统一描述。这意味着无需昂贵的反向采样，仅用噪声条件分类器即可高效估算该结构。在CIFAR-10上的实验表明，由此构建的层次结构具有可复现性，不遵循严格的超度量树形（即非嵌套），而是呈现网状冲突（如汽车与船舶的关联）。这种几何特征在不同架构、噪声调度及数据子集上保持稳定，甚至纯记忆性的经验后验也能还原主要结构，证实了扩散动态能作为探测数据分布内在语义架构的有效工具。",
+    "body_sha256": "ef35fe3081d78de721e4d7c623bfc83e6c2263112482237b266bdec0fa53c7f5",
+    "checksum": "ba04f8a5d3342f9e87adbc666b38da84e75a645297fe036bf3dd459d1e7e3174",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13705,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f54b6daeb7e068ab906f54290dca2647aaae75c8b5a6c82168667b0df356cac1": {
+    "title_zh": "高效精密量子钟的设计原理",
+    "brief": "现有基于系统与环境联合态量子 Fisher 信息的运动学不确定性关系（KUR）通常无法饱和，导致在连续测量场景下给出误导性的精度下限。作者改为仅利用环境态的 QFI 推导新的 KUR，剔除了测量记录中不可获取的信息，从而获得紧致且可饱和的界限。该界限将量子优势归因于动力学活性之外的修正项 J(τ)。通过解析推导与数值模拟，文章确立了设计准则：当哈密顿量与跃迁算符不对易或存在能级差时，J(τ)>0，量子钟精度可超越经典极限；反之若两者对易，则精度必然劣于经典极限。实验结果显示，符合正向准则的双能级原子模型在固定动力学活性下，其信噪比平方倒数严格低于经典极限值1，证实了量子优势的存在。",
+    "body_sha256": "36004eb769fa65cdbb895eb32576e276a6cbf05827a4852b4f2dec7266fcd4d8",
+    "checksum": "faed9dc75f43d0fa4f12feaa21085194fd1a4e56e87393f0387a20d5c7aa7a42",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11238,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eff23fe0c171a854a15955688d6798d76c902c28c3e902c9e850df0f30192fe0": {
+    "title_zh": "LENS：为无监督异常检测学习正常性子空间集成",
+    "brief": "现有基于降维的无监督异常检测方法常因单一潜空间丢失部分正常性特征，而传统 Boosting 策略若直接依赖重构误差引导后续模型，易被少量高误差噪声或异常点扭曲潜空间。LENS 提出了一种基于 PCA 的 Boosting 集成框架，通过引入“潜在贡献分数”来调节训练过程。具体而言，它利用贡献感知过滤剔除主导当前潜空间的少数数据点，防止其干扰新子空间的学习；同时采用可靠性感知加权，抑制那些在连续潜空间中贡献不稳定的数据点对采样权重的影响，从而确保后续模型聚焦于捕捉前序模型遗漏的共享正常结构。实验显示，在 ADBench 的 57 个数据集上，LENS 取得了最高的平均 AUROC（75.76%）和 AUPRC（35.65%），显著优于 MCD、iForest 等基线方法，且推理开销极低。",
+    "body_sha256": "da2099e36fc5047ff4f1e0898ff3bb66319875e438c620817dabd7ea20f1ca5f",
+    "checksum": "dd5c725a7ccef76d4ba7f631b8b8fdcbfcd4d3de5de26e214275717e8735f0b2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18885,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fbb4ea9836ef06eae2e2688aac0c710f38476a0201b5c34db60b64c3ce778b31": {
+    "title_zh": "语言模型块级熵产生遗漏了什么：排列轮廓的反转对称部分",
+    "brief": "此前研究通过反转句子顺序计算块级熵产生，以区分因果与非因果文本，但这仅利用了模型输出中反转反对称的部分。作者将四句文本所有24种排列的每词对数概率视为完整的排列轮廓，并按反转操作将其严格分解为对称与反对称两部分。实验发现，被传统熵产生忽略的反转对称部分（对应随机热力学的frenesy）同样能有效分离两类文本，其机制在于相邻句子的无向邻近性及首句对后续句子的分割效应。主要结果显示，在LLaDA-8B-Base等模型上，基于反转对称部分的线性判别分析在跨语料库评估中AUC达到0.73至0.90，证明区分因果性并非熵产生的特有功能。",
+    "body_sha256": "78ed63e2e3fa2dbf4e0176c321ef587b1b46894303385af1e0d188ef05e4c63c",
+    "checksum": "8b71089785d4b7c57919b3fabe0e9d251085cc9bdf95f74298fbc7d418cd3a35",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 45892,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6bf956eed15d2f7083a9ffd7a02aba39e973e3a2aa1d3d45a4392400beae7d68": {
+    "title_zh": "ModCue：面向基于大语言模型的多智能体系统的基于模型的故障归因方法",
+    "brief": "现有LLM多智能体故障归因方法常依赖重复查询、真实答案或任务重执行，且缺乏对可观测步骤转移的显式建模。ModCue提出一种基于模型的方法，通过单次LLM调用将日志提取为三元组，从标注数据中学习词项可疑度分数并构建离散时间马尔可夫链（DTMC）。在归因阶段，它先汇总各智能体的内容得分确定责任方（WHO），再利用DTMC计算转移意外度，加权定位最早决定性错误步骤（WHEN），全程无需额外LLM查询或微调。在Who&When基准上，使用DeepSeek-V4-Flash时，ModCue的WHO准确率达68.37%，精确WHEN准确率达37.77%，优于CHIEF等基线，同时token消耗降低约50%-85%。",
+    "body_sha256": "23bb8bac0933fe871e5d494662a34bdc96e3e3ed7eab06933b63d7e998c0d4af",
+    "checksum": "95099fd52a4d9328daf62f4ac2a5126a7949739f71a282a5b852aa5fb7415929",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25140,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7bf48f22ad0aa6ebc02e46fdd83d0c38743d3faeeffa1e8543106fe8df5056df": {
+    "title_zh": "面向AI训练AI的证据驱动发现循环：从试验到更优决策",
+    "brief": "现有AI自动机器学习系统常将操作选择与基于分数的源选择解耦，导致无法利用历史证据指导具体修改。本文提出Evidence-Driven Discovery Loop (EDL)，外层循环记录并结构化所有试验结果，内层策略OEC则主动检索代码和失败原因，联合决定下一步的操作、源及修改方案。这种设计解决了元信号与实际执行脱节的问题，使控制器能根据上下文动态调整实验组合。在MLE-Lite基准测试中，使用Kimi K2.6模型时，EDL的Human Rank比最强基线提升0.019–0.037，奖牌率达72.73%，并在6小时内达到基线12小时的验证集表现，显著提高了预算受限下的搜索效率。",
+    "body_sha256": "d7ed5dea97c7ad0367cd707081d6f64ad506c6138c0989f4e38ada8375676cf2",
+    "checksum": "d367e3edc506693690fbf68f85e318287aec25306a80f7a1c80058b06038011d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15305,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
