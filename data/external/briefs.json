@@ -5273,5 +5273,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f09927677beb78f94519355b931f6acd993325fd0019272ce3b48e6868bd421e": {
+    "title_zh": "Fish Audio 自动轮次检测技术报告",
+    "brief": "现有语音智能体多依赖固定静音阈值或仅基于文本的ASR进行轮次切换，难以兼顾语义完整性、韵律特征及实时性。本文提出ATD模型，采用因果音频编码器与混合语言模型骨干网，以320毫秒为块流式处理用户音频和助手状态令牌。其核心创新在于引入显式的轮次令牌分类机制，将“试探性结束”、“恢复”与“最终提交”解耦，从而支持可撤销的推测性回复起草，并能有效区分反馈信号、打断行为及背景噪音。该架构避免了自回归生成延迟，实现了单前向传播预测。在内部英语对话测试集上，部署后的解码链使End of Turn F1达到92.5%，Backchannel F1达92.3%；在多语言评估中，End of Turn F1稳定在85.3%至92.8%之间，验证了其在复杂交互场景下的鲁棒性与准确性。",
+    "body_sha256": "a5a1585af2f0d49ed2cbfdea60de474fc9461ef0b30e69c1bd138ec462eee5da",
+    "checksum": "629006def73679ba8eadc8b4eb754ad69da7abe5a6d2cfe6b3f98fcc169696e3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21855,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f0b125f5854bc8022533fec581774096480cab0d4c08a3ee57bd9b1e788f297e": {
+    "title_zh": "AS1Bench：评估Agent全生命周期中的System-One决策",
+    "brief": "现有评估要么只看端到端任务成功率，要么只测孤立子系统，缺乏覆盖Agent执行全流程的统一决策基准。本文提出AS1Bench，将Agent从初始化到终止的局部决策（如记忆检索、工具选择、轨迹验证等）统一为单选、二值判断和序数评分三种输出格式，并构建了包含15,696条数据的基准集。数据主要来自Agent轨迹和环境验证器，并通过双教师模型进行一致性校验。实验对比了18个专用决策模型与通用LLM裁判，结果显示专用决策模型在相同参数量下比直接输出的Qwen3.5裁判准确率高6.0–8.3个百分点，但在长轨迹完成度验证上存在显著瓶颈。",
+    "body_sha256": "ba021029ad88b8921876d92fa40b8f733f1d4268b35ebf3462bde0493f6099b7",
+    "checksum": "3aecb2dc3fd9588f6bd12459f1380295004d8b1ea80515039f65e25fe17277d2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 64185,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "268305d030317062f97ab5f7750774a6f4f8ab4de41e77de57d5bd18200d15f7": {
+    "title_zh": "SkillRefiner：基于历史智能体轨迹的离线技能优化",
+    "brief": "现有技能优化方法多依赖生成新执行轨迹进行回放评估，这在环境不可重放或反馈延迟时成本高昂且难以实施。SkillRefiner提出一种完全离线的优化框架，直接利用已部署智能体的历史执行轨迹和结果来改进技能指令。该方法首先将长轨迹摘要为紧凑表示并按成功与失败聚类，识别反复出现的行为模式；随后从成功簇中提炼需强化的策略，从失败簇中推导针对性修正，并通过证据门控机制验证失败修正是否由实际观察支持，最后合并生成新技能。在SpreadsheetBench、DAPO-Math及PR Review任务上，SkillRefiner在所有设置中均优于初始技能及LLM/人类编写的基线，且在达到同等或更高准确率的同时，比GEPA等竞争方法少使用1.4至42倍的优化token。",
+    "body_sha256": "0b9ac7d25f69b7e1bdf9c75c292a2ddf7187144804c5f5b8a90669b5c88da91c",
+    "checksum": "81d6bb5745521dc2b2e6f5e12832e160020841b445b432bc379f20d89e8dbab4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11463,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "352dcf88ef6249d080c65801ea9c694d0e0a090ceea253e685e345c20876494e": {
+    "title_zh": "Theta：神经网络的基础模型",
+    "brief": "现有方法多依赖大语言模型将权重转为文本进行编辑，或在小规模、同构的模型库上训练自编码器，难以处理海量异构网络。作者提出 Theta 系列 Transformer 自编码器，针对从 Hugging Face 筛选出的五万个开放权重模型进行无监督预训练。其核心创新在于将每个神经元的256个输入权重打包为一个 token，利用变分瓶颈实现权重的两倍压缩，并引入语言增强位置编码以区分不同架构和层级。这种设计使任意网络能映射到平滑可微的潜在空间。实验显示，仅通过重建目标预训练的 Theta-3B 在无需任务特定训练的情况下，对六个视觉网络的平均 top-1 准确率从原始77.7%恢复至潜在优化后的65.3%，且在 CIFAR-10 CNN 上比 Adam 优化少用2.8倍步数达到66%测试精度。",
+    "body_sha256": "f96190f1d6a04e852fa4d40fcc01b0750a6cfe8e464eecec517c0627514ff393",
+    "checksum": "c6e3a1c8647d400958ebede5597cdfd46afebbd3027c30183a8dfed7f7b60e05",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23446,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d0d3e0cfed2693d408e65a6f8cf7153503474b2b6bca565076dde429cb7cc931": {
+    "title_zh": "在训练数据附近及之外估计大语言模型服务延迟",
+    "brief": "现有做法多依赖公开规格计算 roofline 上界，或仅用单一基准（如 InferenceX）训练修正系数。作者构建覆盖多种注意力设计和并行布局的 TPOT roofline 模型，并提出 correction hybrid：用 XGBoost 预测实测与理论时间的比值，再乘回 roofline 以校正系统开销。针对新部署常更贴近理论上限、导致旧修正高估延迟的问题，作者引入“bound share”指标分析误差来源，并验证加入相似部署数据或单次目标硬件测量对精度的提升。实验显示，在 InferenceX 交叉验证中 correction hybrid 中位误差为 11.7%；但在未见的单/双 GPU 盲测中，仅用 InferenceX 训练的修正高估率达 96%，中位误差升至 63%。若将 ServeRoofline-Bench 批次加入训练，该误差降至 11.5%；若使用目标 GPU 单次运行重新缩放 roofline，NVIDIA 硬件上的中位误差可控制在 7% 以内。",
+    "body_sha256": "60697691b13c2f93c9718a3d5df36d546f5a968c2103fd0df5aeefbbba15d576",
+    "checksum": "ca113dc87b2188c579ce373071305029e7879938c5038f5049535102a6651ff4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 36337,
+      "output_tokens": 256,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "90d799da88d60eca0e70c09666bb1d5dc2e8d6970f5bd1f5a6aa08b11e84e686": {
+    "title_zh": "将 Unix 动态链接器与 C 库解耦",
+    "brief": "现有 Unix 系统中，动态链接器（ld.so）与 libc 紧密耦合，导致定制加载逻辑必须捆绑特定版本 libc，阻碍了加载技术的创新与应用。本文提出一个小型公共接口，明确划分职责：链接器负责加载、符号解析及线程局部存储（TLS），libc 负责其余运行时功能。作者据此重构了 glibc、musl 和 FreeBSD libc，保持 ABI 兼容且通过原有测试套件。同时开发独立链接器 lode，验证其可与三种 libc 协作。实验表明，基于此接口可实现单文件分发、加载时消除多余着陆垫以增强 IBT 安全性、以及延迟重定位等特性，均无需修改 libc。在 Chromium 启动测试中，延迟重定位使运行时间从 16.3 ms 降至 9.6 ms，私有脏内存从 15.6 MiB 降至 2.1 MiB。",
+    "body_sha256": "476d664ea27b44fa02210e6164fc1b16a55b5a53674a42d658d0b98ccf83562c",
+    "checksum": "7daf44f2b156b3495b07565e4ba0f894b534149fbdac53c7da0d3c62947d7aca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17006,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "110a56a47cba29f438133074e742dca096c23924f0ca6175ca02098ea077c7df": {
+    "title_zh": "Harf：弥合文本到图像扩散模型中阿拉伯文渲染的差距",
+    "brief": "现有开源扩散模型虽能理解阿拉伯语提示，却难以正确渲染其文字，主要受限于缺乏大规模真实图文数据及字形条件生成在推理时需额外输入、易导致风格单一和场景融合度低的问题。作者提出两阶段训练框架 Harf：第一阶段通过合成数据微调，利用字形作为视觉监督学习字母形态，并混合基础模型生成的英文样式图像以保留跨语言的风格多样性与场景整合能力；第二阶段采用广义知识蒸馏，将依赖字形的教师模型能力迁移至仅接收文本提示的学生模型，从而消除推理时的字形依赖。实验表明，Harf 在 HarfBench 上的阿拉伯文精确匹配率达 51.2%，远超直接微调的 26.4%，且场景整合得分（0.808）接近基础模型水平，显著优于直接微调方案。",
+    "body_sha256": "064e2d768cddf744a0b80c48e20cf064d225fb917d0442b2f5e02488a2f97360",
+    "checksum": "08db54c2723c380c5f76bf22f5f4aaeee7f09ea0a97565b5deecaaab7ac1d5f4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12168,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2448394acef492bc39bb30ba5974baa35be00f1974057d105179552b5b5d59ac": {
+    "title_zh": "正交循环 Transformer",
+    "brief": "Looped Transformer 通过复用同一组层来增加计算深度，但每次额外循环都会线性推高推理成本。现有工作多聚焦于调节残差更新的幅度或加权历史贡献，却忽视了更新方向在权重共享时的重复强化效应。作者提出 Orthogonal Looped Transformer (OLT)，在每个 Attention 和 MLP 分支将残差更新投影到与当前隐藏状态正交的子空间，从而抑制同向冗余累积并提升单次循环的有效性。实验显示，在四个不同规模的骨干网络中，4-loop OLT 的验证集困惑度（PPL）仅比 8-loop 基线高出 0.04–0.07（81M 模型甚至更低），同时解码吞吐量提升 65–67%。",
+    "body_sha256": "22b480120d313a4b2b1776995732db808adb6c480221f517c265f86a7718ab47",
+    "checksum": "8581fb7137c11dde6a04b08028647752afb3c83fa906b154ec915745e00cf72c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15267,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "043f6ff3d0a09e359e329fb4067b922cffff1dccbc975a35b11f1334217453cf": {
+    "title_zh": "电影世界模型：将电影视为可执行世界的观测",
+    "brief": "现有小说改编视频方法依赖文本描述和参考图协调镜头，缺乏共享世界状态，导致跨镜头时空一致性差。本文提出Film World Model，将任务重构为耦合的世界执行与观测。首先从小说构建动态世界图追踪实体状态演变，编译为全局视觉设计与场景级执行-观测调度；随后通过3D模拟器在统一时间轴上执行事件，渲染几何代理观测以约束空间结构与运动，结合参考图和提示词合成最终镜头。在自建SceneWorldBench基准上，该方法在六个维度全面领先，平均得分88.53，比最强基线FilmWorld高12.70分，显著提升了长序列生成的时空连贯性。",
+    "body_sha256": "c5afdd887241b0793dc9b509b38ff804be1544eb89ba6ce70c2b701e43d900a2",
+    "checksum": "1d0404396fe97ca8191b7a8327130986441384f68bc00822ebfe8c69f7ee5741",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32221,
+      "output_tokens": 173,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "318845e49889ed9847243ea52a73e75fa0e59a3f0577c6c6d2a484ed941e105c": {
+    "title_zh": "IwaPE：基于 Iwasawa 分解的辛位置编码",
+    "brief": "现有方法通常割裂了旋转位置编码（RoPE）的相对相位对齐与加性偏置（如 ALiBi、GRAPE-AP）的距离衰减功能，且后者往往依赖额外的显式偏置矩阵或高维空间。作者提出 IwaPE，利用实辛群 Sp(2,R) 的 Iwasawa 分解，将每个注意力头划分为纯旋转块和纯剪切块。这种设计在保持体积守恒的同时，通过幂零生成元在原坐标内直接实现内容相关的距离门控，避免了外部阻尼带来的数值发散。为解决 BF16 精度下剪切变换导致的严重数值抵消问题，作者开发了融合 Triton FlashAttention-2 内核，采用分块相对执行策略。实验表明，在 124M 参数模型上，IwaPE-Ctx 在验证集困惑度和零样本准确率上均优于 RoPE 和 GRAPE-AP；当上下文从 2K 扩展至 16K 时，其困惑度单调下降至 24.94，而 RoPE 恶化至 36.66，且训练速度比 GRAPE-AP 快近两倍，峰值显存降低 46.9%。",
+    "body_sha256": "4c90d89c2662943a8b00caa394db8db98e1ba12ed0874ee39fd00ee9a0bd5065",
+    "checksum": "64f3250e5eba03cb5f18396f67208f5e3959927872738d7167fc478b1bf3c2bd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14699,
+      "output_tokens": 292,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
