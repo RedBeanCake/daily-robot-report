@@ -5533,5 +5533,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "1eeb1445f16195929dc8a742c44444875ce40154ae0a0f2f42970c34b2dce461": {
+    "title_zh": "Agnosia：无需微调即可从视觉语言模型中移除有害视觉概念",
+    "brief": "现有防御多依赖拒绝训练或图像过滤，但有害视觉特征仍保留在编码器中，易被越狱攻击诱导重现。作者提出Agnosia，一种免微调方法，通过两步闭式解直接编辑视觉编码器权重以移除有害概念。第一步利用CLIP文本方向定位有害子空间，通过线性化优化调整少数块权重，在去除有害图像概念分量的同时保留其他图像特征；第二步进一步修改后续块的MLP输出矩阵，使有害概念的平均特征与普通图像对齐，削弱残留信号。实验表明，在同等能力预算下，Agnosia在七个VLM上比所有移除基线及三种遗忘方法更彻底地消除了概念提及。面对最强越狱提示，其有害概念提及率降至14%，显著低于其他防御手段（42%-62%），且能与拒绝训练互补，保持高拒答率的同时大幅降低描述中的违规内容。",
+    "body_sha256": "15477e9ddfaa0f71b1f408a3bc77dc94f4a933adbaa4b9ae6e8e8ef57f78fec7",
+    "checksum": "6777e611417afe57aecfb40fbddd0c14d67d79aa1975dcce1d005af679a75990",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13053,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0b666ddca49c81a319c6a31f24f949e5b821b812d12e37f13b1edd60e6e19576": {
+    "title_zh": "无损不等于基准分数：面向智能体记忆的实例契约与存储审计",
+    "brief": "现有记忆插件常将“无损”等同于跑分高，但在宿主频繁重放、合并或重启的复杂环境中，插件难以保证不丢消息且不存静默副本。作者提出“实例契约”，明确定义消息的一次出现及重放处理规则，并设计存储审计工具比对宿主转录本与插件存储。实验表明，LCM-X v0.30.4在模拟和真实网关中复现了特定场景下的消息丢失及可见重复，且自动审计因宿主追加文本误报失败，但人工核查确认所有发送提示均有唯一存储匹配。最关键的是，其榜单成绩仅基于原始消息检索，未测试核心的摘要压缩机制，揭示了高分不能直接证明存储层的无损性。",
+    "body_sha256": "da21acf5231494d3a15749a56f9ddbcd4e7c9e7607b2158da14a3db100eec938",
+    "checksum": "fdb8d2eb9bdab60e78aa68fdb783b5c88544475330d167922a1b806fce6525a1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24959,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6f21925cdbf86d28c23d271859813952f277ad01800b5cb18640e2855a218376": {
+    "title_zh": "AnchorOpt：Agent Harness 中的结构化运行时优化",
+    "brief": "现有 Agent Harness 优化多依赖全局提示词调整或开放式代码修改，难以处理长序列中局部决策与下游状态的复杂耦合。AnchorOpt 将问题分解为受边界约束的局部决策，利用反向定位追溯失败根源，在固定信号空间内交替搜索策略，并基于残差增量构建控制器组合。该方法通过明确定义运行时可观测信号与可行干预动作，避免了无效搜索。实验显示，在 BFCL Agent Memory 和 AppWorld 上，AnchorOpt 显著提升了任务成功率；例如在 MiniMax 模型上较原生 Harness 提升 4.0 个百分点，且能与 GEPA 互补进一步增益。此外，它在 τ-bench 上将 Granite 模型的重复执行可靠性（pass^4）从 0% 提升至 35%，证明了结构化局部控制在增强 Agent 稳定性方面的有效性。",
+    "body_sha256": "3189ab7c113ea1025a8fc82cf443302ae4018739db1021816dd9b3e9de0a9153",
+    "checksum": "c4b1855a2d46a382e43b638eba8a4496e03ef0c19cc376505d3e3bef73dded55",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10401,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7da1cd89bd0dbdb0db81ae377ff2fd22d2c6a91890b341c025c68b326d4cc50e": {
+    "title_zh": "Contextual MDP中上下文估计的近期性衰减优先级",
+    "brief": "在Contextual MDP框架下，标准做法是将通用策略与上下文估计器结合，通过多轮迭代收集数据训练估计器。然而，早期轮次由低精度估计器生成的轨迹分布偏离部署环境，均匀采样会浪费有限容量于过时数据。作者提出Recency Decayed Prioritization (RDP)，根据当前预测误差（难度）和采集轮数（近期性）计算优先级，对旧数据进行几何衰减而非直接丢弃，以保留多样性并聚焦有效样本。实验表明，在六个Gym和Brax环境中，相比均匀采样，RDP显著降低最坏情况下的鲁棒性差距：MLP架构下降35个百分点，LSTM和GRU下降3–4个百分点。",
+    "body_sha256": "9497b8655f5e1a31e14ac9abb53d528fe18f2f402022747125ddbcb03386bd7a",
+    "checksum": "0c1d2445705794a7d3ef52cadb2863e52a1b6c560c30bed79603b0306d2e1847",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10535,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6e3874c76b62d0023da22b3ebae2bd5c6fcf2c7b92cb14ed2e93168e2b1abf4c": {
+    "title_zh": "NeoGFM：面向节点与链路任务的先验拟合图基础模型",
+    "brief": "针对现有图基础模型在表达力、泛化性及推理效率上的瓶颈，作者提出 NeoGFM。不同于 GraphPFN 依赖表格骨干或 NodePFN 仅关注节点任务，NeoGFM 设计了一套基于结构因果模型的合成图先验生成机制，通过让根因变量同时驱动节点特征、目标值及图拓扑（如协变量图），并在 SCM 中引入邻居聚合，从而模拟特征、标签与拓扑间复杂的真实交互。架构上采用 Transformer 结合邻居注意力，统一支持节点分类、回归及链路预测。实验在 41 个真实数据集上验证，NeoGFM 在多种评估协议下 consistently 排名第一，且在保持高精度的同时，推理速度较 SOTA 提升 2.2 倍，内存占用降低至三分之一。",
+    "body_sha256": "9bb3cd3d5da99e8428408fee922b73fc32c6d5af555806170b2d09c82ad2d8fc",
+    "checksum": "fdf4a9e84697e5da9873af65356c37f8c977b73d2c8268f0a9323e3d02ba7be3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17670,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d2f70af848f3535679685aced79b94ffc78469d8283f1118faee64f6336e435c": {
+    "title_zh": "BanDiT：一次剪枝，适配任意计算预算的冻结扩散 Transformer",
+    "brief": "现有 DiT 剪枝方法通常针对单一稀疏度校准权重，或需微调以支持多预算，导致部署不灵活。BanDiT 提出一种保持预训练权重冻结的弹性方案。作者首先通过全采样轨迹评估每个单元对生成样本终点的敏感度，结合子块内交互项构建统一排序；推理时按预算移除低排名单元形成嵌套子网络。为弥补剪枝带来的分布偏移，引入仅占 0.9% 参数的适配器，根据时间步和预算动态调整 adaLN 调制及存活单元缩放。实验表明，在 ImageNet 256x256 上，DiT-XL/2 移除 40% 计算量后 FID 达 2.32，接近密集模型的 2.28，且优于需独立权重的 MosaicDiff 和 Diff-ES，支持逐步切换预算而无额外存储开销。",
+    "body_sha256": "5b47fe5dddaa6a717f1c4f66e85a13d1e529d4e85f48c8a4513e3f2b07708c1e",
+    "checksum": "3623324c7051ac7bd896c8504eda767921af4f3d13c9013c820667959545cb12",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12406,
+      "output_tokens": 229,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1bda83f2269ccd64511bbacd87e9d1c6ea25e2daa6c1492bff56619ccc5c45d3": {
+    "title_zh": "零熵推测解码",
+    "brief": "现有推测解码依赖草稿模型预测目标分布，但在高熵场景下命中率低。本文提出利用固定随机种子将采样过程确定化：通过指数竞争采样规则，草稿模型可直接模拟目标模型的确定性输出路径。作者设计了两种算法：ZE严格复现目标采样结果，通过条件化权重构建最佳优先树；MZE放宽精确性要求，允许替换为概率不低于目标采样的token以加速生成。实验在Muse Glimmer 30B上显示，ZE实现1.15倍吞吐提升，而MZE在保持准确率损失小于1%的前提下，端到端解码速度达到DFlash-2的1.32倍。",
+    "body_sha256": "fdaa01d7645d950993c9ce0afe2ec1c7e78ff701ef4e82f336d0b745fc2cea1b",
+    "checksum": "8b8ffa7c8e930823300e1b27bbfbad8fc5f16dcea41efc65bfd126ce41b8886e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7849,
+      "output_tokens": 161,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ed75c993663d2bb233fbaa1f5e552c89a4e108ce17073d0415a1776c1d512de9": {
+    "title_zh": "面向视频创作与编辑的关节运动智能体编程",
+    "brief": "现有视频生成模型难以精确控制多步关节动作，而直接视频编辑常破坏未修改内容。本文提出将场景和运动表示为可执行的3D程序，并作为持久状态保留以支持后续编辑。具体而言，利用视觉工具辅助的大语言模型智能体，根据输入图像和指令构建包含几何、相机及关节运动的代码；通过检索程序化运动代码库提供上下文示例，帮助智能体适配接触序列与时序。最终由视频模型基于渲染的程序参考图合成画面。在ComplexMotionIndoors基准测试中，该方法将生成提示词遵循率从81.9%提升至91.5%，编辑成功率从21.0%大幅提高到78.1%，并在保持非编辑区域一致性上显著优于端到端基线。",
+    "body_sha256": "0ab733b76d762e931b45cb4039d029159b0aeb481c867d9cc5a34ec69181bec7",
+    "checksum": "0ac516a384f0864fe3966ec0222e4082f658b64791f1d61d3f5380b50e03a7ea",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10779,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dc5493f738032539be96165df8e1a16d2fce8fee98532e6f21c5abba276d03e7": {
+    "title_zh": "面向多轮 LLM 智能体强化学习的后见之明过程奖励建模",
+    "brief": "传统做法使用因果过程奖励模型（Causal PRM），仅依据当前步骤之前的上下文打分，这导致模型无法利用后续交互揭示的早期动作真实贡献，与基于完整轨迹标注的后见之明标签存在结构错配。作者提出 HPRM，通过修改注意力掩码，在每步插入两个评分 token：一个关注历史，另一个按原始顺序关注未来上下文。这种设计让模型在单次前向传播中即可对齐标注视角，无需像 BiPRM 那样反向读取轨迹或增加额外计算流。实验表明，HPRM 在 ALFWorld 等基准上显著提升了标签预测 F1 分数；作为 RL 奖励信号时，相比稀疏奖励和最强基线 BiPRM，策略平均成功率分别提升 11.7% 和 2.6%，且对奖励过优化更具鲁棒性。",
+    "body_sha256": "f3db3d6603a7172b5b33b01dc3783875f4d5fd6b9de7be71783e2b9dc90fb9e4",
+    "checksum": "4877adcb64c0c30e469a6b71e11c622124de839b0dc1b4711b4690212fa9da8b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14174,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "848bd234db1bb41424e468725e350b6b420235dd8bb19aee6b3124a0818cfed7": {
+    "title_zh": "LaDrive：使用世界动作模型，端到端驾驶可以比你想象的更简单",
+    "brief": "现有的世界动作模型（WAM）通常在为像素重建训练的隐空间中预测未来，或微调视觉基础模型（VFM），导致计算冗余或泛化受限。LaDrive 提出一种更简洁的方案：冻结通用的 VFM（如 DINOv2 或 V-JEPA 2.1），在其之上学习一个紧凑的预测空间。通过联合训练一个轻量级 tokenizer 和一个时空 Transformer，利用场景预测和动作规划的梯度共同塑造该隐空间，同时保留重建损失以维持语义信息。模型仅用单前视摄像头和驾驶演示数据训练，无需感知标注或特权规划分数监督，即可在单次前向传播中生成未来场景与自车轨迹。实验表明，这种联合学习的隐空间显著优于原始特征或单独优化的表征。在 HUGSIM 闭环基准测试中，LaDrive 实现了 48.6% 的 HD-Score，超越了使用四摄且经过驾驶数据适配的 WA-JEPA 基线（44.7%）。",
+    "body_sha256": "68c519384dbd47017c6e4d2a5d09aa219af8c5d48883259aff2872e0f9a07dea",
+    "checksum": "ac4b472e5d37b9d5039adda123c2e6d2e3612c568cf795982e8a661653768796",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 63585,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
