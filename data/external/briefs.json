@@ -4259,5 +4259,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "a24cb376f20c5e310ad3f6ad1aaf5d1f925dd79ea5d505808c80c6ad91eade32": {
+    "title_zh": "Unified-RUA：在机器人操作智能体中统一多模态推理与连续轨迹生成",
+    "brief": "现有机器人智能体常依赖外部工具调用或自回归文本动作，导致响应延迟高且难以快速根据视觉反馈更新运动。Unified-RUA 提出一种统一架构，让预训练 VLM 在不使用独立动作头或外部 IK 管线的情况下，直接生成连续轨迹。其核心改动包括：1）语言隔离并行轨迹解码，在冻结 LM head 中保留专用动作子词表，通过互补 logit masking 实现单次前向传播输出 Legendre 多项式系数，避免干扰文本生成；2）自适应推理与控制路由，利用首 token 贪心解码决定立即执行动作还是进入思考模式，并复用 KV cache 进行在线自我修正。实验表明，4B 参数的 Unified-RUA-4B 在 LIBERO 基准上达到 95.4% 成功率，平均延迟仅 204.2 ms/chunk，显著优于对比方法，且在零样本未见场景中保持高效的交互抓取能力，同时维持了原有的视觉问答和工具调用性能。",
+    "body_sha256": "789c90f58da32ecca7cf422f8b9da838dc9cbe326430800afdc9621cd68722fb",
+    "checksum": "c440b1add0efb24971a11b0d41c532e8105d8b4e547cc0a8c0c569f99428190e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14623,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3b72814c6986f7664e9a3db84ed2a7d4127d67e552a3ad1423bff15ccc3c4d58": {
+    "title_zh": "HMR-GPT：基于单目视频的智能体驱动人体运动优化",
+    "brief": "现有单目人体运动估计常出现世界空间轨迹漂移，且难以区分遮挡导致的局部姿态误差与全局运动误差。HMR-GPT引入多模态智能体，通过对比视频证据与重建结果，自适应选择需修正的关节、根节点参数及时间区间。它调用几何求解器生成候选方案，并回放验证以保留可靠组件，实现闭环优化。在EMDB-2和RICH数据集上，该方法平均降低世界空间关节位置误差26.8%、根轨迹误差32.1%及抖动67.0%，显著提升了复杂场景下的运动重建精度。",
+    "body_sha256": "0197a9249d9275bf1d350b480a19eef44e29bc4d658292648bea4392893e4624",
+    "checksum": "4505fb0594e86a0334b95d0dac693e0766cad8392be46cdadba45a9d5ab4b28c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29636,
+      "output_tokens": 163,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "65f1d40f3770b8f48def5406f0804c056defb20da1911be7e341b73e7735ce4c": {
+    "title_zh": "任意耦合下量子信息流的动力学",
+    "brief": "现有子系统第二定律仅适用于弱耦合的马尔可夫过程，无法处理强耦合或有限尺寸热库带来的非马尔可夫效应。作者针对两个与各自热库任意强度耦合的相互作用量子子系统，推导了有限时间内的广义信息流和子系统熵产生下界。通过分解总熵产生，证明每个子系统的熵产生减去包含子系统-热库及热库间关联的广义信息流后仍为非负。这一框架在马尔可夫极限下自然退化为已知的 GKSL 主方程结果，并推广至多体系统。数值模拟显示，当引擎与单量子比特热库强耦合时，其表观效率虽超卡诺极限，但计入信息流后的修正效率严格满足卡诺 bound，证实了该理论在非马尔可夫场景下的有效性。",
+    "body_sha256": "e9d11ea73ffe90b7584c3177315f147db1694d339aa1dfe48d168e25274bcceb",
+    "checksum": "ca9e784ba7aef7cda7ca36c50b741c18614e2ad96fc2a4611cfad9767f91bd15",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13924,
+      "output_tokens": 196,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5ee5999615e41a9c37a76af053a4df773f1573fd7781f904e02069c7523441f8": {
+    "title_zh": "RuleZero：面向视觉推理的“规则优先”自博弈方法",
+    "brief": "现有 VLM 自博弈方法多依赖外部图像或多数投票伪标签，限制了任务范围与监督质量。本文提出 RuleZero，采用“规则优先”范式实现零数据、可验证的自我提升。该框架由单一基座模型初始化出三个协同进化的角色：Proposer 设计任务规则，Synthesizer 编写代码渲染规则驱动的视觉任务并计算执行验证的黄金标签，Solver 负责解题。基于规则优先特性，作者引入模态镜像视图（同一任务的文本与视觉等价编码）和视觉桥接奖励，专门筛选那些文本易解但视觉难解的任务，迫使模型克服语言捷径，强化真实视觉推理能力。在 Qwen3.5-9B 上，该方法无需任何外部数据，便在 BabyVision 等基准上超越 MM-Zero 4.3%，并在空间智能及代码生成等域外任务上展现出显著的泛化增益。",
+    "body_sha256": "85ac3e12d06c037e85a0e20a283dd2c73365f7c4359b18c7a33a566bcd6d2cd7",
+    "checksum": "99fbd17ff05046fdde7998dcece68bacfbfdf03fa278d65876c26bb4726a8d13",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21125,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ff834dbfbe921f1d8a8e623a2b776f265f7a6cb83ece2e4bc4fa38e52c586e09": {
+    "title_zh": "Fuse-to-Imagination：基于几何约束的渐进式空间推理",
+    "brief": "现有统一多模态模型在交错视觉推理中，常因直接生成中间视图导致几何失真或忽略跨视角证据。本文提出 Fuse-to-Imagination 范式，将渐进式场景融合与任务自适应视点想象相结合。模型首先利用早期融合视图作为上下文，逐步整合互补观测形成全局场景；若问题需要特定视角，则基于此场景上下文想象目标视图，并与文本规划交错以推导答案。为内化该能力，作者构建了几何引导的数据管线，通过重建3D几何指导视图合成并验证候选视图，生成了约31K条交错推理轨迹用于微调 BAGEL-7B-MoT。实验显示，该方法在多个空间推理基准上取得47.9%的平均准确率，较最强基线提升18.9%，尤其在跨视角关系和视点变化任务中表现显著。",
+    "body_sha256": "554e1ffc51f8d47df96a1797d8e0be641d69220d70959b28eaa685cb451698ec",
+    "checksum": "daa0b5044247f1cd114a5d777e524a435f243ad7449aaa347ca88b4c1b0c2f89",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8272,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "27682f59c374f2f604c62b6ec7b5c93c0711b6d36939316a59a104ce5e080227": {
+    "title_zh": "基于 YARA、eBPF 和主机遥测的代理辅助模块化 Linux 恶意软件检测平台",
+    "brief": "现有 Linux 防御常依赖单一信号源或静态签名，难以应对无文件攻击等隐蔽行为。本文提出一种模块化检测平台，融合 YARA 静态扫描、eBPF 运行时感知及主机遥测数据。系统通过统一事件模式进行规范化，利用确定性规则与加权异常评分算法关联多源证据，并引入代理辅助机制为分析师提供可解释的风险排序与建议响应动作，同时保留人工审批以控制高风险操作。实验在包含实验室样本与真实 ELF 恶意软件的 67 个样本集上评估，显示 YARA 与 ML 层实现 100% 覆盖，关联阶段成功生成 63/67 起事件；合成基准测试中处理延迟中位数为 3.28 ms，p95 为 15.66 ms，证明了该架构在保持低开销的同时具备较高的检测覆盖率与运营可行性。",
+    "body_sha256": "282e48c2663c6d7c279b86efe1b4be8900b42d4d34e0d0bde7fb014c56f11e5b",
+    "checksum": "b3028be162dd6587e31234f6dc24df4a895f1fe6b108457bdf1009bb2d296ef0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 4626,
+      "output_tokens": 229,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9b9fc112f043e8fb7fefbe13c96eec8701e0605dd6f4bf1eed04d1f6afbe3106": {
+    "title_zh": "UViP: 学习动作对齐的传感器效用以实现自适应视触操作",
+    "brief": "现有视触融合策略常依赖任务阶段或力反馈粗略调整注意力，难以量化具体观测对预测专家动作的贡献。UViP提出从演示中无监督提取连续、有符号的传感器效用：通过冻结教师模型在掩蔽特定传感器组后预测同一专家动作的损失变化来定义效用标签。学生网络根据历史观测预测这些效用，并以此动态调制视觉和触觉特征及引导注意力查询。这种细粒度的上下文感知机制使策略能随交互条件演变自适应地调整对各模态的依赖。实验表明，在ManiFeel基准上，将效用目标与演示窗口严格对齐相比打乱目标可提升平均成功率7个百分点；同时结合特征调制和注意力引导优于仅引导注意力。相较于Diffusion Policy基线，UViP在ManiFeel仿真中平均成功率提升11.4个百分点，在真实双臂机器人任务中提升22.5个百分点。",
+    "body_sha256": "5a835190c66eac9a292da67788c3c477283725e8a1d72a77617a9882675f5d36",
+    "checksum": "d71b6910ca05995f93647ffd96a37042cf33fc7f9d0ef8a0333b2a625247ecfa",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14636,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e4f203c1d83b0bd5a00181ae2ce9eee41f43bc9637dad57db64f1d20b2c16026": {
+    "title_zh": "OFIM：用于红外-可见光视频融合的光流驱动帧插值模型",
+    "brief": "现有红外-可见光视频融合方法假设所有源帧可用，无法在双模态帧同时丢失时生成融合结果。直接套用RGB视频插值不仅易模糊热边界、平滑时序变化，还因缺乏唯一物理真值导致监督困难。作者提出OFIM，首先利用双向光流将已知融合帧内容传播至缺失位置构建候选帧以保留融合外观；接着提取并对齐红外特征提供热引导；最后通过空间Mamba预测光流修正量与混合权重，仅对非静态区域进行校正以重建缺失帧。训练采用自监督策略，通过双向交叉重构和候选权重先验损失优化，无需缺失帧真值。实验表明，在连续5帧缺失场景下，OFIM在VideoFusion生成的M3SVD数据集上达到37.38dB PSNR，优于VTinker等主流方法，且参数量仅0.24M，推理速度最快达12.7ms/帧。",
+    "body_sha256": "bb21ce4ef40fc8574218c80aab3093fffea6403556c59e62ede6ab99b052e6ab",
+    "checksum": "3530a981e98db2d90b977ff308a4656c73a2f6fcddd4751bba77cd67e94e9873",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21683,
+      "output_tokens": 237,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "301a1de34e28c231226dfc6c31ec2d04b2cfd9b0c99288438940b9491ff357bc": {
+    "title_zh": "自动驾驶横向路径跟踪控制器的跨车辆基准测试：跟踪精度、转向振荡与计算可行性",
+    "brief": "以往横向路径跟踪控制器的评估往往受限于单一车辆模型或不同的实验条件，难以直接比较同一控制器在不同底盘配置下的表现。本研究在Unity仿真平台中复现了十种文献中的控制器，并在皮卡和跑车两种差异显著的车型上进行了1680次标准化测试。作者统一了参考路径、目标速度及评估协议，重点考察了任务完成率、横向跟踪误差、直线行驶时的转向振荡幅度以及控制器单次调用的计算耗时。通过匹配不同车辆的执行条件，研究揭示了车身质量、转向结构及轮胎参数对闭环性能的耦合影响。结果显示，Xu LQR和Seiffer Stanley在所有条件下均能完成全部任务，而Honda SVG-MPPI虽然跟踪精度尚可，但其95%分位数的调用耗时约为250毫秒，远超50毫秒的控制周期预算，证实了仅看跟踪误差不足以评估控制器的实际部署可行性。",
+    "body_sha256": "78af21b2fb670e032e2111488401c16519413b577ba04f78d9ac2b418160f373",
+    "checksum": "7c34b104ee8e2b2d4f1a84e93568e40c5ef65ec7b8a93ac3f14074f0d3b8a1ad",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20065,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c5c9a7756c0df95a89469d41b2e2ed0c8a7f1d39718066cc9d29397a2f69058d": {
+    "title_zh": "推理几何引导智能体强化学习",
+    "brief": "多轮工具调用中，仅靠最终结果奖励难以区分各步骤贡献。GEMTA 利用模型内部表示的流形几何特性进行步级信用分配。它从轨迹回报计算相对优势确定符号，再测量每次工具调用前推理片段的内在维度与信息体积，生成几何得分以动态调整该轮优势的幅度。高分段在成功时增强正向反馈、失败时减轻惩罚，无需人工标注中间步骤。在两个模型家族和六个基准测试中，GEMTA 在所有十二项评估中均优于基础策略和仅基于结果的强化学习。其中对 MiniCPM 在 AgentDiff 上的最大提升达 10.24 分，且 Qwen3.5-4B 在无显式长度惩罚下输出 token 数最多减少 40.3%。",
+    "body_sha256": "f6c4db3e69d862de3281dbfc70532b5db62983c20d63f6b05fab180dfc6c098a",
+    "checksum": "d6387068a81f6a5538fa419570a0bc567c8a3c9341445a20efe10bb2c50b897c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16816,
+      "output_tokens": 196,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
