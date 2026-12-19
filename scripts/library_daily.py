@@ -18,7 +18,7 @@ import requests
 from arxiv_collector import ARCHIVE, ArxivClient, collect, read_json, save_collection, write_json
 from paper_filter import FilterConfig, filter_papers, calculate_budget
 from paper_filter_v3 import HAN
-from paper_fulltext_fetch import acquire, private_cache
+from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_outcome
 from paper_l2_analysis import V3, canonical_json, prepare_l2, unique_json_object
 from paper_l2_dashscope import DashScopeL2Backend, RunBudget, load_profiles, token_usage
@@ -246,6 +246,22 @@ def prepare(target, result, private):
     return request
 
 
+def remaining_fetch_budget(previous):
+    """Retain four full batches of resources, charging only actual usage."""
+    if any(s["stop_reason"] or s["exhausted"] or s.get("restricted") for s in previous):
+        return None
+    cfg = FetchConfig()
+    limits = {}
+    for field, metric in (("max_requests", "http_requests"), ("max_total_bytes", "downloaded_bytes"),
+                          ("max_runtime_seconds", "elapsed_seconds")):
+        cap = getattr(cfg, field)
+        remaining = 4 * cap - sum(s[metric] for s in previous)
+        if remaining < 1:
+            return None
+        limits[field] = min(cap, remaining)
+    return replace(cfg, **limits)
+
+
 def stage1_jobs(lib, rows, archive, private):
     targets = []
     for row in rows:
@@ -259,11 +275,12 @@ def stage1_jobs(lib, rows, archive, private):
                         "planned_l3": False})
     for offset in range(0, len(targets), 30):
         previous = lib.run.get("acquisition", [])
-        if len(previous) >= 4 or any(s["stop_reason"] or s["exhausted"] or s.get("restricted") for s in previous):
+        config = remaining_fetch_budget(previous)
+        if config is None:
             lib.note("acquisition", "limit_deferred", len(targets) - offset)
             break
         batch = targets[offset:offset + 30]
-        result = acquire(batch, cache_dir=private, require_local_body=True)
+        result = acquire(batch, config=config, cache_dir=private, require_local_body=True)
         stats = result["budget"]
         stats["restricted"] = any(r["status"] in ("rate_limited", "access_denied") for r in result["results"])
         lib.run.setdefault("acquisition", []).append(stats)
@@ -589,7 +606,7 @@ def daily(lib, private, backfill_date=""):
 
 def main(command):
     today = os.environ["LIBRARY_DAY"]
-    lib = Library(Path("library"), today)
+    lib = Library(Path("library"), os.getenv("LIBRARY_EXECUTION_DAY", today), ledger_day=today)
     if command == "notify":
         if os.getenv("LIBRARY_BACKFILL_DATE"):
             return
@@ -598,8 +615,14 @@ def main(command):
     elif command == "update":
         day = os.getenv("LIBRARY_BACKFILL_DATE", "")
         try:
+            before = {pid for pid, row in lib.rows.items() if row.get("report")}
             daily(lib, private_cache(Path(os.environ["RUNNER_TEMP"]) / "library-private"), day)
             lib.batch.pop("failure", None)
+            rows = list(lib.working_rows())
+            if (any(r["status"] in ("pending", "fetch_pending") for r in rows)
+                    and not any(r.get("report") and r["id"] not in before for r in rows)):
+                print("::warning::Pending L2 papers but no new readable reports this invocation. "
+                      "Check ledger " + today + " and acquisition limits.")
         except Exception as error:
             if day and lib.backfill_ids is None:
                 raise SystemExit("Backfill not started. Check date, eligible archive and configuration.") from None

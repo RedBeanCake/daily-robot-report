@@ -91,6 +91,10 @@ jobs:
           keep_files: false
 
   library:
+    permissions:
+      actions: read
+      contents: write
+      pages: write
     if: >-
       (github.event.schedule == '0 2 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.external_only)) &&
       vars.PAPER_LIBRARY_ENABLED == 'true' && inputs.paper_ids == '' && github.ref == 'refs/heads/main'
@@ -107,11 +111,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Pin ledger to original workflow run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          python -m scripts.library_day "$created" >> "$GITHUB_ENV"
       - name: Prepare library
         run: |
           test -f library.js
           python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
-          echo "LIBRARY_DAY=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_ENV"
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
       - uses: actions/cache/restore@v4
