@@ -6339,5 +6339,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "626e5bcf72e7838a673012b1a4c7222de61e91b1e19c1feb2a951178d468974e": {
+    "title_zh": "Ω-GS：面向 3D Gaussian Splatting 的学习式方向剔除",
+    "brief": "现有 3DGS 加速多依赖全局剪枝，但这会保留所有视角下哪怕仅对单一视图有贡献的冗余基元；而传统的逐视图剔除往往基于预计算可见性或固定阈值，无法与高斯属性联合优化。本文提出 Ω-GS，为每个高斯基元学习一个一阶球谐方向门控，定义其有效视锥范围，在投影前根据当前视角方向直接跳过无关基元。训练采用软到硬的二阶段方案：先通过可微门控与渲染代价惩罚联合优化属性以补偿被剔除基元的贡献，再冻结门控参数微调高斯属性。实验表明，在匹配渲染速度下，该方法相比进一步剪枝能带来更高的重建质量。例如，在 Mip-NeRF 360 场景上，结合 HiGS 光栅化器时，相对于未剪枝的 3DGS 最高实现了 11.9 倍的帧率加速。",
+    "body_sha256": "89cf3d0efa47990044cc25668029b18bebecb8cfc858fac89136f9b51c876922",
+    "checksum": "a3994a1b4314406282540f46891aa37acbab3dd19081c3a0e41f9aeeb51a0b2a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 117816,
+      "output_tokens": 237,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "363a2f3a802679d4f17824f91147008c5b3c2ea040dee800d3fd365f6198a2ff": {
+    "title_zh": "为何 JEPA 与 LeJEPA 在每个全局最优处都可能失效：预测性表征学习的数学不可能性结果",
+    "brief": "现有研究多关注对比学习或自监督预训练在特定分布下保留慢变特征，但常假设优化能同时捕获所有可预测信息。本文指出这一假设的漏洞：作者构造了包含高持续性背景和低持续性任务因子的平稳过程，证明在白色标量自预测和两视图 LeJEPA（含 SIGReg 正则）目标下，所有全局最优编码都只依赖背景而完全丢弃任务因子。通过分解条件期望误差，发现保留任务因子的预测损失代价高于背景，导致优化器必然选择“无用”的背景代码。主要结果显示，在该设定中，尽管输入允许 99% 的任务准确率，任何全局最优编码的下游分类准确率仅为 1%，且在极小的正超额损失范围内，相同损失值对应从 1% 到 99% 的巨大性能差异，揭示了预测损失低并不保证下游任务可解。",
+    "body_sha256": "4e279a3a7029d429e0989e706f0c6538847a1185d2b51711c9c0fa6d17998564",
+    "checksum": "ffbdeee5c5e39b342dc7529cfd761f033a4ca3d00a83ed357d8fe9bf0c8b20c1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19526,
+      "output_tokens": 230,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "31211dac5e12cb7a947fa096e5647bd88e560ec6dcf92a3b58e7f0569ec95754": {
+    "title_zh": "FeatMode：视觉表征的条件蒸馏",
+    "brief": "现有方法将多个异构教师模型压缩为单一学生网络，迫使学生在蒸馏阶段就调和不同教师的分歧，导致最终只能输出一种固定的折衷表征，无法兼顾各任务的最优特性。作者提出条件蒸馏框架 FeatMode，在冻结骨干网络上引入特征聚合器，通过可学习的模式嵌入向量对学生输出进行条件化调制。训练时，每个教师对应一个特定的模式嵌入，学生被要求根据当前嵌入复现该教师的特征分布；推理或下游适配时，只需优化低维嵌入即可切换至最适合当前任务的表征模式，而无需重新计算骨干网络。实验表明，FeatMode 在语义分割、深度估计及对应关系查找等互补任务上，性能均逼近各自领域的最佳教师模型，且比固定蒸馏基线更忠实地保留了教师间的差异化特征结构。",
+    "body_sha256": "1d6d27468b6f7c6e9c9f200475b1d6fc08eca9fd144dc54b2e3fdd2d23e4404c",
+    "checksum": "b50cfb139ad057cc104cff2351da5145d1845062e81baccf8f29b43c2c4967c5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18760,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5052fb9b2c0291165d01704a88da5236ad3f437b228b145afa39fddabb4877f3": {
+    "title_zh": "通过可行线性化实现组合赌博机的近似遗憾",
+    "brief": "现有将离线近似算法转化为在线学习器的方法，往往依赖多线性扩展的导数等量，这些量在约束下可能对应不可行集合，导致无法从单次可行观测中无偏估计。本文提出“可行线性化”框架，要求近似保证中的线性项系数必须是可行动作值的固定线性组合，从而确保每个坐标都能通过探索可行探针来无偏估计。作者设计了基于镜像下降的算法，利用探针自身获得的奖励抵消高方差估计带来的二阶代价，实现了不依赖时间步长的 $O(T^{2/3})$ 期望 $\boldsymbol{\frac{1}{e}}$-遗憾界。实验表明，该框架能处理基数、拟阵及背包约束下的次模最大化，并在个性化保留价格问题中达到对数级最优遗憾。",
+    "body_sha256": "7f2ba8a83f1a504c07b4eec767b9b38b3242f47d75d827adb0e4b9c54b4c85c0",
+    "checksum": "7bf04c71f5a050a29e6774a6b9377c3e3c7d75b9f498aad6388c58fc8ef6dfe1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 53593,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bc2d78b603527547c30d394a76141f416a2dee07a84071aafc13c38362663502": {
+    "title_zh": "加速视觉生成：扩散强化学习规模化的观察、洞察与配方",
+    "brief": "现有扩散强化学习（如Flow-GRPO和DiffusionNFT）在规模化时面临效率低或不稳定的问题。作者提出统一视角，将算法视为连续时空中的策略优化，通过“输出力”到“参数梯度”的转化机制分析其缺陷。针对反向过程RL中低噪步主导更新但信用分配错误的问题，提出Flow-GRPO-Fast，仅在高噪步进行随机采样训练以提升效率；针对正向过程RL中隐式一致性力导致奖励崩溃的问题，解析了双分支与EMA的作用，并引入DiffusionART以自适应消除该力。实验表明，Flow-GRPO-Fast在GenEval上以更少计算达到更高分数，而DiffusionART-Flash在不牺牲性能的前提下实现了25倍的训练加速。",
+    "body_sha256": "a09b346d06646c3d44d65ab06d7ebaa4b2363b9adc840ec9f6deefea87a6bc32",
+    "checksum": "a93eecc1dd498a4ef72c906b8dd9bee095d051011c298e80326cb276f7567df9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17261,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bfba44787cb6647251e393736c7b9118f3dbb58a1a9eca4a33ffe654ba9fe933": {
+    "title_zh": "快速权重外部记忆",
+    "brief": "现有长上下文方法多依赖动态扩展的KV缓存或需反向传播的测试时训练，导致显存线性增长或计算开销大。作者提出FWEM，在预训练语言模型旁挂载一个固定大小的MLP作为外部神经记忆。通过新增的快速权重编程头，模型在前向传播中直接将溢出上下文的隐藏状态映射为记忆权重的残差更新；读取时，利用门控机制将记忆查询转化为“记忆token”注入输入流。该设计无需测试时梯度即可实现持续学习。实验表明，在BABILong QA1（512K长度）上，FWEM在保持恒定显存的同时准确率达14.0%，与YaRN全上下文持平，显著优于8K窗口基线（3.0%），验证了其在长程信息召回上的有效性。",
+    "body_sha256": "e5d2e119a614fb021dc1b42cb9673e4a9259376da6491a28ee3f2511e1c022fc",
+    "checksum": "38b8ca6faff2cbfd26b6409f0989486c0fbd8c0d516c7d290ea8755ed502f68d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21007,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a37165b0646b1220774e2142ae1e411ae86738a55f35b894ed6ae82c192b5f59": {
+    "title_zh": "基于学习的无传感器自适应导纳控制方法用于双臂协作操作",
+    "brief": "传统双臂协作导纳控制依赖昂贵的力/扭矩传感器，且固定刚度参数难以兼顾轨迹跟踪精度与交互柔顺性。本文提出一种无传感器的自适应框架：首先利用动量观测器估计外力，并引入三层神经网络补偿模型误差导致的残余噪声；随后，在MuJoCo仿真中训练PPO策略，根据实时估计的交互力动态调整笛卡尔空间的平移刚度，最后迁移至真实xArm7机器人执行。实验表明，该方法有效降低了力估计噪声，并在物理交互中实现了优于固定低刚度的跟踪精度，同时避免了高刚度下的震荡现象。",
+    "body_sha256": "09a03ebc193f3b8c17c25cf2cce17a9a5e34aa2fa93ed548de9e53709d67111e",
+    "checksum": "8eb0215c3f8246efa7d647f21137637782289bfdfaaeeb4def67f405be799164",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7638,
+      "output_tokens": 154,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7df45632067933437c3615bed810ab3897647ed4337b3824a09920e29973a5f5": {
+    "title_zh": "HPC调度中作业时长预测的调度器感知评估",
+    "brief": "现有研究多关注提升作业时长预测的准确率，但鲜有探讨这些改进如何转化为实际调度性能的提升。本文通过集成多种机器学习预测模型与常见调度策略（如SJF、EASY Backfilling），在真实负载和高压模拟场景下系统性地研究了二者关系。研究发现，全局预测误差指标（如MAE）与调度性能之间缺乏稳定的线性关联；在高负载下，调度质量主要受局部队列排序错误驱动，错误的相对顺序会引发级联延迟。为此，作者提出了两种“调度器感知”的排序损伤指标（OD_AWT和OD_ASD），它们量化了预测误差对队列重排的结构影响，显式考虑了资源竞争、阻塞潜力及队列组成。实验表明，相较于传统指标，新指标能更准确地预测平均等待时间和减速比的变化，揭示了预测精度与系统效能间的脱节，倡导面向决策的评估方法。",
+    "body_sha256": "a5f126d95226d0eee66cb0ed4f568169cf448a3e0b71c58b62a2c5f5c98dd481",
+    "checksum": "ff1c722470bbd885f8b5122c21cbb62fbf7b2a8dc8040f90fb10ba56985e632c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 37851,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eebcd9ed353622aa7a8bef7330accf2cdda25a4444b69b1f52185b0d1c320e0f": {
+    "title_zh": "通过重根 Levin 树搜索实现更快的搜索与学习",
+    "brief": "在自举式搜索-学习场景中，现有的 Levin Tree Search (LTS) 难以利用可分解为子任务的搜索空间，导致路径概率随深度指数衰减。作者提出 root LTS，引入一个可学习的“重根器”组件，在搜索树的每个访问节点上启动虚拟 LTS 实例，并根据重根权重进行时间共享。这种机制隐式地将全局搜索分解为软子任务，避免了显式定义子目标或宏动作。结合鲁棒性归一化保证最坏情况下的性能，并推导了联合优化策略和重根器的凸损失函数。实验表明，该方法能在仅3000个未解题目的情况下，1分钟内学会解决所有随机 Rubik's Cube；它是首个从零开始成功自举解决 Rubik's Revenge (4x4x4) 的算法，且在 Boxoban Hard 上的扩展次数比先前方法少6倍。",
+    "body_sha256": "af6e40b2824c8cfeb0b06cb31f388b4f5f70ae883a722fb2e19814b27bbe6327",
+    "checksum": "c5804fb32327618226fd31d32e261a5dbe0f0814d5353c4c817e39ff290fcc44",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25888,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08633a3af5f398c72550997f1a5a3acbbcaf746ab7dd3f1d73f6e97d6f913cf2": {
+    "title_zh": "Safety Handshakes：面向分层具身系统的双向安全保证",
+    "brief": "现有具身系统的各层安全机制（如底层物理约束与高层语义推理）往往独立运行，难以应对动态演变的风险。作者提出 Safety Handshakes 架构，在自主控制栈旁并行部署安全守护层级，通过可执行、版本化的“假设-保证”协议进行双向协调。高层将语义义务细化为底层可执行的物理约束，底层则向上反馈假设失效或执行受阻的证据，驱动安全义务的动态修订与恢复。该设计解决了跨抽象层和时标的信息孤岛问题，确保在满足时序约束的前提下实现组合式安全保障。实验覆盖机械臂操作、多旋翼飞行及有人驾驶飞机，结果显示相较于独立运行的守护机制，协同保证使模拟环境中的安全违规率降低了一个数量级，显著提升了复杂场景下的任务安全完成率。",
+    "body_sha256": "bc92a40692231a611ae6151cbb06d6b424f83ecf2a4989c4d3ef8f65028888c8",
+    "checksum": "fcb1d9b6fe8e1a2ddeb5d83ccde66958d67cb730a1801c56a42d3e7dd7c84777",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11527,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
