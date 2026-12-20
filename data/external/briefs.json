@@ -8705,5 +8705,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "0961e2adb8c790e368d7d7fb2f17bffb5f8dbd4d3d093f1da5d3e3ae0d599fa7": {
+    "title_zh": "NeuroEdge SoC：基于CNN的EEG癫痫检测器中硬件/软件划分的延迟-资源权衡特性分析",
+    "brief": "现有专用癫痫SoC通常将特征提取器硬连线，而通用AI处理器主要依赖GPU/CPU平台，缺乏在小型SoC上对CPU与加速器边界进行细粒度剖析的研究。作者构建了一个基于MicroBlaze和Spartan-7 FPGA的系统，核心创新在于利用短时傅里叶变换（STFT）本质上是带步长的一维卷积这一特性，设计了一个共享卷积引擎同时处理频谱前端和CNN推理。通过逐步将CNN点积、量化DFT及功率计算从软件迁移到硬件，并在C3分区中将DFT内核常驻于片上BRAM以消除重复传输开销，实现了同一比特流下的四种软硬件划分配置。实验表明，该设计将单次决策的中位延迟从1218.0毫秒降低至540.8毫秒（加速比2.25倍），且在CHB-MIT数据集的所有448次决策中与软件参考模型的报警结果完全一致，揭示了在低算力边缘设备上，数据搬运而非算术吞吐量才是限制实时性的主要瓶颈。",
+    "body_sha256": "f7970316a22746f5b165ae2b4233780edd2e82a5d34918aa6e6a6f078c00ce1d",
+    "checksum": "91be12dd236a11ed4108da3856c185e43b6a1194135f70d2b0261a042ec1e0c9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11493,
+      "output_tokens": 261,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5313348b1b5d2e96fd09f4814b4c0f054e2ff5e57e06f0b7f87b6acb18a6f32a": {
+    "title_zh": "ToolKV：将工具等待转化为程序化工具调用代理的调度机会",
+    "brief": "现有服务系统在代理执行工具时，仅依赖历史耗时或元数据估算 KV 缓存复用时机，导致 HBM 闲置或恢复延迟。ToolKV 利用程序化工具调用（PTC）暴露的残余执行计划，动态重构剩余依赖链以预测请求返回时间，并依据新提示词后缀的计算窗口决定缓存恢复策略。系统将 KV 恢复拆分为工具执行期间的部分 Bulk 预取和返回后与后缀 prefill 重叠的 Layerwise 加载，结合排队与迁移成本优化 CPU/GPU 放置。在 Qwen3-32B 和 H200 GPU 测试中，相比 Continuum，ToolKV 在四种到达率下将平均模型服务时间降低了 34.1–47.9%。",
+    "body_sha256": "d70bed7e5a3365931168a620b642b410ac714b3010460d44d54aa3a3efd23da2",
+    "checksum": "9ab6e15ae384b0bee0059a8079442eaec0f9c7ae877305c8d9debc7b5ee07ec5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11124,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "94ffeed5676379a6700fae8da98474b2926cc1438ac266aeb6bb727ad8796a66": {
+    "title_zh": "AdvCoT：通过劫持推理轨迹越狱大语言模型",
+    "brief": "现有越狱攻击多依赖扰动输入表面或迭代优化提示词，易触发安全过滤且查询开销高。作者指出当前安全对齐主要约束零样本直接问答，却难以防御嵌入在结构化推理链中的恶意意图，存在对齐粒度不匹配问题。为此提出 AdvCoT 框架，利用离线未对齐辅助模型生成语义相近代理任务的显式因果推理轨迹，将其作为少样本上下文示例注入目标模型。这种设计将恶意目标分解为连贯的分析子步骤，诱导目标模型自回归延续该推理模式而非触发默认拒绝，从而在单次查询下实现黑盒越狱。实验显示，在 HarmBench 和 StrongREJECT 基准上对六个前沿模型平均攻击成功率达 90.06%，显著优于基线方法，并对多种主流防御机制保持鲁棒性。",
+    "body_sha256": "bcad5e2252778aaede765305652b310f619b125a28a734a3315211d4e2948ad9",
+    "checksum": "18ab0d800cfa081f0ee98fc960c58c2a7af7ad358e21eb79c1094624e3095b21",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11953,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f4313bf5ebec54f95152c3359fb53323302fe9816787f68d7840898842dd774c": {
+    "title_zh": "前沿视觉语言模型在同一任务的不同表征下表现出参差不齐的性能",
+    "brief": "现有交互式基准测试通常固定单一观察格式，或仅粗略对比文本与视觉输入的整体成功率，难以区分是任务本身困难还是模型对特定呈现方式存在依赖。MultiNet v2.0 在保留迷宫布局、机制和动作空间完全一致的前提下，引入钥匙-门、开关-闸门、传送门及动态干扰等复合机制，并设计了五种观察接口：三种文本表征（自然语言坐标、ASCII、JSON）和两种视觉表征（2D俯视、3D第一人称加初始地图）。该设计旨在控制变量，专门评估前沿模型在零样本条件下，面对同一环境不同投影时的能力一致性。实验显示，Claude Opus 5.5 和 GPT-6 Astra 在所有文本接口下几乎完美解决所有迷宫，但在视觉接口下性能显著下降；有趣的是，尽管2D视图提供全局更新信息，两模型在3D第一人称视角下的完成率反而更高，且轨迹分析揭示了聚合指标掩盖下的导航循环、机制交互失败及效率差异。",
+    "body_sha256": "81a66b8a9de7914bad1e62ac1b6525789c5bdd892242f64009f6a261f0c03f37",
+    "checksum": "c6bf58cc5c269f69577180ce6acc867764b7b602d82e5da0a6f0cf8c6aaf6632",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16394,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "281817117fb3c598c3f1d5fea967720ce2913d0e95f48627c4ceae06ba54d494": {
+    "title_zh": "Audio-NSP：面向大型音频语言模型的数据中心半自回归生成",
+    "brief": "针对现有方法中非自回归架构需从头预训练、多token预测引入额外开销且易致音质退化，以及文本与音频熵差异导致统一并行解码失效的问题，作者提出Audio-NSP框架。该方法不改动模型结构，仅通过数据中心的监督微调实现半自回归并行生成。具体而言，在训练时于序列后追加锚点-掩码块，配合定制注意力掩码让块内双向可见、块间隔离，并保留原始位置编码以学习并行预测；推理时采用模态感知动态截断策略，依据置信度自适应决定接受长度，对低熵文本设严格阈值、高熵音频设宽松阈值。实验显示，该方案在ASR任务上最高加速3.42倍且WER增幅显著低于MTP基线（如AIShell-test仅+0.35%），在TTS任务中以约1.9倍加速保持更高保真度。",
+    "body_sha256": "91559175b2c199389be983263adcd5e417880600af876804289f1a98a11afe95",
+    "checksum": "f7b443ecdce01577ae7f2c4f67d221430020cac748ea081ebee3e62961ebc20c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8862,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5eb6b601104b53e4a0012c684a40a3df1b7984ef6d3857dda9b9315c9031cb5a": {
+    "title_zh": "面向不规则多元时间序列预测的查询结构扩散模型",
+    "brief": "现有针对不规则多元时间序列（IMTS）的概率预测方法，多需将数据映射至固定网格或在潜在空间中进行扩散，这往往扭曲原始时间间隔或引入重建误差。QSDiff直接在原始不规则的未来查询值空间执行扩散，避免网格化与潜变量压缩。其核心改进在于：前向过程采用尺度感知连续噪声，依据物理时间间隔构建相关扰动，并随扩散阶段动态调整相关性范围；反向生成时引入查询子集一致性正则化，以全量查询集的预测为基准对齐随机子集的预测，解决联合生成中的分布不一致问题。实验表明，在MIMIC、PhysioNet’12等四个真实数据集上，QSDiff在确定性预测中取得最低MSE，且在概率预测指标CRPS上平均优于次优基线5.47%，验证了其在保留不规则时序结构下的优越性。",
+    "body_sha256": "3cfd454221065b884828417226f73ad296f2b64ceeaa259a1502e3e3eb6aadde",
+    "checksum": "12333020f9817d2a9f178fd09e9d9887d453cfc54a7e3f659c2e9b295ebd5039",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29352,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a0dd7b24caaecf6c439ce7a2e69fb4f210350e86aa9aeb46d71f0a0eaae17041": {
+    "title_zh": "Koopman 引导的扩散模型用于概率时间序列预测",
+    "brief": "现有基于 DDPM 的时间序列预测方法直接在观测空间注入高斯噪声，这种各向同性的扰动会破坏连续动态系统的内在演化规律，导致中间状态偏离真实轨迹。作者提出 KoopDiff，将生成过程限制在通过 Koopman 算子理论构建的线性不变子空间中。具体而言，先利用编码器-解码器结构和动力学子空间对齐目标学习稳定的表示空间，再通过解析的动态模式分解计算 Koopman 矩阵以生成确定性未来预测作为动态先验。随后在该线性子空间内执行条件扩散，使噪声沿系统主导转移方向传播而非随机破坏连续性。实验表明，在八个真实数据集上，KoopDiff 显著优于包括 CW-NsDiff 在内的最先进基线，例如在 ETTm2 数据集上 QICE 指标降低 53.3%，且推理效率大幅提升。",
+    "body_sha256": "6a29594e1adbf3eb34f0dd07e1a95cb42e9da87f0cbe946160e49fe816b6ea10",
+    "checksum": "c41ccb709d56e0ad56ccfb1a90b5b0990664ebb86aafd736489ec3ee24df059b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25179,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3416dcd2e2c716a18f8a4261330b4e9fb921853e0bd91e0ba667ea7af615cf40": {
+    "title_zh": "具有体积保持特性的 Nambu 世界模型",
+    "brief": "传统世界模型在长时程预测中常因隐状态体积坍缩导致误差累积，而基于单哈密顿量的方法难以同时约束多个守恒量。NWM 引入 Nambu 动力学，通过两个可学习的标量不变量定义连续隐状态演化，确保固定动作下双守恒与相空间体积不变。为解决离散化破坏几何结构的问题，作者采用二阶 Strang 分裂方案，将动力学分解为五个精确求解的剪切子流依次更新隐变量块。该设计在数值上严格保持隐状态体积，防止长期 rollout 中的分布畸变。实验在图像输入的平面双体任务上验证，NWM 在32步自主预测中取得最低 NRMSE（0.302），优于 WM 和 LeHami，且在推理步长变化时表现出更强的鲁棒性。",
+    "body_sha256": "46af242e5db83c49c7c194ed35a65a6d094398aea39a828e7f956243cadea5ec",
+    "checksum": "99b85f22256b1bb1f83e4f9736aca3ea6996da310fbea63b5c37df19b75cf286",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12855,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e4aaf0fc8a99430d47c28fb9ab48fff8d14267d9ceb5f712e2c869afe8205a4b": {
+    "title_zh": "从局部编辑到仓库闭环：LaTeX 写作智能体的基准测试与进化技能",
+    "brief": "现有方法多聚焦于 LaTeX 的局部编辑或单一任务，缺乏对完整论文仓库的全局一致性维护及闭环验证机制。本文提出 TexAgent-Skills，通过引入运行、同步和交付三种闭环状态定义可靠写作标准，并基于失败反馈迭代优化领域知识与工作流以解决跨文件一致性问题。同时构建包含750个仓库级案例的 TexAgentBench 用于评估。实验显示，在 Kimi Code + K2.6 配置下，该方法将平均 Completion 指标从无技能状态的 0.614 提升至 0.856，显著增强了智能体处理复杂文档任务的可靠性。",
+    "body_sha256": "f777dcec1a1cd6a14ea10b6d54204591c14958ed5fd148a10568ca3621e9b447",
+    "checksum": "22fffa63257a370cd999f8f0d7e64d5badb2062aefdbbd70347396e5f449206c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11086,
+      "output_tokens": 171,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f7a090ca36fe0b9318d8331c4e922de645d5618ff5bef5c490ccb8339b77bb8a": {
+    "title_zh": "SOFT-VLA：面向无本体感知软体机器人控制与持续操作任务的视觉-语言-动作策略",
+    "brief": "现有软体机器人控制常依赖难以集成的本体传感器或外部标记，且主流VLA模型多针对刚性机械臂设计。作者提出SOFT-VLA，一种紧凑的多模态策略，直接根据视觉观测、任务目标和上一时刻气压指令预测气压变化序列，无需物理标记、嵌入式传感器或显式机器人模型。该方法利用ResNet提取图像特征，结合MiniLM编码语言指令，通过空间注意力机制将视觉特征聚焦于目标物体，并引入演示重放机制以缓解持续学习中的灾难性遗忘。在MuJoCo仿真环境中，针对双模块AM I-Support软体机械臂进行轨迹跟踪和抓取放置实验。结果显示，SOFT-VLA在六个未见形状上的平均跟踪误差为1.60 mm，三物体连续抓取准确率达83.3%，均优于Diffusion Policy和RDT基线，且训练时间大幅缩短。",
+    "body_sha256": "dee74848f92348a65c0e3c13837b1d72f73eba5e8c4001363830988ac15c485e",
+    "checksum": "ec5c279f1824d3e832c5880275abe5d1f9f16a8a0ceb6bde75acf0a04bcadf47",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10657,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
