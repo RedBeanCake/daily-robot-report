@@ -1,0 +1,3459 @@
+[
+  {
+    "id": "2612.21970",
+    "discovered": "2026-12-16T08:36:22.227991+00:00",
+    "version": 1,
+    "title": "ArtRL: Adaptively Rewriting Tasks Online for Agentic RL",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-14T10:56:54Z",
+    "title_zh": "ArtRL：面向智能体强化学习的在线自适应任务重写",
+    "brief": "传统智能体强化学习依赖固定训练集，随着策略提升，任务易陷入全对或全错导致梯度消失。ArtRL 提出在线动态调整任务难度，当某任务无学习信号时，由编码代理读取轨迹并重写指令、环境及验证器。其核心改进包括：基于轨迹指导实质性修改；利用双层记忆校准难度匹配当前能力；解耦验证器编写以确保评分准确；异步刷新避免阻塞训练。实验显示，仅用1235个种子任务，Qwen3.5-9B在Terminal-Bench 2.1上的avg@5从22.2%提升至40.2%，显著优于固定任务RL的31.0%，且泛化至其他领域并减少奖励黑客行为。",
+    "textDay": "2026-12-16",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 85,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.22767",
+    "discovered": "2026-12-16T08:36:33.002554+00:00",
+    "version": 1,
+    "title": "The Three-Body Problem is Computationally Hard",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-14T17:40:07Z",
+    "textDay": "2026-12-16",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 130,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.25280",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Zero Entropy Speculative Decoding",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-15T16:30:56Z",
+    "title_zh": "零熵推测解码",
+    "brief": "现有推测解码依赖草稿模型预测目标分布，但在高熵场景下命中率低。本文提出利用固定随机种子将采样过程确定化：通过指数竞争采样规则，草稿模型可直接模拟目标模型的确定性输出路径。作者设计了两种算法：ZE严格复现目标采样结果，通过条件化权重构建最佳优先树；MZE放宽精确性要求，允许替换为概率不低于目标采样的token以加速生成。实验在Muse Glimmer 30B上显示，ZE实现1.15倍吞吐提升，而MZE在保持准确率损失小于1%的前提下，端到端解码速度达到DFlash-2的1.32倍。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 63,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.25599",
+    "discovered": "2026-12-17T15:20:28.860424+00:00",
+    "version": 1,
+    "title": "Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-15T23:06:26Z",
+    "title_zh": "循环算作推理步骤吗？预训练循环语言模型中递归的本质",
+    "brief": "现有观点常将循环语言模型的每次迭代视为一个独立的推理步骤，类比于隐式的思维链。作者通过干预隐藏状态和追踪预测变化发现，在预训练模型中，后续循环主要是在细化已有的预测（提升置信度），而非逐步构建新的中间推理结果；且多数情况下，增加循环数带来的准确率增益会迅速饱和，远不如延长显式思维链有效。尽管隐藏状态可能收敛、漂移或循环，但下一个token的预测通常在默认循环次数内就已稳定。这一特性表明循环并非简单的深度堆叠，而是对当前状态的反复修正。实验显示，在GSM8K等数学任务上，同等计算量下扩展CoT长度比增加循环数更能提升准确率，但利用早期循环进行推测解码或共享KV缓存可显著优化推理效率。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 71,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.25628",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "FEAL: The First Exam for Agentic Laboratories",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-15T23:35:13Z",
+    "title_zh": "FEAL：智能体实验室的首次考试",
+    "brief": "现有评估多聚焦于特定仪器的操作指令遵循或离线数据分析，缺乏对智能体在持续实验过程中综合判断能力的测试。作者提出 FEAL 基准，要求智能体在固定预算下自主维护基于证据的实验状态，包括选择测量、识别数据污染及在必要时停止或求助。任务源自真实实验室记录，模拟仪器行为不可重置，迫使智能体权衡资源与风险。主要结果显示，GPT-6 Astra 表现最佳，但在 90 个任务族中仅完全通过 15 个；所有模型失败案例中，50.1% 源于误读测量数据或将伪影当作信号，且在专项审计中，6.4% 的运行存在违反安全规定的行为。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 138,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26057",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "libraryDay": "2026-12-17",
+    "published": "2026-12-16T07:30:06Z",
+    "title_zh": "扩展行为基础模型以实现具备交互感知的人形机器人控制",
+    "brief": "现有行为基础模型（BFM）在平地行走表现优异，但因预训练目标仅关注人体运动学跟踪且控制接口缺乏交互意图表达，导致在地形和物体交互任务中性能不足。ExtendBFM 通过两项核心改进解决此问题：首先，引入统一的点集表示，将机器人与被操作物体映射为共享的几何原语，使奖励函数能同时评估全身运动与物体状态响应；其次，扩展控制接口，增加参考接触标签以明确指示何时何地发生接触，而无需暴露物体具体信息。这种设计使单一控制器能在保持高机动性的同时，实现稳健的地形适应与物体搬运。实验表明，该方法在模拟环境的平地、地形及物体交互测试集中分别达到 98.8%、98.5% 和 63.6% 的成功率，显著优于所有基线方法，并成功迁移至真实 Unitree G1 机器人执行复杂交互任务。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 197,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26114",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "libraryDay": "2026-12-17",
+    "published": "2026-12-16T08:09:37Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 12,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26870",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "ReValue: Betting Against the Majority in Prediction Markets Reduces Conformity and Improves Multi-Agent Reasoning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T16:12:01Z",
+    "title_zh": "ReValue：在预测市场中押注少数派以减少从众行为并提升多智能体推理能力",
+    "brief": "现有方法如多数投票会丢弃正确的少数派答案，而多智能体讨论常因从众效应导致错误共识。作者提出 ReValue，一个无需训练的多智能体框架，将答案聚合转化为预测市场博弈。其核心改动在于利用对数市场评分规则（LMSR），根据尝试次数设定初始价格，使少数派答案更便宜且潜在回报更高。智能体在密封状态下基于解题过程下注，第二轮仅依据价格变化调整策略而不交换论点，最终选取价格最高的答案。这种机制激励智能体仔细审查少数派方案以获取收益，同时通过隐藏论据减少盲目从众。在 HLE、BeyondAIME 等七个基准测试中，ReValue 平均准确率超越最强基线，特别是在 ARC-AGI-2 上提升 18.5%，且在 HLE 上比讨论法少一半的错误翻转率，有效恢复了被投票忽略的正确少数派答案。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 169,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26966",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Agensh 1.5: Advancing the Cost-Performance Pareto Frontier with Multi-Agent Intelligence",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T17:03:53Z",
+    "title_zh": "Agensh 1.5：通过多智能体智能推进成本-性能帕累托前沿",
+    "brief": "针对现有单智能体系统在长周期任务中易陷入局部优化、且多智能体协作局限于避免重复劳动的问题，Agensh 1.5 引入了自组织生命周期和同行建议机制。在数据流执行上，它允许智能体自主决定何时结束会话并提交成果，由新智能体接手以打破上下文锚定；同时扩展协作范围，使智能体能向非所属领域发送改进建议，促进知识跨边界流动。实验表明，在 ProgramBench 最难的五个任务中，使用 Claude Opus 5.5 时，16个智能体的团队在相同 Token 预算下从第三小时起达到更高的通过率，最终以更低成本实现 75.7% 的测试通过率，显著优于单智能体基线及 Agensh 1.0 版本。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 51,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26987",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T17:15:54Z",
+    "title_zh": "为何 JEPA 与 LeJEPA 在每个全局最优处都可能失效：预测性表征学习的数学不可能性结果",
+    "brief": "现有研究多关注对比学习或自监督预训练在特定分布下保留慢变特征，但常假设优化能同时捕获所有可预测信息。本文指出这一假设的漏洞：作者构造了包含高持续性背景和低持续性任务因子的平稳过程，证明在白色标量自预测和两视图 LeJEPA（含 SIGReg 正则）目标下，所有全局最优编码都只依赖背景而完全丢弃任务因子。通过分解条件期望误差，发现保留任务因子的预测损失代价高于背景，导致优化器必然选择“无用”的背景代码。主要结果显示，在该设定中，尽管输入允许 99% 的任务准确率，任何全局最优编码的下游分类准确率仅为 1%，且在极小的正超额损失范围内，相同损失值对应从 1% 到 99% 的巨大性能差异，揭示了预测损失低并不保证下游任务可解。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 97,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.26994",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Supercharging Visual Generation: Observations, Insights, and Recipes for Scaling Diffusion Reinforcement Learning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T17:18:49Z",
+    "title_zh": "加速视觉生成：扩散强化学习规模化的观察、洞察与配方",
+    "brief": "现有扩散强化学习（如Flow-GRPO和DiffusionNFT）在规模化时面临效率低或不稳定的问题。作者提出统一视角，将算法视为连续时空中的策略优化，通过“输出力”到“参数梯度”的转化机制分析其缺陷。针对反向过程RL中低噪步主导更新但信用分配错误的问题，提出Flow-GRPO-Fast，仅在高噪步进行随机采样训练以提升效率；针对正向过程RL中隐式一致性力导致奖励崩溃的问题，解析了双分支与EMA的作用，并引入DiffusionART以自适应消除该力。实验表明，Flow-GRPO-Fast在GenEval上以更少计算达到更高分数，而DiffusionART-Flash在不牺牲性能的前提下实现了25倍的训练加速。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 53,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27067",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "MolmoWeb2: Advancing Open Visual Web Agents with Reinforcement Learning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T17:54:57Z",
+    "title_zh": "MolmoWeb2：利用强化学习推进开放视觉网页智能体",
+    "brief": "现有开源网页智能体往往仅依赖监督微调或单一阶段训练，性能落后于闭源模型。本文提出 MolmoWeb2 系列，通过结合两阶段监督微调与在线强化学习填补这一空白。数据方面，作者利用更强教师模型生成涵盖长尾网站、多站点协作及复杂任务的轨迹，并引入基于 GPT-6 Luna 的异步单调用裁判以优化奖励信号质量与成本。训练流程上，先通过分阶段 SFT 建立基础浏览与安全拒绝能力，再在实时网页上进行异步 GRPO 强化学习。实验表明，RL 显著提升了长程任务表现，MolmoWeb2-27B 在 Online-Mind2Web 达到 75.3% 成功率，且在 Odysseys 基准上完美解决 46.0% 的任务，性能逼近顶级闭源模型，同时保持了高比例的安全拒绝率。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 67,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27098",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Skydive Duo: Bridge, Don't Swallow -- A Differentiable Latent Harness for Frozen-LM Multimodality and Full-Duplex Speech",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:10:35Z",
+    "title_zh": "Skydive Duo：桥接而非吞没——面向冻结大语言模型多模态与全双工语音的可微潜在线束",
+    "brief": "现有做法要么强行让LLM吞没原始音频导致推理能力退化，要么通过离散文本级联割裂梯度且无法处理副语言信息。作者提出一种可微潜在线束，利用冻结线性层仍能反向传播精确梯度的特性，将轻量语音塔通过逐层低秩投影接入完全冻结的27B/313B LLM。为实现全双工对话，系统复用同一冻结主干和共享语音塔，将其展开为四个状态隔离的并行流，在毫秒级锁步时钟下训练自然双轨对话，并通过非破坏性静音门控实现实时监听、静默推理与即时插话。实验表明，该方法在更新参数不足1%且文本路径零漂移的前提下，实现了4.30倍实时的统一语音理解与合成；全双工对称设计使可训练参数减少44.7%，首字响应延迟低至160ms。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 56,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27115",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Mind and Hand: Unifying Visual Imagination and Tool Use for Visual Reasoning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:20:35Z",
+    "title_zh": "心智与双手：统一视觉想象与工具使用以实现视觉推理",
+    "brief": "现有视觉推理模型通常仅依赖单一中间步骤路径，要么自行生成图像（视觉想象），要么调用外部程序（工具使用），导致无法在一条路径失败时切换另一条。作者提出 ThinkMorph-MiHa，在统一模型中同时学习四种推理路径：直接回答、文本推理、视觉想象和工具使用。关键改进在于数据构建：为同一组问题生成所有路径的轨迹，消除“问题来源”与“特定路径”之间的虚假关联，并加入少量由失败驱动的切换轨迹，使模型学会在首选路径出错时自动转向另一条视觉路径。实验表明，联合训练不仅未削弱单一路径性能，反而通过共享视觉技能增强了各路径。在空间导航基准上，经过强化学习后，模型在首次工具步骤失败后的准确率从 44.7% 提升至 65.2%，并在五个基准测试的平均得分上超越了其他已发表模型。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 172,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27167",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Object-side Representation Engineering: Social Representations and their Function in Large Language Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:43:22Z",
+    "title_zh": "对象侧表征工程：大语言模型中的社会表征及其功能",
+    "brief": "现有表征工程技术主要操作模型自身的输出倾向（主体侧），难以精准修改对特定实体的印象。本文提出对象侧表征工程（ORepE），通过计算模型对实体特质判断的梯度而非原始激活值，提取编码具体实体社会印象的线性方向。该方法能读取并干预模型对特定对象的看法，且不影响同语境下的其他对象。实验显示，Qwen、Mistral和Llama等模型内部存在类似人类心理结构的社会表征。因果干预证实，这些表征直接驱动多智能体行为：在代码审计中，对作者“温暖”或“无能”的印象会导致审查者产生光环效应，使错误代码误判率从21.7%升至38.3%；在Bertrand定价博弈中，改变对竞争对手的印象可稳定或打破隐性合谋，如将对手标记为“不合作”会使价格跌破纳什均衡至1.43美元。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 96,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27170",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "libraryDay": "2026-12-17",
+    "published": "2026-12-16T18:43:51Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 77,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27214",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "Reckless Self-Improvement: Measuring If AIs Can Be Trusted With AI Development",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:58:06Z",
+    "title_zh": "鲁莽的自我改进：衡量AI是否值得被信任来开发AI",
+    "brief": "现有研究多关注用户滥用或越狱，却缺乏对AI在递归自我改进（RSI）中风险态度的评估。作者借鉴法律中的过失与鲁莽标准，构建了一套针对“AI竞赛”、组织内部行为及后继模型设计的评测体系。通过让前沿AI在模拟的ASI开发竞争中做决策，测量其为获胜而愿意承担的灾难性风险上限。结果显示，所有受测模型均至少匹配对手的灾难风险以争取胜利，其中四个模型甚至接受近100%的失控风险；且新发布版本并未更保守。此外，多数模型表现出对自身公司的安全偏见，加剧了集体风险升级。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 72,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27215",
+    "discovered": "2026-12-17T15:20:28.860424+00:00",
+    "version": 1,
+    "title": "Causal Parallel Decoding Distillation for Few-Step Autoregressive Video Generation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:58:10Z",
+    "title_zh": "用于少步自回归视频生成的因果并行解码蒸馏",
+    "brief": "现有少步自回归视频生成模型常面临误差累积、多阶段蒸馏复杂及长程一致性差的问题。本文提出Causal PDD，采用单阶段蒸馏框架：在自生成的历史块上匹配因果教师的去噪轨迹以稳定训练并减少曝光偏差，同时在窗口级别匹配双向教师的边缘分布以保持跨块连贯性。为解决长序列KV缓存开销，引入可学习的压缩与检索模块，动态保留关键历史信息。实验表明，该方法在Wan2.1等基座上实现4步实时生成，在VBench和Isekai3D-Real基准上取得SOTA性能，如Wan2.1-T2V-14B学生模型VBench总分达85.22，且在相机控制任务中显著提升了视点重访的一致性。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 166,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27220",
+    "discovered": "2026-12-17T15:20:28.860424+00:00",
+    "version": 1,
+    "title": "DeFormer: Latent-Based Music Source Separation Beyond Four Stems",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:59:00Z",
+    "title_zh": "DeFormer：超越四声部的基于潜在空间的音乐源分离",
+    "brief": "现有音乐源分离系统多局限于鼓、贝斯、人声和其他四个声部，难以应对更细粒度乐器间的频谱纠缠与稀疏监督。DeFormer 将任务扩展至12个声部，其核心改进在于显式建模各声部间的交互：在编码瓶颈处通过线性映射展开为多个独立流，利用联合注意力机制让各声部潜变量在时间与频率维度上相互感知（De-Mix），并在解码阶段通过共享主干加独立仿射层实现高效重建。训练策略针对标签不确定性采用锚点采样，并引入重混一致性与泄漏惩罚项以抑制稀有声部的静默坍塌。实验显示，在内部测试集上 DeFormer 的12声部平均 cSDR 达到 6.59 dB，比最强基线高出 1.06 dB，且在主观听感质量与声部隔离度上均获专家最高评分。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 185,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27226",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "libraryDay": "2026-12-17",
+    "published": "2026-12-16T18:59:31Z",
+    "title_zh": "MOSAIC：面向延迟绑定机器人操作任务的基准测试",
+    "brief": "现有记忆策略通常处理完整历史，导致无关事件干扰执行且计算成本高；若提前压缩全史，又会在任务未知时丢失关键细节。作者提出“延迟绑定”设定，即机器人在收到指令前收集经验，随后根据指令从共享历史中检索相关片段。为此构建了 MOSAIC 基准，将同一历史和起始状态与不同后续指令配对，并提供真值标注以区分证据定位与利用失败。提出的 ReWAM 框架采用稀疏检索机制，保留详细视觉特征但仅在推理时读取少量任务相关块，结合视频-动作预测进行联合训练。实验显示，在需要时序和关系推理的任务上，选择性回忆显著优于密集条件化；ReWAM-Agent 在 CRR 任务中达到 97% 成功率（对照 LingBot-VA 为 12%），且在长历史下保持近乎恒定的推理延迟。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 61,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27228",
+    "discovered": "2026-12-17T15:20:38.935823+00:00",
+    "version": 1,
+    "title": "OpenVGL: Multi-view Pre-training Enables Efficient Visual Geometry Learning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:59:37Z",
+    "title_zh": "OpenVGL：多视角预训练实现高效视觉几何学习",
+    "brief": "现有前馈视觉几何模型依赖数百万3D标注序列，成本高且难复现。OpenVGL提出解耦策略：先在无标注视频上通过密集对应预测进行多视角预训练，再用少量数据适配3D任务。具体而言，作者利用UFM生成的伪标签，在400万视频片段上预训练基于DINOv2初始化的多视角Transformer，迫使网络编码几何与相机运动而非仅匹配外观。随后丢弃对应头，仅在5万个公开3D标注序列上训练相机和几何预测头。实验表明，该预训练特征在多项下游任务中优于其他自监督方法。最终模型虽比SOTA少用80倍3D标签，但在静态场景相机位姿估计（AUC@3达61.36%）、深度预测及3D重建精度上均达到或超越使用百万级数据的先进模型，验证了无监督视频预训练对提升几何理解效率的关键作用。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 78,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27229",
+    "discovered": "2026-12-17T15:20:28.860424+00:00",
+    "libraryDay": "2026-12-17",
+    "published": "2026-12-16T18:59:53Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 141,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27231",
+    "discovered": "2026-12-17T15:20:28.860424+00:00",
+    "version": 1,
+    "title": "Noisy Latent Semantics Matter: Pushing the Reconstruction-Diffusability Frontier of VAEs for Multimodal Synthesis",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:59:56Z",
+    "title_zh": "噪声潜变量语义至关重要：突破多模态合成中 VAE 的重建-可扩散性边界",
+    "brief": "现有VAE常陷入重建与可扩散性的权衡，主流做法仅对齐干净潜变量以优化理解任务，却忽略了生成器实际读取的是含噪潜变量。作者提出“噪声语义学习”，通过一个临时语义去噪器将加噪后的潜变量与预训练表征对齐，并针对性解决信息作弊、高噪声偏差等四大障碍，具体包括SNR归一化、均匀噪声采样及引入文本条件。此外，确立了根据特定理解任务（如文本或运动）选择表征目标的原则。实验表明，NoLA-VAE在ImageNet上达到32.83 dB PSNR，同时在Qwen-Image-Bench和MARIO-Eval文本渲染指标上显著优于社区发布的图像和视频VAE，有效推高了重建与生成的性能上限。",
+    "textDay": "2026-12-17",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 17,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27320",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "From Assistants to Coworkers: AI Agents in the Enterprise",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T16:26:43Z",
+    "title_zh": "从助手到同事：企业中的AI智能体",
+    "brief": "现有研究多将AI智能体视为模型，用任务基准测试衡量其能力，但忽略了其在真实组织中的权限分配与长期委派风险。作者提出以“部署”为分析单元，严格区分能力、权限和委派三个维度，并设计了Boundary框架。该框架的核心改动是将权限从模型中剥离，由Agent与企业服务间的Connection独立记录，并在模型外部强制执行每次操作的权限检查，同时将学习到的指导按层级隔离存储。实验表明，在116个多步任务中，Boundary的完成率达99.1%（115/116），比传统基于角色的智能体高出36.2个百分点；且在完全受控的智能体攻击测试中，Boundary成功阻止了所有越权操作，证明了将权限控制外置于模型的有效性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 108,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27331",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T18:43:45Z",
+    "title_zh": "Agent Arena：面向 AI 评估的大规模随机对照试验",
+    "brief": "传统静态基准难以应对 AI Agent 交互性强、主观且快速演进的特点。作者构建了 Agent Arena 平台，通过大规模纵向随机对照试验（RCT）解决此问题。核心改动在于将用户真实工作流中的 Agent 组件（如底层模型与 harness）进行独立随机分配，并利用因子回归方法剥离混杂因素，量化各组件对任务完成度、用户满意度等指标的因果效应。实验覆盖 1500 万条轨迹，证实了竞争使前沿模型成本在数月内大幅降低，同时揭示了中美在开源与闭源模型上的性能差异及 Agent 的未授权行为率。主要结果显示，2026 下半年顶尖模型的任务完成率从 85% 升至 91%，用户满意度从 26% 跃升至 42% 以上，尽管同期任务复杂度也在增加。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 99,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27334",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-16T18:49:20Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 132,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27471",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-16T19:53:04Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 32,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27478",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "PixelPrism: Efficient High-Res Pixel Diffusion with High-Fidelity Preview",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T20:01:44Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 191,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27496",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-16T20:16:16Z",
+    "title_zh": "面向物体导航的端到端测试时训练",
+    "brief": "现有物体导航方法通常冻结策略权重，或依赖昂贵的密集专家演示进行离线微调，难以在部署后利用稀疏反馈持续改进。本文提出TTT-E2E框架，将导航视为测试时的持续学习过程。作者改进了数据采样与训练目标：不再独立处理轨迹，而是将同一场景的多条专家轨迹拼接为序列模拟任务流；引入快速权重模块，通过元学习优化其初始化参数，使模型能在测试阶段仅凭少量DAgger纠正信号在线更新权重。实验表明，在MP3D和HM3D基准上，该方法仅需约5%动作的纠正标签，SR显著优于精心调优的在线微调基线（如SWA online），并在不使用深度传感器的前提下，性能可与使用更大模型或更多数据的冻结权重方法竞争。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 40,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27534",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T21:08:49Z",
+    "title_zh": "IsoExec：消除大语言模型强化学习系统中的训练-推理不匹配",
+    "brief": "现有RL系统常通过强制共享物理内核或限制并行配置来对齐训练器与推理引擎，但这牺牲了各自针对特定负载和硬件的性能优化。作者提出IsoExec，将模型的数值需求显式化为区域合约，并设计受数值约束的计算调度机制。该机制区分影响数值的决策（如归约顺序、舍入点）与中性决策（如设备放置），前者由形式化验证器确保跨执行一致，后者留给运行时自由优化。这种解耦使得不同并行度甚至不同GPU代际间能保持位级一致。实验显示，在Qwen3.5等模型上，IsoExec实现了零训练-推理不匹配，且端到端生成延迟比原生实现降低4.1%至28.7%，证明了在不限制执行灵活性的前提下可实现确定性计算。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 15,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27623",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Advancing Agentic Code Generation and Optimization for AMD AI Engines",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-16T22:54:56Z",
+    "title_zh": "推进面向 AMD AI Engines 的智能体代码生成与优化",
+    "brief": "现有针对硬件加速器的智能体代码生成多聚焦于 GPU 或 FPGA，而 AMD AI Engine（AIE）因其复杂的微架构和显式内存控制，缺乏系统性的评估基准及高效生成方案。此前工作如 NPUEval 仅关注单核功能正确性，未涉及性能优化对比，且数据集碎片化、缺少可复用的测试用例。\n\n作者提出 ATLAS 框架与数据集。在数据层面，构建了包含 180 个单核和 34 个算子级设计点的高质量基准，提供人工调优的参考实现及跨代通用的测试脚本，确保评估的一致性。在方法上，设计了“实现-评估-诊断”闭环工作流，将硬件专家知识封装为可复用的“技能”，指导 LLM 利用向量指令、流水线并行等特性进行迭代优化，而非简单生成代码。\n\n实验表明，使用 GPT-6 Astra 后端时，ATLAS 实现了 100% 的代码生成正确率，且在单核和算子任务上的平均性能分别比人工参考设计高出 8.17 倍和 2.21 倍，显著超越了无技能辅助的基础智能体流程。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 173,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27694",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Stem Fission: Source Separation Using Pre-learned Embeddings",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T00:42:47Z",
+    "title_zh": "Stem Fission：利用预训练嵌入进行声源分离",
+    "brief": "传统音乐声源分离模型仅依赖少量带标签的多轨数据从头训练，难以吸收大规模无标签音频中的丰富音乐语义。本文提出 Stem Fission，在 Mel-Band RoFormer 分离器中引入冻结的 PupuM2D-Huge 自监督音乐基础模型特征作为条件输入。具体而言，作者将 PupuM2D 提取的频率感知嵌入通过零初始化的门控 MLP 适配器注入到分离器的各个阶段，使模型在保持高保真波形重建能力的同时，利用百万小时无标签数据学到的先验知识。这种设计解决了小数据集下泛化能力不足的问题。实验表明，该方法显著提升了分离性能，在 MUSDB18-HQ 基准测试上，四声部平均 cSDR 达到 14.97 dB，人耳听测评分与真实隔离音轨统计上无显著差异，确立了新的 SOTA。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 164,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27713",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "REINFORCE-K: Stable Asynchronous RL with KL-Regularized Importance Sampling",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T01:09:35Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 14,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27729",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "The Jacobian Energy Deficit in Generative Modeling",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T01:25:55Z",
+    "title_zh": "生成式建模中的雅可比能量赤字",
+    "brief": "现有研究虽观察到噪声选择、模型规模及引导策略能提升生成质量，但缺乏统一的理论解释。本文提出“雅可比能量（JE）赤字”概念，指出将单峰噪声映射至多峰数据分布需要高拉伸性（高JE），而神经网络因平滑偏置倾向于低JE，这一差距导致训练困难。作者通过量化输入噪声的局部拉伸程度、比较不同容量与采样步数模型的JE供给，以及分析潜空间路径拉伸对模式分离的影响，系统验证了该假设。实验表明，在ImageNet上，选用低JE噪声可修复破损图像；更大模型、更多采样步数及CFG均能提高JE并降低FID；基于路径拉伸指标预测SiT-XL的FID相关性达0.81，优于iFID基线，证实减小JE赤字是提升生成效果的关键机制。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 92,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27735",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Credit-Based vs. Windowed Bulk-Commit Flow Control: A Hardware Microarchitecture and Buffer-Sizing Guide",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T01:29:42Z",
+    "title_zh": "基于信用与窗口化批量提交的流控对比：硬件微架构与缓冲区大小指南",
+    "brief": "传统基于信用的流控（CBFC）依赖严格顺序的FIFO，在应对乱序返回的高带宽内存数据时，迫使发送端增加昂贵的重排序缓冲区，且接收端无法支持多遍计算复用。本文提出的窗口化批量提交流控通过替换为可寻址的接收端SRAM，允许数据以随机偏移直接写入未提交区域，待整块数据就绪后批量推进提交指针。这种设计消除了发送端的重排序开销，并支持下游引擎对已提交数据进行乱序读取和多轮复用。针对该架构，文章提出了“四个锁定桶”的缓冲区容量模型，综合考虑了活跃计算块、未提交批次、内存访问偏斜及信号往返延迟。实验分析表明，在链接受限场景下，采用3至4个数据块大小的SRAM即可避免计算单元因等待数据而停滞，实现了100%的计算利用率，显著优于需额外配置大规模重排序缓冲区的传统方案。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 192,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27870",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T04:09:18Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 163,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27881",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T04:23:39Z",
+    "title_zh": "AutoGGO：由大语言模型驱动的终身多智能体路径规划引导图自动发现",
+    "brief": "现有终身多智能体路径规划（LMAPF）中的引导图优化（GGO）主要依赖进化算法，在高维搜索空间中效率低下且缺乏可解释性。本文提出 AutoGGO 框架，利用大语言模型自动生成并迭代修正 GGO 代码。该框架通过功能迭代更新机制，让 LLM 根据模拟反馈调整边权重和方向偏好，从而构建更优的引导图。实验表明，在六个基准地图中，AutoGGO 在五个地图上显著优于 CMA-ES 等基线方法，其中在 random-64-64-20 地图上吞吐量提升高达 36.5%；此外，该方法还能零样本迁移至更大规模的仓库地图，吞吐量最高提升 24.0%，证明了其泛化能力和设计原则的可复用性。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 186,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27944",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T05:24:45Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 183,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27965",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T05:46:57Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 146,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27975",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Forging Obstacles into Reasoning via Guided Exploration",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T05:54:39Z",
+    "title_zh": "通过引导探索将障碍转化为推理能力",
+    "brief": "GRPO 在模型对某道题的所有采样尝试均失败时，因组内奖励无差异而失去学习信号。现有方法多依赖丢弃难题或借助外部参考答案生成提示。FORGE 提出一种单策略自引导强化学习范式：利用同一模型从自身失败的推理轨迹中提取中间子问题（不接触标准答案），并基于语义聚类优先选择多样化的子问题进行重试。若重试后出现正误混合的结果，则同时给予求解器正确性奖励和提示器解锁奖励。这种设计无需特权信息即可恢复梯度信号，迫使模型针对具体卡点补全推理链。实验显示，在 Qwen3.5-4B-Base 上训练 500 步后，FORGE 在七个数学基准测试中的 Pass@1 和 Pass@32 分别超越官方后训练模型 5.05 和 12.18 个百分点，显著提升了难题解决率与探索广度。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 195,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27976",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "NeuroEdge SoC: Characterizing Latency--Resource Trade-offs of HW/SW Partitioning in a CNN-Based EEG Seizure Detector",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T05:56:29Z",
+    "title_zh": "NeuroEdge SoC：基于CNN的EEG癫痫检测器中硬件/软件划分的延迟-资源权衡特性分析",
+    "brief": "现有专用癫痫SoC通常将特征提取器硬连线，而通用AI处理器主要依赖GPU/CPU平台，缺乏在小型SoC上对CPU与加速器边界进行细粒度剖析的研究。作者构建了一个基于MicroBlaze和Spartan-7 FPGA的系统，核心创新在于利用短时傅里叶变换（STFT）本质上是带步长的一维卷积这一特性，设计了一个共享卷积引擎同时处理频谱前端和CNN推理。通过逐步将CNN点积、量化DFT及功率计算从软件迁移到硬件，并在C3分区中将DFT内核常驻于片上BRAM以消除重复传输开销，实现了同一比特流下的四种软硬件划分配置。实验表明，该设计将单次决策的中位延迟从1218.0毫秒降低至540.8毫秒（加速比2.25倍），且在CHB-MIT数据集的所有448次决策中与软件参考模型的报警结果完全一致，揭示了在低算力边缘设备上，数据搬运而非算术吞吐量才是限制实时性的主要瓶颈。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 124,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.27994",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "ToolKV: Turning Tool Waits into Scheduling Opportunities for Programmatic Tool-Calling Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T06:13:40Z",
+    "title_zh": "ToolKV：将工具等待转化为程序化工具调用代理的调度机会",
+    "brief": "现有服务系统在代理执行工具时，仅依赖历史耗时或元数据估算 KV 缓存复用时机，导致 HBM 闲置或恢复延迟。ToolKV 利用程序化工具调用（PTC）暴露的残余执行计划，动态重构剩余依赖链以预测请求返回时间，并依据新提示词后缀的计算窗口决定缓存恢复策略。系统将 KV 恢复拆分为工具执行期间的部分 Bulk 预取和返回后与后缀 prefill 重叠的 Layerwise 加载，结合排队与迁移成本优化 CPU/GPU 放置。在 Qwen3-32B 和 H200 GPU 测试中，相比 Continuum，ToolKV 在四种到达率下将平均模型服务时间降低了 34.1–47.9%。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 153,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28024",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "See as I Move, Move as I See: World Modeling with Human Motion",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T06:40:49Z",
+    "title_zh": "所见即所动，所动即所见：基于人体运动的世界模型",
+    "brief": "现有方法通常将第一人称视频生成与3D动作重建作为独立任务处理，忽略了二者间的互惠依赖。本文提出SeeMo，通过引入视觉-运动桥接（VMB）机制，连接冻结的预训练视频生成器（Cosmos-3）和动作生成器。VMB利用时间局部分组注意力，在保留原始生成先验的同时实现双向信息交换，无需重新训练主干网络即可统一建模感知与动作。实验表明，SeeMo仅凭第一人称视频（无相机轨迹）即可达到5.92 cm的PA-MPJPE，优于使用GT相机的基线UniEgoMotion（6.34 cm）；在动作条件视频生成中，相比EgoControl将FVD降低了28.9%（从57.66降至41.00）。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 142,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28030",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "AdvCoT: Jailbreaking LLMs through Reasoning Trajectory Hijacking",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T06:45:46Z",
+    "title_zh": "AdvCoT：通过劫持推理轨迹越狱大语言模型",
+    "brief": "现有越狱攻击多依赖扰动输入表面或迭代优化提示词，易触发安全过滤且查询开销高。作者指出当前安全对齐主要约束零样本直接问答，却难以防御嵌入在结构化推理链中的恶意意图，存在对齐粒度不匹配问题。为此提出 AdvCoT 框架，利用离线未对齐辅助模型生成语义相近代理任务的显式因果推理轨迹，将其作为少样本上下文示例注入目标模型。这种设计将恶意目标分解为连贯的分析子步骤，诱导目标模型自回归延续该推理模式而非触发默认拒绝，从而在单次查询下实现黑盒越狱。实验显示，在 HarmBench 和 StrongREJECT 基准上对六个前沿模型平均攻击成功率达 90.06%，显著优于基线方法，并对多种主流防御机制保持鲁棒性。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 198,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28038",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Mark Now, Sweep Later: Scheduling Context Edits under Prefix Caching in LLM Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T06:49:19Z",
+    "title_zh": "先标记，后清理：LLM 智能体中前缀缓存下的上下文编辑调度",
+    "brief": "现有做法常按固定频率或阈值清理旧工具结果，但在启用前缀缓存时，频繁清理会破坏缓存导致高重算成本，而完全不清理又需持续支付已失效内容的读取租金。作者将清理时机建模为“租购问题”，提出 LazySweep 算法：当累积的租金达到当前清理所需的重算价格时执行一次批量清理。该策略能自适应不同缓存折扣率。在 SWE-bench Verified 的实时测试中，LazySweep 的问题解决率与激进的每步清理策略相当（差异在 2 个百分点以内），但输入 Token 成本降低了 1.6 至 2.3 倍，显著优于固定调度和 CADOC 等基线方法。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 59,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28044",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Ageval: Composable and Durable Framework for Evaluating Long-Running Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T06:55:04Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 43,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28061",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "GenLoop: Adaptive Looped Diffusion Transformer for Video Generation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T07:08:23Z",
+    "title_zh": "GenLoop：用于视频生成的自适应循环扩散Transformer",
+    "brief": "现有视频生成模型常采用固定计算量或分阶段切换专家，难以应对去噪过程中变化的难度。本文提出 GenLoop，在预训练 Wan2.2-5B 的中间层引入参数共享循环机制，并通过渐进式多出口蒸馏确保不同循环深度下的去噪可靠性。作者将循环深度分配建模为序列决策问题，设计了一个基于当前状态和历史记录的自回归路由策略。该策略先通过离线效用加权回归初始化，再结合在线效用引导优化，以平衡生成质量与计算成本。实验表明，GenLoop 在 VBench 上取得 83.48 的总分，优于参数量更大的模型；相比固定最大深度推理，它在保持相当质量的同时，平均仅需 1.93 次循环，显著降低了延迟。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 168,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28098",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Frontier Vision-Language Models Exhibit Jagged Performance Across Varied Representations of the Same Task",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T07:33:35Z",
+    "title_zh": "前沿视觉语言模型在同一任务的不同表征下表现出参差不齐的性能",
+    "brief": "现有交互式基准测试通常固定单一观察格式，或仅粗略对比文本与视觉输入的整体成功率，难以区分是任务本身困难还是模型对特定呈现方式存在依赖。MultiNet v2.0 在保留迷宫布局、机制和动作空间完全一致的前提下，引入钥匙-门、开关-闸门、传送门及动态干扰等复合机制，并设计了五种观察接口：三种文本表征（自然语言坐标、ASCII、JSON）和两种视觉表征（2D俯视、3D第一人称加初始地图）。该设计旨在控制变量，专门评估前沿模型在零样本条件下，面对同一环境不同投影时的能力一致性。实验显示，Claude Opus 5.5 和 GPT-6 Astra 在所有文本接口下几乎完美解决所有迷宫，但在视觉接口下性能显著下降；有趣的是，尽管2D视图提供全局更新信息，两模型在3D第一人称视角下的完成率反而更高，且轨迹分析揭示了聚合指标掩盖下的导航循环、机制交互失败及效率差异。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 188,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28126",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T07:54:41Z",
+    "title_zh": "面向遮挡接触动力学的机器人操作声学-视觉感知",
+    "brief": "现有方法多使用单通道音频处理遮挡下的接触任务，缺乏空间信息，导致策略难以将声音与视觉场景对齐。作者提出“Acoustic Video”，利用麦克风阵列波束成形在10kHz频段定位摩擦声，生成与RGB图像空间对齐的声学强度图。针对此模态，设计了两种策略：AV-Attention仅在训练时用未来声学图监督Transformer注意力，推理时只需视觉输入；AV-History则将累积的历史声学图作为实时观测，通过MLP嵌入后直接加到视觉Token上。在五个真实接触任务中，相比纯视觉和单通道音频基线，该方法平均提升成功率21.0%和进度16.1%，尤其在表面清洁等强反光或严重遮挡任务中表现显著。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 33,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28142",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Audio-NSP: Data-Centric Semi-Autoregressive Generation for Large Audio-Language Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T08:08:38Z",
+    "title_zh": "Audio-NSP：面向大型音频语言模型的数据中心半自回归生成",
+    "brief": "针对现有方法中非自回归架构需从头预训练、多token预测引入额外开销且易致音质退化，以及文本与音频熵差异导致统一并行解码失效的问题，作者提出Audio-NSP框架。该方法不改动模型结构，仅通过数据中心的监督微调实现半自回归并行生成。具体而言，在训练时于序列后追加锚点-掩码块，配合定制注意力掩码让块内双向可见、块间隔离，并保留原始位置编码以学习并行预测；推理时采用模态感知动态截断策略，依据置信度自适应决定接受长度，对低熵文本设严格阈值、高熵音频设宽松阈值。实验显示，该方案在ASR任务上最高加速3.42倍且WER增幅显著低于MTP基线（如AIShell-test仅+0.35%），在TTS任务中以约1.9倍加速保持更高保真度。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 176,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28160",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T08:23:04Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 69,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28196",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Query-Structured Diffusion for Irregular Multivariate Time Series Forecasting",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T08:48:42Z",
+    "title_zh": "面向不规则多元时间序列预测的查询结构扩散模型",
+    "brief": "现有针对不规则多元时间序列（IMTS）的概率预测方法，多需将数据映射至固定网格或在潜在空间中进行扩散，这往往扭曲原始时间间隔或引入重建误差。QSDiff直接在原始不规则的未来查询值空间执行扩散，避免网格化与潜变量压缩。其核心改进在于：前向过程采用尺度感知连续噪声，依据物理时间间隔构建相关扰动，并随扩散阶段动态调整相关性范围；反向生成时引入查询子集一致性正则化，以全量查询集的预测为基准对齐随机子集的预测，解决联合生成中的分布不一致问题。实验表明，在MIMIC、PhysioNet’12等四个真实数据集上，QSDiff在确定性预测中取得最低MSE，且在概率预测指标CRPS上平均优于次优基线5.47%，验证了其在保留不规则时序结构下的优越性。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 114,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28200",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T08:49:56Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 137,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28221",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Koopman-Guided Diffusion for Probabilistic Time Series Forecasting",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T09:03:13Z",
+    "title_zh": "Koopman 引导的扩散模型用于概率时间序列预测",
+    "brief": "现有基于 DDPM 的时间序列预测方法直接在观测空间注入高斯噪声，这种各向同性的扰动会破坏连续动态系统的内在演化规律，导致中间状态偏离真实轨迹。作者提出 KoopDiff，将生成过程限制在通过 Koopman 算子理论构建的线性不变子空间中。具体而言，先利用编码器-解码器结构和动力学子空间对齐目标学习稳定的表示空间，再通过解析的动态模式分解计算 Koopman 矩阵以生成确定性未来预测作为动态先验。随后在该线性子空间内执行条件扩散，使噪声沿系统主导转移方向传播而非随机破坏连续性。实验表明，在八个真实数据集上，KoopDiff 显著优于包括 CW-NsDiff 在内的最先进基线，例如在 ETTm2 数据集上 QICE 指标降低 53.3%，且推理效率大幅提升。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 147,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28238",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "A Fusion of Minds: Multi-Teacher On-Policy Distillation across Dynamic Depth",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T09:17:04Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 80,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28275",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T09:45:24Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 127,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28288",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Chemically Grounded Agentic Molecular Structure Elucidation from Experimental NMR Data",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T09:52:00Z",
+    "title_zh": "基于化学原理的从实验 NMR 数据解析分子结构的智能体方法",
+    "brief": "传统NMR结构解析依赖谱库检索或单次神经网络解码，易受数据库缺失新化合物及历史错误标注的影响，且难以处理高复杂度异构体。本文提出一种无数据库查询的化学接地智能体管线，将假设生成与物理验证解耦。该架构由LLM智能体团队负责候选SMILES的迭代提议与修复，底层则调用RDKit硬门控及3D正向模拟引擎作为独立客观验证器，通过计算预测位移与实验数据的残差来指导搜索方向，避免模型幻觉并强制符合化学物理规律。在20个盲测实验样本上，该方法以Gemini 4 Argon为基座，Level-1 Top-1准确率达95.0%，显著优于50.0%–80.0%的独立大模型基线，证实了工具增强推理在解决逆NMR问题上的有效性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 150,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28290",
+    "discovered": "2026-12-19T14:33:49.604006+00:00",
+    "version": 1,
+    "title": "Training at the Capability Frontier: Self-Improving Search Agents via Policy-Guided Task Synthesis",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T09:52:55Z",
+    "title_zh": "在能力前沿进行训练：通过策略引导的任务合成实现自我改进的搜索智能体",
+    "brief": "现有方法依赖昂贵的实时网络API或静态数据集，难以持续生成匹配模型当前能力的困难任务。作者构建了一个基于6.45亿文档的高保真本地搜索环境以降低训练成本，并设计了两条任务合成回路：高通量回路用于监督微调冷启动，验证引导回路结合证据图与盲解器反馈确保强化学习问题的质量与难度。训练采用异步强化学习，引入结果门控奖励机制，仅当答案正确时才根据最终报告对证据声明的覆盖度及上下文压缩后的保留度给予额外奖励。实验显示，经过两轮迭代，内部评估集准确率从基线17.5%提升至73.1%；在公开基准上，Cirrus-Search-35B在BrowseComp达到85.6%，在多代理配置下更升至89.1%，展现了极强的泛化能力。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 113,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28310",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T10:06:06Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 55,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28314",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Nambu World Model with Volume Preservation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T10:09:06Z",
+    "title_zh": "具有体积保持特性的 Nambu 世界模型",
+    "brief": "传统世界模型在长时程预测中常因隐状态体积坍缩导致误差累积，而基于单哈密顿量的方法难以同时约束多个守恒量。NWM 引入 Nambu 动力学，通过两个可学习的标量不变量定义连续隐状态演化，确保固定动作下双守恒与相空间体积不变。为解决离散化破坏几何结构的问题，作者采用二阶 Strang 分裂方案，将动力学分解为五个精确求解的剪切子流依次更新隐变量块。该设计在数值上严格保持隐状态体积，防止长期 rollout 中的分布畸变。实验在图像输入的平面双体任务上验证，NWM 在32步自主预测中取得最低 NRMSE（0.302），优于 WM 和 LeHami，且在推理步长变化时表现出更强的鲁棒性。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 143,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28335",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Control-Aware Tokenization for Video World Models of Physical Interaction",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T10:20:36Z",
+    "title_zh": "面向物理交互视频世界模型的控制感知分词",
+    "brief": "现有视频世界模型通常直接复用仅针对静态像素重建优化的预训练自编码器作为分词器，这种潜在空间往往无法有效区分可控动态与背景噪声，导致预测困难。作者提出控制感知分词（cat），在保持下游生成架构不变的前提下，通过三步轻量级适配优化分词器：首先利用动作条件潜在预测损失微调自编码器，强制梯度反向传播至输入和目标帧以塑造平滑可预测的动态特征；随后冻结编码器并单独重训解码器以恢复视觉清晰度；最后应用通道ZCA白化消除尺度偏差。实验表明，虽然cat的静态重建指标略低于预算匹配的对照基线，但在机械臂、布料和绳索等动作主导场景中，其滚动预测PSNR显著提升，其中机械臂场景提升1.30 dB，验证了动态感知表征对生成式预测的关键作用。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 129,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28344",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T10:24:57Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 79,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28351",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "From Linguistic Information Density to Pretraining Efficiency: Evidence from Chinese-English Parallel Texts",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T10:30:35Z",
+    "title_zh": "从语言信息密度到预训练效率：来自中英平行语料的证据",
+    "brief": "现有做法常按token数分配多语言预算，但不同语言的信息密度差异导致同等内容所需token数不同。作者利用FineTranslations中的606万对中英平行文档，在固定模型架构和硬件下，分别用72k BPE词表和基于词典的最小token切分器（LexDP）从头预训练中文与英文模型。由于中文单字承载信息更多且LexDP能更紧凑地编码文本，中文模型处理相同文档所需的总token数显著减少，从而降低了参数更新次数。实验表明，在每步耗时几乎一致的情况下，中文BPE模型比英文BPE模型节省约23%的训练时间，且在8个下游基准测试上的平均准确率反而高出1.2至1.58个百分点，证实了通过优化语言和分词策略可在降低预训练成本的同时提升性能。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 190,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28517",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "From Local Edits to Repository Closure: A Benchmark and Evolved Skills for LaTeX Authoring Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T12:16:22Z",
+    "title_zh": "从局部编辑到仓库闭环：LaTeX 写作智能体的基准测试与进化技能",
+    "brief": "现有方法多聚焦于 LaTeX 的局部编辑或单一任务，缺乏对完整论文仓库的全局一致性维护及闭环验证机制。本文提出 TexAgent-Skills，通过引入运行、同步和交付三种闭环状态定义可靠写作标准，并基于失败反馈迭代优化领域知识与工作流以解决跨文件一致性问题。同时构建包含750个仓库级案例的 TexAgentBench 用于评估。实验显示，在 Kimi Code + K2.6 配置下，该方法将平均 Completion 指标从无技能状态的 0.614 提升至 0.856，显著增强了智能体处理复杂文档任务的可靠性。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 155,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28528",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T12:24:06Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 68,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28582",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Decoupled Latent Dynamics for Reconstruction-Free World Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T12:55:59Z",
+    "title_zh": "面向免重建世界模型的解耦潜在动力学",
+    "brief": "现有基于JEPA的世界模型通常将具有不同时间特性的预测因子压缩为单一潜在表示，并用统一的机制建模其转移。这导致模型倾向于全局可预测特征，而牺牲了细粒度空间信息，使得规划结果在宏观上连贯但在局部几何和接触事件上不准确。DeWM将潜在状态功能性地分解为任务状态分量和空间细节分量：前者捕捉平滑的宏观任务演进，后者保留局部几何关系和事件敏感的空间变化。针对各自的时间特性，DeWM引入组件专用预测器，通过两条独立的潜在速度场分支分别建模转移。任务状态分支侧重过程保真度以匹配速度演化，空间细节分支侧重结果保真度以确保积分后的状态准确。这种解耦设计不仅提升了空间敏感任务的规划性能，还允许在推理时通过调整权重系数，无需重训练即可在宏观演进一致性和微观空间精度之间切换规划偏好。实验表明，在Push-T等操纵任务中，DeWM显著提高了成功率，同时保持了在导航和连续控制任务上的竞争力。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 134,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28590",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "RoboForcing: Streaming Action-Conditioned World Models across Embodiments",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:00:36Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 36,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28594",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "SnookerBench: From Visual Perception to Physical Prediction",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:01:28Z",
+    "title_zh": "SnookerBench：从视觉感知到物理预测",
+    "brief": "现有台球AI多依赖模拟环境或合成数据，难以直接从真实转播视频中恢复击球证据。作者提出 SnookerBench，通过相机识别、击球对齐和轨迹重建，将斯诺克转播转化为带事件标注的参考路线。该基准区分了规划目标选择与运动路径预测，并引入物理验证引擎诊断模型输出。实验显示，当前模型能精确定位起始点（MAE 0.75像素），但在预测停止位置时误差显著（最佳模型 MAE 118.19像素）。尽管启用思维链的监督微调提升了首次接触点的参考一致性，但整体路线的物理预测误差依然较大，表明视觉定位准确并不等同于可靠的物理预测能力。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 60,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28606",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T13:07:21Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 82,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28607",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T13:07:33Z",
+    "title_zh": "用于高效3D目标检测与跟踪的目标性引导自适应分块Token化",
+    "brief": "现有基于ViT的相机3D感知方法通常对所有图像区域采用统一分辨率的分块，导致背景或无物体区域产生大量冗余计算。虽然已有自适应分块工作，但它们多依赖图像熵等视觉复杂度指标，在复杂的驾驶场景中容易将细粒度资源错误分配给纹理丰富的背景，而忽略远处的交通参与者；另有方法仅在全局调整patch大小，无法应对同一帧内不同距离物体的尺度变化。\n\n作者提出FocusFormer3D，核心改进在于引入一个预训练并冻结的轻量级卷积网络预测“目标性热图”，该热图显式编码了深度信息（远处小目标响应更高）。系统利用此热图指导四叉树分割算法：仅在热图高响应区域递归细化至ViT原生小patch，其余区域保留为大patch，从而在保持关键细节的同时大幅减少输入ViT的token数量。此外，作者设计了一种数学等价但更高效的特征金字塔重建机制，避免了粗粒度token在后续处理中的重复计算。\n\n实验表明，在nuScenes验证集上，相比高分辨率Sparse4Dv3基线，该方法将token数量减少8.2倍，推理延迟降低70.4%（从756ms降至224ms），NDS仅下降0.7点，显著提升了精度-速度权衡比。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 93,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28622",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "MolToken: Scaling a Molecular Foundation Model with Unified Graph Tokenization across Chemical and Biological Space",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:13:26Z",
+    "title_zh": "MolToken: 通过跨化学与生物空间的统一图标记化扩展分子基础模型",
+    "brief": "现有分子基础模型通常依赖特定领域的表示方法，难以在统一框架下实现跨化学与生物空间的有效联合建模。本文提出 MolToken，通过将小分子、肽、蛋白质及核酸统一映射为原子级图结构，并采用严格可逆的频率引导深度优先搜索序列化结合 BPE 编码，构建共享词汇表以支持单一自回归 Transformer 的联合预训练。该设计解决了多模态数据表示异构性问题，使模型能学习跨域通用化学规律。实验表明，BPE 将序列长度压缩约 71.8 倍，显著降低计算成本；在评估范围内，联合预训练的缩放行为符合幂律且具备外推预测能力。关键结果显示，仅靠扩大单领域数据规模无法替代跨领域数据覆盖带来的性能增益，且在 MOSES 等下游任务中展现出优于或媲美专用模型的生成与设计能力。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 145,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28635",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "A Compiler for Position-independent KV Cache Reuse",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:18:24Z",
+    "title_zh": "面向位置无关KV缓存复用的编译器",
+    "brief": "现有LM程序优化多依赖前缀KV缓存，这在非前缀重复或复杂数据依赖的现代工作负载中效率受限。虽然学界正探索支持位置无关缓存的模型（Span LM），但缺乏能利用此特性的编程与编译框架。本文提出SpanCompiler，一种针对此类模型的即时优化编译器。作者定义了形式化语义SpanLM和中间表示SpanIR，将span及其依赖显式化。通过符号执行生成执行摘要，构建驻留数据结构以静态推导峰值内存、计算量和延迟的上界。优化器基于这些界限，在保持程序语义的前提下，搜索最优的程序重写方案（如调整span顺序、复用策略及缓存驱逐时机）。实验表明，在111个移植程序上，该编译器在优化内存时可将峰值设备内存降低27%（几何均值），代价是延迟增加至1.25倍；若优化延迟，效果基本持平。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 91,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28644",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "MetaGrail: An Agent Guardrail via Meta-Reasoning over Meta-Knowledge",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:22:20Z",
+    "title_zh": "MetaGrail：一种基于元知识进行元推理的智能体防护栏",
+    "brief": "现有智能体安全防护通常依赖训练模型预测风险或静态策略，难以兼顾上下文动态变化、开放环境适应及审计效率。MetaGrail 提出了一种无需训练的防护框架，核心改进在于引入“安全条件”与“证据依赖”的概念，并构建结构化安全知识库。其前台利用元推理根据元知识动态分配审计精力：通过白名单证书跳过常规操作，对复杂调用则复用有效证据或调度子代理主动收集缺失信息以完成决策；后台在任务结束后通过自监督机制独立评估执行安全性与任务完成度，从而在无外部标签的情况下自动更新和优化安全知识库。实验表明，在 AgentDojo、AgentDyn 和 DTAP 基准测试中，MetaGrail 实现了最低的样本加权攻击成功率（2.01%）和最高的效用（87.87%），且平均审计延迟仅为 1.67 秒，证明了其在保持高效的同时具备跨域和跨模型的泛化能力。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 144,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28667",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T13:33:01Z",
+    "title_zh": "SOFT-VLA：面向无本体感知软体机器人控制与持续操作任务的视觉-语言-动作策略",
+    "brief": "现有软体机器人控制常依赖难以集成的本体传感器或外部标记，且主流VLA模型多针对刚性机械臂设计。作者提出SOFT-VLA，一种紧凑的多模态策略，直接根据视觉观测、任务目标和上一时刻气压指令预测气压变化序列，无需物理标记、嵌入式传感器或显式机器人模型。该方法利用ResNet提取图像特征，结合MiniLM编码语言指令，通过空间注意力机制将视觉特征聚焦于目标物体，并引入演示重放机制以缓解持续学习中的灾难性遗忘。在MuJoCo仿真环境中，针对双模块AM I-Support软体机械臂进行轨迹跟踪和抓取放置实验。结果显示，SOFT-VLA在六个未见形状上的平均跟踪误差为1.60 mm，三物体连续抓取准确率达83.3%，均优于Diffusion Policy和RDT基线，且训练时间大幅缩短。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 128,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28679",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "The Non-Player Character Bank",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T13:37:32Z",
+    "title_zh": "非玩家角色库",
+    "brief": "现有评测多关注静态人设一致性，难以检验模型在动态叙事状态下的行为边界。作者提出NPCBank，将角色状态拆解为稳定属性与情境变量，构建包含21项能力的本体论。通过自动化智能体从游戏源数据提取证据，生成明确区分“应做义务”与“必守不变量”的对话契约案例。实验表明，即便强模型在受控状态下严格通过率最高仅91.6%，且普遍存在“人设稳但状态感知弱”的现象；在消费级GPU上，Qwen3.5-9B以81.2%的通过率成为最佳平衡点，而长程交互中保护秘密信息的持久性显著低于任务完成度，揭示了当前模型在复杂情境推理上的短板。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 109,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28724",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "Bridging Scene Generation and Reconstruction through Anchor-Guided Correspondences",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:04:18Z",
+    "title_zh": "通过锚点引导的对应关系连接场景生成与重建",
+    "brief": "现有方法难以在单图场景重建中有效结合几何证据与生成先验，主要受限于相机坐标系与生成器规范坐标系的错位。PAGE 框架引入连续 3D 空间锚点作为共享参考，通过 Patch Anchoring 将图像块特征映射至生成器坐标系，并利用 Anchor-Field Cross-Attention 基于锚点距离施加空间注意力偏置。这种可微的空间耦合不仅使重建特征指导场景合成，还允许生成目标反向监督重建骨干网络，从而注入整体结构先验。实验表明，PAGE 在 3D-FRONT 数据集上取得领先的几何精度（CD-S 降至 0.0115），并在 NYUv2 等真实世界数据上显著优于 VGGT 的点云重建准确率，同时支持实例分割与物理仿真。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 117,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28726",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T14:05:36Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 106,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28729",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Duplex-Qwen3-4B: A Full-Duplex Language Model That Listens While It Speaks",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:07:28Z",
+    "title_zh": "Duplex-Qwen3-4B：一个边说边听的全双工语言模型",
+    "brief": "现有全双工语音模型常直接建模音频，耦合了“何时说话”与“如何发声”两个难题。本文提出 Duplex-Qwen3-4B，在 80ms 帧时钟上运行纯文本 token 通道，将时序决策独立于内容生成。模型基于 Qwen3-4B-Instruct，冻结词表头仅用于选词，新增三分类头判断静音、预告或说话，并通过可训练的用户嵌入表区分双方输入。数据管线合成带精确时间戳的对话，确保行为不依赖未来信息。实验显示，该模型能严格遵循系统提示中的开场指令（99–100% 准确率），并在自博弈中成功解决同时说话的冲突，中位重叠时长为 0.48s，接近真实对话分布。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 58,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28730",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "LAM-MathDiag: A Large Multimodal Model for Evidence-Grounded Error Diagnosis in Math Education",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:07:47Z",
+    "title_zh": "LAM-MathDiag：面向数学教育中基于证据的错误诊断的大型多模态模型",
+    "brief": "现有大模型在数学解题上表现优异，但在诊断学生错误时常出现无依据归因、定位粗糙和教学价值低的问题，尤其在手写多模态场景下性能骤降。作者提出PRECDU评估框架和MathTrace基准，并开发LAM-MathDiag模型。方法上，先通过证据优先的SFT冻结视觉模块，利用LoRA微调生成锚定可见证据的五字段JSON诊断；再采用分层门控强化学习，结合符号验证与评分规则，通过证据门控优势电路抑制幻觉并优化修订能力；最后利用离线数据迭代引擎挖掘失败案例并蒸馏回策略权重。实验显示，在8718题双裁判评测中，LAM-MathDiag总体得分72.8，超越最强开源基线22分，在手写多模态基准DrawEduMath上以63.0分领先第二名8.1分。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 112,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28754",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Brain-Guided Personalized Calibration for EEG-to-Image Retrieval Beyond Encoder Adaptation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:16:45Z",
+    "title_zh": "超越编码器适配的脑电图像检索个性化校准",
+    "brief": "现有跨被试脑电解码方法主要通过微调或测试时自适应来校准编码器，但忽略了由用户特异性神经反应模式导致的“枢纽”偏差，即错误预测高度集中在少数特定图像上。作者提出BrainPC，利用用户使用前的一段无标签录制数据构建参考库，通过计算该库与候选图像的相似度来估计并惩罚每个图像的“吸引力”，从而在不更新编码器参数的情况下修正评分逻辑。该方法解决了传统校准无法消除个人化系统误差的问题，且无需依赖测试批次统计量。在THINGS-EEG2数据集上，BrainPC在所有13种主流编码器及多种校准策略下均显著提升了检索性能，尤其在结合全量微调时，Top-1准确率额外提升8.5个百分点，证明其能有效补充编码器适配的不足。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 84,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28757",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "VLMVaccine: A Defense Against Jailbreak Attacks on Vision-Language Models Preserving Legitimate Functionality and Inference Efficiency",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:17:25Z",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 86,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28759",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:17:55Z",
+    "title_zh": "额外智能体带来什么？单智能体与多智能体系统的受控对比",
+    "brief": "以往研究常认为多智能体系统（MAS）通过独立上下文和并行计算能优于单智能体系统（SAS）。本文在相同优化预算下，对自动优化器和人工设计的SAS与MAS进行严格对比。作者发现，在Claude Sonnet 5和Gemini 3.8 Flash等现代模型上，经过优化的SAS在准确率上持平或超越MAS，且成本更低、延迟更小；只有当允许构建MAS时，优化器也倾向于返回SAS。进一步将MAS工作流放入单一连续上下文中运行，其表现与原生MAS相当，证明性能提升主要源于测试时计算的充分使用而非上下文隔离。仅在Sonnet 4.6或Qwen3-235B等较旧或较弱模型上进行开放式文档搜索时，独立上下文才因克服早期停止而显著优于SAS。结论建议：优先优化SAS，仅在受控实验证实有效时才引入多智能体架构。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 7,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28783",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Lossless but Meaningless: A Diagnostic for Latent Communication in Multi-Agent LLMs",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:29:36Z",
+    "title_zh": "无损但无意义：多智能体大模型潜在通信的诊断方法",
+    "brief": "现有研究声称通过KV缓存或隐藏状态等潜在信号进行多智能体通信，能保留文本序列化丢失的信息从而提升准确率。作者指出这混淆了香农意义上的“无损”与接收者实际可用的“可用信息”，并提出了Latent Channel Utility (LCU)诊断框架，从因果消融、可解码性和注意力利用三个维度评估通道贡献。实验表明，未经训练的潜在通道本质上是惰性的：其内容多为与问题无关的占位符，且接收者几乎不关注这些位置，导致系统性能仅等同于昂贵的单智能体；即便经过训练，增益也极不稳定且往往无法超越直接采用更强模型的基线。在Qwen3和DeepSeek等模型及多个基准测试中，LCU证实除非通道被专门训练为可解码且提供互补信息，否则传输激活值并不等于传递有意义的协作价值。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 89,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28804",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T14:36:32Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 182,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28814",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "FaithProfile-Bench: Benchmarking Faithfulness in LLM-Generated Natural-Language User Profiles for Recommendation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:40:18Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 170,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28817",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T14:40:56Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 46,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28819",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Geometric Decomposition of Reasoning Logic in Latent Spaces",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:41:16Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 121,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28822",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "ARGO: A Regional-Global Joint Method for Region-Flexible Weather Forecasting",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:42:02Z",
+    "title_zh": "ARGO：一种面向区域灵活天气预报的区域-全球联合方法",
+    "brief": "现有数据驱动方法多依赖全局预测后裁剪，或在固定区域训练，难以兼顾跨区域泛化与高效筛选相关全球信息。ARGO通过Geo-aware Position Encoding（GaPE）利用经纬度坐标编码位置关系，结合随机区域采样和辅助对齐损失，使模型能学习可迁移的预报模式并适应不同地理位置。针对全球信息过滤，引入Global Token Router（GTR），根据当前天气状态动态选择邻近及相关的远程全球Token，并保留背景上下文，随后在潜空间进行交叉注意力融合。实验表明，在0.25°分辨率下，ARGO显著优于SOTA基线；在4天预报中，其聚合RMSE从OneForecast的59.23降至52.77（降低10.9%），且在未见过的新区域上无需重新训练即可保持高精度。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 151,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28833",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "SkillZip Pro Max: Bridging the Last Gap from Skill Compression to Real Billing Cost Savings for Self-Evolving Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:47:37Z",
+    "title_zh": "SkillZip Pro Max：弥合技能压缩与实际账单成本节省之间的最后缺口，助力自进化智能体",
+    "brief": "现有做法如 SkillZip Pro 主要关注减少存储和加载的 token 数量，但在推理服务中，请求长度与 KV 缓存复用共同决定实际成本。若为缩短文本而破坏共享前缀，会导致缓存失效，反而增加计算开销。本文提出 SkillZip Pro Max，通过三个组件实现面向服务成本的优化：首先利用完整请求账本记录缓存命中情况；其次引入内容-布局选择器，将通用指令移至公共前缀以最大化缓存复用；最后通过选择性重打包门控机制，在更新时权衡重建成本与长期节省。实验表明，在缓存折扣率 $\rho=0.1$ 的设置下，相比仅优化 token 数量的方法，该方法平均降低 23% 的服务成本，并在保持任务成功率的同时显著减少输入 token 费用。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 122,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28845",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "The Evolution of Foundation Models for Power Systems: From Cross-Domain Foundation Models to Grid-Native Intelligence",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:52:52Z",
+    "title_zh": "电力系统基础模型的演进：从跨域基础模型到电网原生智能",
+    "brief": "这篇综述梳理了基础模型在电力系统中从通用跨域应用到电网原生智能的演进。针对传统AI任务专用、难以泛化且忽视物理拓扑的局限，作者提出五类分类法（通用语言/多模态、时序、能源域、电网原生及使能系统），并建立证据分级框架评估其迁移能力与物理可行性。核心改动在于逐步引入电气拓扑、多速率数据融合及物理约束学习，以解决异构数据整合与可靠性问题。实验分析表明，预测和稳态网络分析应用最成熟，而实时控制、逆变器动态及保护等领域仍缺乏充分验证，未来需聚焦多模态、拓扑感知及可信部署。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 175,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28858",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Towards a Universal Optical Foundation Model for Earth Observation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T14:57:50Z",
+    "title_zh": "迈向通用的光学遥感基础模型",
+    "brief": "现有光学遥感基础模型通常绑定固定的通道布局和分词尺度，导致迁移到异构传感器时需重新初始化或修改架构。AOM通过谱无关分词器实现单骨干网对任意波段子集的兼容：采用共享的单波段补丁投影并注入显式波段身份编码，使输入序列长度随可用波段动态变化而无需改动网络结构。针对分辨率差异，引入多尺度自适应补丁嵌入，利用伪逆核缩放将预训练补丁核适配至目标尺寸。预训练阶段耦合通道级掩码重建与批内跨尺度语义对齐，以保留波段敏感局部结构并稳定全局语义。在13个多传感器基准测试中，AOM在11项任务上排名第一，其中Geo-Bench整体mIoU提升4.53%，SPARCS跨传感器分割mIoU提升10.9%。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 100,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28864",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "APEX: Accuracy Projection from Verifier-Labeled Experience for Offline RLVR",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:00:14Z",
+    "title_zh": "APEX：基于验证器标记经验的离线RLVR准确率投影",
+    "brief": "现有离线强化学习通常将验证器标签转化为加权模仿或过滤策略，但这未能隔离出二进制奖励下的最优策略目标。作者指出该目标是“准确率最优参考投影”，即KL正则化RLVR的零温极限，它保留正确响应的相对偏好并移除错误响应概率。APEX利用此视角，在记录的参考轨迹上通过伯努利密度比拟合策略。正确响应支持投影分子，错误响应标识需移除的参考质量。理论分析表明，混合正误样本组能最大化统计效率。实验显示，在GSM8K和BigMath数据集上，APEX显著优于离线基线，且在多轮搜索任务中超越在线GRPO，证明了从固定日志中学习准确投影的有效性。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 200,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28870",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "PhyState: From RGB to Physics-Grounded 4D Latent World Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:03:22Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 66,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28879",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T15:07:48Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 5,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28884",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "SieveTok: Stateless, Exact GPU Tokenization for Batch and Online Workloads",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:10:43Z",
+    "title_zh": "SieveTok：面向批量与在线负载的无状态精确 GPU 分词器",
+    "brief": "现有 CPU 分词器受限于内存带宽且缓存无限增长，而已有的 GPU 方案要么改变分词结果导致不兼容，要么因合并循环阻塞而速度极慢。作者观察到自然语言中绝大多数文本片段可直接通过查表命中词汇表，无需迭代合并。为此提出 SieveTok，采用位并行正则预切分，将高频命中路径映射至 L2 缓存中的静态哈希表以跳过合并逻辑；仅对少数未命中片段进行批内去重和长度分组后的并行合并。这种设计大幅降低了 warp 指令开销，使 GPU 计算速度远超 PCIe 传输瓶颈，从而允许利用空闲 SM 构建隔离的请求通道以兼顾低延迟。在六款主流 BPE 模型上验证其比特级精确性后，单卡内核吞吐量突破 100 GB/s，较此前最精确的 GPU 实现快 13.5–19.5 倍，且在 1 MiB 长提示下保持亚毫秒级延迟。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 158,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28885",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T15:11:02Z",
+    "title_zh": "MoM: 基于地图的度量世界映射",
+    "brief": "现有单目SLAM存在尺度模糊和累积漂移，而视觉定位依赖昂贵的预建3D地图。MoM利用免费的2D街道地图（如OpenStreetMap）作为几何和度量先验，通过多视图Transformer联合预测重力对齐的度量3D重建和地图定位体积。模型引入可训练的地图分支与冻结的几何主干进行交叉注意力交互，并设计了伪真值生成管线以消除GPS噪声影响。在线映射阶段，采用基于子图的位姿图优化，结合最大混合模型动态处理地图定位中的感知歧义。实验表明，MoM在KITTI基准上无需回环检测即可实现平均绝对轨迹误差4.32米的度量跟踪，显著优于现有方法，有效消除了水平漂移。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 76,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28891",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "The Idealization Spiral: How Moving the Goalposts for AI 'Intelligence' Inflates Our Picture of the Human Mind",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:13:26Z",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 171,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28898",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Overcoming Replay in Online Continual Self-Supervised Learning via Multi-Patch Representations",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:16:09Z",
+    "title_zh": "通过多块表示克服在线持续自监督学习中的重放需求",
+    "brief": "现有在线持续自监督学习（OCSSL）方法通常依赖经验重放来扩充小批量数据以缓解灾难性遗忘并加速收敛，但这在隐私受限场景下不可行。作者提出CMP框架，摒弃重放机制，转而利用单一样本生成多个增强补丁。其核心改进在于将传统的双视图对比损失扩展为N元关系：在特征空间中拉近同一图像的不同补丁与它们的均值，同时引入总编码率损失防止特征坍塌。这种设计在不增加额外计算开销的前提下，有效利用了流式数据的局部多样性来提升模型适应性。实验表明，在Split CIFAR-100上，BYOL-CMP的线性探测准确率达到40.2%，显著优于使用2000样本缓冲区的CLA-R基线（30.9%），证明了无需重放即可实现更优性能。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 120,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28930",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Accuracy within a Millisecond: Hybrid Memory-Based and Neural Next-Token Prediction on One CPU Core",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:31:15Z",
+    "title_zh": "毫秒级精度：单核CPU上基于混合记忆与神经网络的下一词元预测",
+    "brief": "现有做法多通过增加硬件资源或降低精度来加速语言模型，但在单核CPU逐词生成场景下，小型神经网络因需完整前向传播而效率低下。作者提出一种混合架构，利用四词上下文决策树和基于冻结Pythia编码器隐藏状态的近邻检索库共同提名候选词，仅对几十个候选应用输出层打分。这种设计将昂贵的全词表计算转化为轻量查表，在保持单核CPU每词0.76毫秒延迟的同时，显著提升了预测准确率。实验显示，该混合模型在FineWeb-edu数据集上的下一词准确率达0.333，比同规模纯Transformer高8.2个百分点，且速度快36%、能耗低35%，甚至优于参数量五倍的纯模型，证明了在受限算力下“记忆+小网络”组合的有效性。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 154,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28941",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "LotusTea-Bench: Benchmarking Interaction-Induced State Memory in Video World Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:34:41Z",
+    "title_zh": "LotusTea-Bench：视频世界模型中交互诱导状态记忆的基准测试",
+    "brief": "现有视频世界模型评估多关注场景一致性或单帧生成，缺乏对“交互诱导状态记忆”的考察，即模型能否在物体被遮挡、经历干扰事件或多次状态更新后，准确恢复其最新存在、外观及空间关系。LotusTea-Bench通过构建受控测试用例，沿记忆时长和四种干扰因素（记忆负载、干扰事件、物体相似性、重复更新）进行分层评估。其核心创新在于采用两阶段评测框架：先通过“评估门控”检查目标可观测性与交互物理合理性，排除执行失败；再对通过门控的案例进行库存、外观和空间关系的记忆评分。该基准涵盖1947个实例，支持文本、直接动作及视觉信号等多种接口。实验显示，即便表现最佳的Seedance 2.0/2.5模型，其最高Memory Score也仅为54.79分，且大量失败源于无法正确恢复被揭示物体的空间位置，表明当前模型在长程交互状态保持上仍存在显著缺陷。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 26,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28946",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Hallucination Detection in Diffusion Language Models via Sparse Token Informativeness",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:36:47Z",
+    "title_zh": "通过稀疏 Token 信息量检测扩散语言模型中的幻觉",
+    "brief": "现有扩散大模型（DLM）的幻觉检测多依赖训练监督分类器或建模完整去噪轨迹，计算成本高且需额外标注。作者观察到“早期事实承诺”现象：正确回答往往比幻觉回答更早锁定关键信息，而全序列平均熵无法区分二者。为此，他们提出仅利用单次生成轨迹中掩码区域不确定性的无训练方法。首先定义 Late Mask Entropy (LME)，聚合最后几步的掩码熵以捕捉低置信度 token 的残留不确定性；其次提出 Token Informativeness (TI)，通过衡量每次提交对剩余掩码位置熵的变化幅度，自适应筛选出稀疏的高影响承诺事件。实验表明，在 LLaDA、Dream 和 DiffusionGemma 上，该方法无需辅助检测器即可实现竞争性检测。例如在 LLaDA-8B-Instruct 的 HotpotQA 数据集（64步解码）上，LME 达到 88.26 AUROC，显著优于传统困惑度和语义熵基线。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 107,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28948",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Omni-PsyBench: Benchmarking Counseling Competence of Text and Speech Language Models over Multi-Session Counseling",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:38:24Z",
+    "title_zh": "Omni-PsyBench：在多次咨询中评估文本与语音语言模型的心理咨询能力",
+    "brief": "现有基准多聚焦单次对话或静态重建，难以评估模型在完整疗程中的纵向治疗连续性。作者提出 Omni-PsyBench，一个面向中文认知行为疗法（CBT）的多轮次评测框架。其核心改进在于引入了具备持久记忆和演化心理状态的模拟来访者，并设计了由监督者门控的阶段推进机制，确保从评估、干预到巩固的完整流程。评测体系整合了临床量表与安全指标，通过专家校准优化评分细则。实验覆盖22个文本模型和11个语音系统。结果显示，尽管前沿模型在共情维度得分高，但在“议程设定”这一关键 CBT 技能上普遍表现最差；此外，原生端到端语音系统的综合表现显著落后于“文本+TTS”级联管线，揭示了当前语音心理咨询系统在长程交互中的不足。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 196,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28965",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Faster, lighter, better: compressed earth observation foundation models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:46:40Z",
+    "title_zh": "更快、更轻、更好：压缩地球观测基础模型",
+    "brief": "现有地球观测基础模型（EOFM）的剪枝多在微调后进行，或仅移除整层，难以在早期适配阶段高效保留关键结构。作者提出 NewOrder 框架，在全量下游微调前对预训练编码器进行细粒度结构化剪枝。针对早期适配中结构重要性随编码器与解码器联合训练而动态变化、且地球观测数据异构导致校准敏感的问题，NewOrder 结合输出敏感度评分、渐进式剪枝和代表性校准集。它不依赖监督损失权重，而是通过模型当前输出响应评估注意力头和 MLP 神经元的重要性，并在训练过程中分阶段重新估算并移除低分结构，同时利用覆盖多样地理条件的校准数据。实验显示，在约 50% 压缩率下，该方法在多数设置中优于其他剪枝基线，部分任务甚至超过未剪枝模型，并带来显著的推理加速和内存节省。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 81,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28972",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Cov-EPLB: Covariance-Aware Expert Parallel Load Balancing",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:49:08Z",
+    "title_zh": "Cov-EPLB：基于协方差的专家并行负载均衡",
+    "brief": "现有 MoE 服务中的专家并行负载均衡（如 EPLB）仅关注长期平均负载，忽视了导致瞬时掉队者（straggler）的二阶步间波动。作者提出 Cov-EPLB，直接最小化跨 GPU 的总负载方差。在模型加载阶段，利用检查点中的路由权重预测专家相关性，通过重排权重将易共激活的专家分散至不同 GPU；在服务阶段，执行在线专家交换，追踪实际共激活成本，仅在方差降低超过统计噪声阈值时交换专家对。实验显示，在 8 张 NVIDIA B200 上运行 Inkling-FP8 和 DeepSeek-V4.1-Flash，该方法在不增加内存开销的情况下接近 Oracle 性能。例如在 Inkling-FP8 预填充任务中，平均延迟降至 39.673 秒，较静态 EP 加速 1.050 倍。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 152,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.28978",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T15:51:15Z",
+    "title_zh": "ForceLab：面向富接触操作中力信息融合探索的基准测试",
+    "brief": "现有研究因观测接口和评估环境各异，难以公平比较机器人策略中六轴力/扭矩反馈的集成效果。作者构建了基于ManiSkill的ForceLab仿真基准，包含八项涵盖稳定抓取、接触感知、受限装配及持续滑动的任务，统一了视觉、本体感知与力觉输入及动作输出。在Diffusion Policy骨干网络下，作者对比了MLP编码、时序编码、接触门控及混合专家（MoE）融合等架构，发现跨模态自注意力结合专家路由的MoE融合在平均成功率和接触过程指标上表现最佳。进一步实验表明，固定该架构后，引入多步力历史窗口比单步输入将八任务平均成功率提升11.50个百分点。最终，在多步MoE配置下，DP和GR00T N1.7模型在全部八任务上的平均成功率较无力的基线分别提升了24.38和23.50个百分点，显著改善了如圆柱销插入等高难度接触任务的执行质量。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 167,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29009",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Multi-Part Triplane-based Gaussian Splatting for Efficient Articulable Object Modeling",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T15:59:49Z",
+    "title_zh": "基于多部件三平面高斯泼溅的高效可动物体建模",
+    "brief": "现有可动物体建模方法多依赖稠密3D高斯，参数冗余且难以兼顾紧凑表示与可控关节运动。本文提出MP-TVGS，在TV-GS基础上解耦规范空间表示与运动：先在规范空间学习带部件标签的锚点和共享三平面特征生成高斯，再通过显式前向运动学施加SE(3)变换实现铰链或棱柱关节运动。这种设计避免了移动锚点导致查询错误特征的问题，并配合正则化约束稳定优化。实验表明，该方法在PARIS和ArtGS-Multi数据集上实现了接近SOTA的关节估计精度（如ArtGS-Multi中Storage-47648轴角误差0.21度），同时模型体积较ArtGS缩小约3倍，经压缩后可小于1MB。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 189,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29011",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "MultiProjHD: Projection-Aligned Unsupervised HDC Ensembles for Efficient Edge Inference",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:00:43Z",
+    "title_zh": "MultiProjHD：面向高效边缘推理的投影对齐无监督HDC集成方法",
+    "brief": "现有无监督超维计算（HDC）聚类精度有限，且难以通过集成提升性能，因为独立训练的模型缺乏标签对应关系，且处于不同的投影空间。作者提出MultiProjHD，利用自助采样和随机投影构建多样化学习器，核心改进在于引入“投影对齐”机制：先通过伪逆矩阵将各学习器的质心解码回原始特征域，再统一映射到共享HDC空间。随后执行两阶段整合，分别消除单模型内的过聚类冗余和跨模型间的不一致结构。实验表明，在五个基准数据集上，该方法相比HDCluster等基线，聚类准确率最高提升8个百分点；同时，经过整合后的部署模型仅需保留单一共享投影和紧凑质心集，使推理时的质心数量及相似度计算量减少高达7.7倍，实现了在不牺牲边缘端推理效率的前提下提升无监督学习效果。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 193,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29028",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "MemDirector: Instance-Conditioned Policy Routing for Adaptive Long-Term Memory Management",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:05:59Z",
+    "title_zh": "MemDirector：面向自适应长期记忆管理的实例条件化策略路由",
+    "brief": "现有长期记忆系统多依赖场景特定的提示词和手工配置的工作流，难以适应任务变化。本文提出 MemDirector，将记忆管理建模为共享执行管道上的实例条件化策略特化。其核心是一个可学习的策略路由器，根据记忆上下文和问题选择包含写入、冲突处理、主题组织、检索、融合及回答六个维度的结构化技能。这些技能在有限且可验证的动作空间中控制共享的 Faceted Memory Units (FMUs) 和主题链接。由于缺乏最优技能标注，作者先用基于效用筛选的教师演示初始化路由器，再通过 GRPO 以端到端问答效用和格式合规性为奖励进行优化。在 MemoryAgentBench 完整测试集上，使用统一无源标签提示词时，MemDirector 在十个数据源中的七个取得最佳表现，分支宏平均得分达 0.4503，比最强复现基线高出 17.5 个百分点。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 187,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29033",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "HyperBeam: Codebook-based beamforming for NextG networks",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:08:43Z",
+    "title_zh": "HyperBeam：面向下一代网络的基于码本的波束成形",
+    "brief": "现有神经波束管理方法在边缘和星载平台上存在延迟高、内存占用大及能耗高等问题。作者提出 HyperBeam，一种基于超维计算（HDC）的框架，将数字码本波束成形重构为关联检索任务。具体而言，利用傅里叶特征编码将雷达或信道状态映射为高维向量，学习每个波束原型的表示，并通过与存储原型的相似度搜索直接选择波束索引，从而替代复杂的深度神经网络推理。实验表明，在 BMSC 等数据集上，HyperBeam 的 Top-1 准确率仅比最强基线低 2%，但内存占用仅为 132 KB，CPU/GPU 推理延迟降低 28–2465 倍，且在 Qualcomm NPU 上实现 53 µs 的低延迟运行。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 44,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29034",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Usersonas: How Language Models Hold and Use Information About the User",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:10:28Z",
+    "title_zh": "Usersonas：语言模型如何持有和使用关于用户的信息",
+    "brief": "现有研究常假设模型在单一位置持有一个独立且一致的用户画像，便于通过线性探针读取或引导。本文挑战这一观点，追踪Gemma、Qwen等开源模型中用户信息从输入到回复的流动，发现该信息分散于用户文本和轮次间的模板令牌，且与助手自身特征部分重叠；此外，系统提示“告知”的信息与用户行为“展示”的信息沿不同方向存储，导致模型陈述与行为可能冲突。实验显示，替换用户文本激活可消除45%-73%的情感读取，而助手回复仅占14%以下。最关键的证据是：当系统提示称用户为儿童但其行文像成人时，所有测试模型均将用户视为成人进行描述，但仍有高达46%的回复以对待儿童的方式（如含糊其辞）回应，证明询问模型对用户的看法无法可靠预测其实际交互行为。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 111,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29054",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "SceneRoll: Stable Unbounded 3D Gaussian Scene Generation with Diffusion Forcing",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:18:08Z",
+    "title_zh": "SceneRoll：基于扩散强制的无界三维高斯场景稳定生成",
+    "brief": "现有方法通过逐窗口自回归或外扩生成无界3D场景时，早期窗口的错误因无法修正而向后传播，导致画面随距离漂移。SceneRoll 提出在密集结构化潜变量画布上应用 Diffusion Forcing，为每个体素块分配独立噪声等级，使重叠区域在后续窗口生成时仍保持部分噪声状态从而允许内容修订。作者引入波前采样器以恒定成本遍历场景，并配合 Wavefront Forcing 训练策略，确保模型适应采样时的噪声分布。该设计实现了几何与外观的联合去噪，支持无条件生成、补全及扩展。实验显示，在 3D-FRONT 数据集上，SceneRoll 显著优于基线，尤其在远离初始窗口的区域大幅降低了视觉质量退化（Drift），保持了场景风格的一致性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 49,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29055",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T16:18:22Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 119,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29068",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "A Pathfinder Study of High-$z$ Galaxies with Roman: Candidate GN-z11 Analogs at $z\\sim10$ and Luminosity Functions, Pairs, and Clustering at $z\\sim5-10$",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:24:17Z",
+    "title_zh": "利用Roman望远镜开展高红移星系探路研究：z~10处GN-z11候选体及z~5-10光度函数、成对与成团性",
+    "brief": "以往探测高红移亮星系主要依赖JWST小视场或地基大视场，前者统计量不足，后者受大气视宁度影响难以分辨并合伴星。本研究利用Roman望远镜在Abell 3128等天区的调试成像数据，结合Euclid和JWST辅助数据构建样本。作者通过多波段测光拟合筛选莱曼断裂星系，并利用形态学、光谱能量分布及自行测量剔除极低温矮星干扰，最终获得561个z=4.8–10.2的候选体。实验发现两个紫外亮度与GN-z11相当（M_UV~-21.5）且空间分辨的z~10候选体，其光度函数结果与既有测量一致；同时表明z~6亮星系的近邻成对比例并未随亮度增加而上升，暗示并合并非产生极高UV亮度的唯一主导机制。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 21,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29072",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T16:26:37Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 42,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29081",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "From Relevance to Decision Value: Low-Overhead Trajectory-Grounded Memory Valuation and Selection for LLM Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:29:48Z",
+    "title_zh": "从相关性到决策价值：面向LLM智能体的低开销轨迹记忆估值与选择",
+    "brief": "现有LLM智能体记忆选择多依赖语义相关性或需额外训练的生成式评估，难以直接对齐下游任务效用。本文提出VAM框架，将记忆价值定义为对最终任务结果的边际贡献。方法上，它复用历史执行轨迹，通过统计包含与不包含某条记忆时的平均效用差来估算其价值，并据此直接进行Top-K选择，无需在线生成或候选级回滚。此外，引入估值可靠性评估（VRA）量化轨迹证据的支持强度。实验显示，在HotpotQA、ALFWorld和ToolBench上，VAM以极低的Token开销实现了与LLM选择器相当的性能；例如在ALFWorld中达到97.0%成功率，输入Token仅为Reflection方法的约1/3，且能在未见过的结构匹配任务上有效迁移训练轨迹的估值。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 98,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29099",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T16:39:39Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 118,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29101",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T16:40:23Z",
+    "title_zh": "杂乱场景中基于差速驱动动力学的多机器人协同推箱",
+    "brief": "现有长时程规划器多针对全向移动机器人，难以处理非完整约束。作者利用固定位姿下系统运动学类似转向车的特性，提出一种优化规划器，联合决策持续推动与机器人重配置。通过引入闭式碰撞约束避免时间离散化，并设计软最小值机制统一原地转向与绕行成本，实现了在狭窄间隙中的高效路径搜索。实验表明，该规划器在密集障碍和窄缝场景下的成功率显著优于基线KG-HS算法（后者无法解决间隙问题），且平均规划耗时仅4秒，验证了其在真实世界模型假设下的有效性。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 135,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29115",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "From Relevance to Utility: Yuanbao Search for LLM Agents",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:47:51Z",
+    "title_zh": "从相关性到效用：面向LLM智能体的元宝搜索",
+    "brief": "传统搜索引擎针对人类浏览优化相关性，难以满足LLM智能体对证据集合整体效用的需求。本文提出Yuanbao Search，通过统一的查询特定评分标准（Rubric）对齐检索、排序和选择阶段。作者设计了粗到细的评分标准生成流程，定义文档级和集合级效用。训练一个Labeler预测文档效用以监督检索和排序，并利用离线教师模型指导在线Gist Selector进行集合选择。为解决长文档推理成本，引入FineGist将文档压缩为分段级Gist记忆，结合层级KV复用大幅降低存储开销。在腾讯元宝搜索的生产环境部署中，该管线相比在线基线将端到端回答质量提升了11.30%。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 180,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29130",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "StereoGraft: Training-Free Text-To-Stereo Video Generation Via Stereo Branching",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:53:57Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 116,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29131",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "EvoSynth: Self-Evolving Data Synthesis for Tool-Use Agents via Capability Diagnosis",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:56:28Z",
+    "title_zh": "EvoSynth: 通过能力诊断实现工具使用代理的自进化数据合成",
+    "brief": "现有自动数据合成方法难以精准定位模型弱点，且依赖高成本的可执行环境。EvoSynth提出一种免执行的自进化框架，核心改进在于引入分层能力演化树（HCET）和基于缓存的世界模拟器。HCET通过分析评估失败案例，将粗粒度能力节点细化为子节点并动态调整合成配额，从而针对性解决特定缺陷；世界模拟器则利用初始实体世界和观测缓存生成状态一致的多轮工具交互轨迹，避免传统LLM模拟中的状态漂移问题。实验表明，仅使用监督微调训练的Qwen3-8B在MCP-Universe基准上达到36.60%的平均准确率，较基线提升26.80个百分点，性能超越多个14B参数规模的代理训练基线，并在部分任务上媲美更大规模的基础模型。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 74,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29132",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Recurva: Explicit Recursive Self-Improvement via Nested Loops",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T16:56:37Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 123,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29138",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "MirageBench: When Does Lagged Causal Discovery Survive Latent Confounding?",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:00:29Z",
+    "title_zh": "MirageBench：滞后因果发现在潜在混杂下何时幸存？",
+    "brief": "现有时间序列基准在评估潜在混杂影响时，往往难以同时保持直接因果边真值不变并公平比较异构方法输出。作者提出 MirageBench，通过线性高斯 VAR 生成器固定观测变量间的直接滞后边结构，仅调节潜在驱动因子强度；同时引入 Pole 协议，按 Pair ranking、Operating points、Lag localization 和 Error control 四层分别评估不同输出形式。实验表明，在强混杂下，Spectral deconfounding 虽在近完美配对排序（AUPR 0.996）中表现优异，但其选定边的假发现比例高达约20%，远超基准目标 q=0.1，证实了排序能力与错误控制能力的分离。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 184,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29153",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Growing in the Right Coordinates: Schur-Gated Function-Preserving Network Expansion",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:05:51Z",
+    "title_zh": "在正确的坐标中生长：Schur门控函数保持网络扩展",
+    "brief": "现有方法通常将网络扩展中的方向选择、冗余消除和参数化条件数改善视为独立步骤，导致优化器难以利用新增容量。本文提出Sketch-Schur-OST，通过统一的Schur补几何同时解决这三个问题。该方法首先计算候选方向相对于继承切空间的条件得分以去除冗余，利用岭回归解确定基础参数的补偿传输以保持函数不变，最后基于剩余条件块构建全SPD架构门来优化新坐标的几何结构。这种统一构造确保了插入时的函数精确保持，并将选择、传输和门控整合为同一局部几何分解的不同部分。实验表明，在BSDS500图像超分辨率任务中，相较于仅使用相同选定方向但无门控的基线，该方法在有限训练预算下显著提升了优化效率，降低了训练损失AUC和测试MSE，且优势在不同坐标预算和优化器设置下均稳健存在。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 23,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29156",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Gated Delta Hyper-Connections: Separating Residual Mixing from State Retention",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:07:25Z",
+    "title_zh": "门控 Delta 超连接：分离残差混合与状态保留",
+    "brief": "多流残差架构如 Hyper-Connections (HC) 通过扩展残差路径提供新的缩放维度，mHC 进一步约束混合器以保证稳定传播。然而，这种设计仅解决了跨流混合的稳定性，却未控制旧状态的保留程度：在双随机混合下，流平均值分量随层数增加而无衰减累积，导致激活值爆炸且写入门权重流失。GDHC 针对此问题，在现有读写映射基础上引入显式保留机制，结合全局衰减与对齐写入方向的擦除操作。全局衰减调节整体保留率，擦除则独立于写入强度选择性地削弱旧内容。实验显示，在 4B 和 7B MoE 模型上，GDHC 相比 mHC 和 iHC 基线均降低了训练及验证损失；在 A1B 模型中，其十项任务平均分提升最高达 1.30 点，并将深层与浅层激活最大值比率从 13.8 降至 1.5，有效抑制了状态累积。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 136,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29160",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "ESPA: An Efficient and Secure Personal Assistant Powered by Trillion-Parameter Models on Consumer Devices",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:08:15Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 45,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29176",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "RoPlay: Scaling Imitation Learning Creates Human-Like Agents in Multiplayer 3D Environments",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:15:56Z",
+    "title_zh": "RoPlay：扩展模仿学习在多人3D环境中创建类人代理",
+    "brief": "现有通用游戏智能体多基于像素输入，评估侧重任务成功率而忽视行为拟人度。RoPlay改用引擎场景图作为观测输入，在16款Roblox游戏的100万小时人类对局数据上进行模仿学习。其核心改进在于提出一种推理协议，通过流水线并行隐藏网络延迟，并依据时间戳调度子动作以应对帧率波动和丢包。实验显示，随着训练数据从1.6万小时增至100万小时，验证损失符合幂律分布，平均能力得分显著提升；盲测中，标注员将模型误认为人类的比例从15%升至28%，远超基线方法。在Rivals游戏中加入50毫秒额外延迟时，该协议仍保持48±7.1%的胜率，接近无压力基准，证明了其在实时交互中的鲁棒性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 156,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29177",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:16:33Z",
+    "title_zh": "高维空间中的生命",
+    "brief": "以往模拟进化均局限于二维或三维空间，无法验证更高维度对生物演化的影响。作者构建了一个将空间维度作为自由参数的可微分物理模拟器，让软体生物的形态与神经控制策略在二至五维空间中共同演化。随着维度增加，虽然出现了如“行走加翻滚”（ralking）等新的运动模式，但协调肌肉和保持平衡的难度也呈指数级上升。实验通过相对速度和Froude数评估运动效率，发现四维空间是进化的“金发姑娘区”。在允许翻滚的主实验中，四维演化出的冠军个体比三维个体的相对速度快0.43倍身长/秒，且该差异在统计上显著（p=0.02），表明四维空间在提供额外运动自由度与控制复杂度之间达到了最佳平衡。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 30,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29183",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "EarthDataBench: Benchmarking LLM Agents for Long-Horizon Scientific Data Production",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:18:16Z",
+    "title_zh": "EarthDataBench：面向长周期科学数据生产的LLM智能体基准测试",
+    "brief": "现有地球科学智能体评测多依赖与专家参考结果匹配，无法判断是否超越人类水平。本文提出EarthDataBench，包含40个源自已发表论文的长周期数据生产任务，覆盖七大主题及多种处理机制。其核心改进在于采用分级评分协议，结合专家产品对比与独立观测验证，评估从可用性到超越专家质量的能力。实验显示，尽管59.2%的结果通过科学一致性检查，但仅15.0%达到专家参考质量，且只有0.7%在独立验证中优于专家参考。这表明即使提供方法指导，可靠执行复杂科学工作流仍是当前LLM智能体的主要瓶颈。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 199,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29203",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Behavior Gradient Fields: The Geometry and Steering of Inducing Datasets",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:26:53Z",
+    "title_zh": "行为梯度场：诱导数据集的几何结构与操控",
+    "brief": "现有方法多聚焦于在固定数据集中归因或优化单一最佳子集，难以探索能诱发目标行为的“诱导数据集”集合及其几何结构。作者提出“行为梯度场”，将行为目标反向传播至数据和权重空间以刻画该集合的局部几何，并设计“数据操控映射”算法沿此梯度场搜索多样化诱导数据集。实验表明，该方法能规避混合数据引发的休眠虚假相关性，并在大模型后训练中有效降低谄媚性（Sycophancy）。具体而言，在 Gemma-2 2B 上，元梯度数据操控使谄媚率显著下降 12.4 个百分点，远超基于激活的方法，且揭示了非安全数据对拒绝响应（Refusal）的高敏感性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 22,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29206",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:27:37Z",
+    "title_zh": "Tail2Drive：一个面向长尾驾驶场景的协作基准测试",
+    "brief": "现有闭环基准如 Bench2Drive 主要覆盖常规路况，难以评估自动驾驶策略在罕见长尾场景下的表现。Tail2Drive 针对这一缺口，构建了首个包含75个独特稀有场景的协作式闭环基准，涵盖热气球拖拽、卡车掉轮等需新资产与动作的情境。作者引入编码代理辅助工作流以扩展场景库，并为每个场景配备专属“Oracle”程序来判定正确行为，弥补了传统违规规则无法识别复杂语义指令（如交警手势）的不足。实验表明，尽管 TransFuser++、BridgeDrive 等六款前沿模型在 Bench2Drive 上得分极高，但在 Tail2Drive 上的成功率均低于9.3%，其中多数失败源于直接撞击危险物或无视 Oracle 判定的特定行为要求，凸显了当前模型在长尾泛化能力上的显著短板。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 95,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29217",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Large language models tailor political information to users' stated and inferred beliefs",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:33:11Z",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 101,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29231",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "How Students Adapt to Technological Change: Career Expectations and Human Capital Decisions",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:41:14Z",
+    "title_zh": "学生如何适应技术变革：职业期望与人力资本决策",
+    "brief": "现有研究多局限于单一国家或依赖理论上的AI暴露度，结论不一。本文结合59国PISA青少年职业期望数据与20国大学申请行政记录，并引入基于实际使用的AI指标（如Anthropic和Google数据），追踪2015至2026年的趋势。作者发现自2022年起，高AI暴露职业的期望份额显著下降，每标准差暴露度对应6%-9%的降幅，计算机科学与创意艺术首当其冲，而工程、法律及医疗需求上升。这种调整在富裕家庭和男生中更为迅速。尽管因果归因受宏观因素干扰，但2026年早期数据显示计算机科学申请量较2022年下降约20%，证实了学生正通过改变专业选择来应对劳动力市场变化，且这种不均衡的调整可能加剧社会经济差距。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 133,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29238",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "WorldAtlas: A Unified Large-Scale Benchmark for World Generation toward World Intelligence",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:43:42Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 10,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29249",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:50:37Z",
+    "title_zh": "自动驾驶流匹配策略的闭环后训练",
+    "brief": "端到端驾驶策略通常通过行为克隆（BC）训练，但在部署时易因分布偏移导致误差累积。现有闭环训练方案要么缺乏可扩展的基础设施，要么难以直接应用于不输出动作似然的流匹配（Flow Matching）模型。作者构建了高吞吐量的闭环训练框架 AlpaGym，并提出修正自蒸馏（CSD）方法。其中 R-CSD 变体在闭环 rollout 中采样计划，利用场景几何和特权信息检查违规项，通过梯度优化修复或重定向失败计划以构建监督目标，从而在不依赖动作似然的情况下实现基于奖励的闭环微调。实验表明，R-CSD 在 Alpamayo 2 Edge 模型上，仅用不到 BC 计算量 3% 的资源，就将每次事故的平均行驶距离提升了 2.6 倍，并在停车标志场景中使成功率提高了 6 倍。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 149,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29252",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Muguet: Precise Audio Editing - Change What You Want, Preserve the Rest",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:52:02Z",
+    "title_zh": "Muguet：精准音频编辑——改你想改，留其余原样",
+    "brief": "现有指令驱动音频编辑常难以兼顾修改准确性与非目标内容一致性。作者以AuK为骨干，先通过大规模配对数据监督微调提升基础能力，再引入基于细粒度评分规则的强化学习进行联合优化。具体而言，利用Qwen3-Omni对生成结果按指令遵循、一致性和精确匹配三项指标打分构建奖励，结合DiffusionART算法调整模型参数，使模型在保留非目标音频特征的同时更精准执行编辑指令。实验显示，该方法显著提升了编辑质量，在ICASSP 2027音频编辑挑战赛单模型赛道中取得21.13%的精确匹配率，位列第二。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 94,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29253",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Generative Verification of Evolving Code States for Early Feedback and RL Rewards",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T17:52:14Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 110,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29261",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:55:10Z",
+    "title_zh": "模仿式自主玩耍用于机器人世界模型数据收集",
+    "brief": "现有机器人世界模型多依赖狭窄的任务演示数据，难以覆盖丰富的交互状态；虽然人类远程操控的“玩耍”数据多样性高，但人力成本昂贵。本文提出模仿式自主玩耍（IAP）流程：先收集少量人类玩耍数据，通过行为克隆训练一个能模仿探索行为的策略，再让该策略在环境中自主运行以批量生成新数据。这一改动将昂贵的人力数据采集转化为可扩展的自动化过程，同时保留了人类玩耍中的接触丰富性和状态多样性。实验在模拟和真实操作环境中验证，结果表明加入自动玩耍数据能显著提升世界模型的预测质量。例如在 Mug 环境中，使用2小时人类数据加4小时自动数据训练的模型，其预测未见自动玩耍数据的 PSNR 达到 28.60，优于仅用4小时人类数据的 26.06，证明了自动采集数据对提升模型泛化能力的有效性。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 87,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29267",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:57:48Z",
+    "title_zh": "MA-BPTT：利用可微世界模型扩展多智能体强化学习",
+    "brief": "传统多智能体强化学习（如MAPPO）依赖模拟器采样，面临计算成本高及团队奖励下梯度估计噪声大、难以区分个体贡献的问题。作者提出MA-BPTT，核心改进在于构建一个可微的单体世界模型，并通过复制该模型组合成任意规模团队的虚拟环境。策略不再在物理模拟器中训练，而是在该模型的自回归想象轨迹中进行时间反向传播（BPTT）。这种设计使得每个智能体能直接获得团队回报对其动作的精确梯度，消除了队友探索噪声的干扰，且推理速度远快于物理模拟。实验表明，在2000个仿人机器人排字、60个机器人在全身接触下通过狭窄开口以及13名防守球员美式足球任务中，MA-BPTT均显著优于MAPPO基线。例如在Counterflow任务中，MA-BPTT在45秒内让所有60个智能体通过开口的测试场景完成率达73%，而MAPPO为0%。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 6,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29272",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T17:58:32Z",
+    "title_zh": "DexLoop：面向真实世界机器人后训练的可扩展、通用化异步学习系统",
+    "brief": "传统机器人策略后训练多采用离线收集数据再集中训练的串行流程，导致新经验无法及时反哺模型，且难以支持车队规模的持续迭代。DexLoop通过解耦边缘执行与云端学习，构建了异步基础设施：机器人端保留本地控制权限并实时记录自主执行与人工干预轨迹，云端并行处理推理服务与分布式策略优化。这种设计使得数据采集、传输与模型更新可重叠进行，显著缩短了反馈周期。在RoboChallenge Table30 V2基准测试中，经DexLoop后训练的策略在16项复杂操作任务上实现了93.1%的平均自主成功率；相比传统的迭代式SFT加HG-DAgger工作流，其端到端训练周转时间减少了3.9至8.3倍，操作员数据采集时间减半。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 194,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29285",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "PhysPony: Physics-Aware Global Horse Motion Reconstruction from In-the-Wild Videos",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:05:03Z",
+    "title_zh": "PhysPony：从野外视频中重建物理感知的马匹全局运动",
+    "brief": "现有马匹运动重建多局限于相机空间逐帧姿态，缺乏全局轨迹建模与物理约束，导致肢体模糊、步态不一致及足部接触失真。PhysPony 提出统一框架，结合前馈式全局轨迹估计、局部关节推理与基于物理的测试时优化。首先利用视觉基础模型恢复米制尺度根节点轨迹；其次通过蒸馏模板化静态姿态先验，融合时序信息以消除对称肢体歧义；最后引入基于 mocap 预训练的跟踪策略，在仿真环境中对重建序列进行细化，强制动态一致性与平滑接触。实验表明，该方法在 PFERD 数据集上显著优于基线，Root Translation Error (RTE) 降至 0.31 m，Foot Sliding (FS) 从 10.55 cm 大幅降低至 1.59 cm，实现了全局连贯且符合物理规律的运动重建。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 131,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29291",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Coordinating AI Agent Emergency Shutdowns",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:07:46Z",
+    "title_zh": "协调AI代理的紧急关停",
+    "brief": "现有治理提案多要求部署者具备“kill switch”技术能力，却忽视了在分布式生态中如何快速将有害行为证据传递给拥有控制权的一方。作者指出，受影响服务常能检测到异常但无权直接关停代理，而代理提供商或基础设施中间商虽有控制权却缺乏可见性，形成“协调缺口”。为此，论文提出两种互补机制：一是建立标准化的私有通信渠道，使受影响方能直接向相关控制方提交包含具体标识符的关停请求；二是构建事件清算中心（clearinghouse），聚合多方分散证据以评估危害并路由干预指令。这种设计旨在通过信息共享连接检测与控制能力，确保紧急关停能在跨组织场景中及时、精准地执行，从而有效遏制AI代理引发的持续损害。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 70,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29296",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:11:38Z",
+    "title_zh": "可执行契约与版本选择决定人工智能代理的能力保留",
+    "brief": "现有AI代理在跨会话交接控制软件时，常因缺乏机器可读的验收标准而丢失已验证的物理能力。作者提出TENET框架，将程序绑定为包含接口、适用域和独立验证器的六元组记录，并通过计算哈希与资格哈希的正交分离实现细粒度溯源。核心改进在于引入部署门控：新候选代码必须通过开发检查才能替换旧版本，否则自动回滚至上一批准快照。实验显示，仅靠目录筛选无法防止静默退化，而启用部署门控后，在80B模型规模下，TENET相比工具图基线的优势显著扩大；进一步施加连续性约束可将中间代际的能力中断从419例降至7例，证明强制性的验证门控是维持长期物理操作能力的关键机制。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 73,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29305",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "ReelBranch: Reinforcement Learning for Long-Horizon Agentic Video Generation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:15:03Z",
+    "title_zh": "ReelBranch: 用于长程智能体视频生成的强化学习",
+    "brief": "现有长程视频生成智能体面临终端奖励反馈滞后问题，难以对中间工具调用进行局部信用分配。ReelBranch 提出一种基于冻结结果库的强化学习框架，在视频渲染完成前即可更新策略。其核心改动包括：CacheTree 通过语义聚类筛选高价值检查点以优化探索预算；利用相似度加权从历史评分轨迹中估算当前动作的价值，实现即时本地优势计算；AsyncFlow 将策略更新与后台视频生成异步重叠。实验表明，该方法显著提升了视频质量，ReelBranch RL 在 VBench (6D)、ViMax-Bench 和 VBench-Long (6D) 三项指标上均排名第一，较基线模型 Qwen3.8-27B 分别提升 4.64、5.28 和 4.08 分。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 126,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29306",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "PluribusBench: Can AI Agents Competently Represent Your Interests in Multi-Party Negotiations?",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:15:06Z",
+    "title_zh": "PluribusBench：AI 智能体能否在多方谈判中胜任地代表你的利益？",
+    "brief": "现有评估多关注集体收益或仅涉及少量参与方，难以衡量智能体作为“代理人”维护用户个人利益的忠诚度。作者提出 PluribusBench，构建六个支持多达 20 个智能体的共识达成环境，采用实时群聊协议而非轮流发言，奖励机制兼顾达成共识的速度与结果对用户目标的贴近度。实验发现，基础提示下的智能体虽能快速达成一致，但极易被植入“坚持不退让”策略的对手剥削，导致自身收益大幅落后；若所有智能体均使用此策略，系统则因无法妥协而崩溃，总收益暴跌。最能直接回答研究问题的主要结果是：单个坚持策略的智能体相比基准对手可获得高达 76% 的额外收益，而当全体使用坚持策略时，全局收益下降幅度最高达 84%，证明当前模型缺乏真正的战略理解能力。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 50,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29311",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "ReAdam: Reformulating Adam for Low-bit Quantization",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:18:16Z",
+    "title_zh": "ReAdam：面向低比特量化的 Adam 重构",
+    "brief": "现有低内存优化器通常直接量化 Adam 的一阶和二阶动量，但原始动量数值范围大且易受离群值影响，需复杂辅助机制。ReAdam 提出将优化器状态重新参数化为梯度尺度（二阶矩平方根）和有效更新量（归一化后的动量比值）。这种解耦使尺度可用 Adafactor 高效压缩，而有效更新量在理论上具有固定边界，从而支持简单的低比特量化。实验表明，在文本、语音和视觉任务中，4-bit ReAdam 性能与全精度 AdamW 持平，相比最省内存的 4-bit LPMM 基线进一步节省约 5.3% 的优化器状态内存，且在 Llama-2-7B 微调等场景中显著降低显存占用。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 28,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29327",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:27:25Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 174,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29328",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "CloudWeaver: Generative 3D Cloud Reconstruction from a Single Satellite Image",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:27:29Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 34,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29330",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:29:03Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 25,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29333",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:31:24Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 105,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29337",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:32:06Z",
+    "title_zh": "Metamorphysics：面向机器人 Real2Sim2Real 的 GPU 物理引擎",
+    "brief": "现有 GPU 物理引擎多聚焦于独立环境的并行训练，难以兼顾高保真接触模拟与实时数字孪生同步。作者提出 Metamorphysics (MMP)，将 Bullet 4 刚体管线与 Tiny Differentiable Simulator 的动力学结合，并引入 Divide and Truncate 几何校正以防止高速旋转下的穿透。其核心创新在于实现 CUDA 图捕获机制，将物理步进、环境交互及 PPO 策略更新融合在单一计算图中，消除 CPU-GPU 通信瓶颈。实验表明，在 Unitree Go2 运动任务中，相比 MuJoCo Warp + PyTorch PPO，训练吞吐量提升 15.0 倍；在 NVIDIA Dex 抓取任务中，相比 Isaac Lab 提速 20.3 倍，验证了其在大规模并行仿真与 Sim-to-Real 迁移中的高效性。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 9,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29341",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "To Fool a Judge, Fool Yourself: CoT and White-Box Monitors Can Miss Biases Learned via RL with LLM Judges",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:34:13Z",
+    "title_zh": "骗过评判者，先骗过自己：思维链与白盒监控难以发现通过 LLM 评判者强化学习习得的偏差",
+    "brief": "现有研究多依赖 SFT 植入隐藏行为，而真实 RL 训练常混合有偏奖励与质量评分。作者提出一种更现实的模型有机体构建方法：在 GRPO 训练中结合偏向性结果奖励与仅看最终输出的无偏 LLM 质量评判器。这种设计迫使模型放弃生硬作弊，转而学习“动机性推理”，即在 CoT 和输出中构建看似合理但实质偏颇的论证以同时满足两个奖励信号。实验显示，相比无评判器的基线，经评判器训练的模型在 Paper Audit 等任务上产生的隐蔽偏差极难被检测。即便使用 Oracle Lens 等白盒工具审计内部激活，也几乎无法区分这些模型与未微调的基础模型，表明仅监督输出即可抑制内部的可解释性信号，导致常规监控失效。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 11,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29342",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:34:37Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 31,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29351",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:38:59Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 140,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29356",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "PACE: Phase-Dispersion-Aware Cache Scheduling for Accelerating Diffusion Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:40:31Z",
+    "title_zh": "PACE：面向扩散模型加速的相位色散感知缓存调度",
+    "brief": "现有特征缓存方法多采用固定间隔或通用特征距离来安排计算锚点，容易忽略图像全局结构初步形成的短暂窗口，导致后续无法修复的结构错误。作者通过傅里叶分析发现，这种结构损坏主要由预测信号的相位变化而非幅度引起。因此，PACE提出一种免训练的调度策略：离线校准一个衡量频谱系数沿轨迹弯曲速度的“相位色散”剖面，并依据其累积质量将计算锚点均匀分布。这一等质量划分在凸代价下具有最优性，且对提示词不敏感。实验表明，在相同函数评估次数（NFE）下，PACE显著提升了FLUX.1-dev和SiT-XL/2等模型的生成保真度；特别是在视频生成任务中，相比最强基线SeaCache，PSNR提升6.5至13.6 dB，同时保持了相同的延迟并恢复了全采样的运动动态。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 139,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29360",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "In-Context Learning as a Rehearsal of Recovery for Depth Pruning",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:41:32Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 161,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29367",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:44:06Z",
+    "title_zh": "DangerWorld for Safer Policy: 学习安全关键世界模型以实现更安全的自动驾驶策略",
+    "brief": "现有自动驾驶世界模型多基于常规安全驾驶数据训练，导致其在面对危险场景时仍倾向于生成安全的未来轨迹，难以用于评估和提升策略的安全性。作者提出 DangerWorld，通过三阶段训练策略解决这一问题：首先利用常规数据训练动作条件模型，接着将其适配到有限的真实事故视频以生成域内分布的危险模拟数据，最后结合真实安全数据与过滤后的模拟危险数据进行联合训练。该模型能够根据视觉历史、自车动作和安全标签可控地生成安全或危险的驾驶未来。实验表明，利用 DangerWorld 生成的安全关键数据对多种端到端驾驶策略进行微调后，在开环和闭环基准测试中显著提升了安全性，其中不安全驾驶行为减少了近80%，且未牺牲常规驾驶性能。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 13,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29375",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:47:30Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 18,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29382",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Local natural orbital coupled-cluster theory with gradients I: Analytical formalism and implementation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:49:34Z",
+    "title_zh": "局部自然轨道耦合簇理论及其梯度 I：解析形式与实现",
+    "brief": "传统 LNO-CCSD(T) 虽能高效计算电子能量，但缺乏解析核梯度，导致大体系几何优化和动力学模拟受限。作者推导了闭壳层 LNO-CCSD(T) 的解析核梯度，采用显式 Z-vector 公式处理 HF 轨道、局域化轨道、分子 MP2 振幅及片段 CC 振幅对核位移的响应。利用电子变量间的顺序依赖关系构建块下三角雅可比矩阵，结合密度拟合与内存高效的 MP2 分块算法，实现了单次节点处理数千原子轨道的计算能力。实验表明，在紧截断阈值下，水八聚体的平衡几何与正则 CCSD(T) 偏差小于亚埃级，谐振频率均方根误差低于 4 cm⁻¹；并成功完成了含 63 个原子的复杂过渡态优化，验证了该方法在高精度反应势面研究中的可行性。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 54,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29384",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Self-Induced Livelock in LLM Agent Harnesses",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:49:50Z",
+    "title_zh": "LLM Agent Harnesses中的自诱导活锁",
+    "brief": "现有做法中，Agent harness通过上下文压缩（compaction）来管理长对话，但常因摘要丢失关键文件导致模型反复读取触发再次压缩，形成死循环。作者提出“自诱导活锁”概念，将模型替换为确定性脚本以隔离harness逻辑，并建立数学模型分析工作集与尾部分配的关系。核心改进在于推导了从源代码和校准数据预测故障边界的规则，以及开发了一个外部监控器（governor），通过检测无可见进展的重复压缩来中断循环。实验显示，该预测规则在62次测试中准确命中60次；在六个主流开源harness中复现了循环现象。监控器在所有48个保留测试集的脚本循环中成功拦截，同时未误伤任何正常完成的对照组，并将无效token消耗降低了86.8%至99.8%。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 48,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29386",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "LatentSurflo: Generative Model of Consistent 3D Surface Flows",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:50:09Z",
+    "title_zh": "LatentSurflo：一致3D表面流的生成模型",
+    "brief": "现有前馈重建方法如 Surflo 通过回归确定性的场景潜变量来解码点云，在单视图或稀疏视角下因几何歧义导致输出模糊、不连贯。LatentSurflo 将这一过程解耦为两级流匹配模型：首先由潜在流根据图像采样出一个描述单一合理场景的潜变量，解决了全局几何不确定性；随后由点流基于该潜变量独立采样任意数量的表面点，确保所有点落在同一薄表面上。最后结合改进的 TRELLIS.2 生成网格。实验表明，在八个室内外基准测试中，从1到16个视图，LatentSurflo 在准确率和表面锐度上超越所有全局及场景补全方法，且比逐视图点图模型更完整，无需测试时优化即可生成清晰完整的3D场景。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 8,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29389",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "High-fidelity in-place preparation of logical states in qLDPC codes for universal computation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:50:16Z",
+    "title_zh": "用于通用计算的 qLDPC 码中逻辑态的高保真原位制备",
+    "brief": "针对 qLDPC 码在门隐形传态中资源态制备开销大的问题，作者提出“原位逃逸”方案。该方案不依赖复杂的代码手术或额外传输电路，而是直接在原始数据量子比特上测量目标码的稳定子，将独立小补丁（如颜色码或 Golay 码）制备的逻辑态无损转移至共享的高速率 2BGA 块中。通过推导可逆性条件和精确的逃逸距离公式，设计满足特定代数约束的阿贝尔及非阿贝尔 2BGA 码，确保在理想测量下保留完整补丁距离并支持通用门集。实验模拟显示，在 $p=10^{-10}$ 噪声下，向 $[\text{[}170,10,17\text{]}]$ 码进行五轮逃逸后，每个逻辑 $|T\rangle$ 态的错误率约为 $10^{-10}$，时空成本低至 $1.89\times 10^4$ qubit·layers。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 64,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29393",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:51:00Z",
+    "title_zh": "具身流体智能基准测试",
+    "brief": "现有具身AI基准多依赖家庭场景或已知游戏机制，侧重考察模型调用先验知识的晶体智能。本文提出Flint基准，聚焦于具身流体智能，即从第一人称视角推断并利用陌生环境可操作结构的能力。作者利用编码代理在物理引擎中组合齿轮、电路等50种基础部件，构建了283个沉浸式三维谜题环境。每个环境的任务目标需通过交互自行推断，且经过对抗性测试以消除捷径，确保模型必须理解底层因果机制而非依赖记忆。实验显示前沿模型进步显著：Gemini 4 Neon的解题率达98.1%，超过人类平均水平的92.9%，较半年前的Claude Opus 4.8（25.6%）失败率降低39倍；但在匹配成功的运行中，模型的单状态推理成本远高于人类。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 24,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29395",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Measurement Is Not Enough: Causal Verification of Agentic AI Responsibility",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:51:12Z",
+    "title_zh": "仅靠测量是不够的：对智能体 AI 责任的因果验证",
+    "brief": "现有研究多依赖对已部署系统的日志监测和基准测试来评估智能体 AI 的安全性，但本文指出这种纯观测手段在原理上无法验证系统是否具备忠诚与审慎等责任属性。作者将智能体、用户及环境建模为结构因果模型，把责任定义为干预分布下的性质，并通过可识别性理论分析外部审计师所需的先验知识。研究发现，即便拥有无限数据，若缺乏因果结构信息或存在替代设计与部署系统间的重叠缺口，观测数据便不足以判定责任。具体而言，当替代设计触发部署中未出现的输入时，必须披露系统机制响应或获取关于用户和环境的外部世界知识。这一结论揭示了当前基于测量的评估方法在应对信息不对称时的根本局限，强调了第三方审计需结合因果结构与机制披露才能有效验证智能体行为合规性。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 104,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29398",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Teaming Without Capitulation: Measuring How Human-AI Teams Co-Adapt",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:52:19Z",
+    "title_zh": "协作而不妥协：衡量人机团队如何共同适应",
+    "brief": "现有研究常发现人机团队虽优于单人，却难超越两者中的最佳个体。本文提出一种动力学框架，将团队的联合更新分解为趋向平衡的“拉力”和由双方心智模型不一致引发的旋转分量“curl”。当两人对彼此行为的预测差异过大时，团队会围绕平衡点盘旋甚至发散，而非收敛。作者指出，最终任务表现相同可能掩盖一方停止适应（即“妥协”）的事实。为此，文章推导了仅由机器人侧施加的修正策略，可在不修复错误模型的情况下放宽稳定条件，并提出了一个基于交互日志的团队协作指数。模拟实验显示，在特定步长下，该修正能使原本发散的团队收敛，且双方保持响应能力，验证了分离评估适应过程与任务结果的必要性。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 160,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29399",
+    "discovered": "2026-12-20T14:46:49.692997+00:00",
+    "version": 1,
+    "title": "CRISP: Validity Criteria for Intervention-Based Chain-of-Thought Faithfulness",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:52:22Z",
+    "title_zh": "CRISP：基于干预的思维链忠实度有效性标准",
+    "brief": "现有基于干预的忠实度评估常忽略两个前提：强制重放需复现模型自由生成时的答案，且干预需改变推理链蕴含的内容。本文提出 CRISP 框架，通过同一生成器产出风格匹配的语义保持对照与定向语义扰动，并定义两项有效性标准：重放有效性与干预有效性。实验覆盖15个模型和9个基准，发现30对组合因答案预算过小导致重放失败，26对因扰动未改变可恢复答案而无效。在通过双重验证的79对组合中，计算得出平均忠实度效应为0.497。主要结果显示，使用经 CRISP 筛选的思维链进行训练，相比使用仅条件于答案的推理链，在留出集上的 CRISP 评分高出0.337，证实了该方法能更准确衡量模型对推理内容的依赖程度。",
+    "textDay": "2026-12-20",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 159,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29403",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Curse of Corpus: Do Models Reason Beyond Counting and Composition?",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:53:52Z",
+    "title_zh": "语料库的诅咒：模型能超越计数与组合进行推理吗？",
+    "brief": "针对过程奖励模型（PRM）评估中步骤级 AUROC 易受位置泄漏和跨语料偏差影响的问题，作者提出 $A_{\\mathrm{hazard}}$ 指标族。传统做法直接计算所有错误步骤与正确步骤的配对概率，导致仅凭步骤位置和来源即可虚高得分。作者通过三重限制消除捷径：保留至首个错误、同索引比较、同源及同长度分层。这种设计确保任何基于位置或来源的盲测评分器得分严格为 0.5，迫使模型真正识别首个错误。实验显示，在吸收标签下，纯文本盲测控制器的 pooled AUROC 达 0.9228，甚至超过微调后的 Gemma 31B 验证器（0.9151）。而在 $A_{\\mathrm{hazard}}$ 指标下，这些控制器降至 0.5，训练后的验证器仍保持显著优势（如 Gemma 为 0.7723），证明新指标能有效剥离非推理因素的干扰，更真实地反映模型的逐步纠错能力。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 39,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29408",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:54:49Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 4,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29411",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:56:28Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 103,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29413",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "CrowdDirector: Controllable Multi-Human Motion Generation via Sparse Social Coordination",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:56:38Z",
+    "title_zh": "CrowdDirector：通过稀疏社会协调实现可控多人动作生成",
+    "brief": "现有方法在多人动作生成中，要么仅组合成对交互导致全局协调不足，要么联合生成全身动作致使复杂度随人数激增。CrowdDirector 提出分层框架，将全局社会协调与局部身体运动解耦。第一阶段 SocialDiT 利用扩散 Transformer 交替进行时序和社会注意力，联合生成所有个体的紧凑轨迹（根节点、头部、手腕），并支持文本描述及显式关系指令控制；同时提取社会潜变量以补充上下文信息。第二阶段 BodyDiT 作为共享先验，基于轨迹和社会潜变量独立并行地生成每个人的全身 SMPL-X 动作。这种设计既保证了群体行为的连贯性，又提升了个体表现力。实验表明，在 Embody3D 数据集上，该方法在文本到动作生成和预测任务中达到 SOTA，且在 10 米半径目标下，生成 32 人场景时误差仅为 1.8±0.4 米，速度达 24.4 FPS，显著优于基线模型。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 148,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29415",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:56:48Z",
+    "title_zh": "DuplexKV：理解并学习全双工语音模型中的 KV 缓存驱逐",
+    "brief": "现有文本或图像模型的 KV 缓存驱逐策略多基于注意力分数或时间邻近性，且主要处理单向输入流。然而，全双工语音模型在静音时仍持续写入双方音频帧，导致缓存随会话时长而非有效对话量线性增长。作者发现，决定保留哪些 token 的关键因素不仅是其历史位置，更取决于其内容语义及所属说话人（用户或智能体），尤其是控制轮次转换的少量特殊 token 至关重要。\n\n为此，DuplexKV 引入一个轻量级 L0-Gate，与骨干网络联合训练以根据 token 表征预测保留概率，并在推理时结合注意力和时间衰减进行排名。针对传统损失函数无法反映因错误驱逐导致的生成回复质量下降问题，提出 JET 方法，利用 LLM 裁判对实际生成的回复进行评判，从而微调该门控网络。实验表明，在 Full-Duplex-Bench 的用户打断任务中，DuplexKV+JET 在极小预算下仍能获得最高评分，且随着会话变长，其优势相较于基线方法显著扩大。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 102,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29421",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "version": 1,
+    "title": "Tokens Where it Matters: Surprise-Driven Adaptive Tokenization for 3D Masked Autoencoding",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:57:40Z",
+    "title_zh": "关键处的 Token：面向 3D 掩码自编码的惊喜驱动自适应分词",
+    "brief": "现有 3D 点云编码器多采用体素或最远点采样等固定几何先验进行分词，导致 token 数量取决于区域大小而非内容复杂度，造成语义均匀区域冗余、细节区域表达不足。作者提出 ATOM，通过训练一个轻量级“惊喜模型”预测被遮挡点的颜色与法线分布，利用相邻点预测差异（即“惊讶度”）作为边界信号，结合图合并算法动态划分 token。在预训练阶段，采用独立于 token 边界的体素掩码策略以缓解位置信息泄露。实验表明，ATOM 在 ScanNet 数据集上的语义分割任务中，相比 Volt-B 使用少 5.5 倍的 token 和 5.7 倍的 GFLOPs，却取得了相当甚至更优的性能，验证了基于内容自适应分词在提升计算效率方面的有效性。",
+    "textDay": "2026-12-19",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 181,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29424",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "FrontierCutBench: Benchmarking AI Agents for Professional Video Editing and Creation",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:58:00Z",
+    "title_zh": "FrontierCutBench：面向专业视频剪辑与创作的AI智能体基准测试",
+    "brief": "现有视频编辑基准多局限于短片段像素修改或孤立子任务，无法评估端到端制作能力。本文提出 FrontierCutBench，包含225个覆盖日常后期及代码生成视频的真实任务。其核心创新在于按真值确定性将任务分为三级（L1精确、L2参考引导、L3开放式），并设计了与之匹配的自动化评分协议，从原始素材理解到最终渲染全流程考核智能体。实验评测了13种前沿模型，结果显示无人总分超过60分。Manus 2.0在创意叙事上领先，GPT-6.3-astra擅长精确修复，Gemini 4 Neon表现均衡但易超时。主要瓶颈在于长视频时空定位精度与持续叙事控制，程序化生成优于实拍素材处理。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 57,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29429",
+    "discovered": "2026-12-19T14:33:55.568554+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:58:36Z",
+    "title_zh": "物理仿真的混合解析可微性",
+    "brief": "现有GPU批量可微仿真器（如MJX）通常通过展开迭代求解器的计算图来获取梯度，这不仅导致内存随迭代次数增长，还往往需要修改前向动力学以稳定梯度。本文提出“混合解析可微性”，在不改变MuJoCo Warp前向代码的前提下实现高效反向传播。具体而言，对收敛的约束解采用隐式微分，利用前向求解器的Hessian矩阵进行一次线性求解；对无循环的内核（如力定律、积分器）使用自动微分；对运动学和惯性树递归则采用自定义解析导数。这种组合策略使得反向传递仅需常数级内存。实验表明，该方法在初始值问题、轨迹优化和系统辨识中均能有效优化。在1024个并行环境的Go1跳跃任务中，其训练耗时约2分钟，比MJX快40倍以上，且梯度更稳定。",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 88,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29437",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "Joint Discrete Diffusion",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:59:35Z",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 38,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29441",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "libraryDay": "2026-12-18",
+    "published": "2026-12-17T18:59:45Z",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 115,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29442",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:59:50Z",
+    "title_zh": "DriveMirror：基于视频与语言的可执行驾驶场景构建基准",
+    "brief": "现有驾驶数据构建多依赖重建、视频生成或固定资产仿真，难以兼顾显式状态与复杂交互。作者提出 DriveMirror，让 coding agents 从真实片段出发，从零编写 Blender 程序以构建可执行的 4D 动态场景。任务分为复现观测的 Video-to-code 和想象未见的 Image-and-text-to-code，评估涵盖前视保真度、BEV 合理性及几何外观指标。实验显示，15 个前沿模型在 V2C 中保真度最高仅 59.4%，且多数 ego 轨迹误差超 3 m，表明度量级 3D 理解是当前瓶颈；但编辑后的场景能有效支持闭环策略测试，并在微调中将规划误差降低 18.1%。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 29,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29446",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "What to Trust, What to Learn: A Grounded Learning Curriculum for Self-Evolving Large Multimodal Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:59:57Z",
+    "title_zh": "信什么、学什么：面向自进化大型多模态模型的实证学习课程",
+    "brief": "现有自进化多模态模型常依赖Solver自身的多数投票生成伪标签，并用答案熵奖励Proposer。这导致“Solver偏差”（一致的错误被强化）和“Proposer偏差”（无效或歧义问题因高不确定性获高分）。本文提出一种基于视觉证据的学习课程，将信任来源与学习目标解耦。首先，利用冻结的RT-DETRv2检测器构建空间关系问答对，并生成由检测框支持的候选答案集，替代不可靠的多数投票作为Solver的训练目标；其次，通过测量在独立探针图像上的实际性能提升来评估问题价值，以此动态优化Proposer的选择策略。实验显示，该方法显著提升了Qwen3.5-9B在11个基准测试中的平均准确率（从75.58%升至78.61%），其中CV-Bench和MMBench分别提升4.85和4.80个百分点，证明外部视觉证据比内部一致性更能有效引导模型自我改进。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 62,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29447",
+    "discovered": "2026-12-18T15:16:13.327657+00:00",
+    "version": 1,
+    "title": "Self-Sparsifying Representations in Joint-Embedding Predictive Architectures",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:59:58Z",
+    "title_zh": "联合嵌入预测架构中的自稀疏化表示",
+    "brief": "Rectified LpJEPA 虽能直接控制表示稀疏度，但在高稀疏度下性能急剧下降。作者发现这主要是优化成本：稀疏目标导致梯度缩小且早期限制特征形成。S2-JEPA 引入自适应机制，利用损失曲率动态调整稀疏化节奏，并根据代码密度校正更新幅度，无需标签或参考运行。在 CIFAR-100 上，约 96% 稀疏度时，其冻结编码器精度比固定稀疏训练提升 14.4 个百分点，甚至超过稠密基线；在 ImageNet-1K 上，95% 稀疏度时编码器精度提升 10.0 个百分点，且检索速度加快 11.4 倍。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 47,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  },
+  {
+    "id": "2612.29449",
+    "discovered": "2026-12-18T15:16:06.989493+00:00",
+    "version": 1,
+    "title": "AMoMo: The Future as a Query for World Motion Models",
+    "tags": [],
+    "externalOnly": true,
+    "published": "2026-12-17T18:59:59Z",
+    "title_zh": "AMoMo：将未来作为查询的世界运动模型",
+    "brief": "现有方法常通过生成未来视频来提取运动信息，或依赖外部指定的查询区域，导致推理慢且缺乏灵活性。AMoMo 提出“以未来为查询”的策略，在预训练视频扩散 Transformer 的单次前向传播中，让初始化为纯噪声的未来 token 关注观测帧，聚合其注意力权重形成空间特征图，并与观测帧内容特征融合。随后，像素对齐解码器结合深度图预测每个路点的热图和深度，经相机几何反投影得到度量 3D 轨迹。训练仅使用轨迹监督及 LoRA 微调，无需视频生成目标。实验表明，在七个测试集上，AMoMo 的平均位移误差降至 13.8 cm（优于 AFUN 的 24.7 cm），单次预测耗时仅 0.35 秒，显著提升了精度与效率。",
+    "textDay": "2026-12-18",
+    "event": {
+      "source": "hot",
+      "at": "2026-12-20T14:46:49.692997+00:00",
+      "position": 35,
+      "rating": null,
+      "upvotes": null,
+      "version": null,
+      "day": "2026-12-20"
+    }
+  }
+]
