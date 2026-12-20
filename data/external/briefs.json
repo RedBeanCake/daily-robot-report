@@ -7106,5 +7106,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "5a4c1adb6f71e6effcd7c2347527a0d9c5f20e4b7a04422ca1890c7844e76821": {
+    "title_zh": "通过引导探索将障碍转化为推理能力",
+    "brief": "GRPO 在模型对某道题的所有采样尝试均失败时，因组内奖励无差异而失去学习信号。现有方法多依赖丢弃难题或借助外部参考答案生成提示。FORGE 提出一种单策略自引导强化学习范式：利用同一模型从自身失败的推理轨迹中提取中间子问题（不接触标准答案），并基于语义聚类优先选择多样化的子问题进行重试。若重试后出现正误混合的结果，则同时给予求解器正确性奖励和提示器解锁奖励。这种设计无需特权信息即可恢复梯度信号，迫使模型针对具体卡点补全推理链。实验显示，在 Qwen3.5-4B-Base 上训练 500 步后，FORGE 在七个数学基准测试中的 Pass@1 和 Pass@32 分别超越官方后训练模型 5.05 和 12.18 个百分点，显著提升了难题解决率与探索广度。",
+    "body_sha256": "f8e08aabe9dbae6ad378e83aa1795109aead42ed0c2a7202e1f82cc57fe99b07",
+    "checksum": "c6052c7e1adb2f26bef7f5a25b0c498a6b7c6d91c3094813e530ffd2ad77bdef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23080,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ce5e6d987a4b5c623e2d680a5d1501fd0a0e32e0565202c748ac11168c32d5d1": {
+    "title_zh": "所见即所动，所动即所见：基于人体运动的世界模型",
+    "brief": "现有方法通常将第一人称视频生成与3D动作重建作为独立任务处理，忽略了二者间的互惠依赖。本文提出SeeMo，通过引入视觉-运动桥接（VMB）机制，连接冻结的预训练视频生成器（Cosmos-3）和动作生成器。VMB利用时间局部分组注意力，在保留原始生成先验的同时实现双向信息交换，无需重新训练主干网络即可统一建模感知与动作。实验表明，SeeMo仅凭第一人称视频（无相机轨迹）即可达到5.92 cm的PA-MPJPE，优于使用GT相机的基线UniEgoMotion（6.34 cm）；在动作条件视频生成中，相比EgoControl将FVD降低了28.9%（从57.66降至41.00）。",
+    "body_sha256": "ad517ad44bcf5380a24bd41fed24341a4bfc8a45b9f0d78e25dd25616fed6418",
+    "checksum": "ca0006503ab36ba1b716728b41881fc928e83c3e96828100c28b194e99fd861a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20246,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "586c3f5573624a273a4f472b2e9d1badcac6a64ae7d99d18aeb68c916e9a957c": {
+    "title_zh": "GenLoop：用于视频生成的自适应循环扩散Transformer",
+    "brief": "现有视频生成模型常采用固定计算量或分阶段切换专家，难以应对去噪过程中变化的难度。本文提出 GenLoop，在预训练 Wan2.2-5B 的中间层引入参数共享循环机制，并通过渐进式多出口蒸馏确保不同循环深度下的去噪可靠性。作者将循环深度分配建模为序列决策问题，设计了一个基于当前状态和历史记录的自回归路由策略。该策略先通过离线效用加权回归初始化，再结合在线效用引导优化，以平衡生成质量与计算成本。实验表明，GenLoop 在 VBench 上取得 83.48 的总分，优于参数量更大的模型；相比固定最大深度推理，它在保持相当质量的同时，平均仅需 1.93 次循环，显著降低了延迟。",
+    "body_sha256": "8e21f149b1266ee48594b7452338f63391a9518acceb808c1d7d97c0af3ccc0f",
+    "checksum": "73ed99e3a2eb79fbfa020bcb9872bb94f5464c6bab82c737e6f28eb697ec4bfe",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10770,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1e78ab93cf42e85a2aca6d9e28930a01e5908e11b7e9e3366605224627fab1f3": {
+    "title_zh": "表格基础模型的监督阶梯",
+    "brief": "现有表格基础模型（TFM）预训练通常使用模拟器生成的硬标签，忽略了模拟器内部的隐藏变量信息。本文提出“监督阶梯”，通过逐步对隐藏变量求期望来构造软目标，旨在降低梯度方差并加速收敛。作者设计了复用模拟器采样结果的算法以低成本逼近后验预测分布，并理论证明：若各行共享相同的信息集，提升监督层级不会增加平均梯度方差；但若各行独立计算目标，虽能降低单行噪声，却可能因削弱行间抵消效应而显著增加整体方差。实验表明，在离散先验下，更丰富的目标可将所需更新步数减少至1/5.9，但在真实数据集上收益并不稳定，且单行最优目标反而使表格级梯度方差上升约60%。",
+    "body_sha256": "dedf55812090c7575ff5ac4ea87733ace8ab50a5349ad8ac793e18d0c33542ab",
+    "checksum": "6704095b66e8635de64c2b54f873bc349e498e5bf2d12b0d4ae4686709069de6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12138,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "607ed26ce754a0ac16bd978d1c8f748ea8b5386fcc2085a8005545e845a4124f": {
+    "title_zh": "DECIDE 基准测试：通话中的决策评估",
+    "brief": "现有语音智能体多采用级联架构，即先用 ASR 转写文本再做决策，导致韵律等声学线索丢失；而直接处理音频的大模型成本高、延迟大。作者提出 DECIDE 基准，首个基于真实生产环境 AI-人通话的音频决策评测集。通过从 570 通电话中提取 4867 个问题，涵盖意图路由、工具选择及语音属性等任务。评测对比了直接输入音频与“STT+文本”两类模型，并引入综合准确率、延迟和成本的 DBS 评分。结果显示，在依赖声学特征的语音属性任务上，直接音频模型平均准确率达 69.8%，远超文本模型的 2.1%；而在语义任务上两者表现相近。Tazo Large 凭借低延迟和高性价比获得最高 DBS 分数，证明了在实时语音交互中保留音频信号对特定决策的关键作用。",
+    "body_sha256": "710ea132eac41ba0bc6ceb1cb4175758832e187213579218270ec8a7d0767426",
+    "checksum": "f26d34aae257de7065502c66a20d83c614f96960f37293849ad8dadbe93dbd11",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8140,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7a227e2eb607a3def8fd3a038857349a52eda168812abc8ff2627b4381437209": {
+    "title_zh": "RootReasoner：基于自校正大语言模型的根因分析",
+    "brief": "现有LLM在跨模态遥测数据的长时推理中难以整合证据，且依赖昂贵的人工标注。RootReasoner提出两阶段框架：首先通过RCA先验引导的推理链生成结构化思维过程，利用反向工程与正向重构自动合成训练数据；其次引入基于辅助证据的自校正机制，以具备特权信息的教师模型对学生生成的推理轨迹进行逐token分布优化，纠正局部偏差而无需额外人工标注。该方法实现了异构数据的可靠诊断。实验显示，在四个数据集上，RootReasoner相比基线模型在定位准确率、类型准确率和宏F1分数上平均提升16.96%、27.05%和23.98%，显著优于传统方法及通用大模型。",
+    "body_sha256": "6787fdf3963dce89acd68ffd2b260903b4dc970e9cbee88d9e16b8ab7a3836ee",
+    "checksum": "c0db63387bf75b6367518f9b2979169745304eb40286069fc1cdb1a7013e6f0d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14868,
+      "output_tokens": 186,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "69de4dfa3f0894a00b1e2d85c85b6dd23be35cdc1d75c02072a06e667cdbd90a": {
+    "title_zh": "面向遮挡接触动力学的机器人操作声学-视觉感知",
+    "brief": "现有方法多使用单通道音频处理遮挡下的接触任务，缺乏空间信息，导致策略难以将声音与视觉场景对齐。作者提出“Acoustic Video”，利用麦克风阵列波束成形在10kHz频段定位摩擦声，生成与RGB图像空间对齐的声学强度图。针对此模态，设计了两种策略：AV-Attention仅在训练时用未来声学图监督Transformer注意力，推理时只需视觉输入；AV-History则将累积的历史声学图作为实时观测，通过MLP嵌入后直接加到视觉Token上。在五个真实接触任务中，相比纯视觉和单通道音频基线，该方法平均提升成功率21.0%和进度16.1%，尤其在表面清洁等强反光或严重遮挡任务中表现显著。",
+    "body_sha256": "3ca57ade86a6b7bcf2290f59d12d69e86522f19dde021f6fa97ce745248bd28c",
+    "checksum": "236c56d90e022e5f72fe743f6af1fedf2d485f32a615f64993cc987045c4e1f8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9000,
+      "output_tokens": 186,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "72ca00c70bb84a77190ca1406b1ae13e37cead96791dba114c4dbb473aa12b97": {
+    "title_zh": "基于化学原理的从实验 NMR 数据解析分子结构的智能体方法",
+    "brief": "传统NMR结构解析依赖谱库检索或单次神经网络解码，易受数据库缺失新化合物及历史错误标注的影响，且难以处理高复杂度异构体。本文提出一种无数据库查询的化学接地智能体管线，将假设生成与物理验证解耦。该架构由LLM智能体团队负责候选SMILES的迭代提议与修复，底层则调用RDKit硬门控及3D正向模拟引擎作为独立客观验证器，通过计算预测位移与实验数据的残差来指导搜索方向，避免模型幻觉并强制符合化学物理规律。在20个盲测实验样本上，该方法以Gemini 4 Argon为基座，Level-1 Top-1准确率达95.0%，显著优于50.0%–80.0%的独立大模型基线，证实了工具增强推理在解决逆NMR问题上的有效性。",
+    "body_sha256": "cbb9fa88d0660884103c97bfad7cc2a525beda214f401544bd1cb2fd97874602",
+    "checksum": "889f551a38dcf34c6ccef0c751d6a478385221464c66a67a60bfa533525b9ece",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9223,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08e54eb2be225bc64f04b2550c955ea72f56596979434cf046a8005db370aa6a": {
+    "title_zh": "面向物理交互视频世界模型的控制感知分词",
+    "brief": "现有视频世界模型通常直接复用仅针对静态像素重建优化的预训练自编码器作为分词器，这种潜在空间往往无法有效区分可控动态与背景噪声，导致预测困难。作者提出控制感知分词（cat），在保持下游生成架构不变的前提下，通过三步轻量级适配优化分词器：首先利用动作条件潜在预测损失微调自编码器，强制梯度反向传播至输入和目标帧以塑造平滑可预测的动态特征；随后冻结编码器并单独重训解码器以恢复视觉清晰度；最后应用通道ZCA白化消除尺度偏差。实验表明，虽然cat的静态重建指标略低于预算匹配的对照基线，但在机械臂、布料和绳索等动作主导场景中，其滚动预测PSNR显著提升，其中机械臂场景提升1.30 dB，验证了动态感知表征对生成式预测的关键作用。",
+    "body_sha256": "4c541e0370693057418ceb041a9ed02cc8b468d659bda057e3ba55ccbfc66623",
+    "checksum": "105ff5b3b98cc47f363268e495eb9d2954d1615204edadb9d97c84f85a925448",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15940,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
