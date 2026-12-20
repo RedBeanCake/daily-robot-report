@@ -7223,5 +7223,109 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "a98b76f2ee3edfe554f71d49f19715ccb0a8c2185e5fbabdb8ff971e2d093513": {
+    "title_zh": "从语言信息密度到预训练效率：来自中英平行语料的证据",
+    "brief": "现有做法常按token数分配多语言预算，但不同语言的信息密度差异导致同等内容所需token数不同。作者利用FineTranslations中的606万对中英平行文档，在固定模型架构和硬件下，分别用72k BPE词表和基于词典的最小token切分器（LexDP）从头预训练中文与英文模型。由于中文单字承载信息更多且LexDP能更紧凑地编码文本，中文模型处理相同文档所需的总token数显著减少，从而降低了参数更新次数。实验表明，在每步耗时几乎一致的情况下，中文BPE模型比英文BPE模型节省约23%的训练时间，且在8个下游基准测试上的平均准确率反而高出1.2至1.58个百分点，证实了通过优化语言和分词策略可在降低预训练成本的同时提升性能。",
+    "body_sha256": "64cf9abc1e757410c283dcde9db4f5d0fe4523bb39b364fd333021b198e75679",
+    "checksum": "185edaa890cfd3e9ee7fbdf663ac0894f1a8fb0938259d2eb15a591a67b068b2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23827,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "adaee1d50355276727bf3b059f6edb48ffedc73a96f43f3ecca80f836b252f9d": {
+    "title_zh": "访问记录中的 utm_source=chatgpt.com 能证明什么？2026年12月单站点测量",
+    "brief": "现有分析常将 URL 中的 utm_source=chatgpt.com 标签视为 ChatGPT 引用了该页面或其代理抓取过内容的证据。作者通过在特定条件下点击链接并核对 CDN 日志，发现该标签仅由 ChatGPT 添加到其展示的链接中，而非用于标记引用或抓取行为。具体而言，ChatGPT 对所有回复中的链接（包括用户粘贴的、甚至不存在的地址）均自动附加该标签，且不发送 HTTP referrer；而 Claude、Perplexity 和 Gemini 则无此行为或使用 referrer。主要结果显示，在 ChatGPT Web 端测试中，20/20 次点击携带该标签且无 referrer，即使针对从未被代理请求过的页面或无效 URL，标签依然存在，证明该标签单独无法证实内容被引用或页面被实际抓取。",
+    "body_sha256": "a17fc8645962b7f65041dd8e50c733c8c09dfcd0104183b32eba02590c3b653a",
+    "checksum": "680fda94b7dd5b6d07b1235413629754270a207fc5716c285666e58c2d0c8e23",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12446,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3fa7414f753c79490aa7bee3e59fdeb7f0ab1c2e794eaa7c93f4f5e9ed6e123c": {
+    "title_zh": "SnookerBench：从视觉感知到物理预测",
+    "brief": "现有台球AI多依赖模拟环境或合成数据，难以直接从真实转播视频中恢复击球证据。作者提出 SnookerBench，通过相机识别、击球对齐和轨迹重建，将斯诺克转播转化为带事件标注的参考路线。该基准区分了规划目标选择与运动路径预测，并引入物理验证引擎诊断模型输出。实验显示，当前模型能精确定位起始点（MAE 0.75像素），但在预测停止位置时误差显著（最佳模型 MAE 118.19像素）。尽管启用思维链的监督微调提升了首次接触点的参考一致性，但整体路线的物理预测误差依然较大，表明视觉定位准确并不等同于可靠的物理预测能力。",
+    "body_sha256": "4d52ca4372a875ae123894e36864a454f5cbaa55de837a509b41699498c6aaf5",
+    "checksum": "d26b759dbfe1b2372bf14c46e340f57bdae82495e99b1ccfb70f470f4657b632",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11093,
+      "output_tokens": 177,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d4ee009b9d7706d5c9dcd8fe51820aac07928ef4650158c31aca0324943db793": {
+    "title_zh": "用于高效3D目标检测与跟踪的目标性引导自适应分块Token化",
+    "brief": "现有基于ViT的相机3D感知方法通常对所有图像区域采用统一分辨率的分块，导致背景或无物体区域产生大量冗余计算。虽然已有自适应分块工作，但它们多依赖图像熵等视觉复杂度指标，在复杂的驾驶场景中容易将细粒度资源错误分配给纹理丰富的背景，而忽略远处的交通参与者；另有方法仅在全局调整patch大小，无法应对同一帧内不同距离物体的尺度变化。\n\n作者提出FocusFormer3D，核心改进在于引入一个预训练并冻结的轻量级卷积网络预测“目标性热图”，该热图显式编码了深度信息（远处小目标响应更高）。系统利用此热图指导四叉树分割算法：仅在热图高响应区域递归细化至ViT原生小patch，其余区域保留为大patch，从而在保持关键细节的同时大幅减少输入ViT的token数量。此外，作者设计了一种数学等价但更高效的特征金字塔重建机制，避免了粗粒度token在后续处理中的重复计算。\n\n实验表明，在nuScenes验证集上，相比高分辨率Sparse4Dv3基线，该方法将token数量减少8.2倍，推理延迟降低70.4%（从756ms降至224ms），NDS仅下降0.7点，显著提升了精度-速度权衡比。",
+    "body_sha256": "490ff762418647c6dd8d309fb9e0a2f236823525b8822e5441237c92ac4f088c",
+    "checksum": "b69c86b738482ce3b04592b89fdd255fe46e1d768fde2dbd96653df430a13312",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32687,
+      "output_tokens": 318,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cf7a4fbdfbc70e102f6d35ef73c832ef57c58c7ae10d944bad54ecb23147610d": {
+    "title_zh": "MolToken: 通过跨化学与生物空间的统一图标记化扩展分子基础模型",
+    "brief": "现有分子基础模型通常依赖特定领域的表示方法，难以在统一框架下实现跨化学与生物空间的有效联合建模。本文提出 MolToken，通过将小分子、肽、蛋白质及核酸统一映射为原子级图结构，并采用严格可逆的频率引导深度优先搜索序列化结合 BPE 编码，构建共享词汇表以支持单一自回归 Transformer 的联合预训练。该设计解决了多模态数据表示异构性问题，使模型能学习跨域通用化学规律。实验表明，BPE 将序列长度压缩约 71.8 倍，显著降低计算成本；在评估范围内，联合预训练的缩放行为符合幂律且具备外推预测能力。关键结果显示，仅靠扩大单领域数据规模无法替代跨领域数据覆盖带来的性能增益，且在 MOSES 等下游任务中展现出优于或媲美专用模型的生成与设计能力。",
+    "body_sha256": "055e335a25689bc19b813c44d3603266b6805cfcbd7d10d7746bf79e5025d01b",
+    "checksum": "49caa3aa9ef4aa10c8767f2e3c2936b17649b32449fc132d471a03d23225ae8a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12141,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "19511e6091d2d5079954ea581d86ecdd8dc8622844c1f2c1e349a2cc600a1062": {
+    "title_zh": "面向位置无关KV缓存复用的编译器",
+    "brief": "现有LM程序优化多依赖前缀KV缓存，这在非前缀重复或复杂数据依赖的现代工作负载中效率受限。虽然学界正探索支持位置无关缓存的模型（Span LM），但缺乏能利用此特性的编程与编译框架。本文提出SpanCompiler，一种针对此类模型的即时优化编译器。作者定义了形式化语义SpanLM和中间表示SpanIR，将span及其依赖显式化。通过符号执行生成执行摘要，构建驻留数据结构以静态推导峰值内存、计算量和延迟的上界。优化器基于这些界限，在保持程序语义的前提下，搜索最优的程序重写方案（如调整span顺序、复用策略及缓存驱逐时机）。实验表明，在111个移植程序上，该编译器在优化内存时可将峰值设备内存降低27%（几何均值），代价是延迟增加至1.25倍；若优化延迟，效果基本持平。",
+    "body_sha256": "8430284c00b93ee90b63b4f6189ee7161fa0bff9e6c49044d53bcbec709e5551",
+    "checksum": "c0eadf66e34508b1f4520ff5cd2694e161e39ce2c4af993fbbef7fca8aea86f9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25678,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3e49f17bd50918b5fb0b350a9d67eadf09d020f7e259606f10ce902a69fae1f2": {
+    "title_zh": "LAM-MathDiag：面向数学教育中基于证据的错误诊断的大型多模态模型",
+    "brief": "现有大模型在数学解题上表现优异，但在诊断学生错误时常出现无依据归因、定位粗糙和教学价值低的问题，尤其在手写多模态场景下性能骤降。作者提出PRECDU评估框架和MathTrace基准，并开发LAM-MathDiag模型。方法上，先通过证据优先的SFT冻结视觉模块，利用LoRA微调生成锚定可见证据的五字段JSON诊断；再采用分层门控强化学习，结合符号验证与评分规则，通过证据门控优势电路抑制幻觉并优化修订能力；最后利用离线数据迭代引擎挖掘失败案例并蒸馏回策略权重。实验显示，在8718题双裁判评测中，LAM-MathDiag总体得分72.8，超越最强开源基线22分，在手写多模态基准DrawEduMath上以63.0分领先第二名8.1分。",
+    "body_sha256": "bd0ba1229a137611788869c273a8cfec0037dcc5666f28a63b04094c1c72dea3",
+    "checksum": "6cca488d6dc6b60554a785112beb308ce9f7acdfd5856d510124ea1a741c50e2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21498,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "abda48986fa3be8756379e8506046d5fba8eaa549693c8ab64e62bb2ada2aa05": {
+    "title_zh": "机器学习学生还应学什么？",
+    "brief": "传统入门课程侧重让学生亲手实现和应用算法，但2025年后AI代理已能独立完成这些工作。作者提出“理解保留、产出缩减、评判增强”的教学改革方向，强调设定分析目标、核查结果合理性及为结论负责的重要性。通过普查德国134所高校的224个入门模块发现，现有课程严重缺失对结果的批判性评估训练：59%要求产出成果的模块未规定任何评估环节，且几乎无模块将对比朴素基线列为学习目标，仅15%的项目涉及从实际需求推导分析目标。针对此现状，论文建议实验课由校方统一提供AI代理，并将考核重点转向学生在无工具辅助下解释代码逻辑、质疑数据泄露风险及辩护模型结果的口头讨论能力。",
+    "body_sha256": "4d398b0900628446099184ec10870657abed9e15f83bc113c616b41147ca10a5",
+    "checksum": "ce0d8da413183ab581018ddb22f981e3256e14ca930435448d08528e649eb1dc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8897,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
