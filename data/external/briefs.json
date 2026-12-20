@@ -8224,5 +8224,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "e654d854f38704b035a09df194771718f2636a4eb7e97aa6ab77fa140f717497": {
+    "title_zh": "电力系统基础模型的演进：从跨域基础模型到电网原生智能",
+    "brief": "这篇综述梳理了基础模型在电力系统中从通用跨域应用到电网原生智能的演进。针对传统AI任务专用、难以泛化且忽视物理拓扑的局限，作者提出五类分类法（通用语言/多模态、时序、能源域、电网原生及使能系统），并建立证据分级框架评估其迁移能力与物理可行性。核心改动在于逐步引入电气拓扑、多速率数据融合及物理约束学习，以解决异构数据整合与可靠性问题。实验分析表明，预测和稳态网络分析应用最成熟，而实时控制、逆变器动态及保护等领域仍缺乏充分验证，未来需聚焦多模态、拓扑感知及可信部署。",
+    "body_sha256": "850e9fb7e6152c814ef1a9ac00426673a6a50fa696ca4af08ff946db374204a2",
+    "checksum": "ba6263193401b12b6f01f09114ae87e167da3512df9b447485f230d582b3be0d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 48540,
+      "output_tokens": 172,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7369819684cb584650dd0c522fcdb3cc92578c1e6717e69be90c526bfbb86081": {
+    "title_zh": "Kwen：从后训练 Qwen 到固定状态递归模型",
+    "brief": "针对 Kimi Delta Attention (KDA) 在长上下文检索中因固定大小递归状态导致早期关联被覆盖的问题，作者提出 Kwen，通过将后训练的 Qwen3.5 混合架构直接转换为全递归模型来解决。具体而言，Kwen 保留教师模型的骨干结构，将 Gated Delta Network 层替换为普通 KDA，并将全注意力层替换为扩展状态的 ES-KDA，使这些层的递归状态容量翻倍以容纳更多关联。实现上，通过复制、重映射和中立化操作迁移教师参数，初始化兼容的投影和衰减机制，随后采用两阶段适应：先冻结骨干仅调整替换的混合器，再对全模型进行微调以恢复能力。实验显示，Kwen 4B 在 RULER 基准测试中（输入长度 4K 至 128K）平均得分 96.5%，且在 128K 输入时请求缓存仅为 131 MiB（对比 Qwen3.5-4B 的 4,158 MiB），端到端推理速度提升 1.65 倍，证明了该方法在保持性能的同时显著降低了长序列推理成本。",
+    "body_sha256": "95eb6e3426587cbf8575fd299c2627e93c795297ae18c12dbdcde16727eb64fb",
+    "checksum": "aa9f487e1bde509177df76588bfcb4cfcdf67766ed16ded3cda33bda5c933d4a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30867,
+      "output_tokens": 285,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "009e661614631e486075952da6d314aa0eb678c98598eeed78d9ea22b1ed0016": {
+    "title_zh": "量子信息的物理原理——讲义",
+    "brief": "现有做法通常把量子信息、开放系统动力学与多体计算割裂，导致无法清晰回答“什么物理结构决定了量子优势与经典可模拟性”。作者将五个模块统一为一条逻辑链：从态、测量和纠缠出发，经由 Lindblad 主方程与量子轨迹描述真实环境下的耗散与监测动力学，再通过绝热演化、反绝热驱动与耗散工程展示态制备的不同代价；最后用 stabilizer 形式体系证明强纠缠不等于难模拟，并指出 magic 才是突破 Gottesman–Knill 的关键资源。该框架进一步把多体纠缠标度（面积律/体积律）与 MPS 键维数直接挂钩，解释了 DMRG、TEBD 和 TDVP 为何在一维基态中高效而受限于实时演化的纠缠增长。",
+    "body_sha256": "eaab5d118be187c19c2b5bdfc2b35eec4a9a43cff478f7e01cd6760935269bd2",
+    "checksum": "d1dad10a43cb2af789393d0dd3b557fcd63d0f7f7b7c31954556fbca9743b6ca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 257041,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "954b68cfbe8d313c45b8939e7ae0b2d34bdd05afc040340feb80ae1f693a37c9": {
+    "title_zh": "迈向通用的光学遥感基础模型",
+    "brief": "现有光学遥感基础模型通常绑定固定的通道布局和分词尺度，导致迁移到异构传感器时需重新初始化或修改架构。AOM通过谱无关分词器实现单骨干网对任意波段子集的兼容：采用共享的单波段补丁投影并注入显式波段身份编码，使输入序列长度随可用波段动态变化而无需改动网络结构。针对分辨率差异，引入多尺度自适应补丁嵌入，利用伪逆核缩放将预训练补丁核适配至目标尺寸。预训练阶段耦合通道级掩码重建与批内跨尺度语义对齐，以保留波段敏感局部结构并稳定全局语义。在13个多传感器基准测试中，AOM在11项任务上排名第一，其中Geo-Bench整体mIoU提升4.53%，SPARCS跨传感器分割mIoU提升10.9%。",
+    "body_sha256": "8bee90497836dfec17c54d47d55dbcb256d546445d9a8ce4bdc32ab4ec2e83e6",
+    "checksum": "63ed5f0467c29dbfe222a75a94983146a7bd06f80649a88074382f4b3e6a8910",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15758,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9d0ece51f765c81a21c3bcfcc5a2dff5ac815bb5d7ec341bf3a8af980eeb037e": {
+    "title_zh": "APEX：基于验证器标记经验的离线RLVR准确率投影",
+    "brief": "现有离线强化学习通常将验证器标签转化为加权模仿或过滤策略，但这未能隔离出二进制奖励下的最优策略目标。作者指出该目标是“准确率最优参考投影”，即KL正则化RLVR的零温极限，它保留正确响应的相对偏好并移除错误响应概率。APEX利用此视角，在记录的参考轨迹上通过伯努利密度比拟合策略。正确响应支持投影分子，错误响应标识需移除的参考质量。理论分析表明，混合正误样本组能最大化统计效率。实验显示，在GSM8K和BigMath数据集上，APEX显著优于离线基线，且在多轮搜索任务中超越在线GRPO，证明了从固定日志中学习准确投影的有效性。",
+    "body_sha256": "edae23de58a0076c361f5043e8044ba15049c8a2994f90333ea75c80c7252326",
+    "checksum": "6d666115f3194011c75377385f0191905b2c9d24817d3585a247ea96197d6893",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14693,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "936348743aeb8212c7d1da189819895ac0f16ee3699f5bde267a69ccd65e8279": {
+    "title_zh": "MoM: 基于地图的度量世界映射",
+    "brief": "现有单目SLAM存在尺度模糊和累积漂移，而视觉定位依赖昂贵的预建3D地图。MoM利用免费的2D街道地图（如OpenStreetMap）作为几何和度量先验，通过多视图Transformer联合预测重力对齐的度量3D重建和地图定位体积。模型引入可训练的地图分支与冻结的几何主干进行交叉注意力交互，并设计了伪真值生成管线以消除GPS噪声影响。在线映射阶段，采用基于子图的位姿图优化，结合最大混合模型动态处理地图定位中的感知歧义。实验表明，MoM在KITTI基准上无需回环检测即可实现平均绝对轨迹误差4.32米的度量跟踪，显著优于现有方法，有效消除了水平漂移。",
+    "body_sha256": "6d7d816f5c79ded558eac854f7e8999ff4fbdce0b2d979d92d2c02cd2c6a941a",
+    "checksum": "a517fbc64e6bbc020435efa1a0ec67059b21381d224ffa7407875a194a7519d0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23621,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d300b8dbde46d965b6fc11f3e5adbed06e9b4426a880d2d2f8280a196ccaa1ec": {
+    "title_zh": "面向编码代理的历史感知与范围约束技能演化",
+    "brief": "现有编码代理的知识自演化方法仅基于当前知识库状态和新经验更新，忽视历史演变轨迹和适用范围，导致知识退化（冗余或过度特化）及跨仓库污染。EvoGraph引入演化历史图（EHG），保留所有技能版本及其修订、派生关系以支持历史对比，并记录每个技能的仓库范围。在检索时限制为通用或当前仓库技能，维护时结合历史版本判断是否跳过重复经验或恢复被误删内容，防止不当修改。实验表明，在SWE-bench Verified和Pro上，使用Qwen3.6-27B等四种模型，EvoGraph相比基线平均提升解决率6.90%–14.04%，且显著减少知识库规模并降低跨仓库污染率。",
+    "body_sha256": "6214b23bec42a7f9c9ef2e114392964c256d1880025aeed32412482f91d3c775",
+    "checksum": "fd54ec25b573979e8fd85ddaecbf76666c0b9c38eabec5aa167d2aac7f4b503f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10256,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c1e679f513f4df66ac7d52daf55fe7fe96b0d1fdd1d447a569c2e34b01708d23": {
+    "title_zh": "通过多块表示克服在线持续自监督学习中的重放需求",
+    "brief": "现有在线持续自监督学习（OCSSL）方法通常依赖经验重放来扩充小批量数据以缓解灾难性遗忘并加速收敛，但这在隐私受限场景下不可行。作者提出CMP框架，摒弃重放机制，转而利用单一样本生成多个增强补丁。其核心改进在于将传统的双视图对比损失扩展为N元关系：在特征空间中拉近同一图像的不同补丁与它们的均值，同时引入总编码率损失防止特征坍塌。这种设计在不增加额外计算开销的前提下，有效利用了流式数据的局部多样性来提升模型适应性。实验表明，在Split CIFAR-100上，BYOL-CMP的线性探测准确率达到40.2%，显著优于使用2000样本缓冲区的CLA-R基线（30.9%），证明了无需重放即可实现更优性能。",
+    "body_sha256": "035edf04a37dcb7113faccf64544d70b27e5bca658798a8dde998aabd4e17b49",
+    "checksum": "310e5a0d22a1f394a61875c4fc83d69f8ffbe36cefb79b12cb86aa904225d268",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20201,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c5d4f9f683d6ae96b0fd4f8fafabe5947106ae87083b25eee7a0ed3d8048e1dd": {
+    "title_zh": "毫秒级精度：单核CPU上基于混合记忆与神经网络的下一词元预测",
+    "brief": "现有做法多通过增加硬件资源或降低精度来加速语言模型，但在单核CPU逐词生成场景下，小型神经网络因需完整前向传播而效率低下。作者提出一种混合架构，利用四词上下文决策树和基于冻结Pythia编码器隐藏状态的近邻检索库共同提名候选词，仅对几十个候选应用输出层打分。这种设计将昂贵的全词表计算转化为轻量查表，在保持单核CPU每词0.76毫秒延迟的同时，显著提升了预测准确率。实验显示，该混合模型在FineWeb-edu数据集上的下一词准确率达0.333，比同规模纯Transformer高8.2个百分点，且速度快36%、能耗低35%，甚至优于参数量五倍的纯模型，证明了在受限算力下“记忆+小网络”组合的有效性。",
+    "body_sha256": "bcd8c4eec4acc60a927ac076157764dea6ca5b5a6bb27b87283a3eaaf59a35ff",
+    "checksum": "2075bb6eef9b205338611d7dbb4e99390260138df67504455b8e9ae583fef9ca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12744,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0dc0e3ba387a263d72df324f8fdb00ed20f0002e7eaad5ce5a5f5953aaaf3f3c": {
+    "title_zh": "CodeWeave：面向统一多模态模型交错推理的代码驱动数据合成",
+    "brief": "现有交错视觉-语言推理数据难以保证文本与中间图像在步骤级的语义对齐。本文提出 CodeWeave，利用可执行游戏环境作为统一语义源，通过程序生成器产出任务、参考解答及候选视觉状态，再借助多模态大模型重构推理文本并筛选关键图像引用，最后经结构过滤构建高质量训练数据。该方法将程序化任务构造与多模态呈现优化解耦，实现了从代码逻辑到自然交错监督信号的转化。实验表明，基于 BAGEL 模型微调后，在自建基准 CodeWeave-Bench 上总体准确率达 58.23%，较基线提升 24.62 个百分点；混合通用数据后，域外准确率升至 52.45%，显著缩小了领域差距。研究还发现，中间图像对规划和规则约束类任务增益最大，而对状态追踪类任务纯文本推理更优。",
+    "body_sha256": "96acbacad3407fb02ceec15f641f42f84269ab18df9924ec064f6e693549935b",
+    "checksum": "9c5ff0cab032b14cf45eb34dd2a3c016954590a1d630d52f01f5f98f85bd2f61",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10341,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
