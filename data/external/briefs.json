@@ -7964,5 +7964,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "73ddbc70bc7d6dafec13459ae2c49a628672135ae951c9efb5c8b37b0c43810c": {
+    "title_zh": "BSM Atlas：标准模型之外的力与物质",
+    "brief": "以往对超出标准模型（BSM）理论的分类多固定费米子内容或仅关注特定机制，难以覆盖海量理论空间。本文提出BSM Atlas，利用AI代理从14.6万篇hep-ph论文中提取规范代数及物质场的洛伦兹与规范表示，构建统一目录。通过标准化电荷矩阵和异常消除条件，将不同命名但物理等价的结构合并，并关联问题、机制及作者信息。该工作解决了人工梳理理论谱系效率低下的痛点，为系统性探索理论空间提供基础设施。主要结果显示，在收录的11,688种理论中，最受关注的十种理论占据了所有相关文献的三分之二，而74.7%的理论仅有一篇论文引用，揭示了科研注意力的高度集中性及大量未被深入研究的理论角落。",
+    "body_sha256": "246c547a17a74d83eaa8a8209d106e45d3b00db21825b44374fe52e5680698a0",
+    "checksum": "d9c60fd43024a592982590b3c590b61997c06c8cf38b9704efa04341db90af3a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11931,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "772ff5b320f950abb89bba62b627ffe2cea6fcdbe38827cc4e874e30d085ef96": {
+    "title_zh": "在能力前沿进行训练：通过策略引导的任务合成实现自我改进的搜索智能体",
+    "brief": "现有方法依赖昂贵的实时网络API或静态数据集，难以持续生成匹配模型当前能力的困难任务。作者构建了一个基于6.45亿文档的高保真本地搜索环境以降低训练成本，并设计了两条任务合成回路：高通量回路用于监督微调冷启动，验证引导回路结合证据图与盲解器反馈确保强化学习问题的质量与难度。训练采用异步强化学习，引入结果门控奖励机制，仅当答案正确时才根据最终报告对证据声明的覆盖度及上下文压缩后的保留度给予额外奖励。实验显示，经过两轮迭代，内部评估集准确率从基线17.5%提升至73.1%；在公开基准上，Cirrus-Search-35B在BrowseComp达到85.6%，在多代理配置下更升至89.1%，展现了极强的泛化能力。",
+    "body_sha256": "b9ccecbf04cca8648be541fe34046e7b2d9d2c3692c97adfa6a632243206bd89",
+    "checksum": "92cfd0aa4759e2e3dd7c71a08fa266b81eef1bd8e6188c27a93e4c8afeafc505",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13557,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e0cd6388253011e4fb8458a99ea94464ffb417da2c06a118d45aaf4b5167fb60": {
+    "title_zh": "OctoPhys：面向物理合理视频生成的并发事件正交解耦",
+    "brief": "现有视频生成模型在处理多个并发物理事件时，常因特征纠缠导致事件遗漏或错误关联。OctoPhys在冻结的Wan2.2基座上引入LoRA微调，通过两个互补目标实现事件解耦：一是基于局部事件描述的对齐损失，利用V-JEPA 2提取时空结构监督每个事件的独立动态；二是正交性损失，计算不同事件引起的特征差异向量间的余弦相似度并施加惩罚，强制独立事件在潜空间保持方向分离。这种设计确保数据流中各事件特征互不干扰且符合物理规律。实验显示，在VideoPhy2和自建OctoPhysBench基准上，该方法将物理常识与语义对齐联合得分提升至47.8和26.0，显著优于基线及现有方法，有效解决了多事件场景下的动态混淆问题。",
+    "body_sha256": "9293b2c7c891704c8df21992b0f7fc1928db894f251bd16f56bf0ceb262a0a72",
+    "checksum": "a9a015754bc406fac44016c3a5d45e64097a9930a6d6bc788b7be0cb0ce736b7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17792,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "05e77b08ae65899b10f72f45f60d98a4b151ba14091f12456f4fb1043f361969": {
+    "title_zh": "对象侧表征工程：大语言模型中的社会表征及其功能",
+    "brief": "现有表征工程技术主要操作模型自身的输出倾向（主体侧），难以精准修改对特定实体的印象。本文提出对象侧表征工程（ORepE），通过计算模型对实体特质判断的梯度而非原始激活值，提取编码具体实体社会印象的线性方向。该方法能读取并干预模型对特定对象的看法，且不影响同语境下的其他对象。实验显示，Qwen、Mistral和Llama等模型内部存在类似人类心理结构的社会表征。因果干预证实，这些表征直接驱动多智能体行为：在代码审计中，对作者“温暖”或“无能”的印象会导致审查者产生光环效应，使错误代码误判率从21.7%升至38.3%；在Bertrand定价博弈中，改变对竞争对手的印象可稳定或打破隐性合谋，如将对手标记为“不合作”会使价格跌破纳什均衡至1.43美元。",
+    "body_sha256": "468e46ea9e3521bd12dab2552b5ccd71756b77d8e5ff82719fb95e30c26ccf14",
+    "checksum": "a2c0c70e6e2b846eb75ff56e21a92d790686c65532751a29c52ed234c632e87b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15351,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "35c74cc29a5d053ccb2b742fe1ebb9da6116b3e5ad677b585e41d8abb9c9f949": {
+    "title_zh": "Stem Fission：利用预训练嵌入进行声源分离",
+    "brief": "传统音乐声源分离模型仅依赖少量带标签的多轨数据从头训练，难以吸收大规模无标签音频中的丰富音乐语义。本文提出 Stem Fission，在 Mel-Band RoFormer 分离器中引入冻结的 PupuM2D-Huge 自监督音乐基础模型特征作为条件输入。具体而言，作者将 PupuM2D 提取的频率感知嵌入通过零初始化的门控 MLP 适配器注入到分离器的各个阶段，使模型在保持高保真波形重建能力的同时，利用百万小时无标签数据学到的先验知识。这种设计解决了小数据集下泛化能力不足的问题。实验表明，该方法显著提升了分离性能，在 MUSDB18-HQ 基准测试上，四声部平均 cSDR 达到 14.97 dB，人耳听测评分与真实隔离音轨统计上无显著差异，确立了新的 SOTA。",
+    "body_sha256": "fe21067e221a1e15025450f697c7e42c4a89e138429008599ed9d6a5e76f23c7",
+    "checksum": "583a318db50f446e3a5ec5b7a4ded395647b5c2b0bd36876fc67f371a4d1c119",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10672,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ffd5aae5335a9b38ed7b7165e5546e10c1afc103b71af1e547663a50b274be28": {
+    "title_zh": "AutoGGO：由大语言模型驱动的终身多智能体路径规划引导图自动发现",
+    "brief": "现有终身多智能体路径规划（LMAPF）中的引导图优化（GGO）主要依赖进化算法，在高维搜索空间中效率低下且缺乏可解释性。本文提出 AutoGGO 框架，利用大语言模型自动生成并迭代修正 GGO 代码。该框架通过功能迭代更新机制，让 LLM 根据模拟反馈调整边权重和方向偏好，从而构建更优的引导图。实验表明，在六个基准地图中，AutoGGO 在五个地图上显著优于 CMA-ES 等基线方法，其中在 random-64-64-20 地图上吞吐量提升高达 36.5%；此外，该方法还能零样本迁移至更大规模的仓库地图，吞吐量最高提升 24.0%，证明了其泛化能力和设计原则的可复用性。",
+    "body_sha256": "a80d843df94c1c8903192cc1ed967152c5282ef31dbbd04468d14d06f4395e7e",
+    "checksum": "f65da810cc79c4d75d877a638df310a5b809bdc5bc59b39925149bd9e8ed36d2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14461,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aab6370974a8fff6e5bb2dc3a4f27521b5637f3b1a2e887a0b3a1c1bf64bde40": {
+    "title_zh": "先标记，后清理：LLM 智能体中前缀缓存下的上下文编辑调度",
+    "brief": "现有做法常按固定频率或阈值清理旧工具结果，但在启用前缀缓存时，频繁清理会破坏缓存导致高重算成本，而完全不清理又需持续支付已失效内容的读取租金。作者将清理时机建模为“租购问题”，提出 LazySweep 算法：当累积的租金达到当前清理所需的重算价格时执行一次批量清理。该策略能自适应不同缓存折扣率。在 SWE-bench Verified 的实时测试中，LazySweep 的问题解决率与激进的每步清理策略相当（差异在 2 个百分点以内），但输入 Token 成本降低了 1.6 至 2.3 倍，显著优于固定调度和 CADOC 等基线方法。",
+    "body_sha256": "e83e6a19e85832878f291d612f643116a4e1970e3031dd97803e49a24fb33134",
+    "checksum": "13083270f4745a6ea9e28841add20b4999237cae4696c332bea22bba3416de89",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14062,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8ace0a440ea71b80f6b6d04d40e0ba122ae098d105568647394e1184dc7e0ff9": {
+    "title_zh": "追踪来源：测量并防止智能体记忆系统中的撤销错误",
+    "brief": "现有记忆系统多通过删除操作处理权限撤销，但仅记录“谁写入”而非“谁支持”，导致过度保留或过度删除。本文在 Graphiti、Mem0 和 Cognee 上测试撤销场景，发现 Graphiti 因合并摘要泄露已撤销内容，Mem0 因按首写者标签删除而误删其他来源支持的共享声明，Cognee 则无此问题。根本原因在于系统未持久化声明的支持集。作者提出在写入时记录每个声明的证据源并在撤销时修剪这些集合。实验表明，该方法能消除 Mem0 的误删问题，但若单条记录融合需不同决策的声明，仍会残留违规内容。",
+    "body_sha256": "1536caa45da54eb96589e60b1f967c777e807ec99707d56c1a834d591cb4ab87",
+    "checksum": "9c22cc71f82c5a42ccf782b9603d30a0727cb0420feedbd3584609a3f62294ad",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14126,
+      "output_tokens": 175,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b4e4ca7494296cc50f1b713411f0a6ef85a72a3ae44d2dc24cb5d7c3a7e1012c": {
+    "title_zh": "基于大语言模型的自动化渗透测试",
+    "brief": "当前LLM驱动的自动化渗透测试框架架构各异且评测基准不统一，导致能力声称无法横向比较。本文系统梳理了该领域的设计空间，构建了涵盖Web、多主机、Active Directory和云环境的统一基准，并设计了从裸工具调用到成熟编码代理及并行蜂群的四类基线。作者评估了20个主流框架与4个基线在四种LLM下的表现，并人工审计了5500多条执行日志。研究发现，复用成熟编码代理比自建复杂架构更具性价比；外部知识库若缺乏目标特定验证可能引入误导；长链路攻击中普遍存在状态维护脆弱、过早否定整类漏洞以及锚定已知CVE等失败模式。在XBow Web基准上，仅一个框架得分超过Claude Code基线，而多数框架低于裸LLM基线，揭示了当前AutoPT进展的局限性。",
+    "body_sha256": "59928a82afdf01f8873e176574994a0b14af931d72e00a0e5b274dcf74e52bdf",
+    "checksum": "04bd6bfe6c8b6445251262af4808d69fdbbdb4868dea7286cd5b9cd0d140254d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 69782,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "991f6173abd6b04df417a3c96b22027b923b13b24285d6ea986ccc01e24db895": {
+    "title_zh": "IT-RAP：通过强化学习实现图像变换鲁棒的对抗性扰动以防御深度伪造",
+    "brief": "现有基于PGD的深度伪造主动防御方法仅在空间域添加扰动，导致在经历JPEG压缩、去噪等涉及频域的图像变换后失效。针对此问题，作者提出IT-RAP框架，利用深度强化学习在混合动作空间中动态选择最优扰动策略。该模型将状态定义为对抗输入及其生成输出的特征向量，动作空间涵盖空间域PGD攻击及低、中、高频段的频域扰动。奖励函数同时权衡了经过图像变换后的攻击有效性与扰动的不可感知性，使智能体能够学会跨域分配扰动以抵抗多种变换。实验表明，在CelebA和MAAD-Face数据集上，面对六种条件（含无变换及五种常见变换），IT-RAP的平均攻击成功率达到64.5%，显著优于基线方法PGD（57.29%）和DF-RAP（55.5%）。",
+    "body_sha256": "6757bd68ce4140dcb690832becb63182d71bdb5dcd17298d1e3c3df2f25ae983",
+    "checksum": "968d9df2e3928c9fd48e9d81fc78d6d65951b40f3cad64c2936aa549df21e038",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16668,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
