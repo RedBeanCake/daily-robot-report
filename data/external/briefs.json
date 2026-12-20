@@ -7327,5 +7327,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "6b7ae71ab4738bd1f8ab163f8918078499ac217fe0d2bb9b7a4c0db5f4ee5bd4": {
+    "title_zh": "超越编码器适配的脑电图像检索个性化校准",
+    "brief": "现有跨被试脑电解码方法主要通过微调或测试时自适应来校准编码器，但忽略了由用户特异性神经反应模式导致的“枢纽”偏差，即错误预测高度集中在少数特定图像上。作者提出BrainPC，利用用户使用前的一段无标签录制数据构建参考库，通过计算该库与候选图像的相似度来估计并惩罚每个图像的“吸引力”，从而在不更新编码器参数的情况下修正评分逻辑。该方法解决了传统校准无法消除个人化系统误差的问题，且无需依赖测试批次统计量。在THINGS-EEG2数据集上，BrainPC在所有13种主流编码器及多种校准策略下均显著提升了检索性能，尤其在结合全量微调时，Top-1准确率额外提升8.5个百分点，证明其能有效补充编码器适配的不足。",
+    "body_sha256": "4d32af5ec4cd9cd29eb4994ad0707194f57d6d35a2fc5fce7a52f5c9fd253a27",
+    "checksum": "40f0c89787c11de7ab93c2f0a88a0275ebe4016724e75f7134de10af9750c74d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11090,
+      "output_tokens": 188,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ee5691f16703792366af6309cbed02617a800e4a729258a7378531eca143d343": {
+    "title_zh": "MosaicPFN：用于智能体世界建模的行为算子表",
+    "brief": "传统智能体环境建模多依赖程序合成或黑盒策略，前者在跨场景复用规则时搜索成本高且难以处理不确定性。作者提出将有限状态下的局部交互规则转化为固定大小的“行为算子表”，把环境建模重构为从部分轨迹中预测缺失表格行的掩码补全问题。为此设计了 MosaicPFN，这是一个基于先验数据拟合网络（PFN）的冻结 Transformer，预训练于合成模块化系统。它无需测试时更新，单次前向传播即可同时推断对象间的因果图、识别未知规则并预测观测值，支持正向预测、反向归纳及跨布局规则迁移等五种用途。实验显示，在 16 个正向基准单元上，MosaicPFN-M 的平均负对数似然（NLL）为 0.3749，显著优于最强外部基线 TabICLv2 的 1.0070，且在四个领域的跨布局迁移测试中均能提升目标对象预测精度。",
+    "body_sha256": "fab4c2cad90ca3af85273d5f272132b09367effd51e396931278f4bd10cbf1ac",
+    "checksum": "18438dfec6963384121a7757b18a277b5d4bb88bff01de0b5311c24f76c841a9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25948,
+      "output_tokens": 239,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c1ec8447c5b1181444b042fb54b3da8118e6ce92b618253444afdd9c14d5c8b6": {
+    "title_zh": "无损但无意义：多智能体大模型潜在通信的诊断方法",
+    "brief": "现有研究声称通过KV缓存或隐藏状态等潜在信号进行多智能体通信，能保留文本序列化丢失的信息从而提升准确率。作者指出这混淆了香农意义上的“无损”与接收者实际可用的“可用信息”，并提出了Latent Channel Utility (LCU)诊断框架，从因果消融、可解码性和注意力利用三个维度评估通道贡献。实验表明，未经训练的潜在通道本质上是惰性的：其内容多为与问题无关的占位符，且接收者几乎不关注这些位置，导致系统性能仅等同于昂贵的单智能体；即便经过训练，增益也极不稳定且往往无法超越直接采用更强模型的基线。在Qwen3和DeepSeek等模型及多个基准测试中，LCU证实除非通道被专门训练为可解码且提供互补信息，否则传输激活值并不等于传递有意义的协作价值。",
+    "body_sha256": "40e3ef9332f947ff8ae9ab58eedd16840e1b023c4c0c1a37ca757b1ce7df2eb3",
+    "checksum": "062329a0ec6b56a5b56631541a1bf4fd56d4ac6440dee68311c5f7995e99ace9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12814,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e23d07830ffd18333789ebdca01173a10a705f778813c65d1c1191440f731769": {
+    "title_zh": "ARGO：一种面向区域灵活天气预报的区域-全球联合方法",
+    "brief": "现有数据驱动方法多依赖全局预测后裁剪，或在固定区域训练，难以兼顾跨区域泛化与高效筛选相关全球信息。ARGO通过Geo-aware Position Encoding（GaPE）利用经纬度坐标编码位置关系，结合随机区域采样和辅助对齐损失，使模型能学习可迁移的预报模式并适应不同地理位置。针对全球信息过滤，引入Global Token Router（GTR），根据当前天气状态动态选择邻近及相关的远程全球Token，并保留背景上下文，随后在潜空间进行交叉注意力融合。实验表明，在0.25°分辨率下，ARGO显著优于SOTA基线；在4天预报中，其聚合RMSE从OneForecast的59.23降至52.77（降低10.9%），且在未见过的新区域上无需重新训练即可保持高精度。",
+    "body_sha256": "e95c1ad290694f760aebe3b26b03d454b337bda6f9aa909dc5ac65fb1932f855",
+    "checksum": "2f3b1b01d3c7b32157ecdd08be0de27dbdcc94718aa62f90a7b4239970336481",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21037,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "837a6063f536a508562fa6b3ab278584c977b0945f3a7af9be4d107167da6784": {
+    "title_zh": "TwinEnv-Bench：超越温室沙盒——通过反事实评估软件代理的反应式与主动式环境适应能力",
+    "brief": "现有软件代理多在配置宽松、默认统一的“温室”容器中训练和评测，导致模型难以适应真实异构主机。作者提出 TwinEnv-Bench，采用反事实孪生设计，将同一任务置于基线容器与仅改变单一系统属性（如编码、权限、资源限制）的目标沙盒中对比。该基准区分了交互式暴露的报错型差异与部署潜伏的静默型差异，要求代理主动探测而非被动修复。实验显示，九款前沿模型在基线环境表现近乎完美，但在目标环境中通过率骤降至48.3%，且多数失败源于未进行主机侦察或无法将观察到的约束转化为安全代码。尽管预置提示词可提升性能，但存在成本高、易失效等局限，证明自主环境探索能力必须内化于模型策略中，而非依赖外部脚手架。",
+    "body_sha256": "f8c0ca04c7fbea9df7ed4fc23fd2568ea95e3d41bcc2e4e1abbf9259497b73bb",
+    "checksum": "18d0df966e50b2bd3f1be825a32453bd28118ef8d900bf3a8f703e7db52c8aa4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10329,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "00f8475d6e5c45850e73715a0d00c670396b52814486ca9219324d9d4485228b": {
+    "title_zh": "AdMuse Video：用于端到端广告视频制作的智能体",
+    "brief": "现有视频智能体多聚焦通用创作，缺乏对广告领域隐性营销知识的利用。作者提出 AdMuse Video，核心在于从真实广告中提炼可复用的营销技能与创意样本库，并设计声明式画布将创意转化为可执行的多媒体组件项目。针对新出现的广告形式，系统引入参考引导的复制框架，通过分解参考广告的镜头、文本和音频轨道，按生产路线重构组件以保留叙事结构与节奏，同时适配目标产品。实验表明，在 140 项广告制作任务中，该系统实现 100% 交付率，首次交付中位时间较基线缩短至 14.5 分钟（提速约 2.6 倍），且在盲测质量评分上全面领先；在 AdMuse-Replica 基准的人类偏好测试中，其复刻效果获得 62.3% 的首选票数。",
+    "body_sha256": "adce4c3bab12192a6ec035a393de77ef1ea84fd07c3147b7d7a06a48b32fe425",
+    "checksum": "e98e0f8540a7318d09e74236796d8c6f6d8b131ddde423d1ca3efa276983985a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7788,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "73bec01d74def06202ad569c5cbab111bb3f94ad7e6a5d12ac342a3e6d2245da": {
+    "title_zh": "LotusTea-Bench：视频世界模型中交互诱导状态记忆的基准测试",
+    "brief": "现有视频世界模型评估多关注场景一致性或单帧生成，缺乏对“交互诱导状态记忆”的考察，即模型能否在物体被遮挡、经历干扰事件或多次状态更新后，准确恢复其最新存在、外观及空间关系。LotusTea-Bench通过构建受控测试用例，沿记忆时长和四种干扰因素（记忆负载、干扰事件、物体相似性、重复更新）进行分层评估。其核心创新在于采用两阶段评测框架：先通过“评估门控”检查目标可观测性与交互物理合理性，排除执行失败；再对通过门控的案例进行库存、外观和空间关系的记忆评分。该基准涵盖1947个实例，支持文本、直接动作及视觉信号等多种接口。实验显示，即便表现最佳的Seedance 2.0/2.5模型，其最高Memory Score也仅为54.79分，且大量失败源于无法正确恢复被揭示物体的空间位置，表明当前模型在长程交互状态保持上仍存在显著缺陷。",
+    "body_sha256": "223d64e450df96d6b8f0e0684cb4837f4c2ec860fa4cb98ff340c4f940c6ebda",
+    "checksum": "e649d04a0bcfac739b537d625342d697ecc3cf5aba2bbdc84f71c6ca20397ec9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14776,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "718bdf47bc2b9974aece320a883ed4561c6e206068485b7f48ed1bda5951db6f": {
+    "title_zh": "通过稀疏 Token 信息量检测扩散语言模型中的幻觉",
+    "brief": "现有扩散大模型（DLM）的幻觉检测多依赖训练监督分类器或建模完整去噪轨迹，计算成本高且需额外标注。作者观察到“早期事实承诺”现象：正确回答往往比幻觉回答更早锁定关键信息，而全序列平均熵无法区分二者。为此，他们提出仅利用单次生成轨迹中掩码区域不确定性的无训练方法。首先定义 Late Mask Entropy (LME)，聚合最后几步的掩码熵以捕捉低置信度 token 的残留不确定性；其次提出 Token Informativeness (TI)，通过衡量每次提交对剩余掩码位置熵的变化幅度，自适应筛选出稀疏的高影响承诺事件。实验表明，在 LLaDA、Dream 和 DiffusionGemma 上，该方法无需辅助检测器即可实现竞争性检测。例如在 LLaDA-8B-Instruct 的 HotpotQA 数据集（64步解码）上，LME 达到 88.26 AUROC，显著优于传统困惑度和语义熵基线。",
+    "body_sha256": "d34d253cdacae221fa4f547f381981554d838402548118f8a80cd8de5376b79e",
+    "checksum": "a533079dd1083d7badd5b067ebb748229a710f79775beeb451d596948af796d3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16383,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7477af76ad8f7f9d893c4cf00fbbd280c334676a9039b8de941476845ab7e2c2": {
+    "title_zh": "更快、更轻、更好：压缩地球观测基础模型",
+    "brief": "现有地球观测基础模型（EOFM）的剪枝多在微调后进行，或仅移除整层，难以在早期适配阶段高效保留关键结构。作者提出 NewOrder 框架，在全量下游微调前对预训练编码器进行细粒度结构化剪枝。针对早期适配中结构重要性随编码器与解码器联合训练而动态变化、且地球观测数据异构导致校准敏感的问题，NewOrder 结合输出敏感度评分、渐进式剪枝和代表性校准集。它不依赖监督损失权重，而是通过模型当前输出响应评估注意力头和 MLP 神经元的重要性，并在训练过程中分阶段重新估算并移除低分结构，同时利用覆盖多样地理条件的校准数据。实验显示，在约 50% 压缩率下，该方法在多数设置中优于其他剪枝基线，部分任务甚至超过未剪枝模型，并带来显著的推理加速和内存节省。",
+    "body_sha256": "f900c5a8ae3355fc0737625aaa932dff8cfaf345254381dc3bb7bb170482458e",
+    "checksum": "0f478b824415040dfbb7288ffdd421fcd34c32e62b27d93d58e71c8d75ebe362",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16059,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b9473abcd021348b30b0462dad37d9838b9a37b726eb86c11176d4177ba4393e": {
+    "title_zh": "Cov-EPLB：基于协方差的专家并行负载均衡",
+    "brief": "现有 MoE 服务中的专家并行负载均衡（如 EPLB）仅关注长期平均负载，忽视了导致瞬时掉队者（straggler）的二阶步间波动。作者提出 Cov-EPLB，直接最小化跨 GPU 的总负载方差。在模型加载阶段，利用检查点中的路由权重预测专家相关性，通过重排权重将易共激活的专家分散至不同 GPU；在服务阶段，执行在线专家交换，追踪实际共激活成本，仅在方差降低超过统计噪声阈值时交换专家对。实验显示，在 8 张 NVIDIA B200 上运行 Inkling-FP8 和 DeepSeek-V4.1-Flash，该方法在不增加内存开销的情况下接近 Oracle 性能。例如在 Inkling-FP8 预填充任务中，平均延迟降至 39.673 秒，较静态 EP 加速 1.050 倍。",
+    "body_sha256": "885d5e0768d0f2280e403b2f9062c8b1ccdf9fe60556f0483656dcb9806b688b",
+    "checksum": "7ace9806f9db305b7b2479cb41b2c33a43ca591ab58cb3d498e7ab83528574c5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14204,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
