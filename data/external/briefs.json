@@ -6729,5 +6729,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "25140fe25bb203d97cc3dd2fd6c075a6567e96905a8275303e838e24948b43d1": {
+    "title_zh": "信什么、学什么：面向自进化大型多模态模型的实证学习课程",
+    "brief": "现有自进化多模态模型常依赖Solver自身的多数投票生成伪标签，并用答案熵奖励Proposer。这导致“Solver偏差”（一致的错误被强化）和“Proposer偏差”（无效或歧义问题因高不确定性获高分）。本文提出一种基于视觉证据的学习课程，将信任来源与学习目标解耦。首先，利用冻结的RT-DETRv2检测器构建空间关系问答对，并生成由检测框支持的候选答案集，替代不可靠的多数投票作为Solver的训练目标；其次，通过测量在独立探针图像上的实际性能提升来评估问题价值，以此动态优化Proposer的选择策略。实验显示，该方法显著提升了Qwen3.5-9B在11个基准测试中的平均准确率（从75.58%升至78.61%），其中CV-Bench和MMBench分别提升4.85和4.80个百分点，证明外部视觉证据比内部一致性更能有效引导模型自我改进。",
+    "body_sha256": "b538e49bec2f23c0df396521b0a81155a1c6a5b5e8da24f71b6dc6e0c8c368a2",
+    "checksum": "75ae8a3d3500dffc3faadde599a6707dfd152c202adcefe7f424ed565c92030c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18069,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "12ed5b7c562aa7528781281eca9622d79653297341bce267b8888d2c1ea2bdb3": {
+    "title_zh": "AMoMo：将未来作为查询的世界运动模型",
+    "brief": "现有方法常通过生成未来视频来提取运动信息，或依赖外部指定的查询区域，导致推理慢且缺乏灵活性。AMoMo 提出“以未来为查询”的策略，在预训练视频扩散 Transformer 的单次前向传播中，让初始化为纯噪声的未来 token 关注观测帧，聚合其注意力权重形成空间特征图，并与观测帧内容特征融合。随后，像素对齐解码器结合深度图预测每个路点的热图和深度，经相机几何反投影得到度量 3D 轨迹。训练仅使用轨迹监督及 LoRA 微调，无需视频生成目标。实验表明，在七个测试集上，AMoMo 的平均位移误差降至 13.8 cm（优于 AFUN 的 24.7 cm），单次预测耗时仅 0.35 秒，显著提升了精度与效率。",
+    "body_sha256": "46b471236efe42068fe6704a2640b1c4a82f2f918830f8c30b521f447d0f7b08",
+    "checksum": "54f66a60bce1b532e7e1adf979723a827676eb5bbf8a4dd0f1dc0f3e4a10d30f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14412,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5b7db68fe8a27bd048380a867fb27cd1a8ca4b6369c8043bde81a6b4b1bd5c85": {
+    "title_zh": "OmniStage：通过将未对齐的外观参考路由至粗略3D几何结构实现可导演视频生成",
+    "brief": "现有可导演视频生成常采用多阶段流程，需先通过中间关键帧将外观参考与几何控制对齐，这限制了灵活性并易导致信息丢失。OmniStage提出单阶段方案，利用实例ID将帧级几何控制与全局外观参考直接关联。模型在单一视频扩散过程中联合学习外观路由与合成：前景参考通过共享ID路由至指定实例，背景提供参考全局上下文，且所有条件在整个去噪过程中保持可用。为获取训练数据，作者构建自动化管线从普通视频中提取几何控制、实例对应关系及增强后的未对齐参考。实验显示，该方法在相机、人体动作及物体控制上性能优于或持平于SOTA基线，且在HUMOTO数据集上的物体轨迹误差（ObjMC）显著降低至18.9像素，同时保持高视觉质量。",
+    "body_sha256": "e819987454e19b400c2ca17da86068f7150b14c6fc9f7b80c58f9840e31fbd91",
+    "checksum": "c125f2d910a841016caee8ed1d3673274ff5174632fc8d6f4d53325b774d1737",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12663,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "79d9fb9bc09d07df7ab163ce31c53c2a147f51279f8cedeb77e37ae7c9adfd34": {
+    "title_zh": "前瞻一步，行动一次：从特权求解器计划中蒸馏潜在推理以解决长视野视觉谜题",
+    "brief": "现有视觉语言智能体在解决长视野谜题时，显式文本推理成本高昂且泛化差，而普通潜在推理常因缺乏明确监督被模型忽略。PLAR利用训练阶段可获取的引擎真实状态和最优解作为“特权信息”，将多步前瞻规划蒸馏到连续潜变量中。具体而言，每组潜变量被强制解码未来特定步数的棋盘状态，并通过注意力掩码构建瓶颈，使动作生成仅依赖这些潜变量而非原始图像。针对隐藏信息的记忆任务，跨回合携带潜变量形成记忆机制，最后通过强化学习优化实际表现。实验表明，在Qwen3-VL-4B上，PLAR仅用10个潜变量即在未见过的困难谜题上达到60%成功率，显著优于纯动作微调（49%）和高成本的文本世界模型（32%）。",
+    "body_sha256": "febb43d1861290d9fce6aca586289f8646843f5dbe0b65402b9897a2a7ba1c08",
+    "checksum": "6622747dc567a00a2df03e640ad0578c56713805524cdb5702ad360b9e5aa98b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14518,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7518a2c1eaa87084b34c24ef97ae68b36d47545f7a705992d399617c4db786a3": {
+    "title_zh": "在开放式计算机体系结构设计任务上评估 AI 智能体",
+    "brief": "现有工作多为单一场景下的定制智能体测试，缺乏统一基准来衡量 AI 在架构设计中的通用能力。作者提出 ArchEval v1，包含基础设施与基准套件，旨在解决训练数据泄露、奖励黑客攻击及高昂工程成本三大挑战。其核心创新在于将架构定义与代码实现解耦：由领域专家制定任务规范与基线，编码智能体负责搭建仿真环境与评分器；同时引入多阶段自动化检查机制，在运行前后拦截作弊漏洞。ArchEval-Bench 涵盖十个领域的十五个任务，每个任务均设置已发表基线与未公开的增强基线。实验表明，六个主流智能体能频繁超越已发表基线，但极少击败增强基线，证实当前 AI 更擅长编码而非深度架构设计。",
+    "body_sha256": "012e307517269f072b559e5e243a4fbdd8fce90e83baf60382190bc28be17217",
+    "checksum": "b9cdc5f2802aa1a407342e14439a0f5caa42292a0e47077c599e457d6b126d99",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19076,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c09d831dc600fa1edbb20b0210c61802f02ee77819cb5a789dfe306b8ba595b5": {
+    "title_zh": "记忆使生物医学 AI 智能体能够持续改进",
+    "brief": "现有 AI 科研智能体通常每次从零开始，难以在反馈缺失或延迟的生物医学场景中可靠积累能力。DiME 通过构建外部记忆机制解决这一问题，无需重新训练模型或依赖正确答案标签。它将长程研究轨迹拆解为可评估的证据片段，由语言模型在无答案情况下对方法论合理性进行打分，仅将高置信度经验提炼为人类可读的分析策略与检查原则，并自动剔除低信任内容。这种选择性保留与蒸馏过程确保了记忆的可靠性与可审计性。实验显示，在 BioMysteryBench v11 的 90 道开放式生物信息学问题上，DiME 将 Claude Opus 5.5 的准确率从 79.3% 提升至 85.6%，超越当前最佳榜单成绩，并将较弱的 DeepSeek V4.1 Flash 从 67.8% 提升至 76.7%，验证了其在无监督条件下实现持续自我改进的有效性。",
+    "body_sha256": "df2bd1567521b7a06b8ed6f8767a5fc2e6c04109b5a73bfc96f642e8b3045d94",
+    "checksum": "330e78705bdd7ed55fc2410aef16b99cd7ea50b0e6e5ce1fa34e3e9d4ab72061",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14525,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c40c29a3351078e3e1a1e632b9c43b8e6db5184431301f6d20246038044ee328": {
+    "title_zh": "RoVeRSI: 从批量数据流中的噪声反馈进行滚动验证的递归自我改进",
+    "brief": "现有递归自我改进方法常依赖同一批反馈既指导修改又筛选变更，在工业场景的噪声数据下易过拟合错误信号。RoVeRSI 提出“滚动验证”机制，将提议与验证解耦：新变更仅由后续批次中未参与生成的任务进行成对评估，累积证据达标后才合并；同时维护依赖图，持续监控已合并变更及其依赖项，若后续证据显示有害则联动移除。该方法全程仅利用含噪的用户交互反馈，无需额外人工清洗监督。实验表明，在内部根因分析数据集和 ServeLearnBench 基准上，RoVeRSI 在噪声反馈下的留出集性能显著优于 GEPA、RRSI 等基线，且保留了绝大部分干净反馈下的增益提升。",
+    "body_sha256": "ce682511c0393c6d7614a6437a50f6d5801a6b2600741954a559dfaa188930e6",
+    "checksum": "870b414623767e41d9208df69201a4afa9c515e587985dc9419982c75a7bdb94",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12069,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7643f484becece25229c94745c09e742ec6a3ec01d7b5833cd67a702f7401e94": {
+    "title_zh": "保幅判别器实现高效GAN",
+    "brief": "现有GAN在ImageNet等复杂数据集上训练时，虽能保持数值稳定，但FID指标常过早停滞。作者发现这源于判别器内部激活值幅度随训练持续指数级增长：对抗损失允许模型通过放大已有的判别性响应来提升真假分离度，而非学习新的特征结构，导致表征质量无法提升。为此，R3GAN2重新设计了网络组件以统计意义上的“保幅”方式运行：在线性层采用行L2权重归一化与零中心约束，在非线性和残差连接中引入方差守恒机制，防止信号幅度漂移。这一改动消除了判别器的病理现象，使得模型能够安全地扩展深度（从每阶段2个块增至4个）。实验表明，仅17M参数的R3GAN2-S在类条件ImageNet-256上达到2.12 FID，比参数量大10倍的StyleGAN-XL效率更高，且无需预训练特征或引导技术。",
+    "body_sha256": "09ff7ce1d0dffd695dc42658b0db449ff8409dad452a6aaae8ca10cfbbc60abb",
+    "checksum": "27060e4360a11cdf2081c02f3ec6aaf71f8b7e7cf766708eeaea07328e0278bf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30145,
+      "output_tokens": 229,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "497717ee3b434a5869aec3b5ace664c061f4f7f56baf686e1b034101d1fe7e00": {
+    "title_zh": "Apriel Agent Preview：面向企业智能体的高效后训练",
+    "brief": "针对现有开源模型在企业场景下能力不足或部署成本过高的问题，作者基于Gemma-4-26B提出了一套低算力预算的后训练方案。核心改进在于数据生成与训练策略：利用AutoSynthData管道构建可验证的仿真环境，通过诊断分析生成难度校准的任务，并采用分阶段SFT结合RL蒸馏及权重合并来整合专家能力，同时引入自生成回放以保留基座通用性能。实验表明，在约12,500 GPU小时的预算下，Apriel Agent在AutomationBench、EnterpriseOps Gym v1.1及τ³-Banking等企业基准上显著超越同尺寸及更大规模的西方开源模型（如Inkling 2 Mini和Nemotron），并在保持Gemma原有推理和多模态能力的前提下，大幅提升了跨应用工作流执行和合规客户服务表现。",
+    "body_sha256": "c0acc375a9c3728bf44ba58d4375e21431ad3487a6c34b3106f5a42a1e504883",
+    "checksum": "a120c37bcd5da061de025c746e4fb402804481720fffaa2f5bc586cda177541f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18476,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08a01757c39f2ae96707dea99168292156d714db8631b173923f59e69c98ec70": {
+    "title_zh": "幂律图注意力中的张量限制与下一词响应",
+    "brief": "在标准缩放点积注意力中，固定最后查询、键值时，早期 token 的查询变化不会影响最终预测。PLDR-LLM 采用 Power Law Graph Attention（PLGA），其查询 Gram 矩阵进入共享算子，使早期查询能影响下一词对数几率。作者通过扰动早期旋转查询，证明中心化 logits 的二阶混合导数是中心极化的线性像，并给出恢复全部切片所需的秩条件。理论上确定从对称极化恢复完整矩阵乘积所需的最小辅助索引维度为 ceil((d^2/r)^N)，其中 r=d(d+1)/2（行中心化后减一）。实验在五款 PLDR-LLM 上拟合单头 Gram 方向，在测试前缀上重算导数保留中位数 87.21% 的平方能量；复用验证均值算子与切线并重算注意力及后缀导数获得 86.37% 增益。",
+    "body_sha256": "92368d19f9549078a448a4e71e6b01a717ffbd79b637fd0875a3b5bea5039548",
+    "checksum": "27064f1a1f558aa47e1c2090da3a2ee98c09f4606b9e9c1e41a82d4b4eaae051",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 70228,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
