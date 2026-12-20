@@ -8835,5 +8835,109 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "ca7edd9b6e3c20b5cf6867677727f974b84fcad21370138a287a5f8077b09593": {
+    "title_zh": "非玩家角色库",
+    "brief": "现有评测多关注静态人设一致性，难以检验模型在动态叙事状态下的行为边界。作者提出NPCBank，将角色状态拆解为稳定属性与情境变量，构建包含21项能力的本体论。通过自动化智能体从游戏源数据提取证据，生成明确区分“应做义务”与“必守不变量”的对话契约案例。实验表明，即便强模型在受控状态下严格通过率最高仅91.6%，且普遍存在“人设稳但状态感知弱”的现象；在消费级GPU上，Qwen3.5-9B以81.2%的通过率成为最佳平衡点，而长程交互中保护秘密信息的持久性显著低于任务完成度，揭示了当前模型在复杂情境推理上的短板。",
+    "body_sha256": "97cf9e13550f99446f304f9198363cdde88926aff16f506b5f8bd013a69fdd37",
+    "checksum": "0d3dc7179cd04e37dc33025dce92366563dd95bfdbe0dc063babdf68e9dae3e3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9928,
+      "output_tokens": 183,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3e6bf205ed443781d2c3ff6e7572215c534a8c2d1c0757e81135456ba2bcad41": {
+    "title_zh": "通过锚点引导的对应关系连接场景生成与重建",
+    "brief": "现有方法难以在单图场景重建中有效结合几何证据与生成先验，主要受限于相机坐标系与生成器规范坐标系的错位。PAGE 框架引入连续 3D 空间锚点作为共享参考，通过 Patch Anchoring 将图像块特征映射至生成器坐标系，并利用 Anchor-Field Cross-Attention 基于锚点距离施加空间注意力偏置。这种可微的空间耦合不仅使重建特征指导场景合成，还允许生成目标反向监督重建骨干网络，从而注入整体结构先验。实验表明，PAGE 在 3D-FRONT 数据集上取得领先的几何精度（CD-S 降至 0.0115），并在 NYUv2 等真实世界数据上显著优于 VGGT 的点云重建准确率，同时支持实例分割与物理仿真。",
+    "body_sha256": "f6abaf9a5978d81262ecdb28260f581485ae1bb10949810abea70e6cabc428fd",
+    "checksum": "56fef0e21d89e1976d3ba5e66728053a18bce55c2e282def1df5387ea95673c0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29236,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "43e5ff8266be4a2513d5e656faf027c808ecbcb082206fef8f419c0786133b4e": {
+    "title_zh": "SieveTok：面向批量与在线负载的无状态精确 GPU 分词器",
+    "brief": "现有 CPU 分词器受限于内存带宽且缓存无限增长，而已有的 GPU 方案要么改变分词结果导致不兼容，要么因合并循环阻塞而速度极慢。作者观察到自然语言中绝大多数文本片段可直接通过查表命中词汇表，无需迭代合并。为此提出 SieveTok，采用位并行正则预切分，将高频命中路径映射至 L2 缓存中的静态哈希表以跳过合并逻辑；仅对少数未命中片段进行批内去重和长度分组后的并行合并。这种设计大幅降低了 warp 指令开销，使 GPU 计算速度远超 PCIe 传输瓶颈，从而允许利用空闲 SM 构建隔离的请求通道以兼顾低延迟。在六款主流 BPE 模型上验证其比特级精确性后，单卡内核吞吐量突破 100 GB/s，较此前最精确的 GPU 实现快 13.5–19.5 倍，且在 1 MiB 长提示下保持亚毫秒级延迟。",
+    "body_sha256": "f463345c77b6977213bbd4c10008a59b88d76c0f3bb1eb18d12302593c1e0f80",
+    "checksum": "29d96606f35799023077b4d05e5924254500e5c30ad01f274c1c3b1641c7828b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18514,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f9a37fa638ce2b97c25a602748e0462560df483abcda86f1a75f03dfdd4683c7": {
+    "title_zh": "MultiProjHD：面向高效边缘推理的投影对齐无监督HDC集成方法",
+    "brief": "现有无监督超维计算（HDC）聚类精度有限，且难以通过集成提升性能，因为独立训练的模型缺乏标签对应关系，且处于不同的投影空间。作者提出MultiProjHD，利用自助采样和随机投影构建多样化学习器，核心改进在于引入“投影对齐”机制：先通过伪逆矩阵将各学习器的质心解码回原始特征域，再统一映射到共享HDC空间。随后执行两阶段整合，分别消除单模型内的过聚类冗余和跨模型间的不一致结构。实验表明，在五个基准数据集上，该方法相比HDCluster等基线，聚类准确率最高提升8个百分点；同时，经过整合后的部署模型仅需保留单一共享投影和紧凑质心集，使推理时的质心数量及相似度计算量减少高达7.7倍，实现了在不牺牲边缘端推理效率的前提下提升无监督学习效果。",
+    "body_sha256": "c584a48f28209814229ed4ad191f3ce4ed04af472fc1d133dba1a141380aabc6",
+    "checksum": "e8874dddf72e2e24eb36b32540779e37e5ed44324b2b7cb900f276d53ea3a992",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8983,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cf18d58eac353ed5e4ceb08635066fdc4f248d90912ec9d71441cc1045920ac7": {
+    "title_zh": "HyperBeam：面向下一代网络的基于码本的波束成形",
+    "brief": "现有神经波束管理方法在边缘和星载平台上存在延迟高、内存占用大及能耗高等问题。作者提出 HyperBeam，一种基于超维计算（HDC）的框架，将数字码本波束成形重构为关联检索任务。具体而言，利用傅里叶特征编码将雷达或信道状态映射为高维向量，学习每个波束原型的表示，并通过与存储原型的相似度搜索直接选择波束索引，从而替代复杂的深度神经网络推理。实验表明，在 BMSC 等数据集上，HyperBeam 的 Top-1 准确率仅比最强基线低 2%，但内存占用仅为 132 KB，CPU/GPU 推理延迟降低 28–2465 倍，且在 Qualcomm NPU 上实现 53 µs 的低延迟运行。",
+    "body_sha256": "eb3cce9f9ab0dfec60e9f4237769cb167b2f7acd47e3c6b341b2eba0b613f57b",
+    "checksum": "77a5473bb566b86d5cd7bb7fde03e9e9dfd0079fdeb7a43f1d29b2350ebfaa1d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9860,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "74b20822b1c2afc7c9ceabaabce485c99d8fa0dd2b46bda0ad1ea37bff91223e": {
+    "title_zh": "从相关性到决策价值：面向LLM智能体的低开销轨迹记忆估值与选择",
+    "brief": "现有LLM智能体记忆选择多依赖语义相关性或需额外训练的生成式评估，难以直接对齐下游任务效用。本文提出VAM框架，将记忆价值定义为对最终任务结果的边际贡献。方法上，它复用历史执行轨迹，通过统计包含与不包含某条记忆时的平均效用差来估算其价值，并据此直接进行Top-K选择，无需在线生成或候选级回滚。此外，引入估值可靠性评估（VRA）量化轨迹证据的支持强度。实验显示，在HotpotQA、ALFWorld和ToolBench上，VAM以极低的Token开销实现了与LLM选择器相当的性能；例如在ALFWorld中达到97.0%成功率，输入Token仅为Reflection方法的约1/3，且能在未见过的结构匹配任务上有效迁移训练轨迹的估值。",
+    "body_sha256": "3ca15520ead986fc35ee4348580c56d63ba434013b7a2b77c7f6ee351862bd51",
+    "checksum": "c371f7133069fc3ff343150e95a8a3f6584c4a8af2304a7ec094883d24abb026",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14543,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bbb298f9fc134a8604daed7858b2750a097d28869bd3116a4e3a071dcdf80171": {
+    "title_zh": "杂乱场景中基于差速驱动动力学的多机器人协同推箱",
+    "brief": "现有长时程规划器多针对全向移动机器人，难以处理非完整约束。作者利用固定位姿下系统运动学类似转向车的特性，提出一种优化规划器，联合决策持续推动与机器人重配置。通过引入闭式碰撞约束避免时间离散化，并设计软最小值机制统一原地转向与绕行成本，实现了在狭窄间隙中的高效路径搜索。实验表明，该规划器在密集障碍和窄缝场景下的成功率显著优于基线KG-HS算法（后者无法解决间隙问题），且平均规划耗时仅4秒，验证了其在真实世界模型假设下的有效性。",
+    "body_sha256": "6e53b862b67309f38311906ebaa4546ff9ed0e893805b6ef16a9fcbc2e8edaaf",
+    "checksum": "083da29e0d9e20e11cc792abed549d674b852798182e524502e8b6076feafc54",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8164,
+      "output_tokens": 161,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a79f46461ac45cf39f42d45ea900349840cb0cb89e87bd2d853579b3a24080d9": {
+    "title_zh": "ReelBranch: 用于长程智能体视频生成的强化学习",
+    "brief": "现有长程视频生成智能体面临终端奖励反馈滞后问题，难以对中间工具调用进行局部信用分配。ReelBranch 提出一种基于冻结结果库的强化学习框架，在视频渲染完成前即可更新策略。其核心改动包括：CacheTree 通过语义聚类筛选高价值检查点以优化探索预算；利用相似度加权从历史评分轨迹中估算当前动作的价值，实现即时本地优势计算；AsyncFlow 将策略更新与后台视频生成异步重叠。实验表明，该方法显著提升了视频质量，ReelBranch RL 在 VBench (6D)、ViMax-Bench 和 VBench-Long (6D) 三项指标上均排名第一，较基线模型 Qwen3.8-27B 分别提升 4.64、5.28 和 4.08 分。",
+    "body_sha256": "a74695e59c604942712d15b98f9ca90e2e7aeb84bd7d86682cf74425b1e3db09",
+    "checksum": "b0dda6b6d439821413a31592393ad1dc7e0304fc25de4f4d93d2bc0fb1f132b0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10365,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
