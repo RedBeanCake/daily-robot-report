@@ -7834,5 +7834,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "b45d8185a9caeb7952f47b47037cdeed1d7f40d7111a06e1aaa30fd4a8feb017": {
+    "title_zh": "EVidRL：通过跨阶段执行编排实现高效长视频强化学习",
+    "brief": "现有长视频强化学习系统常按单条轨迹独立执行，导致共享提示词的计算冗余。作者提出EVidRL框架，统一协调训练轨迹、执行引擎和推理副本间的计算复用。具体而言，引入分布式共享前缀训练（DST），在压缩注意力下合并兼容token并处理跨上下文并行rank的依赖；设计ViTreuse机制，将冻结视觉特征从rollout导出并在异构布局中重映射以复用于训练；实施Prompt-Affinity路由，将相同prompt的请求绑定至同一推理副本以提升缓存命中率。实验显示，在305B规模DeepSeek-V4-Flash-Vision模型上，EVidRL相比verl基线实现了约2.9倍的端到端加速，且保持相似的奖励收敛趋势。",
+    "body_sha256": "8acd839537bb18b378facbab5d78c431a44d17b38646bfe68ba268bbf6138a4f",
+    "checksum": "f60772625a55d9a69f3f9e58834f12b8c7ed031f9d8bfdebee8a14ecaea8325d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14345,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "14e5793f59b4f86d0c11de6459ae8525c929da1204094463d6bc17e4c27d79af": {
+    "title_zh": "CrowdDirector：通过稀疏社会协调实现可控多人动作生成",
+    "brief": "现有方法在多人动作生成中，要么仅组合成对交互导致全局协调不足，要么联合生成全身动作致使复杂度随人数激增。CrowdDirector 提出分层框架，将全局社会协调与局部身体运动解耦。第一阶段 SocialDiT 利用扩散 Transformer 交替进行时序和社会注意力，联合生成所有个体的紧凑轨迹（根节点、头部、手腕），并支持文本描述及显式关系指令控制；同时提取社会潜变量以补充上下文信息。第二阶段 BodyDiT 作为共享先验，基于轨迹和社会潜变量独立并行地生成每个人的全身 SMPL-X 动作。这种设计既保证了群体行为的连贯性，又提升了个体表现力。实验表明，在 Embody3D 数据集上，该方法在文本到动作生成和预测任务中达到 SOTA，且在 10 米半径目标下，生成 32 人场景时误差仅为 1.8±0.4 米，速度达 24.4 FPS，显著优于基线模型。",
+    "body_sha256": "a1e033eee9ee782718b2127909ebf2d62f830f217296b41f9339c8b4c635e3ff",
+    "checksum": "8b7a4d5e65977ca267afa4ff017f9a0186d4bc4d03b5bc19c28e9b2a1b6a923c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15843,
+      "output_tokens": 242,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "acddf112ff6b4a1a16d324ff81efefc292ce8d3863e4769cd825545d49c28a53": {
+    "title_zh": "Potts 模型中的连续非可逆对称性",
+    "brief": "以往研究 Potts 模型对称性时，通常仅关注由经典置换群 $S_Q$ 描述的可逆对称性，或局限于通过规范固定子群构造的非可逆对称。作者利用量子置换群 $S_Q^+$ 的概念，将经典置换矩阵推广为作用在虚拟空间上的投影算符（magic unitary），从而直接构建了与哈密顿量对易的连续非可逆 MPO 对称性。这一改进解决了传统框架无法解释某些激发态简并的问题，并揭示了模型内在的希尔伯特空间碎片化机制。具体而言，对于 $Q \\geq 4$ 的 Potts 模型，即使存在无序耦合，这些新对称性依然成立。数值计算表明，在 $L=8,10$ 的 4-state Potts 模型谱中，该对称性能完全解释那些混合不同 $S_4$ 不可约表示且无法由可逆对称性说明的简并能级；而对于 $Q \\geq 5$，此类对称性对应的守恒量数量随系统尺寸指数增长，严格证明了希尔伯特空间的碎片化现象。",
+    "body_sha256": "311ba2a30f2c17f4400c701a3a9e0beeea6d906861a1451727da11edfd4c0970",
+    "checksum": "b999bbe9c2ce27ab845bbef85d4d60c8452351ac08bf2415abe62b932bf59b42",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 33796,
+      "output_tokens": 265,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "96859df9138dcc81a0e311a56260d47109a5a964598611a7e71f958e12950f92": {
+    "title_zh": "FrontierCutBench：面向专业视频剪辑与创作的AI智能体基准测试",
+    "brief": "现有视频编辑基准多局限于短片段像素修改或孤立子任务，无法评估端到端制作能力。本文提出 FrontierCutBench，包含225个覆盖日常后期及代码生成视频的真实任务。其核心创新在于按真值确定性将任务分为三级（L1精确、L2参考引导、L3开放式），并设计了与之匹配的自动化评分协议，从原始素材理解到最终渲染全流程考核智能体。实验评测了13种前沿模型，结果显示无人总分超过60分。Manus 2.0在创意叙事上领先，GPT-6.3-astra擅长精确修复，Gemini 4 Neon表现均衡但易超时。主要瓶颈在于长视频时空定位精度与持续叙事控制，程序化生成优于实拍素材处理。",
+    "body_sha256": "6a02bf4b9f1b72453e86972148db243116cf737a2aab8e7c85cee01dd1aa7911",
+    "checksum": "88c79a9e99de64cc4c16b3073537746e6f6ca992161d931445cb183e39243ec8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20638,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "969ba5d9259afaa451e24fd31d31ad0352baaf112e5d07355a33d28741f67a99": {
+    "title_zh": "逐次翻转成像自旋玻璃的形成",
+    "brief": "以往研究仅能静态观测自旋玻璃的超度量层级结构，无法捕捉其动态形成过程。作者利用多模腔QED平台，通过高速相机以25微秒间隔无损成像15个原子的自旋态，首次实时追踪了驱动耗散系统中层级结构的演化。实验发现，在越过玻璃化转变阈值后，系统迅速建立初始层级；随后的动力学由弱约束自旋的单次翻转主导，这些翻转导致轨迹分支分裂、平移或合并，从而逐步构建出超度量树状结构，而强约束的刚性骨架在有序后不再发生分支。数据显示，在 disorder realization J3 中，K-关联器平均值在阈值后迅速降至随机配置水平以下并维持至加热熔化前，证实了动态形成的近超度量特性。",
+    "body_sha256": "c05e89001541c567eb01decf09c872afff0f0cbde71aaa737c5f953a8257f261",
+    "checksum": "07d441933d0a378dc68a78e854ba829e7ab039baef13fe6174cc000461a3a028",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 6240,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a16bd4acc000b657120004d1f8c875eca0214b9b479459bc437e6064c00da085": {
+    "title_zh": "DriveMirror：基于视频与语言的可执行驾驶场景构建基准",
+    "brief": "现有驾驶数据构建多依赖重建、视频生成或固定资产仿真，难以兼顾显式状态与复杂交互。作者提出 DriveMirror，让 coding agents 从真实片段出发，从零编写 Blender 程序以构建可执行的 4D 动态场景。任务分为复现观测的 Video-to-code 和想象未见的 Image-and-text-to-code，评估涵盖前视保真度、BEV 合理性及几何外观指标。实验显示，15 个前沿模型在 V2C 中保真度最高仅 59.4%，且多数 ego 轨迹误差超 3 m，表明度量级 3D 理解是当前瓶颈；但编辑后的场景能有效支持闭环策略测试，并在微调中将规划误差降低 18.1%。",
+    "body_sha256": "ae2a096c6d3dda32d7aab44ebe88a3b93bacdbf341b51f9da2208d462bce679f",
+    "checksum": "28069abc85afea26c083375a76587daa2e801a900a6d0a08fb03d1a7986951f3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15074,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8ffbe9310309df795ee7e957cbb0a8ca9852469d92ce52b2ee7558bd01162bf4": {
+    "title_zh": "通过缺陷自适应重锚定加速边缘端视频世界模型",
+    "brief": "现有缓存方法多依赖静态阈值或预测分歧来复用输出，难以应对轨迹漂移导致的累积误差。DARC提出一种免训练控制器，利用“预测-测量-重锚定”闭环：保留最近两次新鲜评估作为锚点，结合当前状态几何与时间步进度外推完整输出；每次新评估不仅提供锚点，还即时量化前序预测的实际偏差（Defect），据此在线校准混合系数并动态计算暴露分数以决定何时强制重新评估。这种设计将延迟反馈与实时状态结合，使刷新时机更贴合实际误差积累而非仅凭预期变化。在H200上对SANA-WM等四个世界模型的测试显示，DARC在保持与未加速模型高度一致（如PSNR提升）的同时，实现了最高3.35倍端到端加速和65%能耗降低，且在边缘设备Jetson AGX Thor上同样显著优于WorldCache等基线。",
+    "body_sha256": "0591828b73b41aec713cb376f38291b8a58fc463e91d9931e7010f842177d490",
+    "checksum": "71e67b48c11735b3fd3df4e614c76892d7959c7b5c5e3a76debd34d8a3bb6abd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25591,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "027c0020e035e7bbacb7a7f10af3c43cb30739c81b5a24c9c464899f8b4f208d": {
+    "title_zh": "联合嵌入预测架构中的自稀疏化表示",
+    "brief": "Rectified LpJEPA 虽能直接控制表示稀疏度，但在高稀疏度下性能急剧下降。作者发现这主要是优化成本：稀疏目标导致梯度缩小且早期限制特征形成。S2-JEPA 引入自适应机制，利用损失曲率动态调整稀疏化节奏，并根据代码密度校正更新幅度，无需标签或参考运行。在 CIFAR-100 上，约 96% 稀疏度时，其冻结编码器精度比固定稀疏训练提升 14.4 个百分点，甚至超过稠密基线；在 ImageNet-1K 上，95% 稀疏度时编码器精度提升 10.0 个百分点，且检索速度加快 11.4 倍。",
+    "body_sha256": "48683701625fd80b3324c7d7f40c18a7642a9deb027610928471eeae9aa0e615",
+    "checksum": "5b40d58461330e7a6f1026b76e8001b217a5a0a96000509eaddb382da50a2587",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12529,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e7bce58330a53a99e493d31228dbb673da8f527c3450a5c48be373611e071abc": {
+    "title_zh": "RankGPO：通过列表级排序实现视频流模型的高效奖励对齐",
+    "brief": "现有将 GRPO 应用于视频流匹配模型的方法，通常需把确定性 ODE 转化为随机 SDE 以注入噪声进行策略梯度探索，但这导致采样效率低下且收敛缓慢。RankGPO 提出了一种组内列表级排序算法，直接利用同一提示词下生成样本的相对排名来优化策略。它将奖励分数转化为目标排序分布，并训练模型使其预测的速度场误差分布与该目标一致，从而在保留高效确定性 ODE 采样的同时实现平滑可微的对齐。实验表明，该方法在 Wan2.1 等模型上显著优于 DanceGRPO 基线，不仅提升了域内及域外指标，还将训练计算量降低了约 20 倍（从 102.22 GPU-hours 降至 5.11 GPU-hours）。",
+    "body_sha256": "1d44c4ca2f919ae902243b444e3cf4693f08d31dec5e960b3738f205959ab634",
+    "checksum": "b87cd674a09ef7c3a1a8220c5d1c2e776decd2e4fc025fb574537f2c51db3480",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23714,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9d3753da1e0da97d1bc9af0d0af9380425ded4c0a653024c3526868739adfd2b": {
+    "title_zh": "Surround：通过持久化3D条件控制，从稀疏视角生成可相机控制的360°视频",
+    "brief": "现有方法要么仅支持窄视场透视视频生成，要么要求输入全景图且相机路径必须穿过该点，无法利用多张无序稀疏照片。Surround 微调预训练视频扩散模型，直接从不相关的透视图像生成可控的360°视频。它首先重建点云并沿用户定义的路径渲染为等距柱状全景图作为几何引导；由于360°渲染能持续保持场景在视野内，避免了透视渲染在镜头偏转时失效的问题。同时，将原始输入图像作为上下文前缀注入以补充外观细节。最终，在 Replica 数据集上，Surround 提取的透视视图 PSNR 达 21.87，显著优于 ArtiFixer-14B（20.56）和 AnyRecon（20.77），验证了全局生成的优势。",
+    "body_sha256": "b89858e6f6c27deef39ea42685bd5eee16087e098424e348b0bddacc88192eb4",
+    "checksum": "5aa7ea0f3385054e1947f2d65b79751f0e4ba7dbf1cb4ce9c8164ad49d5c6a87",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29446,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
