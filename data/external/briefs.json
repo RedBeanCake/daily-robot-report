@@ -8354,5 +8354,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "e2f44db5f94dbb9c3b33fc0d7d129eee68c82a13147003cf44d9c47264beaa07": {
+    "title_zh": "Omni-PsyBench：在多次咨询中评估文本与语音语言模型的心理咨询能力",
+    "brief": "现有基准多聚焦单次对话或静态重建，难以评估模型在完整疗程中的纵向治疗连续性。作者提出 Omni-PsyBench，一个面向中文认知行为疗法（CBT）的多轮次评测框架。其核心改进在于引入了具备持久记忆和演化心理状态的模拟来访者，并设计了由监督者门控的阶段推进机制，确保从评估、干预到巩固的完整流程。评测体系整合了临床量表与安全指标，通过专家校准优化评分细则。实验覆盖22个文本模型和11个语音系统。结果显示，尽管前沿模型在共情维度得分高，但在“议程设定”这一关键 CBT 技能上普遍表现最差；此外，原生端到端语音系统的综合表现显著落后于“文本+TTS”级联管线，揭示了当前语音心理咨询系统在长程交互中的不足。",
+    "body_sha256": "df5cd9999636b370ead763a44c4600b213a59896ff136cb416d67ec7ce4fc59e",
+    "checksum": "7d7a211523390e3bf4f7d7525e7182e78daa68a18de05e821607f4f1ed244db4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19730,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6937ac675a9e9df2cf3aacc66996fd18e10904d0adaa72adc81b9f1da5461aaa": {
+    "title_zh": "ForceLab：面向富接触操作中力信息融合探索的基准测试",
+    "brief": "现有研究因观测接口和评估环境各异，难以公平比较机器人策略中六轴力/扭矩反馈的集成效果。作者构建了基于ManiSkill的ForceLab仿真基准，包含八项涵盖稳定抓取、接触感知、受限装配及持续滑动的任务，统一了视觉、本体感知与力觉输入及动作输出。在Diffusion Policy骨干网络下，作者对比了MLP编码、时序编码、接触门控及混合专家（MoE）融合等架构，发现跨模态自注意力结合专家路由的MoE融合在平均成功率和接触过程指标上表现最佳。进一步实验表明，固定该架构后，引入多步力历史窗口比单步输入将八任务平均成功率提升11.50个百分点。最终，在多步MoE配置下，DP和GR00T N1.7模型在全部八任务上的平均成功率较无力的基线分别提升了24.38和23.50个百分点，显著改善了如圆柱销插入等高难度接触任务的执行质量。",
+    "body_sha256": "3dbd509a7541fe2c33003585f32c1b80e0a9045f9489cd55e82a80e637a0563c",
+    "checksum": "9d9a65085a29aec157fc8e022c1eba17753b18240d84b79f7e07e405260fdde8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12484,
+      "output_tokens": 248,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "804af482256d74a5211155b5c1fedd42e012c09a08c450d685c973e0752bd716": {
+    "title_zh": "基于多部件三平面高斯泼溅的高效可动物体建模",
+    "brief": "现有可动物体建模方法多依赖稠密3D高斯，参数冗余且难以兼顾紧凑表示与可控关节运动。本文提出MP-TVGS，在TV-GS基础上解耦规范空间表示与运动：先在规范空间学习带部件标签的锚点和共享三平面特征生成高斯，再通过显式前向运动学施加SE(3)变换实现铰链或棱柱关节运动。这种设计避免了移动锚点导致查询错误特征的问题，并配合正则化约束稳定优化。实验表明，该方法在PARIS和ArtGS-Multi数据集上实现了接近SOTA的关节估计精度（如ArtGS-Multi中Storage-47648轴角误差0.21度），同时模型体积较ArtGS缩小约3倍，经压缩后可小于1MB。",
+    "body_sha256": "4c872098b895ab1298ff2692018751673069e283e7b1df95168be738d3b0ac11",
+    "checksum": "9e7659cbbcbca362fb8971a97dd2d06b3dafb0afb4e8a75b4c199f72b49862c5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15601,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2a41bdfa0d5c33c27c0678fd33eae6ed5c4cf6e9bd77e23788d372f1709fff04": {
+    "title_zh": "MemDirector：面向自适应长期记忆管理的实例条件化策略路由",
+    "brief": "现有长期记忆系统多依赖场景特定的提示词和手工配置的工作流，难以适应任务变化。本文提出 MemDirector，将记忆管理建模为共享执行管道上的实例条件化策略特化。其核心是一个可学习的策略路由器，根据记忆上下文和问题选择包含写入、冲突处理、主题组织、检索、融合及回答六个维度的结构化技能。这些技能在有限且可验证的动作空间中控制共享的 Faceted Memory Units (FMUs) 和主题链接。由于缺乏最优技能标注，作者先用基于效用筛选的教师演示初始化路由器，再通过 GRPO 以端到端问答效用和格式合规性为奖励进行优化。在 MemoryAgentBench 完整测试集上，使用统一无源标签提示词时，MemDirector 在十个数据源中的七个取得最佳表现，分支宏平均得分达 0.4503，比最强复现基线高出 17.5 个百分点。",
+    "body_sha256": "3864c6caea4d20bfca193e8ce1c62934fa333b5c23690d9ac16770360989bee5",
+    "checksum": "338a68241b91819e9ca6f7b87cbe5e16bceda2b64ef372d555084b8ca1c6e095",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13110,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3a33527080c55e6a8704fc6657baf32fd233dfdd6738efa17d53a619f1fd8ced": {
+    "title_zh": "Usersonas：语言模型如何持有和使用关于用户的信息",
+    "brief": "现有研究常假设模型在单一位置持有一个独立且一致的用户画像，便于通过线性探针读取或引导。本文挑战这一观点，追踪Gemma、Qwen等开源模型中用户信息从输入到回复的流动，发现该信息分散于用户文本和轮次间的模板令牌，且与助手自身特征部分重叠；此外，系统提示“告知”的信息与用户行为“展示”的信息沿不同方向存储，导致模型陈述与行为可能冲突。实验显示，替换用户文本激活可消除45%-73%的情感读取，而助手回复仅占14%以下。最关键的证据是：当系统提示称用户为儿童但其行文像成人时，所有测试模型均将用户视为成人进行描述，但仍有高达46%的回复以对待儿童的方式（如含糊其辞）回应，证明询问模型对用户的看法无法可靠预测其实际交互行为。",
+    "body_sha256": "9f7c398d30e5961e4d26df76c5f7bdca9444eeea94f3f907d73b298b094f33b4",
+    "checksum": "fc05b4252839843937594ed2bfda595e27f01c26d1a6e2a768a4a026752886fd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25207,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6704ad122111723ba5116dc465a3ca7af27338f1462edbacd4a9661893e8fde9": {
+    "title_zh": "daVinci-Searcher：高效数据激发深度研究能力",
+    "brief": "现有开源深度研究智能体通常依赖大规模合成轨迹进行监督微调，但数据效率较低。daVinci-Searcher 提出了一种仅用2000条高质量轨迹即可实现强性能的方法。作者改进了任务构建与轨迹筛选流程：首先基于 Wikidata 生成包含混淆实体和跨实体约束的多跳问题，确保答案唯一且需持续搜索；其次引入循环感知过滤机制，利用最大单轮推理长度作为代理指标，剔除教师模型中重复无进展的“循环推理”轨迹，同时保留正确与错误但具策略价值的样本。实验显示，35B 模型在 BrowseComp 上达66.4%，六项基准平均62.8%，显著优于使用更大 S1-DR 或 Red-Searcher 数据集训练的同类模型，证实了数据质量而非数量对激发深度研究能力的关键作用。",
+    "body_sha256": "f5233aa863f12f01cebca80a08a78a6866c5f2d2b275fb27a9a0cd9f40ad856b",
+    "checksum": "730cef4841681f9cee5c44cb212be1eda346575ba69bf33219341046c5a83b70",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13739,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a4abede194e823693a0fea5af3d971c45e5a519326158471a0533b249c7005a9": {
+    "title_zh": "CryptoBench-SC：对称密码分析智能体可验证评估基准",
+    "brief": "现有评估多关注最终答案或固定解题路径，难以区分偶然猜对与基于可靠证据的分析结论。作者构建 CryptoBench-SC，从公开论文提取170个研究级任务并建立独立参考基准；引入 Trajectory-to-Evidence (T2E) 方法，从执行轨迹中提取证据，依据证明义务及其依赖关系进行验证，从而在不限制具体解法的情况下分别评估答案正确性与过程支持度。实验评测6种模型与4种框架组合，结果显示最佳组合的可验证完成率仅为37.1%，且在界推导与证明任务上平均完成率低至29.3%，表明当前智能体在将计算结果转化为有充分证据支撑的分析结论方面仍存在显著差距。",
+    "body_sha256": "dabd89260668bd3047bbb6de80a96cc4060c3a28b4a0c818ea904126418a432a",
+    "checksum": "ffb034d11aff61f5070cd1c7fe9616b88362e58f3bfe963d8ff786e1e1e53868",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23215,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6a94a6ee78a3e94e7db2912e3f4f3af44c0989c1d1b792101613f5b590c9a7f6": {
+    "title_zh": "从相关性到效用：面向LLM智能体的元宝搜索",
+    "brief": "传统搜索引擎针对人类浏览优化相关性，难以满足LLM智能体对证据集合整体效用的需求。本文提出Yuanbao Search，通过统一的查询特定评分标准（Rubric）对齐检索、排序和选择阶段。作者设计了粗到细的评分标准生成流程，定义文档级和集合级效用。训练一个Labeler预测文档效用以监督检索和排序，并利用离线教师模型指导在线Gist Selector进行集合选择。为解决长文档推理成本，引入FineGist将文档压缩为分段级Gist记忆，结合层级KV复用大幅降低存储开销。在腾讯元宝搜索的生产环境部署中，该管线相比在线基线将端到端回答质量提升了11.30%。",
+    "body_sha256": "cbd381e9be3cad0b74d852e30e8bdebdd43df031f4d4a5701f5862b69d237be1",
+    "checksum": "e7c424a1b69c9ea4fae31da387201fddfde16a48b3211b7297ac12e0469e4e68",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29663,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f50173201f59cc5504dd5f01eecffef35d9c0656999e8de9940d774c234a442e": {
+    "title_zh": "零预算去噪优化差分隐私合成数据生成",
+    "brief": "Private Evolution框架中，投票直方图是唯一的隐私消耗点，但现有方法仅通过截断或单纯投影处理噪声，忽略了候选集嵌入空间的几何结构。作者提出GRE估计器，在不增加隐私预算的前提下，利用后处理性质对直方图进行去噪。该方法构建一个凸优化问题，将已知的总票数约束（单纯形投影）与候选kNN图上的拉普拉斯平滑惩罚相结合，从而同时利用统计一致性和空间邻近性信息。针对估计误差、单次排序准确率和闭环生成质量这三个不一致的目标，作者采用基于自由度的规则来设定平滑强度，以直接优化最终的生成效果。在AG News数据集上，GRE在所有测试的隐私预算下均提升了MAUVE指标；但在DBpedia上表现下降，表明该方法的收益具有显著的数据集依赖性。",
+    "body_sha256": "f6d4462f67ee908338b2252893aa221ebd321e2d2436e86aa12466442f2bf204",
+    "checksum": "5ddf630686fb8828cabb68e6768c3c010f75ec6575fd43ad42f0285a080b97c3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13326,
+      "output_tokens": 198,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1f65e0a2ad9abfb89096c96e67c10fef8f29cb5b3b89a74a8cf9bdae28519f08": {
+    "title_zh": "Tail2Drive：一个面向长尾驾驶场景的协作基准测试",
+    "brief": "现有闭环基准如 Bench2Drive 主要覆盖常规路况，难以评估自动驾驶策略在罕见长尾场景下的表现。Tail2Drive 针对这一缺口，构建了首个包含75个独特稀有场景的协作式闭环基准，涵盖热气球拖拽、卡车掉轮等需新资产与动作的情境。作者引入编码代理辅助工作流以扩展场景库，并为每个场景配备专属“Oracle”程序来判定正确行为，弥补了传统违规规则无法识别复杂语义指令（如交警手势）的不足。实验表明，尽管 TransFuser++、BridgeDrive 等六款前沿模型在 Bench2Drive 上得分极高，但在 Tail2Drive 上的成功率均低于9.3%，其中多数失败源于直接撞击危险物或无视 Oracle 判定的特定行为要求，凸显了当前模型在长尾泛化能力上的显著短板。",
+    "body_sha256": "d69a140b5a032cf8a1119f461b3143a1cc3494dbc69f8f7753ac650933d23cef",
+    "checksum": "7f91e7df7815794d16e1d52c35e26e171630e65dc7f00910db5de0e3cc87bdb3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27550,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
