@@ -7587,5 +7587,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "18ad6b259ba33e59c98e8b37a6fb82e88de7ceac0065117cdc8e21f19f75fe21": {
+    "title_zh": "EarthDataBench：面向长周期科学数据生产的LLM智能体基准测试",
+    "brief": "现有地球科学智能体评测多依赖与专家参考结果匹配，无法判断是否超越人类水平。本文提出EarthDataBench，包含40个源自已发表论文的长周期数据生产任务，覆盖七大主题及多种处理机制。其核心改进在于采用分级评分协议，结合专家产品对比与独立观测验证，评估从可用性到超越专家质量的能力。实验显示，尽管59.2%的结果通过科学一致性检查，但仅15.0%达到专家参考质量，且只有0.7%在独立验证中优于专家参考。这表明即使提供方法指导，可靠执行复杂科学工作流仍是当前LLM智能体的主要瓶颈。",
+    "body_sha256": "26f98bf679de396e171ec4877dfbae7ed5d97bf997133471d64a5eaef480c9a0",
+    "checksum": "ec0db9146825b163b2ff2e3bd314ef4dd93d93dd2c59d55cc3e2926e054dc572",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15739,
+      "output_tokens": 172,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "07bf09d33d1b8569ef91306752a047ae19a7f73f41488b51bebb6b12a43f3a23": {
+    "title_zh": "行为梯度场：诱导数据集的几何结构与操控",
+    "brief": "现有方法多聚焦于在固定数据集中归因或优化单一最佳子集，难以探索能诱发目标行为的“诱导数据集”集合及其几何结构。作者提出“行为梯度场”，将行为目标反向传播至数据和权重空间以刻画该集合的局部几何，并设计“数据操控映射”算法沿此梯度场搜索多样化诱导数据集。实验表明，该方法能规避混合数据引发的休眠虚假相关性，并在大模型后训练中有效降低谄媚性（Sycophancy）。具体而言，在 Gemma-2 2B 上，元梯度数据操控使谄媚率显著下降 12.4 个百分点，远超基于激活的方法，且揭示了非安全数据对拒绝响应（Refusal）的高敏感性。",
+    "body_sha256": "e0dfee956dc60ebde22c2256085bbb2b3f2367b987d611c0b8229fa57be90929",
+    "checksum": "047640aaa8914d485b65fb9771a5cf53e4fd503cd4967414673a577e224bacef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11565,
+      "output_tokens": 186,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "62578b4d1bd0f62869385919d34e79e8385843d44861f25abae5e490933b3425": {
+    "title_zh": "自动驾驶流匹配策略的闭环后训练",
+    "brief": "端到端驾驶策略通常通过行为克隆（BC）训练，但在部署时易因分布偏移导致误差累积。现有闭环训练方案要么缺乏可扩展的基础设施，要么难以直接应用于不输出动作似然的流匹配（Flow Matching）模型。作者构建了高吞吐量的闭环训练框架 AlpaGym，并提出修正自蒸馏（CSD）方法。其中 R-CSD 变体在闭环 rollout 中采样计划，利用场景几何和特权信息检查违规项，通过梯度优化修复或重定向失败计划以构建监督目标，从而在不依赖动作似然的情况下实现基于奖励的闭环微调。实验表明，R-CSD 在 Alpamayo 2 Edge 模型上，仅用不到 BC 计算量 3% 的资源，就将每次事故的平均行驶距离提升了 2.6 倍，并在停车标志场景中使成功率提高了 6 倍。",
+    "body_sha256": "1f147fd375526ea50577f559a0499bf7645b6a0d44ad5e2fbdd3967acf561370",
+    "checksum": "ed711d2eb2f744f69a93fc898bae05871f3d8fb0d20db7a4b2a44d4c264b9bc2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17230,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4fd8e3f2b8ebb2175d68ddcb4e14ca80106343667a04934892f5f0226ef0d78e": {
+    "title_zh": "Muguet：精准音频编辑——改你想改，留其余原样",
+    "brief": "现有指令驱动音频编辑常难以兼顾修改准确性与非目标内容一致性。作者以AuK为骨干，先通过大规模配对数据监督微调提升基础能力，再引入基于细粒度评分规则的强化学习进行联合优化。具体而言，利用Qwen3-Omni对生成结果按指令遵循、一致性和精确匹配三项指标打分构建奖励，结合DiffusionART算法调整模型参数，使模型在保留非目标音频特征的同时更精准执行编辑指令。实验显示，该方法显著提升了编辑质量，在ICASSP 2027音频编辑挑战赛单模型赛道中取得21.13%的精确匹配率，位列第二。",
+    "body_sha256": "9c35901a494528973ea993d7d785f9992e59a286f684ced963cca388985f9fad",
+    "checksum": "70d9a4118cdb6c428fd3adbcffc90fc942940d6a4535855c51030ad86764ed8e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 3289,
+      "output_tokens": 169,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ec0e9496631ea5979604b45fe96c396e516976dfe4e3a25a3a76f3208d99793f": {
+    "title_zh": "MA-BPTT：利用可微世界模型扩展多智能体强化学习",
+    "brief": "传统多智能体强化学习（如MAPPO）依赖模拟器采样，面临计算成本高及团队奖励下梯度估计噪声大、难以区分个体贡献的问题。作者提出MA-BPTT，核心改进在于构建一个可微的单体世界模型，并通过复制该模型组合成任意规模团队的虚拟环境。策略不再在物理模拟器中训练，而是在该模型的自回归想象轨迹中进行时间反向传播（BPTT）。这种设计使得每个智能体能直接获得团队回报对其动作的精确梯度，消除了队友探索噪声的干扰，且推理速度远快于物理模拟。实验表明，在2000个仿人机器人排字、60个机器人在全身接触下通过狭窄开口以及13名防守球员美式足球任务中，MA-BPTT均显著优于MAPPO基线。例如在Counterflow任务中，MA-BPTT在45秒内让所有60个智能体通过开口的测试场景完成率达73%，而MAPPO为0%。",
+    "body_sha256": "170879f56f0462085eb0f45b99d7c6b63e0b2f1d90f3ec34f52d333f6f7c1fe9",
+    "checksum": "0df01e22770fbe6cd9c58e2edb4ca498300f8864b5c1d41bbdab97317e5aa814",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13268,
+      "output_tokens": 244,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3a7152d90c350b83911c5c45adb9ca24e6e265141a72e85938cd6cad71c60481": {
+    "title_zh": "DexLoop：面向真实世界机器人后训练的可扩展、通用化异步学习系统",
+    "brief": "传统机器人策略后训练多采用离线收集数据再集中训练的串行流程，导致新经验无法及时反哺模型，且难以支持车队规模的持续迭代。DexLoop通过解耦边缘执行与云端学习，构建了异步基础设施：机器人端保留本地控制权限并实时记录自主执行与人工干预轨迹，云端并行处理推理服务与分布式策略优化。这种设计使得数据采集、传输与模型更新可重叠进行，显著缩短了反馈周期。在RoboChallenge Table30 V2基准测试中，经DexLoop后训练的策略在16项复杂操作任务上实现了93.1%的平均自主成功率；相比传统的迭代式SFT加HG-DAgger工作流，其端到端训练周转时间减少了3.9至8.3倍，操作员数据采集时间减半。",
+    "body_sha256": "96694d3142d32c762b3b9201c09d6db0db2dc490853e7c6a0ea3bb5c30c655a4",
+    "checksum": "970710d4be6a3c234fd291131a27179183a59f00fc1d99b1a5e99fcbe33e2eed",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15800,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "725c44002487e80b8ca38ea177cb6709e487ad410f12d6f2c382b4bc879bc6ff": {
+    "title_zh": "PhysPony：从野外视频中重建物理感知的马匹全局运动",
+    "brief": "现有马匹运动重建多局限于相机空间逐帧姿态，缺乏全局轨迹建模与物理约束，导致肢体模糊、步态不一致及足部接触失真。PhysPony 提出统一框架，结合前馈式全局轨迹估计、局部关节推理与基于物理的测试时优化。首先利用视觉基础模型恢复米制尺度根节点轨迹；其次通过蒸馏模板化静态姿态先验，融合时序信息以消除对称肢体歧义；最后引入基于 mocap 预训练的跟踪策略，在仿真环境中对重建序列进行细化，强制动态一致性与平滑接触。实验表明，该方法在 PFERD 数据集上显著优于基线，Root Translation Error (RTE) 降至 0.31 m，Foot Sliding (FS) 从 10.55 cm 大幅降低至 1.59 cm，实现了全局连贯且符合物理规律的运动重建。",
+    "body_sha256": "b195c9fd7066a95dc6b12640d089c227a2edfad65e80ed513cfc885dde55b6ce",
+    "checksum": "e405f9ee6ae6a25a58371e090fe10d4aad89257f3bbc6dfde5d82c2001f131cb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11967,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "61bf480cde7a7353c6ef536f66930739d55a52de377f3eae69de080a9403edad": {
+    "title_zh": "协调AI代理的紧急关停",
+    "brief": "现有治理提案多要求部署者具备“kill switch”技术能力，却忽视了在分布式生态中如何快速将有害行为证据传递给拥有控制权的一方。作者指出，受影响服务常能检测到异常但无权直接关停代理，而代理提供商或基础设施中间商虽有控制权却缺乏可见性，形成“协调缺口”。为此，论文提出两种互补机制：一是建立标准化的私有通信渠道，使受影响方能直接向相关控制方提交包含具体标识符的关停请求；二是构建事件清算中心（clearinghouse），聚合多方分散证据以评估危害并路由干预指令。这种设计旨在通过信息共享连接检测与控制能力，确保紧急关停能在跨组织场景中及时、精准地执行，从而有效遏制AI代理引发的持续损害。",
+    "body_sha256": "6d94e3c3d6c85540d6fe0e42dfe4a825f076727d8243accc8ba4797d063fd3fe",
+    "checksum": "cbbb610c17e11352101d39304eb60ac7472ad2479d3b7219265eee82d42794e0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9624,
+      "output_tokens": 173,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "186007a2e1d8ae143f796094d2527fc33d2acf2a5e107dad561e8fc214fedb21": {
+    "title_zh": "ReAdam：面向低比特量化的 Adam 重构",
+    "brief": "现有低内存优化器通常直接量化 Adam 的一阶和二阶动量，但原始动量数值范围大且易受离群值影响，需复杂辅助机制。ReAdam 提出将优化器状态重新参数化为梯度尺度（二阶矩平方根）和有效更新量（归一化后的动量比值）。这种解耦使尺度可用 Adafactor 高效压缩，而有效更新量在理论上具有固定边界，从而支持简单的低比特量化。实验表明，在文本、语音和视觉任务中，4-bit ReAdam 性能与全精度 AdamW 持平，相比最省内存的 4-bit LPMM 基线进一步节省约 5.3% 的优化器状态内存，且在 Llama-2-7B 微调等场景中显著降低显存占用。",
+    "body_sha256": "d3c77dd596c52041492e5c56f7807ffb800d1d7a3be934024ab6f4de76c474ee",
+    "checksum": "9fe143a26e5acd0eeabaf6962e889c808f0c35ef1b135708a2bfac27e3d6a8f3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15932,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
