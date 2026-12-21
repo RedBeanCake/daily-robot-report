@@ -10213,5 +10213,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "505f258badc831d25b583461de18b8399387fb6aa79fd9c3e1e558afd8fecad5": {
+    "title_zh": "QuotaAccept：多候选推测解码中精确且最优的顺序验证",
+    "brief": "在多候选推测解码中，现有方法若联合优化所有候选的接受概率，需解决高维凸优化问题，计算开销大；而简单的顺序验证器往往无法最大化组内至少一个候选被接受的概率。QuotaAccept 将每个 token 的目标概率视为在各次检查间共享的配额，通过从最后一次检查向前回溯，利用一维求根确定每次检查应保留多少概率给后续步骤，从而动态调整位置特定的接受阈值。这种设计避免了昂贵的全局优化，同时证明了其在保持目标分布精确性的前提下，在所有顺序验证器中达到了最高的组接受概率。在 SpecBench 上的实验显示，相比 SpecInfer，QuotaAccept 每轮平均多接受 6.2% 至 13.8% 的草稿 token，且在 OLMo 2、Llama 3 和 OPT 模型对上实现了显著高于最快基线 K-SEQ 的端到端吞吐量提升。",
+    "body_sha256": "ab16c4f55cac5024613c2be183371b5fef39fbb34f27cac812277099fc300200",
+    "checksum": "d3ae5b9a665c9a4359a3eb873e987dca930f4e788ac7dc0764c0166825006ec9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15579,
+      "output_tokens": 229,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c7ddc239e0d4a6c6c89ae31b91529c11c2d4255bdb894b93ed09a877072fdaa8": {
+    "title_zh": "用于软体机器人平滑规划的Bernstein形状映射及连续间隙界限",
+    "brief": "现有软体机器人规划多依赖离散碰撞检查，易遗漏运动过程中的接触。作者提出一种结合拟合张量Bernstein形状映射与平滑激活规划的方法，通过对连续时间和预测多边形身体进行区间界定，实现显式的安全间隙保证。具体而言，利用系数差值界定形状导数，并通过时间控制凸包和细分来界定扫掠运动。该方法从三个激活信号预测100个中心线节点，使用11阶时间多项式施加零端点速度和加速度约束，使指令以C2连续性连接恒定保持段。在96个生成场景的评估中，相较于未优化的同一多项式，优化后的轨迹将中位配对加加速度（jerk）降低了49.66%，并消除了所有采样到的碰撞，而保留航点的C2样条虽无碰撞但有五个场景未达到0.5mm间隙目标。",
+    "body_sha256": "16f779380a290d0e22fc08941e4e30fb4e95eba1ad05e40c4dcf6288a40b4e21",
+    "checksum": "edbaa2d39bf0dfd9e6949f70a20a3b010149e7b050296ba85a66082fb36df726",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9107,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "462b1ea4a5d88334ee277573cccf97d4ec4cab9d97c9ab38fc324bff3888a682": {
+    "title_zh": "离散经典系统中的谱混沌",
+    "brief": "量子系统中，动力学算符的谱关联符合随机矩阵系综被视为混沌的标志。然而，对于具有有限离散相空间的可逆经典多体系统，传统基于连续性的Lyapunov指数失效，且缺乏明确的随机基准。本文提出在离散相空间中利用置换（permutation）及其周期轨道统计来定义“谱混沌”。作者构建了含与不含时间反演对称性的随机置换系综，并引入局部置换电路作为物理模型。核心创新在于利用时空对偶性，指出特定“对偶置换电路”的空间转移矩阵继承了动力学的时序对称群结构。通过Weingarten微积分和群论分析，作者证明此类电路的轨道统计解析地收敛于随机置换预测，从而确立了谱混沌作为离散经典系统普适混沌量度的地位。数值模拟进一步显示，更一般的置换电路在超过多体Thouless时间后也趋近该统计规律。",
+    "body_sha256": "fbf5b5f895d73063b054e73f222d9c0edf52703e5ea20437ecaa7ff73bb5c0cb",
+    "checksum": "3385b061b288c4eea64219c5e76b43bb04ee2ea28aa99b90c0f79afdd22046a6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 67414,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "13efc15cd21a23147b513e8e674f8e2645dbe90d0b017126138036e28b3ebae3": {
+    "title_zh": "DispatchEvolve：面向多目标约束工业网约车调度引擎的自主策略进化",
+    "brief": "现有LLM程序进化方法直接对成熟的生产级调度引擎进行整体代码修改时，因多业务指标耦合且改进信号稀疏，极难找到不劣化任何指标的可行方案。DispatchEvolve将优化过程拆解为局部策略进化与全局引擎集成两阶段。首先，它利用决策追踪日志自动发现特定场景下的可优化机会，经评估器过滤后，仅针对相关策略模块在受限护栏内进行代码变异；随后，通过构建候选策略间的冲突与交互关系图，结合跨轮次Pareto归档指导组合搜索，并在完整数据重放中验证全局可行性。最终，利用基于历史A/B实验训练的模型从可行解集中选出最优引擎上线。在四个城市的离线重放测试中，该方法是唯一在所有六个核心业务指标上均实现正向改进的方案，其宏观平均可行改进率达0.350%，显著优于最强基线OpenEvolve的0.088%。",
+    "body_sha256": "78b2a4097c57ea1846113ed90db1bec71b72a07c7e4b9399b54d7f95da80cc8c",
+    "checksum": "f709e1dc4156e5d1a3aabe4a77bd510523587a4be8cb33695e487d9f8dfaf623",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20365,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5392b389f1f618624e07535def5e4d0afacf6084590287ca2ac38ba4f86f9968": {
+    "title_zh": "三维 Ising 模型的精确解：算术构造",
+    "brief": "传统上，二维 Onsager 解通过零场下的对数积分给出自由能，而三维模型因缺乏类似的对偶性或 Pfaffian 结构难以获得解析解。作者提出了一种基于微分 Galois 理论的“算术构造”，利用自旋反转对称性将高温展开变量重写为在相反磁场下取值相同的不变量 ξ。通过 Kummer 迹和循环范数，作者证明了压力级数的系数由整数多项式唯一确定，并给出了这些整数的显式迹公式。该级数在所有正温度及任意实均匀磁场（包括临界点）下收敛。主要结果显示，该级数的前 N 项部分和以 $1/\\sqrt{N}$ 的速度从下方逼近零场压力误差，且在有序相中这一收敛速率是最优的，其渐近行为直接由自发磁化强度决定。",
+    "body_sha256": "cd7918c9d278792e7d9c23792f0f48294ff359ba02a2edbf3444fcabe01e3340",
+    "checksum": "5a4eb0843ed59dd64cf59bdd2c9789603f000804760ca489da57302c8b6462c9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 74922,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6e567d076bae209b9bc7b583f06f5d8c1ca753dd3e779f2df993d44639131c0a": {
+    "title_zh": "Fisher信息、量子几何张量与纯态的几何",
+    "brief": "本文系统梳理了从经典统计到量子信息几何的理论脉络。针对传统方法中参数估计精度受限于特定测量方式的问题，作者引入量子Fisher信息和对称对数导数，通过优化所有可能的POVM测量来确立量子Cramér-Rao界，从而量化量子态本身携带的最大信息量。在纯态情形下，文章进一步定义了量子几何张量（QGT），将其实部解释为衡量状态可区分性的量子度量，虚部关联Berry曲率。通过自旋-1/2粒子在磁场中的实例计算，展示了QGT如何统一描述状态空间的黎曼几何与辛结构，并证明了该度量在规范变换下的不变性及其与Fubini-Study度量和Kähler几何的等价关系，为理解量子态空间提供了自洽的数学框架。",
+    "body_sha256": "167d8bd7543768daa4729e9aa714e712f0ab6ab1ccfc43ced65f966653c946d6",
+    "checksum": "ce8e10070154a64fa00b1f42c3b0c4f533c713bd7aa4e734c2a37f793f2d3aa2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21673,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "55996f6c2d83a80f8953a111549bf49e120afccf5f612e8d5724d5a77fb7e0b8": {
+    "title_zh": "利用无质量聚合粒子（MAPs）构建高效且精确的星系目录",
+    "brief": "现有大体积宇宙学模拟通常依赖经验模型将暗物质晕映射为星系，但传统子晕识别算法在跨晕尺度存在系统误差，且难以处理潮汐剥离等复杂动力学过程。本文提出无质量聚合粒子（MAPs），通过在N体模拟中引入可发生完全非弹性碰撞的示踪粒子来实时追踪晕核演化。MAPs初始与暗物质粒子重合，依据相空间冷却判据在密度峰值处形成并吸积合并，从而连续记录完整的合并历史与环境信息，避免了后处理快照分割的缺陷。实验对比TNG300流体模拟显示，经参数调优后的MAPs能准确复现星系的晕占据分布及实空间两点相关函数，在跨晕尺度的偏差小于10%，且计算开销仅增加约6%，为大规模巡天提供了高效的模拟框架。",
+    "body_sha256": "dca759971d4c3144dcad2470274cb78404db3234a62e2ceda11e58a6a3caa3a7",
+    "checksum": "e2a87478344791726d78858435933b319c129fbc348f657dcf349a89fe045040",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27123,
+      "output_tokens": 213,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aa211e292c96144ed9f807199e0945b7709d318fa69a20cdc2b265a3ff53aab8": {
+    "title_zh": "MammoTab 2026：大规模追踪语义表格标注",
+    "brief": "现有语义表格数据集主要依赖单元格内的维基百科链接直接映射实体，难以处理无链接或歧义名称。MammoTab 2026在保留链接解析的基础上，引入重复提及和列上下文进行离线消歧，并记录详细的证据链以区分“与源数据一致”和“语义正确”。生成器通过本地快照执行确定性规则，利用同列其他单元格的类型统计和标题线索解决剩余歧义，同时结合Wikidata属性投票确定列间关系。实验显示，在掩码验证中，对可重复提及的实体预测准确率达99.94%，且所有预测均与直接标题查找一致；但在AI辅助审查中，发现46个虽符合Wikidata多数投票却与列角色不兼容的属性分配，揭示了仅靠图结构一致性无法保证语义准确性，需独立人工评估。",
+    "body_sha256": "959e0b57312fe74ffda31c3141ae6960e7f601d864d54eb944b4f57d047be3ea",
+    "checksum": "020b866659a04166695007cac3d973712d8dbb900b52d83cf4070a4ad6c1fa92",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 36356,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5d6dc4d0a24520e9985486c6566beed174a0276e1934a48a2b3a8b26bf36c15e": {
+    "title_zh": "来自开放暴胀有效场论的原始非高斯性：从理论到观测",
+    "brief": "传统单场慢滚暴胀假设孤立演化，无法描述耗散效应。本文利用Schwinger-Keldysh路径积分，将未观测自由度视为环境，构建了包含耗散与噪声项的Open EFT of Inflation。针对弱耗散下折叠构型处振荡剧烈、直接数值积分困难的问题，作者提出将传播子按频率分解并分别进行复平面围道形变，从而精确计算树图bispectrum。结合Planck 2018 CMB数据及Modal估计器分析表明，尽管存在多种相互作用，仅三个主成分即可覆盖99%以上的观测敏感度；当前数据未发现显著的非高斯信号，但在标量产生模型中，bispectrum测量能有效收紧功率谱遗留的质量简并约束。",
+    "body_sha256": "e46a83126460151f39d46e9cb12597c30bc53a5e26de843cafc6571f26e488ce",
+    "checksum": "64cba5de5b41e96b758e0ae8c81e72b66883def86eda83c7f1cbace9ebc88bbf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 71351,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
