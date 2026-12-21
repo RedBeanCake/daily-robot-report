@@ -10460,5 +10460,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "a7b49e1899e90ffcefc686a1c62679a44b918f723c23494ad58d7dc79082beaf": {
+    "title_zh": "REINFORCE-K：基于 KL 正则化重要性采样的稳定异步强化学习",
+    "brief": "在异步强化学习中，生成引擎与训练器因权重滞后和内核差异导致概率不匹配，传统修正方法如掩码或截断会牺牲梯度精确性，而强制内核一致（TII）实现复杂且无法解决权重滞后。作者提出 REINFORCE-K，保留无截断的重要性采样以维持更新无偏，仅增加一项反向 KL 散度惩罚，直接约束训练器策略贴近引擎记录的概率分布。该设计通过限制重要性权重的方差来确保训练稳定，无需额外前向传播或复杂的内核工程。实验显示，在长程工具调用任务中，该方法使 Qwen3.5-35B MoE 模型取得最佳留出集表现（62.2% solved@1），并在推理任务上以标准内核达到与 TII 相当的准确率（56.8% vs 56.6%）和稳定性，优于各类掩码基线。",
+    "body_sha256": "e71d3750b12b0227d5bc948d880198f06e974e38b920e36183e35e99fae67f13",
+    "checksum": "fada834ce5950a7c162dc4c22b4358322b4dc00930b0e455914647392811e476",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13667,
+      "output_tokens": 230,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aa49ee7fad6e94b940e0dd0feec022f4e5e373416b974517430c23acaac7eb5e": {
+    "title_zh": "Weir：在质量感知SLO下对测试时搜索进行弹性服务",
+    "brief": "现有测试时搜索系统通常预设固定搜索预算，无法适应负载变化，导致高负载下延迟超标或低负载下精度不足。作者提出Weir，一种无需修改模型代码的服务层，通过动态调整每个请求的搜索单元数量来应对负载波动。其核心创新在于引入“保真度”作为无标签优化目标，利用程序自身的单元排序而非不可靠的裁判分数来决定裁剪优先级，并依据引擎实时容量计算全局阈值。实验表明，在多种策略-裁判组合及不同负载条件下，Weir的SLO达成率最高可达现有系统的两倍；在时变负载场景中，其表现优于事后最佳静态预算1.7至2.2个百分点。",
+    "body_sha256": "1cdbe426c45d734a53a346015088f049bf9614a058f48854e188ecb4abbda9e6",
+    "checksum": "9351e1e1e3127ddcfdf3b76bbc61c5b4e28b65a7e6a357506d96fd4976d66914",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18243,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "22959c0cea006c6a0ee457ac00b4fdd5ab436fa59c1153db0f6a03b0f68f7eea": {
+    "title_zh": "Ageval：用于评估长时运行智能体的可组合且持久化框架",
+    "brief": "现有智能体评估框架常将交互控制流与特定执行后端耦合，且仅保留任务级结果，缺乏对话历史与环境状态的同步持久化，导致跨配置适配成本高及中断后需从头重跑。Ageval通过可编程任务脚本解耦逻辑，利用声明式插件槽和预检机制锁定配置以支持组件替换；运行时核心采用活动日志与工作区文件快照配对存储，构建恢复点以支持中断续跑、同进度分支和行动回放。实验表明，在注入10%请求故障率的长时任务中，该机制使任务完成率从从头重跑的33.3%-37.8%提升至75.6%，且在固定崩溃深度下节省14.6%-42.8%的Token消耗。",
+    "body_sha256": "cb0ee378927e569a20015395b781478631441263cb190dddbdbfba06196c7ed7",
+    "checksum": "0e5c12dcc0052ae0f11e796a3cc5183f295a7950e1285f9781b2df276b4c3c86",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13759,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e03e94e33e461705f217053803e4f192baabfc9c835575d8afeae499bb5470c6": {
+    "title_zh": "思维融合：跨动态深度的多教师在线策略蒸馏",
+    "brief": "现有MOPD仅在最终输出层监督，但RL专家的能力差异主要体现于中间层。本文提出Depth-MOPD，沿学生轨迹在选定中间层利用原生头读取预测，根据与基座模型相对偏移的对齐度加权融合多位教师的log-probabilities作为目标。同时，利用各层实时蒸馏损失动态选择高差异层进行监督，无需额外诊断计算。实验表明，该方法在数学、代码和指令跟随任务上关闭了约90%的基座-专家差距，整体能力恢复比域路由MOPD高8.2–14.5个百分点，且在所有规模上平均超越代码专家；动态层选择在节省39.7%训练算力的情况下优于全深度监督。",
+    "body_sha256": "f7347c7564def2e2c775b57304f20252105c22ac2bfc5003fca1fe30dd20f2b8",
+    "checksum": "06d3aa66fd37875c766e15412bc9900e9664cb81f68ad0f1ea6a6ac3f232d30c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18870,
+      "output_tokens": 186,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "21c8604154f28f860bf15f274d26ea7fbf21d53e04d41c8195484f90ec1e41aa": {
+    "title_zh": "RoboForcing：跨具身形态的流式动作条件世界模型",
+    "brief": "现有动作条件视频世界模型难以统一处理人类与机器人数据，且自回归生成效率低。本文提出 RoboForcing，将手部和夹爪关键点投影为2D轨迹并结合相机几何信息，作为统一的动作表示。作者训练了一个30B参数的混合专家扩散Transformer，并采用三阶段策略：先训练双向参考模型和块因果教师模型，再通过一致性蒸馏获得四步学生模型，最后利用双向模型作为分布匹配的目标进行微调。这种设计使模型能在保持高保真度的同时实现高效流式生成。在99个保留测试用例中，最终的4步生成器相比其40步因果教师模型，全帧PSNR中位数提升了0.45 dB，同时在第一人称人类视频基准上，手部关键点预测误差比Cosmos3 Nano和Super分别降低了67.4%和69.4%。",
+    "body_sha256": "ebe24def2fbe164f763ce8bffc02dc3b32015272a96e689b06757dfe554dfb74",
+    "checksum": "724d2a1241a83fef0125d44112d87692f5372076955cbf735d19ef9f1cf9afe6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12999,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a45f121ef95c3b4d692041757690db29076be7dc9117e00c4fcc1961bb4c2442": {
+    "title_zh": "FaithProfile-Bench：评估推荐系统中大语言模型生成的自然语言用户画像的忠实度",
+    "brief": "现有做法主要依靠下游推荐指标（如排序准确率）间接评估LLM生成的自然语言用户画像质量，这无法验证画像内容是否真实源于用户历史交互。作者构建了首个画像忠实度基准FaithProfile-Bench，包含1021个专家标注画像，区分静态描述与动态时间两类错误。针对传统方法难以检测时序错误的问题，作者提出反事实时间忠实度（CTF）诊断器。该方法将用户历史序列反转生成新画像，通过对比原始与反转画像中时间声明的一致性来量化忠实度。实验表明，推荐效用与画像忠实度相关性极弱；在P4/P5时序错误检测上，CTF相比基线方法显著提升了F1分数，有效弥补了通用评估器在时序逻辑判断上的不足。",
+    "body_sha256": "f97ec1276df06e88235eb7e8ee88e4307a169f2a81d8cd5ef6ee60b112ba53c8",
+    "checksum": "25b131cf9d93eb8a4bb8115679f015dafd216e6af13fcde7df8b2749395685a5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15288,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7e7f62a98a7bfc9e405c2a6e8884b7cd4bbaee55ee9b4fec1776fa7687e974b2": {
+    "title_zh": "潜在空间中推理逻辑的几何分解",
+    "brief": "现有潜在思维链方法主要依赖结果奖励目标，仅监督模型是否到达答案状态，导致中间潜态向“理想出口”收敛并引发谱坍缩，削弱了复杂问题的推理能力。本文从全局几何视角出发，利用奇异值分解将潜在推理链解耦为主方向与正交子空间：主方向对应核心逻辑形式，正交子空间承载语义过渡信息。作者提出基于几何分解的辅助损失，在蒸馏框架下对齐学生与教师的主方向谱质量，并在正交子空间内均匀扩展学生链条以抑制收敛。实验表明，该方法在Llama 3和Qwen 3模型上显著缓解了谱坍缩，在困难数学推理基准中相比结果奖励基线实现了12.7%–35.5%的Pass@1相对提升。",
+    "body_sha256": "15ea9209832c063037c9efd9f68ec0b89d8cce736197a1153ecbf8dad2f764f6",
+    "checksum": "8dd824ab2a7eb13f0a49de05f3339215c676f586d68c500b40ffe26ec8b8d5f7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11762,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "099d082de7adb6157e82a1f9a4834ffd8271c58cc48b38cf87d99d3c5da401d7": {
+    "title_zh": "PhyState：从RGB到物理接地的4D潜在世界模型",
+    "brief": "现有视频世界模型虽能生成逼真画面，但缺乏3D状态且难以保证物理一致性；而直接预测3D点的方法往往需要输入3D数据而非原始RGB。作者提出PhyState，通过在预训练视觉编码器之上构建紧凑的4D感知潜在空间并进行前向滚动来预测未来。具体而言，他们利用经过4D监督微调的DINOv3特征作为世界模型状态，由动态模型在潜空间中推演，再通过解码器输出未来的3D轨迹、速度和碰撞信息。这种设计解决了从单帧RGB进行物理接地预测的问题，实验表明其生成的未来比基于像素重建的潜在空间更具物理合理性。在Kubric数据集上，PhyState以同等规模的动态模型在所有物理指标上优于视频世界模型基线，并在真实机器人操作任务中展现了更强的预测控制能力。",
+    "body_sha256": "2da7ed369cebe18d4167ce275f53e2da4e7c43300a10ca8ec33c723fab6a1f4e",
+    "checksum": "cab1ff2e065c8c6da1f44783b3e38b8a9fd142bcded29e7b14cb7be7e8ee4816",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29537,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a4b9913ea215afc9f92c2ec4c2d2de0fb3563a8fb7e169a2740a276574f71e89": {
+    "title_zh": "SubtleLens：面向双人互动中非言语微变异的智能体行为感知与进化框架",
+    "brief": "传统视频分析多采用固定标签分类或稀疏帧问答，难以捕捉双人对话中相对于个人基线的瞬时非言语变异。本文提出“智能体行为感知”范式，构建DyadKit提取同步多模态信号，并建立SubtleLens测试床。核心创新在于引入受控的Harness进化机制：在固定底层模型和工具接口的前提下，通过并行编辑器迭代优化Python检测脚本、操作指南及护栏规则，使智能体能主动执行从基线对比到关键片段放大的细粒度调查流程。实验显示，在Seamless Interaction数据集上，经GPT-6 Luna进化的工作流可零样本迁移至Claude等其他模型家族。相比未引导基线，进化后的Harness显著提升了行为发现召回率与归因准确性，其中GLM-5.3 Flash的归因一致率达41.3%，且与隐藏说话人自我报告的一致性提升1.4至2.6倍，验证了外部化推理工作流在多模态社会感知中的有效性。",
+    "body_sha256": "73f8ec358fe866bf57223eeb4ca32b0fc4fec3e8f9a56f665b84cb18639ece57",
+    "checksum": "e40d823f028e4812f51df94f371918dd819f1ed6e9ea1598895ffffab5d80d87",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15895,
+      "output_tokens": 249,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3c73c55988807012fe78496268053f5f05f072bbfbd9bf3a1a247b9681746500": {
+    "title_zh": "StereoGraft：通过立体分支实现免训练文本到立体视频生成",
+    "brief": "现有免训练立体视频方法（如DissolveStereo）通常先生成完整单目视频，再估计深度并构建右视图，导致视差大时出现伪影且计算冗余。StereoGraft利用关键观察——采样早期中间预测的深度已稳定而外观细节尚未形成——在左视图采样轨迹的早期步骤，通过深度引导的潜空间扭曲直接分支出右视图。随后引入“供体链”机制，在后续步骤周期性刷新：将左视图当前状态对齐至共享表面，同时在遮挡区域保留右视图自身生成的内容并重新加噪。这种设计使两视图能在冻结模型中并发采样，无需修改架构或额外训练。实验表明，在Wan 2.1上，该方法在四种视差设置下均取得最佳立体质量分数；相比最接近的基线，在真实视频转换任务中将多视图不一致性降低18–22%，且生成时间缩短一半以上。",
+    "body_sha256": "c7b6c9a022fb27d27c3d32fcf5e1b55e0e8c9db8213645d954daaaefa42429ed",
+    "checksum": "54adf2d20a3a125bcdb1615cde9860951a6673fc70d9800342ee2087e33b3bc6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23710,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
