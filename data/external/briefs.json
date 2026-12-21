@@ -9966,5 +9966,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "9591e0344ccc106cb04dbd4bd18c3411ddf71f21c56b4820f7bb206df6fa904f": {
+    "title_zh": "用于标签噪声鲁棒直接偏好优化的共形偏好加权",
+    "brief": "针对DPO在真实对齐数据中普遍存在的标签翻转噪声问题，现有启发式方法（如TUR-DPO）依赖模型内部不确定性评分，但在确定性推理提取下该评分常退化为无信息常量，导致无法有效抑制错误梯度。作者提出CPW及多视图扩展CPW+，核心改进在于引入共形预测机制：首先利用离线任务验证器计算偏好非一致性得分，生成具有统计保证的p值；其次结合推理图的结构风险与多视图融合分数，通过Hoeffding-Bentkus不等式校准选择阈值，从而在不需已知噪声率或真实标签的情况下，动态降低不可靠样本权重。实验表明，在GSM8K数学推理及UltraFeedback等数据集上，面对10%-30%的合成标签噪声，CPW+相比β匹配的DPO基线准确率提升2.0%至4.2%，且在所有匹配实验中比TUR-DPO保留了更高的干净数据准确率，其权重分布还能以高达0.91的AUROC识别被污染的样本对。",
+    "body_sha256": "4ddb70a1ca79b6941076b4f1dcb8b645ccba3a2a036ab64576bbd14b545aab2f",
+    "checksum": "487309e9dc3b9106ce0dd1a5bc2990781eacf4a0b892b94d3ad7605136744bd4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14485,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d736c344bbb281fc93e32d0ff6a99feabb8ddad51fc2e857ab61d103b9a036b6": {
+    "title_zh": "Unit-supply Generalized Bin Covering Problem的更好近似算法",
+    "brief": "针对允许容量和利润各异且每种箱子仅有一个的Unit-supply Generalized Bin Covering Problem，此前Hellwig和Souza给出的最佳绝对近似比为1/5。作者通过几何舍入利润并枚举候选集，提出了一种Double-Decrease Covering策略：将箱子按容量降序排列后分为奇偶两组，证明若全集合可覆盖则任一组也可被贪心算法完全覆盖，从而在多项式时间内实现了(1/2-ε)的近似比，逼近了理论不可近似下界。此外，结合全局配置LP、局部LP及二分图匹配，作者还给出了一个渐近PTAS。主要结果表明，该(1/2-ε)近似算法的运行时间为m^{O(ε^{-2})}poly(L)，显著优于之前的常数因子界限。",
+    "body_sha256": "bd5771fdfc7e68676137a4bc0594611ab4193ce2fb1ce87bd9cbee534861d42c",
+    "checksum": "5485508353bbbd5ff72a51d31b5c525a979aaa22c3dd8e0aed5bb3333eed5c91",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25241,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "63ab3a1f538ea44b34307b861fbde596b1d2503fa8e0b8c13ad00f3f3d8e8212": {
+    "title_zh": "用于受限地形自主导航改进的学习型代价函数",
+    "brief": "传统基于梯度的规划器在狭窄或杂乱地形中常因手工设计的代价函数（如简单的欧氏距离）陷入局部极小值，导致无法避开障碍物。本文提出GradPlanner，利用可微的前向动力学模型（FDM）对四足机器人动作序列进行优化。为解决局部极小值问题，作者引入Iterations-to-go (I2G)模型作为辅助代价项。该模型通过自监督方式训练，标签直接源自规划器自身的优化轨迹：将中间状态收敛所需的剩余迭代次数归一化后作为目标，无需人工标注。I2G结合高度扫描和当前轨迹预测优化难度，提供几何感知的梯度信号以引导规划跳出陷阱。实验显示，在250次迭代预算下，该方法在难以到达的目标上的开环成功率比MPPI高54%，比iCEM高26%；在真实ANYmal机器人的闭环测试中，成功通过了MPPI失败的U型窄道场景。",
+    "body_sha256": "18b01d8f1dbfa34d140a5ddb9ec649e0e9489a569f24d68654e7d9fb7cbeefce",
+    "checksum": "b44d96414c5554827d3bcfab9a0d4d194155c17077b6bd2112182deeeeea4164",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9338,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "73dc042256aadd67d13b98a1b9fd6b01e1cb1b25e3576dedec3afcc2e0a879b7": {
+    "title_zh": "水下不确定性：用于底栖生境分类的多标注者图像数据集",
+    "brief": "针对浑浊水域底栖生境人工判读存在主观分歧且缺乏公开基准的问题，作者构建了首个温带海域多标注者数据集JAMBO。该工作利用ROV采集丹麦Jammer Bay海底视频，由三名海洋生物学家和三名计算机视觉研究员对同一批图像独立标注沙地、石礁或模糊类别，以量化标注一致性与时延差异。在模型评估上，作者未采用端到端微调，而是固定DINO、OpenCLIP等预训练视觉编码器的权重提取特征，仅通过线性探测训练分类器，并对比共识、多数票及专家标注等多种监督策略。实验表明，在已知位置的交叉验证中，线性探测模型的两类宏F1分数最高达93.51%，优于单个标注者平均水平；但在跨日期分布偏移测试下性能显著下降，揭示了当前方法在应对水下复杂环境泛化能力上的局限。",
+    "body_sha256": "6a7dbfcace2ce99dd595353e6887fbcec71807e07baeb99189154bd5064602b7",
+    "checksum": "e0dd5c8a55802c7eac864cc2c7ab76691508647d598f875c09596df13b2a0bc6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11402,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "26a7e80c7fed04f867dbc535893b2da4e890bc3930a1a697f50533aebfa6bf92": {
+    "title_zh": "有竞争力的平均绝对误差并不能证明定位能力：基于Prior-Data Fitted Networks的传感器无关水下声学定位的控制协议与基准",
+    "brief": "现有水下声学定位模型常因模拟数据中的轨迹捷径导致MAE无法反映真实定位机制。作者提出控制协议，通过输入扰动和去重训练区分模型是否利用声学特征。核心改进是引入空间前端，将水听器测量视为带位置编码的集合而非固定序列，使模型对传感器数量及顺序无关。该设计被集成到PFN架构中，替代传统循环网络依赖时间顺序的做法。在B1（未知阵列布局）和B2（未知传播环境）基准上，PFN在保持与最强循环模型相当的MAE的同时，其预测不依赖于上下文顺序；打乱输入顺序会使循环模型误差增加六倍以上，而PFN误差不变，证实了PFN真正从声学信号中学习并具备泛化能力。",
+    "body_sha256": "97b83fc7c6bcb94c5de1c5378f69d9f51756ed253f3237628f5c98fbfd251aee",
+    "checksum": "859070e2caf83e5eabe4eabde38f95c0f44d11fe8d8a1812eb441e5a6b6f49b1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17177,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4f41e8f839b04c728287b1a76dc72fc6f080ff20846adbe935b69e6a19ff088a": {
+    "title_zh": "用三个矩形铺满单连通区域的NP完全性",
+    "brief": "此前已知用固定数量的矩形铺满单连通区域是NP完全的，但所需矩形数量仍较多（如117或111个），且Pak等人猜想3个矩形即可。本文证明了仅使用 $26\\times 1$、$30\\times 1$ 和 $7\\times 2$ 三种矩形，判定任意单连通区域是否可被铺满已是NP完全问题，甚至限制在行凸区域也成立。作者摒弃了以往基于Wang tile的归约思路，直接在水平切线上编码布尔变量：利用三种矩形宽度的线性组合关系，通过设计特殊的“条带”结构，在保持其他位不变的前提下精确修改指定位置的数字值，从而模拟逻辑门操作。实验表明，该构造能实现从3SAT到铺砖问题的多项式时间归约，确立了3为NP完全性所需的最小矩形数。",
+    "body_sha256": "778119f0385175dea26d395ae970303c5aa9922e68dfc73a8a59b5ee075dccf2",
+    "checksum": "68cd204a8268d9ee2cf911adeaebede0d8f465e0005312440558fabca28d9184",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16586,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "52fb9603fa74fcab58e5fef0fd9ac326d0d5e6b19a292fc789dc336714b8987b": {
+    "title_zh": "更聪明地思考，更明智地聚焦：面向大语言模型推理的自适应认知资源分配",
+    "brief": "现有增强推理方法虽提升鲁棒性但易导致冗余长链和算力浪费，而效率导向方法常依赖人工启发式规则，泛化能力受限。本文提出ARCA框架，将推理过程解耦为宏观阶段规划与微观方向选择。首先通过生成器将任务拆解为有序的逻辑阶段作为资源分配单元；随后在运行时利用分类器锁定当前阶段目标，并生成候选推理方向。为解决无显式奖励下的路径优选问题，引入基于Borda聚合的选择机制，通过成对比较剔除劣质分支，动态将认知资源倾斜至关键步骤。实验表明，在DeepSeek-V3上处理Game of 24等复杂任务时，ARCA能在显著降低单题平均推理成本的同时，保持或超越基线方法的准确率，有效平衡了精度与效率。",
+    "body_sha256": "561fb0db04c0f0d1d569aa10d5d6ad4021d445d9fb53872edf98e01c04b0a977",
+    "checksum": "59cf22fb9b6c61fc16d53c7124655b30d06aaf627f466e3e628dabe7fdd0925b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8992,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1b5c88c690f5b6954053816db00794ae23baa8e66ebaa31c553282b65c542bbd": {
+    "title_zh": "生理世界模型需要显式的观测模型",
+    "brief": "现有生理世界模型多借鉴控制理论，假设观测规律且可靠，往往将治疗决策与监测决策混淆，导致在测量间隙或传感器条件变化时状态估计失真。作者提出一种观测感知的框架，主张将生理状态转移模型与显式观测模型耦合。该设计不仅建模生理动态随时间演化，还明确表征测量获取、可用性及质量受临床决策和资源约束影响的过程。通过区分采集误差、推断误差和响应误差，模型能在数据缺失时维持更准确的不确定性估计，并指导后续传感资源分配。文章强调，仅评估对已记录测量的预测精度不足以验证模型有效性，需建立能解耦上述三类误差的新基准，以支持更可靠的生理轨迹预测和干预决策。",
+    "body_sha256": "757b00b51292ae63a7f18d92930c68c47349dff13aecbe3cc3ff9a1e8884b252",
+    "checksum": "1cd0503ac6200892310590cbc17fc44e1c0d36a3367da0ec32053164627cbc51",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7392,
+      "output_tokens": 177,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1dce5ccf204e008310a932ca9ffae86eb5c1f53e0646d48e06340ce295c6a23e": {
+    "title_zh": "GO-KGC：用于从文本中提取知识图谱的紧凑型开源大语言模型系列",
+    "brief": "现有知识抽取方法要么功能不全（如缺少实体链接或类型标注），要么绑定固定本体导致迁移成本高，而直接调用前沿大模型虽灵活但存在隐私与成本问题。作者基于 Qwen3 微调了 GO-KGC 模型系列，将本体约束下的三元组抽取、细粒度实体类型标注、文本锚点定位及实体链接整合为单次指令跟随任务。推理时动态注入本体定义与候选实体，无需针对新领域重新训练。配合滑动窗口流水线，模型可本地运行并输出带溯源信息的 RDF 图谱。实验表明，在长文档测试中，4-bit 量化的 8B 模型以 87.5 的精确三元组 F1 超越 Gemini 4 Neon 等前沿模型 4.9 分，且量化对性能影响极小。",
+    "body_sha256": "1a167ca69c121b29e303abab4256e38d812f9b19e3028ccbb1a97cacd6c57672",
+    "checksum": "6c4122170a5f929dd8982751ba1cf7a682e4709f0c2e401793bc53b8ad415cc8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20353,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bef456710d8ec1cdcf9a059a04e29d75449aed906960ae40c93d38cbd78491f8": {
+    "title_zh": "在原生坐标中学习脑电结构：算子预条件多视角预训练",
+    "brief": "现有 EEG 基础模型多在时域原始信号上通过单一目标预训练，导致频谱、耦合等任务相关结构因特征空间不匹配而难以被有限学习器捕获。作者提出“算子预条件”策略，先用固定无参算子将原始 EEG 映射到特定观测空间，再在该空间内进行自监督预训练。OpView 模型包含波形、频率、关系、投影和动态五个独立预训练的视图，每个视图拥有专属算子和原生目标，仅在下游读出层融合。实验显示，参数化算子本身已优于多数预训练模型，证明特征空间设计的关键作用。OpView 在 EEG-FM-Compass 的 13 个数据集上表现强劲，特别是在 SSVEP 解码中，结合 Frequency 视图使 CBraMod 等模型的准确率从 32–73% 提升至 95%，显著超越现有发布的基础模型。",
+    "body_sha256": "0a72ca1600e44035fda0591ba9e1e5cc0a49102791ec80aa9676c32fb4d85bcc",
+    "checksum": "e804401e3464c2591a1f7950400608197ff2ae875fd3a2b972a14c14f77574d8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22387,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
