@@ -9485,5 +9485,109 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "34bf1617dc0ef40c9f2795190f340a603c184c887022e69cdd3d916eaf719675": {
+    "title_zh": "CuVerFlo：用于生成形式化验证的 Rust CUDA 内核的智能体框架",
+    "brief": "现有做法多依赖采样测试或仅在翻译后的代码上证明等价性，难以保证 Rust CUDA 内核在真实 GPU 上的数值正确性。作者构建了 CuVerFlo，引入 kfloat 和 klaunch 作为可信证明基座，分别赋予 Verus 对 IEEE 754 单精度算术及 SIMT 并行执行语义的推理能力。该框架通过拦截规范篡改、扫描 PTX 指令兼容性以及对比验证过的 Oracle 输出来确保严谨性。实验表明，在 KernelBench 的 30 个任务中，最强智能体（Claude Opus）能在 10 次验证器调用预算内，为所有任务生成经过形式化验证且通过严格对抗测试的内核，证明了利用 LLM 结合专用证明基座自动产出高可靠 GPU 算子的可行性。",
+    "body_sha256": "6652ae5f9b8d995c4b8f9607f617424e7b10366a875259590dc675ab5c3c2c37",
+    "checksum": "933490238ebf27f0f70a0537e7f34296175712dd851e8dd56ba70b69a1fd9c8d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11889,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "12f0566c92a3b75ba1225a11b48fbff8feb1c753673e226144f96eda711c5557": {
+    "title_zh": "SkipDreaming：面向端到端自动驾驶的无渲染闭环训练",
+    "brief": "现有端到端驾驶模型在闭环仿真中需合成图像并重新编码，计算成本高限制了训练规模。作者提出 SkipDreaming，通过直接生成感知特征而非像素来跳过渲染瓶颈。具体而言，先冻结预训练的感知编码器，再训练一个状态条件特征模型将仿真器结构化状态映射到该编码器的潜在空间；同时利用向量化物理仿真器训练特权强化学习教师策略。在闭环蒸馏阶段，学生模型驱动仿真，特征模型提供输入，教师提供目标轨迹，全程无需图像渲染或编码。实验显示，该方法在 NAVSIM v2 上将 DrivoR 的 EPDMS 从 48.3 提升至 52.3，并在 HUGSIM 上取得最高的实际 HD-Score 0.426，验证了潜在特征作为高效仿真与传感器策略间接口的有效性。",
+    "body_sha256": "a0af7baea7fd178f3f90d28d2bfbd9e02796f4e421ec8153c7bd15c3b399bd8b",
+    "checksum": "7985fe607f0c8baf9a126a8a8656badbf5aa42b73b38de2c0327f20df56cc2fd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19318,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1d5ab38a524550fce17aa828e14b1f879e583566f1cafd93d9a80368cab290b6": {
+    "title_zh": "为振幅自举法构建更好的基底",
+    "brief": "在 planar N=4 SYM 的振幅自举法中，传统做法通过迭代构造 polylogarithm 函数空间的基来求解大型线性方程组，但基变换矩阵往往包含非整数有理数系数，导致后续计算 sewing matrix 时效率低下。本文针对三顶点 form factor（算符 tr phi^2 和 tr phi^3），提出了一种优化策略：首先引入“限制性表述”，将问题转化为寻找独立字符串与依赖字符串之间的整数关系矩阵 M；接着利用 Tucker pivot 和 k-swap 操作执行两阶段优化——第一阶段清除分母实现全整性，第二阶段在保证整性的前提下最大化稀疏性并最小化元素绝对值。这种设计使得相邻权重间的转换关系保持整数且稀疏，从而简化了跨缝约束条件。实验表明，该方法成功将 frontspace 优化至 weight 7，tr phi^2 backspace 至 weight 10，tr phi^3 backspace 至 weight 8。在 L=7 的计算测试中，新基底使生成和求解 sewing matrix 线性系统的时间缩短约 6 倍，峰值内存占用也显著降低，验证了整数基底在处理高阶微扰计算时的实际增益。",
+    "body_sha256": "ba3178cec9f123a262aaad03b93efc68719d7c81e0c267e3cfba9040b614cdb7",
+    "checksum": "5788870a95aa5165564fa27934ce03b9c0b27943c9e574bfa7ab2dae112b0878",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30975,
+      "output_tokens": 278,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f7ec01d2e8c75a4066eb7dc09b3da0353b2b25ad5896fd4178f94edd27c3ef23": {
+    "title_zh": "复合费米子零模与分数陈绝缘体的拓扑",
+    "brief": "以往构建复合费米子（CF）理论时，常需将电子能带映射到参考最低朗道能级，这限制了其仅适用于陈数绝对值为1的能带。本文提出了一种直接在电子-涡旋坐标中进行的偶极投影构造，摆脱了参考映射，从而能够处理任意陈数的布洛赫能带。在长波极限下，作者发现电子色散和量子几何迹缺陷共同生成一个标量势；当该势为常数（椭圆极限）时，利用阿蒂亚-辛格指标定理确定了CF零模的数量。对于陈数为1的能带，唯一的零模保护了常规霍尔响应；而对于陈数大于等于2的能带，零模缺失导致即使理想平带中也会发生CF能带反转；对于陈数为0的能带，零模简并阻止能隙打开，但局域化的几何缺陷可打破简并，分离出拓扑钉扎的非平凡CF能带。这一机制成功解释了手性扭转双层石墨烯中从1/3到2/3的霍尔电导率转变，以及区间耦合扭转双层石墨烯中类Laughlin态的出现。通过HyperDet收缩构造的电子基态子空间与精确对角化结果的重叠度达到92.5%–98.2%，定量支持了单粒子几何决定多体拓扑的理论框架。",
+    "body_sha256": "706001e8204eb0bb589fbb45b849232f2d628aedfa7bb1ea26d18627f6645a02",
+    "checksum": "d7978a2038df69c0de8fb1eaa2b6f15bba80f8e8aede8def2f8b9628708a2777",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11128,
+      "output_tokens": 314,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e50268cd604b4947ed78b7a60f753b8a68d29ce11a9b56390f5d41becc1f768a": {
+    "title_zh": "OS-Native Agents: 动态移动世界中的自主任务管理",
+    "brief": "现有移动代理多依赖GUI截图或单次API调用，难以在应用状态变化时自动关联并管理长周期任务。作者提出OS-Native Agent，将代理深度集成至Android系统，利用原生事件监听实时捕获状态变更，通过结构化接口直接操作应用数据，并在模型外部执行权限校验与任务路由。这种设计使代理能主动响应环境变化，避免低效的屏幕扫描，同时确保操作符合用户授权范围。在自建基准DynamicWorld上，使用GPT-5.4的OS-Native Agent任务成功率达78.4%，较MobileClaw提升31.4个百分点，且模型调用次数减少51.1%。",
+    "body_sha256": "64122f82b7ed88cf0bd5a862e1262ebd122508cf6f4bbb46c17cf055dc1fde9c",
+    "checksum": "c25918d0de7aad4528db4494b97c252198507625968b82a39fc607403041b02e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14836,
+      "output_tokens": 174,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3dd6c9b40bfc853681d715d9265e3e9066ca7cf3ed0cc3ad4c99b87b4baca6df": {
+    "title_zh": "掩码视频-动作预测",
+    "brief": "现有潜在世界模型通常仅学习给定当前帧和动作预测下一帧的前向映射，导致推理动作需单独训练逆动力学模型，规划则依赖昂贵的搜索算法。作者提出 Video–Action Joint Predictor (VAJP)，将轨迹视为帧与动作交错序列，利用单一双向 Transformer 通过不同掩码策略统一实现前向预测、动作推断和规划。针对朴素联合训练导致的“动作失明”问题，作者引入块跨度联合掩码以消除时间插值捷径，并采用仅视觉令牌的正则化避免特征空间分离。实验表明，在 3D Cube 和 Navier-Stokes 流体任务中，VAJP 无需 CEM 搜索，单次 1.8ms 前向传播的规划成功率分别达 76-78% 和 98%，显著优于基线及更大规模的 DINO-WM；在原始像素端到端训练中，其参数量不足 LeWM 一半，却在两个测试域上均取得更高成功率。",
+    "body_sha256": "c86efe1860ee2f073dcaad418a0258a4e4001f4dc8bc32f656715c87d2a7534f",
+    "checksum": "3c753ea651deeca3326aac29a3c1eff434eb48f55b47cd3f4742b33e81b6e8ba",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15382,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f84a4ccebe01b68f791ea74dc2525b0f0a01b3605fe114d6e25e5de74850a93b": {
+    "title_zh": "VideoTBA：为长视频推理智能体构建时间预算感知能力",
+    "brief": "现有长视频智能体常因忽略用户等待时限，在短预算下频繁超时或准确率骤降。VideoTBA 引入时间预算感知的问答机制，核心改进在于训练阶段使用“模拟学生时钟”校正教师轨迹的时间戳，确保蒸馏数据符合小模型的实际推理延迟；随后通过带证据锚定评判的强化学习（Time-Budgeted GRPO），奖励那些在截止时间内基于检索证据给出正确答案的行为。实验显示，在 LVBench 等四个基准上，VideoTBA 在 15 至 120 秒的各种预算下均取得最高准确率，较最佳基线提升高达 12.1 个百分点，且至少 97% 的问题能按时作答。",
+    "body_sha256": "a18b4773cbe44a0a043cca7b30e6ec226e32f0f4ec4782d8d2148a8e13329dbe",
+    "checksum": "ce693eb8eb7235be12e3b72b6ffc24fed01154b5c9b58e18b8466db6c48e7b9b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18797,
+      "output_tokens": 189,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f1e2774b003caac11b4153bcfb1a8c434076daa582e9cd3d40d91ae5f96eaeee": {
+    "title_zh": "将个性化内容生成视为偏好分布补全",
+    "brief": "现有方法多依赖显式提示或仅针对已观测兴趣生成，难以从稀疏行为中推断并匹配用户完整的偏好分布。本文提出协作框架，在语义潜空间利用双视角黎曼流匹配建模偏好：一方面编码用户历史，另一方面通过跨用户检索补充协同证据，共同引导概率传输；随后引入源分布校准修正剩余偏差，确保生成样本按真实兴趣权重分配。最终由冻结解码器直接将语义采样映射为内容。在 RecIF 和 MicroLens-100K 短视频数据集上，该方法在 Future-mode coverage (FMC) 指标上显著优于最强基线 PPlug（RecIF: 0.691 vs 0.601），且 Energy score 降至 0.478，证明其能准确覆盖未观测兴趣并保持分布一致性。",
+    "body_sha256": "6ab604f9d9c9f68420dfbe39be1ea04661e270135ffa50d15c5fd45be33ae4de",
+    "checksum": "df1eac3f9a548f2b3774f2b429f981b3b2784a1c7ac01e08320fffcbf768e644",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15170,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
