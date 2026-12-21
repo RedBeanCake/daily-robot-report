@@ -1,6 +1,65 @@
 {
   "date": "2026-12-21",
-  "selected": [],
+  "selected": [
+    "2612.29867v1",
+    "2612.31359v1",
+    "2612.31345v1",
+    "2612.30834v1",
+    "2612.30630v1",
+    "2612.30528v1",
+    "2612.30334v1",
+    "2612.30328v1",
+    "2612.30257v1",
+    "2612.29980v1",
+    "2612.29886v1",
+    "2612.29589v1",
+    "2612.29539v1",
+    "2612.29497v1",
+    "2612.30215v1",
+    "2612.29910v1",
+    "2612.27944v2",
+    "2612.31068v1",
+    "2612.30686v1",
+    "2612.30622v1",
+    "2612.30370v1",
+    "2612.30320v1",
+    "2612.30283v1",
+    "2612.30179v1",
+    "2612.30082v1",
+    "2612.30045v1",
+    "2612.29869v1",
+    "2612.29875v1",
+    "2612.31136v1",
+    "2612.30626v1",
+    "2612.30207v1",
+    "2612.29612v1",
+    "2612.31059v1",
+    "2612.31145v1",
+    "2612.30861v1",
+    "2612.30832v1",
+    "2612.30695v1",
+    "2612.30683v1",
+    "2612.30624v1",
+    "2612.30428v1",
+    "2612.30418v1",
+    "2612.30343v1",
+    "2612.30258v1",
+    "2612.30218v1",
+    "2612.30212v1",
+    "2612.30140v1",
+    "2612.30083v1",
+    "2612.29957v1",
+    "2612.29864v1",
+    "2612.29536v1",
+    "2612.29393v1",
+    "2612.28817v1",
+    "2612.23913v1",
+    "2612.24836v1",
+    "2612.23105v1",
+    "2612.22624v1",
+    "2612.17896v1",
+    "2612.18077v1"
+  ],
   "sent": false,
   "new": [
     "2612.25045",
@@ -113,6 +172,19 @@
       "failed": 0,
       "api_requests": 10,
       "retries": 0
+    },
+    "acquisition": {
+      "partial": 27,
+      "available": 3
+    },
+    "parse": {
+      "parsed": 30
+    },
+    "stage1": {
+      "requests": 12,
+      "api_ms": 1797405,
+      "complete": 10,
+      "partial": 2
     }
   },
   "l1_request_limit": 38,
@@ -126,6 +198,37 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 6,
-  "readable": 0
+  "pending": 46,
+  "readable": 12,
+  "signals": "partial",
+  "stage1_config": {
+    "prompt_version": "ohana-v61",
+    "prompt_sha256": "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903",
+    "parser": "html-parser-v1",
+    "model": "qwen3.8-flash",
+    "cap": 32768,
+    "thinking": "default"
+  },
+  "stage2_config": null,
+  "acquisition": [
+    {
+      "http_requests": 31,
+      "retries": 0,
+      "downloaded_bytes": 17247677,
+      "elapsed_seconds": 451.085974,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
+    }
+  ],
+  "l2": {
+    "paid_requests_attempted": 12,
+    "retry_requests": 0,
+    "outputs_charged_or_reserved": 165502,
+    "cost_charged_or_reserved_cny": "0.6068050",
+    "known_estimated_cost_cny": "0.6068050",
+    "requests_in_flight": 0,
+    "peak_requests_in_flight": 6,
+    "stop_reason": null
+  }
 }

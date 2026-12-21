@@ -1,0 +1,268 @@
+{
+  "research_types": [
+    "世界模型",
+    "可微策略优化",
+    "接触动力学",
+    "人形控制",
+    "样本效率"
+  ],
+  "abstract_zh": "可微世界模型有望实现样本高效的人形机器人控制，但刚性解析接触会触发 stick-slip 梯度尖峰。在超大规模固定平面仿真之外，学习模型，即便是灰盒刚体混合模型，也会受到梯度利用问题影响：策略在想象中得分很高，却在实际执行中崩溃。一个关键结构性原因是未驱动的浮动基座，其动量只通过重力和地面接触改变。由于黑盒网络和现有灰盒混合模型把基座力与支撑腿解耦，访问状态之外的梯度会虚构虚拟骨盆力或不物理的腿部负载。因此我们提出 STANCE，一种接触路由的世界模型，把内部残差限制到驱动关节，把外力限制到地面接触点。接触点力在离地时平滑衰减，只能向上推，并遵守表面摩擦，从而在没有 stick-slip 尖峰的情况下把基座动量与支撑肢体耦合起来。在 MuJoCo 和 Drake 中，STANCE 相比无约束网络、集成、事后投影和解析接触，抑制了低数据梯度利用，在目标多片段跟踪精度上达到一半样本量、相近墙钟时间。受控回放扩展进一步表明，尽管闭环恢复回滚可以让无约束模型在一个已访问的平面上稳定，但变化摩擦训练在未见冰面上仍然失败，而零数据适应需要一个解析摩擦锥。最后，STANCE 在只用一分钟动态漂移数据微调时抵抗崩溃，并支持动态踢腿 rollout、零数据刚度编辑，以及在离线真实人形日志上的跨步态泛化。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "可微世界模型希望用多步动力学梯度直接优化人形策略，但有两个现实困难：刚性解析接触在 stick-slip 转换处产生梯度尖峰，训练不稳；黑盒网络或灰盒刚体混合模型又容易梯度利用，策略在想象中得分高、执行时崩溃。尤其在数据覆盖稀疏、微调漂移日志或外推低摩擦时，这种崩溃更明显。",
+        "block_ids": [
+          "b000005",
+          "b000007",
+          "b000011"
+        ]
+      },
+      {
+        "text": "作者把根因归于未驱动浮动基座：人形骨盆没有执行器，全身动量只能由重力和足底接触改变。常见 next-state MLP 或整体 6D base-wrench residual 把基座力和支撑腿解耦，反向传播会虚构虚拟骨盆力矩或不合理腿部负载，所以模型在训练状态外给出看似可行、实则破坏平衡的动力学。",
+        "block_ids": [
+          "b000008",
+          "b000025"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是保留刚体项、再用神经网络给一个合并的基座残差力，或直接用无约束 next-state 网络预测状态变化。作者没有继续事后投影或单纯加大网络，而是改变力的进入位置：内部残差只给驱动关节，外部力只落在候选接触点上。",
+        "block_ids": [
+          "b000008",
+          "b000026",
+          "b000027"
+        ]
+      },
+      {
+        "text": "这样每个接触点力都通过 site Jacobian 同时影响骨盆动量和腿部扭矩，梯度不能再走凭空推骨盆的捷径；配合平滑 20ms 力头和摩擦锥，模型既能避免解析接触尖峰，又能在低摩擦外推时保持物理边界。",
+        "block_ids": [
+          "b000028",
+          "b000032",
+          "b000034",
+          "b000063"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "STANCE 的输入是机器人状态、关节目标和可变的物理上下文，例如摩擦、躯干质心偏移、关节偏移。模型先用已知质量矩阵、科氏项和 PD 关节力矩计算刚体动力学，再学习两部分残差：一个有界的驱动关节内部残差，以及若干地面接触点上的三维力。它显式把未驱动的骨盆六维残差设为零，因此模型不能绕过腿部直接给骨盆施加广义力。",
+        "block_ids": [
+          "b000019",
+          "b000022",
+          "b000023",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "接触点来自机器人碰撞几何，G1 上有 64 个候选点、Go2 有 23 个。每个点用嵌入、位置偏移、速度和离地高度等预测法向力和切向力。法向力只向上，并用前瞻间隙门控在离地时平滑衰减；切向力被限制在 μf_n 内，满足 Coulomb friction cone。力头以 20ms 控制步为单位平均子步接触模式，避免硬切换造成的梯度尖峰。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000032",
+          "b000034",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "这些点力再通过各自的 site Jacobian 转置映射到广义力，和内部关节残差一起进入半隐式欧法子步积分。这样，一个足尖力会同时改变骨盆动量和相关腿关节扭矩，基座动量变化只能由支撑腿的地面反力产生，从结构上切断虚拟根力捷径。",
+        "block_ids": [
+          "b000028",
+          "b000034",
+          "b000041"
+        ]
+      },
+      {
+        "text": "训练和部署仍按真实控制周期进行：策略在想象世界中做多步 rollout，Dyna 循环交替进行 BPTT、环境短 rollout、回放重拟合。世界模型拟合目标是归一化的多步状态预测误差，而不是直接拟合标签化的接触力；策略通过价值头评估终局。",
+        "block_ids": [
+          "b000039",
+          "b000041"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是刚体坐标下的混合世界模型，不是纯视频或纯 latent 模型。主要训练数据来自 MuJoCo 和 Drake 生成的状态转移，覆盖 G1 扰动站立、Go2 边界控制、三片段走步，以及 LAFAN1 40 段动作跟踪；正文给出的预训练/回放规模在 10^5 到 10^8 量级。微调阶段只给 1 分钟、约 3000 步的动态漂移日志；真实验证使用公开 Unitree G1 50Hz 日志约 639 秒，但仍是离线回放评估。",
+        "block_ids": [
+          "b000044",
+          "b000047",
+          "b000059",
+          "b000065",
+          "b000068",
+          "b000070"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 MuJoCo 的 G1 扰动站立任务中，预训练 10^5 步、1Hz 推扰、σ=0.5m/s 时，STANCE 的 5 秒存活率为 67.7±9.0%，高于合并基座残差的 9.0±6.9%，也高于事后投影的 0.2±0.3% 和解析接触的 0.3±0.6%。",
+        "block_ids": [
+          "b000044",
+          "b000045",
+          "b000049"
+        ],
+        "benchmark": "MuJoCo",
+        "condition": "G1 standing balance; 10^5 random pretraining steps; 1Hz pushes; σ=0.5m/s; three seeds; 200 shared starts per seed",
+        "method": "STANCE",
+        "metric": "5s survival",
+        "task": "standing balance",
+        "unit": "%",
+        "value": 67.7,
+        "baseline": "lumped base-wrench residual",
+        "baseline_value": 9.0
+      },
+      {
+        "text": "在 40 段 LAFAN1 动作跟踪的低数据预算下，1.2M 转移时 STANCE 的 held-out pushed 5 秒存活率为 48.1±1.7%，高于 wide MLP 的 37.5±1.8%；4.8M 时仍领先，50.1±0.2% 对 42.2±1.0%，到 164M 步两者接近。",
+        "block_ids": [
+          "b000047",
+          "b000057"
+        ],
+        "benchmark": "MuJoCo",
+        "condition": "Dyna/SuperMimic; 40 LAFAN1 clips; three-run means over 1000 starts/run; held-out clips",
+        "method": "wide STANCE",
+        "metric": "held-out pushed 5s survival at 1.2M transitions",
+        "task": "motion tracking",
+        "unit": "%",
+        "value": 48.1,
+        "baseline": "wide MLP",
+        "baseline_value": 37.5
+      },
+      {
+        "text": "把摩擦从训练区间 μ=0.3 到 1.2 外推到未见冰面 μ=0.1 时，带解析 Coulomb cone 的 STANCE 冻结模型零数据重优化可达 87.2% 存活率，而无 cone 的 STANCE 为 3.2%，wide MLP 为 0.0%。",
+        "block_ids": [
+          "b000061",
+          "b000063",
+          "b000064"
+        ],
+        "benchmark": null,
+        "condition": "trained with μ in [0.3,1.2]; tested at μ=0.1; policy re-optimized inside frozen models without new dynamics data",
+        "method": "STANCE with analytical Coulomb cone",
+        "metric": "5s survival",
+        "task": "standing balance on unseen ice",
+        "unit": "%",
+        "value": 87.2,
+        "baseline": "STANCE without cone",
+        "baseline_value": 3.2
+      },
+      {
+        "text": "在 1 分钟、3000 步动态漂移日志上微调后，STANCE 的闭环存活率保持在 54.5% 到 63.5%；对照中 unregularized wide MLP 在 MuJoCo 从 51.2% 崩到 1.8%，在 Drake 崩到 1.5%。",
+        "block_ids": [
+          "b000065",
+          "b000068"
+        ],
+        "benchmark": "MuJoCo and Drake",
+        "condition": "1 minute of shifted dynamics; 3000 steps; MuJoCo modified G1 with eight unobserved physical shifts; Drake G1 with +5% link payload",
+        "method": "STANCE",
+        "metric": "closed-loop survival after fine-tuning",
+        "task": "small-sample fine-tuning",
+        "unit": "%",
+        "value": 54.5,
+        "baseline": "unregularized wide MLP",
+        "baseline_value": 1.8
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可迁移点不是人形控制本身，而是把网络预测限制在物理上能驱动状态变化的通道里。对于有欠驱动底盘或接触边界的移动操作、全身策略世界模型，如果残差允许直接作用于未驱动坐标，就可能生成类似虚拟根力；按关节和接触点分流残差，能在基于模型的策略优化里减少梯度利用。",
+        "block_ids": [
+          "b000008",
+          "b000027",
+          "b000034"
+        ]
+      },
+      {
+        "text": "另一个机制是硬约束与平滑神经头分工：几何门控、单边法向力和 Coulomb 锥负责零数据外推边界，20ms step-averaged 力头负责平滑 stick-slip 过渡。这提示在接触丰富的学习世界模型里，可以把不可微但重要的物理边界作为结构约束，而不是让网络从有限数据中隐式学习。",
+        "block_ids": [
+          "b000034",
+          "b000051",
+          "b000063"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述目前模型把间隙约束在平面 z=0 上测量，冰面实验把 μ 作为已知输入，尚不能处理楼梯边缘的空间梯度跳变，或在线从短暂打滑中识别摩擦。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000076"
+      ]
+    },
+    {
+      "text": "作者自述稀疏树 L^T L 积分每步比 MLP 慢 1.8 到 2.6 倍；虽然达到目标精度的墙钟时间相近，但单位更新开销仍是实际部署障碍。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000057",
+        "b000076"
+      ]
+    },
+    {
+      "text": "作者自述真实机器人验证只使用公开 Unitree G1 日志离线评估，没有闭环硬件部署，因此状态估计、延迟补偿和传感噪声等仍未被实验覆盖。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000070",
+        "b000076"
+      ]
+    },
+    {
+      "text": "从正文任务看，实验集中在站立平衡、走路、动作跟踪和踢腿恢复，没有展示操作、导航或通用 agent 场景；对更广义具身智能的迁移价值仍主要停留在接触动力学层面。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000044",
+        "b000068",
+        "b000070"
+      ]
+    },
+    {
+      "text": "方法依赖已知刚体模型、碰撞几何和可微刚体求解器；若迁移到纯视觉或 latent 世界模型，需要先补回可微物理接口和坐标映射。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000027",
+        "b000039",
+        "b000041"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究世界模型驱动的策略学习、物理动态预测和可微接触动力学，核心方法与关注领域中的 world model / neural simulator 路线匹配；不过任务载体是人形和四足控制。",
+      "block_ids": [
+        "b000005",
+        "b000010",
+        "b000041"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出的 per-site contact routing 与 constrained smooth neural contact heads 可能迁移到接触丰富的欠驱动机器人世界模型，用来限制未驱动坐标的虚假梯度捷径，并在低摩擦外推时保留物理边界；迁移合理性在于这些机制直接处理学习动力学在 BPTT 下的 gradient exploitation，而不只是某个控制技巧。",
+      "block_ids": [
+        "b000009",
+        "b000027",
+        "b000034",
+        "b000063"
+      ]
+    },
+    "excluded": true,
+    "exclusion": {
+      "text": "论文的主要研究对象和实验任务是 G1/Go2 的站立平衡、走步、动作跟踪、踢腿恢复和动态刚度编辑，属于人形与四足的全身运动控制/底层控制问题，符合纯机器人运动控制的硬性排除范围。",
+      "block_ids": [
+        "b000005",
+        "b000010",
+        "b000044",
+        "b000068",
+        "b000070"
+      ]
+    },
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.30257",
+    "version": 1,
+    "input_sha256": "a89135877a72946c995b637b9d7f56683298a084adb05e036b0b6440636d094f"
+  },
+  "schema_version": "ohana-v61"
+}
