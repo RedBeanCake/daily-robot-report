@@ -174,20 +174,21 @@
       "retries": 0
     },
     "acquisition": {
-      "partial": 49,
-      "available": 11
+      "partial": 58,
+      "available": 12,
+      "not_available": 6
     },
     "parse": {
-      "parsed": 60
+      "parsed": 70
     },
     "stage1": {
-      "requests": 42,
-      "api_ms": 5833641,
-      "complete": 31,
-      "partial": 11
+      "requests": 52,
+      "api_ms": 7299451,
+      "complete": 37,
+      "partial": 15
     },
     "cache": {
-      "html_hit": 8
+      "html_hit": 18
     }
   },
   "l1_request_limit": 38,
@@ -201,8 +202,8 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 16,
-  "readable": 42,
+  "pending": 6,
+  "readable": 52,
   "signals": "partial",
   "stage1_config": {
     "prompt_version": "ohana-v61",
@@ -231,14 +232,23 @@
       "exhausted": null,
       "stop_reason": null,
       "restricted": false
+    },
+    {
+      "http_requests": 7,
+      "retries": 0,
+      "downloaded_bytes": 5854,
+      "elapsed_seconds": 90.392582,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
     }
   ],
   "l2": {
-    "paid_requests_attempted": 42,
+    "paid_requests_attempted": 52,
     "retry_requests": 0,
-    "outputs_charged_or_reserved": 559028,
-    "cost_charged_or_reserved_cny": "2.0534668",
-    "known_estimated_cost_cny": "2.0534668",
+    "outputs_charged_or_reserved": 701863,
+    "cost_charged_or_reserved_cny": "2.6159493",
+    "known_estimated_cost_cny": "2.6159493",
     "requests_in_flight": 0,
     "peak_requests_in_flight": 6,
     "stop_reason": null

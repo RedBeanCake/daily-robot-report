@@ -1,0 +1,228 @@
+{
+  "research_types": [
+    "具身智能基础设施",
+    "世界模型",
+    "策略学习",
+    "Sim-to-Real",
+    "实验编排与评估",
+    "Agent 系统"
+  ],
+  "abstract_zh": "CUDA 给研究者一种统一描述 GPU 工作的方法，释放出数字智能的可预测 scaling laws。机器人领域借用这套基础设施训练模型，但要把智能部署到工厂和实验室时，会卡在更深的瓶颈：物理证据的生成、验证和治理。数字计算运行在同质硅片上，而物理智能依赖三种不可互换的现实来源：人类交互、物理与神经仿真、机器人执行。从孤立演示走向工业规模，需要新的基础抽象。作者把 Physical Processing Unit (PPU) 定义为物理 AI 时代的 GPU，也是未来物理智能的基本执行单元。CyberStudio 把这个抽象变成可编程软件和集群架构。它在 Physical Compute Cluster 里把 Human、Virtual 和 Robotic PPU 与 GPU worker 放进同一个带类型的 workload contract，并配合 CyberPhysics measurement plane 做仿真器审计和隔离硬件验证；底座包括 CyberGlove 可穿戴触觉感知和 CyberDex 腱驱动灵巧手。整体上，CyberStudio 给出 embodied AI 的全栈闭环：大规模多模态真实世界数据，包括第一人称立体视频、3D 身体-手轨迹、IMU 和 200 Hz 双侧触觉流；CyberScribe 用于带接触锚定标注和机器人参考的 4D digital twins；CyberMimic 结合分析物理与 predictive world models 做策略训练和 sim-to-real transfer；CyberAgent 做受控变量诊断和 recursive self-improvement。它把门槛从定制百万美元实验室降低到开放的 PPU stack。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "具身策略在训练里能跑通，到了工厂却难以证明恢复接触、对准销钉这类状态决策可靠。现场失败要区分传感看不全、动作状态不可逆，还是下一次实验该换人示范、仿真扫描或机器人实测；这三类证据不能互相替代。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000012"
+        ]
+      },
+      {
+        "text": "现有工作流中，人类示范、仿真器和机器人 cell 各自记录，能力声明难以追溯：哪些来自人类演示，哪些是仿真假设，哪些经过硬件确认。核心问题变成能否按证据缺口调度 Human/Virtual/Robotic 工作负载，并更快完成独立硬件资格认定。",
+        "block_ids": [
+          "b000010",
+          "b000014",
+          "b000015",
+          "b000018"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原做法是 CUDA：把异构 GPU 抽象成 kernel 和 scheduler。作者把这套思路搬到物理 AI，提出 PPU：Human PPU 返回可回放的人类交互，Virtual PPU 返回模型条件下的预测和仿真，Robotic PPU 返回一次真实执行测量；三者用同一份 typed contract 描述问题、输入、条件、验收和成本。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000015",
+          "b000016"
+        ]
+      },
+      {
+        "text": "CyberStudio 的改动在于把调度对象从算力换成可审计物理证据：先用 CyberScribe 建 4D twin 和接触事件，再用 CyberMimic/CyberWM 做仿真与世界模型，CyberAgent 决定下一次该复现人类、扫描仿真还是上机器人；CyberPhysics-Diag 只用于开发诊断，CyberPhysics-Eval 在隔离分区给出独立判定。",
+        "block_ids": [
+          "b000020",
+          "b000024",
+          "b000025",
+          "b000149",
+          "b000150"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "节点契约：一个 workload 写清目标、操作、输入产物、输出 schema、任务条件、验收规则和预算；节点能力清单声明本体、传感器、校准状态、权限和安全限制。返回记录把 measured/inferred/annotated/generated 分开，重放人类录像不会变成新增物理观测。",
+        "block_ids": [
+          "b000070",
+          "b000072",
+          "b000094",
+          "b000101"
+        ]
+      },
+      {
+        "text": "数据到仿真：CyberCap 采集第一人称立体视频、IMU 和 CyberGlove 200 Hz 触觉；CyberScribe 用静止场景校正相机漂移，再把触觉边界和视频中的物体运动合并成物体坐标系下的接触事件，生成带可辨识性标签的 4D twin。之后在 CyberDex 的 16 关节、23 DoF 腱约束下生成参考，先用 Virtual CyberDex 开环检查穿透、张力和接触稳定性。",
+        "block_ids": [
+          "b000106",
+          "b000111",
+          "b000130",
+          "b000132",
+          "b000182",
+          "b000185",
+          "b000186"
+        ]
+      },
+      {
+        "text": "仿真到执行：Virtual PPU 可在 Isaac Gym/MuJoCo 扫描间隙、倾角、摩擦和腱柔顺，也可用 CyberWM 做短视距预测；CyberMimic 只保留语义等价且力学可行的扩增轨迹。CyberAgent 用残差、模型分歧和信息增益排序候选实验，控制平面按预算派发；机器人 cell 由局部控制器执行安全准入，Robotic PPU 接触时不可抢占，异常进入 RECONCILING。开发反馈和封禁评测通过 CyberPhysics 权限防火墙分开。",
+        "block_ids": [
+          "b000114",
+          "b000119",
+          "b000192",
+          "b000199",
+          "b000201",
+          "b000205",
+          "b000176",
+          "b000164",
+          "b000166",
+          "b000150"
+        ]
+      }
+    ],
+    "training": [],
+    "results": [
+      {
+        "benchmark": "CyberGlove 十小时工业班次",
+        "task": "人类触觉数据采集可靠性",
+        "metric": "有效记录时长",
+        "condition": "两个十小时班次、四路手套流、200 Hz",
+        "method": "CyberGlove",
+        "baseline": null,
+        "value": 40.0,
+        "baseline_value": null,
+        "unit": "glove-hours",
+        "text": "两个十小时工业电子装配班次、四路 CyberGlove 流共记录 40.0 glove-hours；28,815,581 次扫描按序到达，零丢包，小时 p99 最坏帧间隔为 5.53–5.68 ms。",
+        "block_ids": [
+          "b000043",
+          "b000132"
+        ]
+      },
+      {
+        "benchmark": "CyberScribe 参考精炼",
+        "task": "双臂 box carry 扰动",
+        "metric": "通过的质量或摩擦扰动场景数",
+        "condition": "18 个质量/摩擦扰动",
+        "method": "staged grasp-reference refinement",
+        "baseline": "参考精炼前",
+        "value": 11,
+        "baseline_value": 6,
+        "unit": "个 / 18",
+        "text": "正文报告，在双臂 box carry 的 18 个质量/摩擦扰动中，分级参考精炼把通过数从 6 提高到 11，并把掌部峰值漂移从 21.74 mm 降到 5.14/5.85 mm，进入 6.0 mm 门限。",
+        "block_ids": [
+          "b000228"
+        ]
+      },
+      {
+        "benchmark": "CyberAgent 双臂工作流审计",
+        "task": "多段策略验证与免重置链",
+        "metric": "通过验证的段数",
+        "condition": "22 段双臂工作流，自动阈值 10 mm",
+        "method": "CyberAgent",
+        "baseline": null,
+        "value": 20,
+        "baseline_value": null,
+        "unit": "段 / 22",
+        "text": "正文报告，在 22 段双臂工作流中，CyberAgent 审计有 20 段策略通过验证：15 段在 10 mm 内自动通过，5 段人工确认，并形成三条免重置链；另外两段回退到诊断。",
+        "block_ids": [
+          "b000215",
+          "b000216",
+          "b000217"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "PPU 的 typed contract 和 lineage 规则适合迁移到具身 Agent 或 VLA 的数据治理：同一任务同时使用人类示范、仿真 rollout 和机器人实测时，可以按 measured/inferred/annotated/generated 标记样本，并禁止重放增加物理事件数。",
+        "block_ids": [
+          "b000070",
+          "b000072",
+          "b000082",
+          "b000084"
+        ]
+      },
+      {
+        "text": "CyberPhysics 把开发诊断与封禁评测隔离，并用 Sim2Sim、Physics Exam 残差和接触一致性定位仿真误差来源；这可用于世界模型或策略评估，在昂贵机器人试验前先判断差异来自感知、接触模型还是数值求解器。",
+        "block_ids": [
+          "b000149",
+          "b000150",
+          "b000195",
+          "b000199",
+          "b000272"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文聚焦 embodied AI 部署中的物理数据、world model、sim-to-real 和实验编排，属于关注方向；虽不是单一策略模型，但研究问题直接对应具身智能基础设施。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000016",
+        "b000050"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "可借鉴的是证据契约、provenance conservation、cross-PPU contact semantics 和 CyberPhysics 诊断隔离等机制，可能迁移到世界模型误差归因、具身 Agent 任务调度和机器人策略评估；价值来自这些机制把昂贵物理实验和可验证证据关联起来。",
+      "block_ids": [
+        "b000070",
+        "b000075",
+        "b000082",
+        "b000150",
+        "b000222"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者列出的组件状态显示，CyberStudio 控制/数据平面、CyberWM 和 Experience memory 多为 Proposed，PCC 标为 Not constructed，CyberPhysics-Eval 为 Planned，因此主框架尚未完全实现。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000152"
+      ]
+    },
+    {
+      "text": "正文给出的主要实证是 CyberGlove 采集、CyberScribe/CyberAgent 审计；没有报告 E10 中证据驱动调度和固定调度从发布到独立确认时间的完整对比，端到端优势未直接验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000152",
+        "b000249",
+        "b000254"
+      ]
+    },
+    {
+      "text": "CyberDex 模型中的关节限位和力矩边界仍被作者标为待硬件校准，机器人侧 CyberGlove 标定也处于计划状态，说明物理执行端的可重复性仍依赖后续审计。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000135",
+        "b000152"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未给出统一基座模型、完整策略训练数据规模或训练阶段；只披露了部分数据采集、标注和组件状态。"
+    }
+  },
+  "paper": {
+    "id": "2612.30179",
+    "version": 1,
+    "input_sha256": "4a8dc48c08de3db4553c56278af7dcd871a765906e426e8ba55d7e4ba9dbf716"
+  },
+  "schema_version": "ohana-v61"
+}
