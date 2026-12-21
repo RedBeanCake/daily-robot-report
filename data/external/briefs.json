@@ -9706,5 +9706,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "7fab47614edbb4192956a1c0495220005f2f86b228e2366a96a5418307e8e349": {
+    "title_zh": "CueMem：在大型图像集合中发现共享视觉线索",
+    "brief": "现有做法多依赖VLM直接生成集合描述或基于通用相似度的聚类，难以在大量干扰项中定位稀疏的共享视觉证据。作者提出CueMem，将VLM内部的Query-Key交互转化为显式的图像级亲和力矩阵，通过监督学习分离支持同一线索的图像对与无关图像。随后利用亲和力解码出支持集，并将其作为上下文条件生成具体的线索描述，从而解耦结构恢复与语义解释。在CueSel基准测试中，CueMem的成对分组F1达到0.747，显著高于最强监督平面VLM的0.405；且在支持稀疏的大规模集合中优势进一步扩大，证明显式关系学习能有效应对视觉干扰。",
+    "body_sha256": "eeea53fd2c9099090d3e36271fc9d1bf73a824b5c002c84da4ac5b7a864cebfd",
+    "checksum": "70e8c9f99531c7b905e57fc43e146823e53e50ffd71b803fa15470747d9cc4fc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12119,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ac1fa3d7628cccf48fd5143f75bbd2ce3729c7d20b09b1335237476e7c7ebe4e": {
+    "title_zh": "一个病灶，多种视角：面向多维病灶理解的解耦视觉-语言预训练",
+    "brief": "现有医学视觉-语言预训练多聚焦于全局扫描或解剖结构对齐，难以捕捉病灶稀疏且多维的细粒度语义。Lesion-CLIP提出了解耦框架，从数据、空间和方向三个维度重构对齐过程：首先将CT和报告分解为类型、大小等五个语义维度；其次为每个维度学习独立的视觉投影子空间以避免特征干扰；最后采用非对称策略，图像到文本进行维度级精细对齐，文本到图像进行病灶级整体约束以维持语义关联。实验表明，在LiLA数据集上，零样本Lesion-CLIP在病灶分类任务中超越全监督基线，准确率提升7.56%，达到62.21%。",
+    "body_sha256": "8da321d3c800c4b7d2c7780d7645691364a2e7df66e8e656ac7b210c6b718242",
+    "checksum": "c53fd339f66d282ae393f7f88c9ac46b4c0ca6b788f1151252c9bde01bd914b8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19976,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c53aceac020449f101a3a93dd3352812657d31a281ce8e24e126814f78abb24a": {
+    "title_zh": "CNS-Adapter：探索工业异常检测中的跨视角正常支持",
+    "brief": "针对多视角工业异常检测中，现有方法依赖特定视角配置或大量训练数据以建模内在正常性的局限，本文提出 CNS-Adapter。该方法不直接融合多视角样本，而是利用参考图像建立查询与参考间可靠的“跨视角正常支持”（CNS）。具体而言，作者在重建骨干网络的中间层插入耦合注意力锚点：对应性锚点通过双向匹配筛选可靠关联并检索正常证据；同一性锚点据此保留查询中受支持的细节以辅助精准重建。此外，引入双源异常评分，结合重建差异与参考差异以减少误检。在 MAD_sim、Real-IAD 等四个基准及六种骨干网络上，该插件在少样本设定下显著提升了定位精度，例如在 Real-IAD 1-shot 设定中，像素级 AUROC 较基线提升约 2.4% 至 7.0%，验证了其通用性与有效性。",
+    "body_sha256": "2895a724818b2484e1e93f33b62fefbe7d84ed55037a905a078a2ceea9505f2b",
+    "checksum": "e2137af3732bc66285a28fa9fc99b59cc688d3520d4dc0793b8ace073de69c9f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24433,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c7400a27e9a203168fa9c06abc179cadb4017803aabc03fd7bb896321967f320": {
+    "title_zh": "采样顺序而非 Token：掩码扩散语言模型的测试时扩展",
+    "brief": "现有自一致性方法在掩码扩散语言模型（dLLM）上失效，因为默认采样器近乎确定性，且提高温度会破坏生成长度与准确率。作者提出 Order-Space Exploration (OSE)，指出 dLLM 的多样性应源自 token 生成顺序而非分布本身。该方法仅对采样器的位置排序施加单参数 Plackett-Luce 扰动，保持 token 采样逻辑不变，从而在不损失单次采样准确率的前提下显著提升答案多样性。实验显示，在 Dream 和 LLaDA 模型上，OSE 在 GSM8K、MATH500 等任务上的 vote@16 准确率比标准自一致性高出 3.0 至 45.5 个百分点，优于 HEX 基线，并能有效恢复 GRPO 训练中的梯度信号。",
+    "body_sha256": "b95e016f7ba60963f69ffbb70d28fdd1d3e19e4bcbd5c92f9f7e52a9045a8af4",
+    "checksum": "c732a286fb694b57a82b770c05a5a9c8f6f3eac1251dabaf157e5c933b206607",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12463,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "963a360e0ae655bfd088f3f5725701b9852452bf4cf5e70bef97ff38742749de": {
+    "title_zh": "VideoAHE：面向多任务视频理解的无标注Harness进化框架",
+    "brief": "现有视频理解系统的自动化优化通常依赖单一固定数据集迭代改进代码外壳（harness），易导致过拟合且缺乏探索方向指导。VideoAHE 提出从非标注视频自动生成并验证多样化任务，替代人工基准作为反馈信号。其核心改动在于引入两阶段搜索策略：先通过开放世界资源对组件进行独立探索以积累先验知识，再在完整进化中利用新生成的配对问题（针对原始证据与相似事件）严格校验候选方案的有效性，确保泛化能力。实验显示，在匹配输入Token预算的条件下，该方法在视频问答、时序定位和检索任务的九个外部基准上均显著优于初始种子模型，例如在LVBench上将准确率提升7.0个百分点，证明了其无需额外标注即可实现通用性能增益。",
+    "body_sha256": "2d260b9d3a74281f818c64cb81b9da9100917d42a41515910d6a16104a4194fe",
+    "checksum": "807992f308866ddd333bca822839307ddbc342618adc5b3c53c90f9e9c0066a2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12800,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f5ad7db45c61bbe6f2e66d7da18807326b83d458301350724bf100a43cfe65e1": {
+    "title_zh": "InScribe: 通过智能体强化学习内化脚手架",
+    "brief": "现有做法中，若所有 rollout 均失败则丢弃任务，或依赖外部 harness/hint 提升表现但无法持久。InScribe 将两者视为训练期脚手架，分两阶段 on-policy RL：Stage I 让策略在固定运行时下自主生成并执行 task-conditioned harness（每次用完即弃），使“选择工作方式”成为动作；Stage II 仅针对探针仍全败的残差任务，保留 harness 生成并加入 teacher 诊断作为上下文而非预测目标。该设计解决的是如何让策略把借助外部支持获得的能力真正沉淀到权重中。实验显示，9B 模型在 Terminal-Bench 2.0 和 SWE-bench Verified 上分别比 Stock RL 高 7.49 和 6.74 个百分点，且在未见过的 Terminus2/OpenHands harness 及 function-calling 等迁移基准上保持优势。",
+    "body_sha256": "fb222e77b6612c2d4faab3a330c690c727432359f02ea13fc34fe9a6fdecf41a",
+    "checksum": "64e55946ad4601dd57ce7a6d11d3b8d6f825dfef8e6a1c6be23e64a3372be1de",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12785,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e1eb358fb0bbecf7988407c239d5f66df6f189dd70fee237e3c147ad7f47ccd3": {
+    "title_zh": "用于大语言模型后训练的上下文信用扩散",
+    "brief": "现有RL和SFT方法在优化时往往只关注单一参考token，忽略了推理任务中存在多条等效路径的事实。作者提出Contextual Credit Diffusion (CCD)，将参考token的训练信号根据上下文可互换性扩散到整个词表。具体而言，利用模型当前隐藏状态与LM Head中token向量的点积差值（即logit差异）来衡量候选token与参考token的语义接近程度，并据此分配密集奖励。这一机制无需额外教师模型即可缓解SFT的one-hot标签问题和RL的稀疏信用分配问题。实验表明，在Qwen3系列模型的数学推理基准测试中，集成CCD的GRPO、DAPO及SFT均显著优于基线，且替换实验证实高CCD系数的token能保持最终答案一致。",
+    "body_sha256": "830370eaf8623703b478be72bc12e77cc16368d0041cce8270a12c1733a8eff4",
+    "checksum": "21ca61c8e6409c2c3055c2ede17540b9d0449e8e0a06c7e80d1fcc55101eefbd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15124,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "13091b94ca01c1468e3f456727a9ecd7eecc3c0cb0975236d302222cfcb63a3a": {
+    "title_zh": "DYNAMO：面向新兴AI工作负载加速的弹性架构",
+    "brief": "现有异构架构（如GPU加PIM）因组件功能固定，难以适应AI模型中计算与访存瓶颈的动态切换，且数据搬运开销大。作者提出“弹性计算-带宽架构”范式，利用混合键合3D DRAM实现DYNAMO。其核心是将每个DRAM Bank设计为可动态切换角色的单元：在存储模式提供高带宽，在计算模式通过查找表（LUT）将内存访问转化为运算。为解决LUT效率问题，设计了稀疏感知压缩和消除冗余访问机制；为扩展并行度，采用3D脉动数据流协调Bank间通信。实验表明，在LLM、扩散模型等任务上，DYNAMO相比GPU、PIM及同类3D加速器，平均吞吐量提升1.9–4.5倍，能效比提升1.4–6.4倍，验证了统一硬件内动态资源重配置的可行性。",
+    "body_sha256": "416328bca8616688e5a1aaaa2ec76bb72221bbb3a1b55750961b9da82f25b61e",
+    "checksum": "7afaa535746ee242787557232e8afabe9f3cc557960f11d3443d93cbad8a5011",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21335,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4f256d6733b8177ba07bb60c3c20716b3e907304ac2654d8c9ab4751117d81b2": {
+    "title_zh": "DeeperSWE：面向编码智能体的同仓库深度任务扩展",
+    "brief": "现有代码基准和强化学习数据集多源自仅修改少量函数的拉取请求，导致模型表现饱和且奖励方差消失。作者提出 SWE-Carve，一种无需大语言模型的确定性方法，通过静态调用图追踪并移除经测试验证的辅助函数，在保留原始问题描述、测试补丁和 Docker 环境的前提下，将局部修复任务扩展为需重建缺失逻辑的多文件深层任务。该方法利用不同比例的函数移除生成多个难度层级，有效恢复 GRPO 训练所需的非零奖励方差。实验显示，在 DeeperSWE 基准上，所有前沿模型的 Pass@1 下降 17.2–32.8 个百分点，显著拉开了模型间的性能差距；同时，对三个开源训练集的扩展使具有可训练信号（非零奖励方差）的实例数量增加 102%，证明了该策略在提升评估区分度和扩充高质量 RL 数据方面的有效性。",
+    "body_sha256": "d9dbe744db4b8d37d11ece27fe5976512e71cdc524295a795db1adf4910c15ba",
+    "checksum": "e1cb4cd4a9344bd0c4a56b9a18b15f84aa6860ec1fb196a671498ef3844343f1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17703,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "978ceb77fe5e2cdb41975a4285bb365e5a9a095ab8158b3b36d0ccfa5284f101": {
+    "title_zh": "从确定性路由到智能体系统：语音机器人的运营权衡",
+    "brief": "传统客服语音机器人通常依赖预定义的流程步骤，虽稳定但难以应对复杂交互。本文在IKEA生产环境中进行为期两周的A/B测试，将流程式基线重构为智能体架构，由语言模型动态决定工具调用、生成回复并自行判断是否转人工，仅保留一个验证模型检查回复安全性与事实依据。结果显示，智能体部署使记录在案的“遏制率”（即未转人工且无错误等异常结束的通话比例）整体提升148%，平台错误减少68%；但代价是30分钟内重复联系增加20%，中位交互时长延长67%，后端响应延迟翻倍，且因对话轮次增多，单次会话模型成本约为基线的1.8倍。",
+    "body_sha256": "35b5650ab841e112e1434bd399bff2819ef420393c2e22756c31de61da7d9a98",
+    "checksum": "bb9e3db715843cacf6d141f771a3385b7e39cc5e5dd5b7c18e15865574b4b917",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10393,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
