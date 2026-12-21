@@ -9589,5 +9589,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "4c4ebc1b90ce8554d78aac2702c3b970d4e8d950c3c306433c67ea891d0ecbb8": {
+    "title_zh": "DancingThings：基于样条变形的程序化光流数据生成",
+    "brief": "现有光学流方法在非刚性运动上表现不佳，主要因缺乏涵盖通用非刚性形变的训练数据。作者提出一种基于样条的程序化变形方法（SPD），通过构建自由变形晶格并利用4D NURBS控制点轨迹实现任意网格的平滑时空形变，以此生成名为DancingThings的合成数据集。该方法不依赖物理模拟或特定动作库，理论上可逼近任意连续及几乎处处连续的形变。实验表明，仅用7128对图像训练的SEA-RAFT和WAFT模型，在Spring非刚性测试集上的EPE分别为2.67和2.42，优于使用数十万张图像的传统数据集组合，且在KITTI等刚性基准上也取得了更高精度。",
+    "body_sha256": "9bce83573bce46d46a916f61b98f484187c7588d4ad51a6e4256bc973dd111ce",
+    "checksum": "e39d2358d3556c342889dd00556f6300551d57f9e540aed0ec91510101f2248a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20035,
+      "output_tokens": 187,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7083df0c4c3024673e58d1046cb1cb20ba227c15dc863629d12753230440916d": {
+    "title_zh": "NuFormer 2.0：下一代金融基础模型",
+    "brief": "NuFormer 1.0为每个预测任务单独微调Transformer和表格网络，难以复用且效率低。作者改为预训练一个共享的Gated DeltaNet混合注意力解码器，通过任务提示词统一处理40种分类与回归目标，并在推理阶段冻结解码器，仅训练轻量级融合头结合嵌入与表格特征。这种设计利用线性注意力降低长序列训练成本，实现跨产品、跨市场的知识迁移。实验显示，在巴西信用卡违约预测中，从1.0到2.1累计提升3.4个ROC AUC百分点；蒸馏后的Mini模型在保持预测质量几乎不变的前提下，生产环境序列推理吞吐量提升4.4倍。",
+    "body_sha256": "cf7f7b7fb99c696ad1b477ca830a14b504cdf0adb94fb2741048d22b514eaae0",
+    "checksum": "cc69ff4bc5ab9f5d4a6993fc62152cefe27fc07b2e3549dd8f29401c292e7701",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16287,
+      "output_tokens": 174,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08d0e8f2d298777e0ac621d604583a631395b127f11c0913332c3a9f817eac9d": {
+    "title_zh": "利用前沿模型实现闭环驾驶",
+    "brief": "针对自动驾驶长尾场景缺乏专家轨迹、强化学习成本高且人工标注难扩展的问题，作者提出 DriveTutor。该方法不直接训练大模型，而是为冻结的多模态基础模型（如 Claude Opus）构建一套可进化的技能库。通过闭环仿真中的失败反馈，智能体自主发现并验证倒车、绕行等通用驾驶技能，生成带推理注释的高质量专家轨迹。随后将这些数据蒸馏至轻量级视觉-语言-动作模型（VLA），使其在无需大模型和复杂工具链的情况下独立运行。实验显示，该框架显著提升了基础模型在 HUGSIM 上的完成率与得分；蒸馏后的 2B 参数学生模型在 AlpaSim 上超越更大的 Alpamayo 模型，且优于仅使用人类日志微调的效果，证明了从失败中自动获取演示数据的可行性。",
+    "body_sha256": "9e27a38581c5833ec470c7e94a2842f129856f65940a32e8605196e43c4805d8",
+    "checksum": "44efb7ed4271d458e4e053ebbf8da35a738a74b4f37635a4285791131b4a0a29",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13264,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f43b4d23de13070b346413187bcd13a596ff36c7ffc7bd5fddf1e59bcbaed4ef": {
+    "title_zh": "树突门控与持续活动使循环神经网络中的有效局部学习成为可能",
+    "brief": "现有局部学习方法在训练循环网络时，往往难以匹配反向传播的时间效率或需要全局协调。本文提出一种时空局部的可塑性规则，通过瞬态监督信号引导网络进入任务相关状态，并同步优化该状态的稳定性与可达性。核心创新在于引入非线性树突分支对循环信号和突触更新的双重门控，使有效耦合随网络状态动态变化；同时利用自耦合产生的持续活动，确保监督结束后教学信息仍保留在网络动力学中。实验表明，当每个神经元拥有足够多的树突分支时，该规则在CIFAR-10和Fashion-MNIST上的测试误差可与BPTT基线相当甚至更低，且生成的网络对推理噪声更具鲁棒性，无需存储轨迹或权重传输即可实现高效学习。",
+    "body_sha256": "f6754698480abdd88d31d0a4346967bf9f09a050341c96a4d596d29d3905251e",
+    "checksum": "dfec81f1a0fa61d300591fe02e874f2270ac23e1b368f46b2c781c003bdd44e1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20282,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e7f3375309dae92c49964f3d82cb82b8d084691587f18f7cca6f2abaa9ae1ded": {
+    "title_zh": "LSM-VLM：结合长短期记忆与世界模型进行3D空间推理",
+    "brief": "现有视频VQA方法受限于长上下文或视角缺失，难以处理需特定观察角度的空间问题。本文提出LSM-VLM，将持久化场景图与以智能体为中心的局部BEV地图相结合。当输入视频未覆盖目标位姿时，系统利用世界模型沿规划路径生成新视图。为抑制生成幻觉，引入置信度感知的记忆整合机制：仅当地图支持时才向图中添加物体，并根据几何置信度更新地图单元。在Qwen3-VL-8B骨干上，该方法通过复用观测视图减少世界模型调用次数，最终在VSI-Bench上达到69.2%准确率（较微调基线提升7.7点），其中相对方向和路线规划任务表现显著改善。",
+    "body_sha256": "edc920c7978c4a969bfa2f778fbeab2d5daa3e64c92f377fc88304d22280d5af",
+    "checksum": "e484082d3997e46fe5c503b87e25d10ab33fde46c3b06fba9289d32cb3e2051b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14404,
+      "output_tokens": 189,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0a315fc43c012698c6fb9dc4083748271252fe8bd20c97ce86600d643bac982a": {
+    "title_zh": "DAMG：面向高效大语言模型预训练的困难感知模型增长",
+    "brief": "现有模型增长方法主要关注结构扩展和参数复用，但训练数据分布保持不变，导致新扩展的模型在持续预训练中缺乏匹配的训练信号。作者提出 DAMG 框架，将模型扩展与困难感知数据调度相结合。具体而言，深度扩展通过中间层复制并引入辅助残差门控来稳定初始化；宽度扩展采用渐进式稀疏更新以调节新增参数的优化过程。同时，利用固定评分器离线估计样本难度，随着模型容量增长逐步引入更难的数据。实验表明，DAMG 相比从零训练减少 42.5% 的累计训练 FLOPs 即可达到目标验证损失，且在十个下游基准测试中平均得分提升 4.93%，优于其他对比方法。",
+    "body_sha256": "c343e90dae86f8c34b494ebea8fb0de6d30c2a2505ef4beff0643b22742455a4",
+    "checksum": "1fe08fb1ace61032244a5968a9b10da901f7cca402e9a4c43520d1c0d9c49287",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9829,
+      "output_tokens": 185,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0cd90d0c070120c2e2a229d842ec10fad8f385e8669bc5b7b31071a28da4c6e3": {
+    "title_zh": "M理论中一个前沿的de Sitter模型",
+    "brief": "传统弦论构建四维de Sitter真空时，常需借助强翘曲或复杂通量抵消来压制负曲率能量，使Casimir效应得以竞争。本文利用OpenAI大模型组合了既有文献中的关键要素，在M理论框架下提出了一种新颖的两级稳定机制：首先通过OM5面的负张力与扭曲环面及通量的正能近乎完美抵消；随后让剩余的微小经典能量、额外通量与负Casimir能量相互制衡。作者进一步引入Hořava-Witten边界上的E8规范场固定分数通量，并基于局部超对称匹配条件精确求解有效势。数值计算表明，该构型在11维普朗克单位下的大半径处存在亚稳态极小值，宇宙学常数约为7×10^-35（以四维约化普朗克质量平方为单位），且在所有KK方向上保持动力学稳定。",
+    "body_sha256": "1409e19cfed37b197d3ee85c9be7779d78230abc1a1ac31ead89abdb620d72f4",
+    "checksum": "b3fb674c86258e7c0e3b93572e8de1f67917597d68f5224a54c21547b0c9a493",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 87743,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ee9285ff97350a3c67d16a91bfc20940d8a7c84f2cf14eaf3188a82036609c32": {
+    "title_zh": "原生稀疏 DeltaNet：通过硬件对齐分页扩展循环状态",
+    "brief": "现有线性注意力受限于固定大小状态，难以兼顾长上下文召回与推理成本；而稀疏循环内存虽能扩容，但逐行寻址导致内存访问分散，硬件效率低下。NSD 将循环内存组织为与硬件对齐的 4 KiB 矩阵页，通过块稀疏寻址和页内共享更新方向减少路由开销。它分离只读预训练表与零衰减会话表，利用局部预测残差门控写入以缓解关联干扰，并推导了精确的块稀疏 WY 并行训练算法。在 1.3B 规模、64K 长度下，相比 KDA + Full GQA 基线，NSD 将 RULER 平均答案准确率从 20.9% 提升至 53.0%，PG19 困惑度从 44.99 降至 40.52。",
+    "body_sha256": "1ec73ab8e74f4fa1889cdc799ea19ad635e2f992c851d27d3f9cab20e8ebeaaa",
+    "checksum": "53ae7472d2dc63a2a4c61281d22589560bd04388b2bb672cc6bdc26b0d00872f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20525,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b89563b183ccb0a567d7a5114df21f30cb63428e200056b50fa89396b8bd87b5": {
+    "title_zh": "SnapWeave：面向 Agent 沙箱的跨快照页共享",
+    "brief": "传统做法中，即使基于 reflink 的磁盘块共享，Linux 页面缓存仍按 inode 隔离，导致从不同快照恢复的 VM 重复缓存相同数据。作者利用 Agent 快照不可变且私有映射（CoW）的特性，设计了 SnapWeave。它在离线阶段通过文件系统 extent 元数据构建索引，识别共享范围并指定规范源；在运行时，将同一 guest 内存区域映射为单个 VMA，但在缺页时根据索引动态路由至对应的源文件和偏移。这种设计避免了多 VMA 带来的开销，同时确保预取和回收尊重源边界。实验显示，在十个编码、检索等任务中，SnapWeave 相比标准恢复方式，使并发运行三个检查点 VM 的平均执行内存占用降低 9.9–30.6%，且在顺序恢复时减少约 40% 的快照字节读取量。",
+    "body_sha256": "5e14d4048ebe4c599ef90fe8535552a6cbcc290b676cc862079382c85a6d4dec",
+    "checksum": "2956f39ede483d2bc2e3e504cbb0dfe298f944ccade8151d9a0ccd84ef0223ee",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15626,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
