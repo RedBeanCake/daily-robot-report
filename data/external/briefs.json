@@ -10720,5 +10720,18 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "e9142d2a4afe67031d0ad6b33f2e9cc52858cb97c39a1af88c1c4535f3b3a8f0": {
+    "title_zh": "$\\Phi$-WAM：面向视觉语言操作、以控制相关状态转移为条件的隐式世界动作模型",
+    "brief": "现有世界动作模型（WAM）预测像素或通用隐式表征，常包含背景光照等无关信息，且错误预测易误导动作生成。作者提出 $\\Phi$-WAM，在数据流上先通过两阶段学习分离出“控制相关”的隐式状态转移规范，VLM据此预测未来隐式表征而非RGB图像；随后引入证据校准模块，保留当前观测为主路径，通过一致性监督的残差门控选择性融合预测证据。实验表明，该设计显著提升鲁棒性：在LIBERO基准上平均成功率达98.5%，且在LIBERO-Plus Long分布外零样本泛化测试中取得55.0%的最高成功率，较最强基线提升2.8个百分点。",
+    "body_sha256": "2822190a7d8b41a0eef741b86368abe5994d74e54f15f0eb61ccc146f3492d80",
+    "checksum": "c0446a9b7b238fbfb38e871e1366db0b42ab004d59378191d16c0307eb5bfd99",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10762,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
