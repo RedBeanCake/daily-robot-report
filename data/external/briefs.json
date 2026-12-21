@@ -9225,5 +9225,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "2959d895260d7fae968a1eda0594ee79f1d8745734e5a645a7d77b74d51565b6": {
+    "title_zh": "TurboReflect：面向高效智能体反思的基础设施优化",
+    "brief": "现有推理引擎将智能体反思的每个阶段视为独立请求，导致共享上下文被重复预填充，且KV缓存量化下的推测解码验证耗时不可控。TurboReflect以程序为单位进行加速：通过程序级上下文复用，保留前序阶段的KV缓存供后继直接续写，仅处理新增指令；利用局部感知P/D分离，让后续阶段在持有缓存的解码实例上就地运行，并设定延迟预算防止拖慢整体解码；针对冗余解码，自适应草稿长度根据部署环境的实测验证时间动态截断草稿，确保投机解码收益不被长上下文的验证开销抵消。在LongBench-Internal基准测试中，相比vLLM开启原生推测解码和量化的配置，TurboReflect最高降低2.7倍成本，同时保持任务性能不变。",
+    "body_sha256": "566b014db4dc0cf01d7df580cf6709d6e96da3c97b8a347093f332ecd7159183",
+    "checksum": "0e6064049577b1133911148e391bb72428a84427bc92380066c24a28516b5b98",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18342,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "153d80964993a018e3cc4595bc14416dd5adc4dec07a7c1176d2c4c72df6c8a6": {
+    "title_zh": "SelfLoop-RL：在循环语言模型中分离准确率增益与Token节省",
+    "brief": "现有研究常通过固定预算下的短推理链同时提升准确率和降低开销，但往往混淆了这两者的来源。作者指出，若复用基线模型的同一输出既用于划分“超预算”问题组又用于评分，会引入偏差，甚至反转低于预算问题的准确率变化符号。为此提出SelfLoop-RL，在保持循环深度固定的前提下，利用强化学习奖励更短的验证正确解。实验表明，在MATH-500数据集上，4K token限制下准确率提升主要来自少数频繁触发预算上限的问题（110题贡献了大部分增益），而72%的token节省来自其余未达上限的问题；当预算扩大至16K时，虽然token节省持续存在，但准确率反而下降1.8个百分点，证实了短期增益与长期压缩效果的分离。",
+    "body_sha256": "b5d22b62a2dd25a15be51f2d8ea7519bc4cb29c23b720dede76b9b354cddeb1f",
+    "checksum": "91ffed3b767f16af37f546c051726258cf2b4785d77ba52be7c899dee0f8ec6d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13168,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a28f5debe0df74007abaf74ac0bc39adf8b0a73c1504bd790e582d092c9da5d2": {
+    "title_zh": "Web2LongTraj：从自然网络语料中扩展长程智能体轨迹用于中期训练",
+    "brief": "针对构建可执行环境生成智能体轨迹成本高、难扩展的问题，本文提出 Web2LongTraj 流程，直接从自然网络记录中挖掘并重构长程轨迹。首先通过严格审计将网页内容转化为源支持的短 ReAct 轨迹；随后利用 AnchorStretch 在保持原有依赖关系的前提下，插入主题相似的干扰轨迹以拉长上下文距离，迫使模型跨越长文本恢复早期信息；同时通过 ArtifactStitch 基于共享文件和工具兼容性图谱，将相关短轨迹拼接为多任务会话，强化任务边界识别与上下文复用能力。实验表明，在 Olmo-3-7B 和 32B 上进行中期训练后，经 Instruct 和 Think SFT 微调，模型在 BFCL、LongMemEval 等八项基准测试上平均得分分别提升 +4.7/+9.9 分和 +3.4/+5.8 分，显著增强了长程记忆与多步交互能力，且未牺牲通用性能。",
+    "body_sha256": "bb1ae812b7f80ac3b83c119ef51a93f5f78a0b6f79a5d92e8f9028b44ba7f55c",
+    "checksum": "1a84d63a9c2055e1e7761b020f4944c16155fa2e48b5ca30cc185b837e4c6081",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18804,
+      "output_tokens": 244,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2768f113886f5317fa1089e26e9d7dc5fb238eacd3bff7e8c56f4d69eeecfbbf": {
+    "title_zh": "ActionMeshV2：用于长时4D生成的自监督3D形状分解",
+    "brief": "现有的视频转4D方法通常逐帧重新生成完整的3D潜变量，导致计算昂贵且随时间推移出现形状漂移。ActionMeshV2通过自监督学习将预训练3D生成器的VecSet潜变量分解为固定的身份（Identity）和紧凑的姿态（Pose）。姿态由表面上稀疏的变形节点表示，模型利用解耦器和耦合器在跨姿态一致性损失下训练，从而分离出与姿态无关的身份特征。动画过程转化为仅基于视频和固定身份生成姿态序列，避免了身份的重复生成和累积误差。这种设计不仅显著降低了注意力机制的计算量，还实现了网格和3D高斯两种表示形式的统一处理。在ActionBench测试中，该方法比ActionMesh快11倍，且在长序列上CD-4D指标提升高达23%，有效保持了长时间动画中的几何一致性。",
+    "body_sha256": "beabd033c21f166c577390b55f83c9222cd2fc2b11daa041f536f6e7859dbc16",
+    "checksum": "fa8f5d36b605a36708ac61826c099ed428507230773904276e37118bf526edad",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12881,
+      "output_tokens": 212,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f68fc6a5e4c65fded7ab6766349125c6a1a72cde954a9cfbbb1645dc355511b0": {
+    "title_zh": "考虑语言模型预训练中的种子噪声：从检查点分散度到代理配方排名",
+    "brief": "针对小模型预训练中常利用单次运行或单一随机源来估算方差、进而指导大模型数据配方选择的低成本捷径，本文指出这些做法因忽略多源噪声交互和度量偏差而失效。作者通过理论界限与实证分析证明：单运行内的检查点分散度在不同指标下对真实种子噪声存在反向高估或低估，无法替代多种子运行；仅变动初始化或数据顺序的单一源实验无法识别包含硬件非确定性在内的全源方差下限，且不同配方的方差异质性使得全局共享噪声基准不成立。为此，提出使用捆绑式多种子运行估计各配方特定方差，并引入去卷积后的目标无关可分性比率（SNR_sep）结合依赖感知的Welch检验进行排序。在DataDecide和Datablations数据集上的实验显示，SNR_sep与跨规模配方排名的转移一致性呈强相关（Spearman系数约+0.81至+0.84），有效区分了由噪声主导的虚假优势与真实改进，为预训练实验设计提供了统计学依据。",
+    "body_sha256": "d614d4462458ef20965fb534078fca259d24739ab24d5efb82339f86eda91b2c",
+    "checksum": "6d95aa58b69ec457f24b0f4211e6af94e76ca25cf725c28a006e00ba29456d24",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13641,
+      "output_tokens": 261,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e05f07d52eda39d67a4579156ae4544edcc4e1a6c1029c19bbcfa7e066d69323": {
+    "title_zh": "PITA：原始像素空间中的统一多模态流建模",
+    "brief": "现有统一多模态流模型依赖冻结的视觉编解码器，导致部署开销大且存在几何与语义的权衡。PITA 提出直接在原始像素和连续文本状态上运行的统一流 Transformer，推理时无需外部视觉编码器或解码器。作者通过 Dual Bi-REPA 在训练期间将 DINOv2 和 SigLIP2 的双重先验内化到中间层，并结合单遍引导流建模、分辨率感知时间偏移及置信度门控并行文本解码，解决了高维像素回归不稳定和文本捷径问题。实验显示，PITA 在 GenEval 上达到 0.886，DPG-Bench 为 85.38，以一半采样步数匹配或超越基于潜变量的基线；在 H200 GPU 上，其生成速度比 JUICE-2B 快 1.6 倍，视觉问答速度快 6.5 倍，并支持位级精确的局部编辑和零样本分辨率外推。",
+    "body_sha256": "ea891e427af782b44f4ac483ea760ab3ef93cc1055b212f4cc50ddb0bef29b2a",
+    "checksum": "dff3483a9bcdb2b16d23612425ceaf6e3eb663cc61467a7018f9a0c6d70bd5ac",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21668,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8fba168521ccd06f0ba34c8c75a766a9e2993553865d7e029916ffcfa955ce0b": {
+    "title_zh": "为自回归图像生成学习空间金字塔视觉表征",
+    "brief": "现有自回归图像生成中，扁平1D序列虽便于建模但缺乏显式空间层级，导致解码步数多且难以捕捉全局到局部的结构依赖。作者提出一种端到端框架，将视觉Token组织为包含全局组和多个区域组的“空间金字塔”1D序列。在建模上，先对全局Token进行因果预测以确立整体语境，再并行预测各层级的区域Token，条件依赖于所有更粗粒度的组。这种设计保留了所有潜在信息，同时将顺序解码深度从Token总数大幅降低至层级数加全局步数。通过联合优化Tokenizer和上下文模型，使表征适应这一分解结构。实验显示，在ImageNet 256x256分辨率下，该方法仅需19次顺序解码步骤，配合CFG后gFID达到1.21，显著优于传统扁平序列基线及多数两阶段方法。",
+    "body_sha256": "f706b723c9e262bd4c6908e7d22a0836ab77a71a1c494af0939767173440b8e4",
+    "checksum": "bf516461875ee9381510aff83eb697a1868fa8965a653580aac40c29c6ecd79b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18778,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d19beeb1e22c67eda5d95a02da51bef2a880391d7b80aa79ad70490fb88cf8fa": {
+    "title_zh": "权重平均会静默丢弃独占知识：语言模型合并中的保留与分配",
+    "brief": "现有模型合并研究多依赖整体性能指标或损失屏障来评估融合效果，往往掩盖了分支特有知识的丢失。作者提出“静默独占事实损失”这一概念，指出等权重平均虽能保留共享能力，却会严重侵蚀仅由单个父模型掌握的专有知识。为此，作者构建了 MergeWorld 受控环境，精确追踪每条事实的暴露历史，并区分了权重稀释与漂移干扰两种机制。研究发现，事后剪枝无法有效恢复这些知识，而遵循“分配定律”在合并前将固定预算的事实暴露量均分至各分支，可显著提升独占事实的保留率。实验表明，在 Llama-3-8B 等真实合并中，尽管聚合得分显示融合成功，但高达 33–49% 的父模型独占项目被遗忘；相比之下，采用预合并均分策略可将保留率从约 25% 提升至 70% 以上，证实了训练阶段数据路由对维持模型专有能力的关键作用。",
+    "body_sha256": "afe662836137ae971671756cf920ae3270f7ac069eb7e65c4b533b679ec236b4",
+    "checksum": "06647afb1c694df82da2b54cedcef9e5d97a0c22e3dfeba8c1ff40bbdf78881a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15492,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4e93c6c821ab021125fc554e486bc56661494fde82fdaaa949a4f063c2524359": {
+    "title_zh": "WorldMirror 3：基于几何感知稀疏注意力的可扩展前馈三维重建",
+    "brief": "现有的前馈三维重建模型（如 VGGT）在大规模场景下因全局注意力导致计算成本随视图数二次方增长，且难以处理数千视图。作者通过探针分析发现，网络不同深度层对跨视图交互的需求不同：早期仅需粗略上下文对齐，中期建立对应关系，深层则进行局部几何细化。因此，WorldMirror 3 采用了分层注意力策略：早期使用轻量级的寄存器注意力；中间层保留全局注意力以匹配特征；深层引入“几何感知稀疏注意力”，利用中间层预测的相机和深度将图像块映射到共享 3D 空间，并通过 Hilbert 曲线序列化构建局部 3D 窗口。这使得深层的图像块注意力复杂度从二次方降为线性，大幅降低显存占用并提升推理速度。实验表明，该模型在 SpatialBench 上显著优于 VGGT，能在单 GPU 上处理超过 2000 帧的大规模场景，并在零样本全景重建中取得 SOTA 结果。",
+    "body_sha256": "a44ec8cb09b646b3d539df59c93b936bf0dfc00618fc3870ee2426d9ffe968da",
+    "checksum": "246086dcc31901b1b0110179a3a3659e7c494fc9a233889bcebd8550b2a49ad6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 41923,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f3d9c46017c3f62d2af621fa5e43d1eeedfb595d88865432b671d7251cfe9569": {
+    "title_zh": "记住仍然有效的内容：为广告主支持部署版本化记忆",
+    "brief": "针对广告主可能使用已弃用的旧账户ID查询活动，导致助手混淆新旧信息的问题，作者改进了长期记忆系统。传统做法仅追加事实或简单覆盖，前者易让模型误用过期数据，后者则丢失了用于检索的旧线索。新系统在写入时区分“新增”与“替换”，通过决策模型标记被取代的记录为历史状态并链接至后继记录，同时引入时间戳防止延迟更新覆盖最新决策。读取时，搜索旧ID可定位当前账户及带日期的原始对话摘录。在为期两周的生产环境A/B测试中，经专家审核的回复将“把过时信息当作当前信息”的比例从11.4%降至2.3%，满意度从64.2%升至72.8%，且内存读取中位延迟仅为38毫秒。",
+    "body_sha256": "a262c027bd0efd3a2b2bf89bde3b76dc9127fc0c46cd5b5cb6c9fd7275abe623",
+    "checksum": "e373b9f86196512b8f40370e34b6a62ca3c60be41c8eaa45ae9d149c8f8add6b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7057,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
