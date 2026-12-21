@@ -10590,5 +10590,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "75596a21565caf31a45cf78335a67245e0c390fae94d1c20b2762cd88cf11b97": {
+    "title_zh": "Recurva：通过嵌套循环实现显式递归自我改进",
+    "brief": "现有自改进方法常将“系统变强”与“改进机制变强”混为一谈，导致递归效应难以观测和归因。作者提出Recurva基础设施，核心是算法无关的嵌套循环协议：内层循环优化任务状态，外层循环通过执行内层来评估并优化改进机制本身。架构上，它严格隔离方法可见的校准反馈（X）与密封的保留集评估（Y），并通过不可变快照、分层资源核算及持久化日志支持受控实验与故障恢复。在CyberGym基准测试中，实例化的Harness2算法利用确定性在线崩溃反馈和充足的基线余量，将漏洞复现率从28.47%显著提升至42.87%，而在缺乏客观在线信号且基线饱和的Harvey LAB上则无显著增益，验证了递归改进对反馈确定性和性能余量的双重依赖。",
+    "body_sha256": "8fe45bfb2ce2882c2ae95c0d46406af4b79b63236e38a29623da282ecab634c7",
+    "checksum": "510ba367060243e75d2be564dfd3d7c37cac0cb9ece9c9a0c3ed0cc637730626",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14394,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b6a54291f94e83fbd6429edbc6d00ce4268dd3cbb99fe5965a1fe2ba93b581f7": {
+    "title_zh": "EMCoP：高效多任务协同感知",
+    "brief": "现有协同感知方法通常针对单一任务独立优化通信，忽略了规划中不同任务信息的重叠价值及带宽差异。EMCoP引入强化学习策略，联合决策各任务的共享比例与内容。它利用冻结的轨迹规划器反馈路径误差和碰撞率作为奖励，训练智能体在最小化字节传输的同时保持规划质量。此外，通过离线对比推导规则，当接收端缓存信息足够时跳过更新。在V2X-Sim测试集上，相比全量广播，EMCoP仅使用26.61%的通信量，却保留了92.44%的路径误差改善增益。",
+    "body_sha256": "ccede73f4b6addba6e784bc1c6dfb884eb377f843966383fd15c516523bcdf91",
+    "checksum": "987757888be4d39c3d138f7820b62784cef3780e8b61af566cb2b88b5dfa2fcd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10009,
+      "output_tokens": 157,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9cba5e9d03bc5c3e42c1558fc4bf053520555ad33da5dbeb507fdb4dabca6773": {
+    "title_zh": "ESPA：在消费级设备上运行万亿参数模型的高效安全个人助手",
+    "brief": "现有本地推理系统假设专家权重能装入主机内存，且上下文管理常因重写提示词导致KV缓存失效，工具调用多轮往返开销大。ESPA针对“数据搬运而非计算”成为瓶颈的问题，从三个层面消除冗余移动：LUMI构建存储-主机-GPU三级包含式缓存，通过流水线重叠传输实现超内存MoE推理；Log-Structured Context采用仅追加日志与滞后修剪策略，最大化跨轮次KV复用；FusedSearch将搜索、抓取和筛选融合为单次有界调用。实验显示，在24GB显存笔记本上，ESPA可运行1.6T参数DeepSeek-V4-Pro，解码速度比oMLX快15倍（8.30 vs 0.55 tokens/s），且输出比特精确；跟进请求首字延迟降至0.1秒以下，网络查询耗时减少45%。",
+    "body_sha256": "29b3351e82aa1126afea6f66ca9927a5fdc2023f8ed7615d72c68a3d88ec2da0",
+    "checksum": "00216289e7061cd68af3e16b766c4f7eeb85c7a33b0fdccd2a47ae4bdf9366cc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21507,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "583100e5cc017b52ae46df217f223e3ed88b3b61dc915b6bcc8b3a468044c71a": {
+    "title_zh": "WorldAtlas：面向世界智能的统一大规模世界生成基准",
+    "brief": "现有评测多局限于单一范式或仅关注视频感知质量，难以跨模型比较世界生成的持久性与因果一致性。作者提出 WorldAtlas 统一基准，核心创新在于采用“下一状态”协议：将统一的图像条件规范映射至各模型原生接口，强制所有输出（含3D/4D重建）渲染为视频进行标准化评估。该设计解耦了内部表征与外部观测，通过5000个测试用例系统量化生成质量、时空一致性、物理合理性和可控性四个维度。实验覆盖44种模型，结果显示感知保真度与世界一致性存在显著张力：视觉高质量的模型往往在长程交互中丧失动作忠实度与场景可恢复性，证实当前技术尚未实现真正的持久化世界模拟。",
+    "body_sha256": "45f627fce2cb23275263260edf39ad0ea9288b90db327735d16e4387828904c9",
+    "checksum": "64547b3e7ac5db00e80e9c3fcbb964e601fcde8d9268355a0877bd018fce2e3a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 38901,
+      "output_tokens": 184,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "42445193e21dd9d24385ffe9c5af9f71f9faf684c75095b6ac80e076165982cf": {
+    "title_zh": "面向早期反馈与强化学习奖励的演化代码状态生成式验证",
+    "brief": "现有代码验证依赖执行测试，存在延迟高、中间态不可运行或标量奖励模型缺乏定位能力的问题。作者提出 CodeVerifier，一个能输出推理依据、修复区域和判定结果的生成式验证器。其核心改进在于利用开发历史中的执行结果和成功修复记录作为监督信号：第一阶段通过证据投影将教师模型的模糊区域对齐到实际修复行；第二阶段采用字段感知策略梯度（RVPG），将判定和区域的奖励优势分别路由至对应输出令牌，避免单一标量奖励导致的信号抵消。实验显示，9B 模型在 1,435 个保留测试状态上的平衡准确率达 84.87%，超越同等规模的标量奖励模型逾 12 个百分点及 397B 教师模型。作为 RLVR 奖励时，它在 OpenR1、LiveCodeBench v6 和 SWE-bench Verified 上均显著提升了最终任务成功率。",
+    "body_sha256": "d4707e6268aad00127baae39de1f8290873e0a96dbd3c924051cbe1653afb12d",
+    "checksum": "1e1dce6f1cd4151261767fddc3c2755a0c92d34cd2185add3f567a2b70ca37bd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14502,
+      "output_tokens": 231,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "34ec1c11d0db03a93192d030093c72e957ce631abf0fa393dd1777f77151844a": {
+    "title_zh": "抑制而非移除：触发词的干净提及提高了投毒阈值，但后门依然隐藏",
+    "brief": "现有研究认为只需约250份文档即可对任意规模语言模型植入后门，但该结论基于触发词在干净数据中从未出现的假设。本文引入“反证”变量，即干净文档中出现触发词后接普通文本的情况，通过从零预训练70M至1B参数的模型发现，反证会显著抬高投毒所需的文档数量（从数百份激增至数千甚至上万份），且这种保护效应随模型规模增长而增强。然而，高阈值仅意味着后门被抑制而非移除：反转触发词、少量新增投毒样本或在触发词前插入单个标记均可重新激活后门。此外，实验揭示了评估混淆问题：若投毒样本在字符中间截断，以单词片段结尾的提示词更易触发被抑制的后门；改用整词截断可消除该偏差。主要结果显示，在1B参数模型中，加入1000次干净提及使投毒阈值升至约12000份以上，但后门仍可通过特定上下文变体恢复。",
+    "body_sha256": "0e244f7c25529da52c4d1bf6067290e968f79c8683f45d8bde5dd66bf8f1f2b6",
+    "checksum": "2d47ef7b0d42ff8cc8173e62291974bd2ee5ca685100ee59ca2e3d734ce88ce2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 47076,
+      "output_tokens": 249,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "63b5cf8072d18571fa60750821d6fb838375405ba4fa28185edfd2b853ace853": {
+    "title_zh": "面向地下测井解释的专家审核基准与领域专用大语言模型",
+    "brief": "现有方法多依赖知识问答或工具编排，缺乏对原始测井数据长程推理能力的评估。作者构建了首个专家审核基准WellLogBench，并开发Petrophys库将百万级token的原始LAS日志转化为紧凑的结构化上下文，结合动态特征选择（DFS）大幅压缩输入长度。在模型训练上，基于三个开源骨干网，采用DPO、GRPO及推理时GRCO的后训练策略，使小参数模型掌握复杂的岩石物理因果推理。实验显示，WellLog-LLM-27B在公共测试集Overall得分达67.0，以约1/28参数量媲美763B的DeepSeek V4.1 Flash，且在响应充分性指标上仅次于GPT-5.6 Luna，显著超越同量级及更大规模的基线模型。",
+    "body_sha256": "ae9efb51914f2eba3f6b3b0e06598e967ab3ab309797b2e60a0d060402fbfe5b",
+    "checksum": "1760af426f1a24b6d0c0ef6a78d5e273ff3abcd8d9336f8b19f1770093c99da6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19127,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4438d12f5135657ab432afd4a5314cc5eefb134af12ef4607af1801174922a4b": {
+    "title_zh": "上下文学习作为深度剪枝恢复的预演",
+    "brief": "现有深度剪枝方法多依据移除层对未修复模型的即时损害来选层，但无法区分哪些损害能通过后续微调恢复。作者提出将上下文学习（ICL）视为隐式权重更新，即修复过程的“预演”。若剪枝后模型仍能通过提示中的示例学习新规则，则其更易被修复。为此，作者在候选池中利用带示例的 ICL 探针计算输出分布的 JS 散度以评估可学习性，并据此选择最佳移除层组合。在五个语言模型上进行的1600多次剪枝-修复实验表明，该方法比仅基于即时损害的指标更能预测修复后的质量。在25%移除率下，该方法在两种修复目标下的五模型平均性能均优于基线，甚至胜过需对每个候选进行短暂微调的方法，且额外成本极低。",
+    "body_sha256": "0faa78681bd03c1fa4dc4de8f7d7b8dbb1e13b0b1bebe2ef2b6c954ddbf82e74",
+    "checksum": "5e700979250975c8b5beb31d330ddbe71ffe5e29ff23743dbbbb32e51c7a860d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27766,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dc1c5c4f1556da1f1a9a674d7140cd33c24100719135f3787aacc87059428e6c": {
+    "title_zh": "AutoCV-Bench：前沿模型能否自主解决计算机视觉问题？",
+    "brief": "现有基准多评估模型的直接预测能力，难以反映其在复杂工程任务中的实际效用。本文提出 AutoCV-Bench，将评估重心从直接推理转向自主计算机视觉工程，考察模型在固定算力预算下构建可部署视觉系统的能力。研究设计了两种互补设置：一是让前沿模型作为独立智能体端到端完成规划、编码与调试；二是将其角色限定为专家仅负责方法决策，由固定编码代理执行实现，以此分离科学推理与代码实施的影响。实验显示，独立智能体模式下 Claude Fable 5.2 表现最佳，而专家模式下 Gemini 4 Neon 得分最高，且后者通过分工协作使平均分数提升的同时大幅降低了 Token 成本。最终结果表明，虽然多数运行能选对基础模型族，但解决分布偏移等难题仍具挑战，验证了利用多模态感知进行管道诊断与优化的新范式。",
+    "body_sha256": "8840b11f4c29a9434e6c6cda667cc5527aa804b337267ac80c4b60813b1db352",
+    "checksum": "561a6de61fc3f48c4e8d838d4f7da368f3221e27b6836b0ecb80386a7b0b5cf5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22250,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "16ca56f8f8bbb286d56d67e251b085592d22bd5db0792fe036d9dc46da859120": {
+    "title_zh": "联合离散扩散",
+    "brief": "离散扩散语言模型通常独立采样每步中的多个 token，导致低步数下生成质量急剧下降。本文提出 JoDD，在冻结的扩散主干网络后添加一个小型线性链条件随机场（CRF）头，以直接建模缺失 token 的联合分布。核心改进包括：使用基于共享词表特征的低秩上下文参数化来耦合相邻 token，以及采用“全部揭示”训练目标一次性评分所有缺失 token，从而克服标准 ELBO 训练中因小概率同时揭示相邻 token 而导致的依赖关系监督不足问题。实验表明，仅增加约 100k 参数的单一 CRF 头即可使 iLLaDA、Dream 等四个主流模型在半数去噪步数下超越原生解码性能，吞吐量提升约 1.9 倍，且在人类评估中显著优于微调基线及其他联合建模方法。",
+    "body_sha256": "1156c873ca334b979e283dfba906b02d7584ae6142caee1f43fc847b77f81c73",
+    "checksum": "e2b1be955da8895ca524ff34aed84e6ad7ab7676e92b0ab2250018c5b6da7709",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11145,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
