@@ -9836,5 +9836,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "d02a9ba807b1d63fe20d67cfc055469296a063725c6bd9466cddf4c08e1c410a": {
+    "title_zh": "PICS：十亿级规模的合成室内环境三维点云数据集",
+    "brief": "现有室内点云数据多依赖昂贵的人工采集与标注，且缺乏模拟真实TLS扫描特性的大规模合成数据。作者提出PICS，利用Infinigen程序化生成多样化住宅场景，并通过BLAINDER虚拟传感器模拟物理光线投射，自动获取包含遮挡、伪影及强度的高保真点云，实现全自动化标注。该数据集覆盖超10万平方米，含650亿点和80个语义类。实验表明，在S3DIS、INLUT3D和3DSES上微调Superpoint Transformer时，PICS预训练性能优于或持平于ScanNet预训练，平均mIoU提升3.6%，且显著加速收敛并减少训练时间。",
+    "body_sha256": "549e29c31ccacd42e6be0e1e09e218785b52444bef6a26af911527005fe86b7d",
+    "checksum": "55116ef98e06a23a3fcea0225eb1ffad369cc212eed5285a6d57b131106c2239",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13365,
+      "output_tokens": 181,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "56fa0f7ed19c29d0a2fbf35e72b5b2bea3afb7cbc0b5460c1f0adc763d96e6b4": {
+    "title_zh": "渐近大质量无质量偶极态的偶极-截面变换的可逆性",
+    "brief": "以往从深度非弹性散射数据重建质子偶极振幅时，面对复杂的积分变换往往依赖参数化模型拟合，缺乏严格的数学唯一性证明。作者针对零质量近似下的偶极-截面变换，通过截断修正贝塞尔函数的大宗量渐近展开，将原问题转化为可处理的线性算子族。在证明中，利用紧支撑函数的Laplace变换解析性及矩条件递归，推导出若两个候选振幅产生的截面数据一致，则其所有正阶矩相等，进而由Weierstrass逼近定理保证振幅本身几乎处处相同。主要结果是在零质量及有限阶截断假设下，证明了该变换在紧支撑分布空间上的单射性，确立了反演解的唯一存在性。",
+    "body_sha256": "460dc7143fddb71e2cbb59f4524edc8a67d28ac79aeb73d6c44cd98bced90364",
+    "checksum": "a0e7f7f93bdeba0e09acedb6c67a966513fd148b83d4a1c7f37786a58323ff06",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19435,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b5e91b996a11f932bbd602eb0b4c747d7f6039059378a22316509ded630e8af1": {
+    "title_zh": "MiND-SLAM：一种可部署在微控制器上的神经稠密SLAM",
+    "brief": "现有神经稠密SLAM（如Co-SLAM）依赖GPU，内存和算力需求极高，无法在低功耗微控制器（MCU）上运行。MiND-SLAM针对GAP9 MCU重新设计了Co-SLAM，核心改进包括：采用基于图像梯度的相关性像素采样以优化稀疏光线利用率；使用免反向传播的Levenberg-Marquardt算法直接查询SDF值进行位姿跟踪，替代耗时的渲染与Adam优化；将地图与位姿优化解耦交替执行；并对学习状态（哈希网格、梯度、Adam动量）进行INT8/INT16量化存储及关键帧智能替换。实验表明，MiND-SLAM在TUM RGB-D数据集上的中位绝对轨迹误差为2.83 cm，与Co-SLAM相当，但内存占用降低70-437倍，计算量减少175-417倍。在GAP9上，系统以1.9 FPS运行，功耗仅56 mW，实现了首个全片上运行的神经稠密SLAM。",
+    "body_sha256": "173acd8c357d11d496f4740e1af8008c256d9118f18bd152fcb9160582dea67d",
+    "checksum": "8d1976fe0d9bd0c088589151b771a44c92ad10c2d16b968a86d0f0d114d5949f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 48235,
+      "output_tokens": 260,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "70ffbd7a6d229b0c8a6a28eadabd497feed6dbadc0e377d092cc1a080c43140d": {
+    "title_zh": "用于污水进水时间序列预测的黑盒与灰盒模型",
+    "brief": "现有研究多依赖需大量专家知识的白盒水动力模型或仅做短时预测的机器学习方法。本文针对德国两座污水处理厂，提出并对比了两种数据驱动模型以解决36小时提前量预测难题：一是黑盒前馈神经网络（FFNN），二是灰盒位置-尺度-形状广义可加模型（GAMLSS）。FFNN并行输出所有时间步长，利用其非线性拟合能力保障长期预测精度；GAMLSS则基于JSU分布逐步递归生成概率预测，通过显式引入降雨交互变量和季节性指标，有效捕捉暴雨后管网缓冲导致的非线性动态及日内周期模式。实验表明，GAMLSS在强降雨后的短期预测中优势明显且具备高可解释性，而FFNN在长期预测中误差增长更平缓，两者结合可实现全天候可靠预报。",
+    "body_sha256": "771eda40c63efcb89be63b0c3a0daf515bd9386c454238a6e5619e833615a0f3",
+    "checksum": "b3a09b261488179f3a3417aab1833a0f53ff8529d24d56f595a9cf1cfc4302df",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18033,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "604171d80fd5f1bd92466100d8eaf4d7a403c3209c0675a4dd3f9b2059208d75": {
+    "title_zh": "面向非完整约束轮式设备的设备感知全身学习用于人形机器人操控",
+    "brief": "现有方法多依赖运动学前馈映射或仅关注机器人自身状态，难以精确控制轮椅等非完整约束轮式设备的转向与航向。本文提出一种设备感知的全身学习方法，在仿真中让机器人通过手柄摩擦接触与设备交互，并以设备速度跟踪为奖励进行训练。关键改进在于优化了仿真中的车轮模型：采用单点地面接触消除圆柱碰撞体在偏航时产生的反向摩擦力矩，并引入与负载成正比的滚动阻力。这使得策略能更真实地学习转向所需的力矩与步态协调。部署时仅需本体感知和抓取输入，无需设备反馈。实验表明，该方法显著提升了硬件上的转向精度，在轮椅上平均转向比率误差降至0.069，较对比基线降低约77%，且该优势在未重训的情况下迁移至工业推车。",
+    "body_sha256": "6f909c856fef8935eade7d965e153161820309fa1ebeb03c9c55d4a0f43fe369",
+    "checksum": "47dc1ca3bead2ff999ba92344203fe94b4621683aecd7c3169e3f74ef76c3718",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14716,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "08df8914e29e740494150a1af02dedd764cabc1d4df794b83a281cded0997cf6": {
+    "title_zh": "A mazing swarm：利用具身化与去中心化交互将有效载荷运送到目标",
+    "brief": "传统群体搬运通常依赖显式传感或全局通信来避障和定向，这在复杂迷宫中难以扩展。作者提出一种分层方案：物理层通过调整机器人重心偏移产生特定曲率（curvity），使机器人在无传感情况下仅凭力学响应自发聚集并推动载荷；逻辑层引入基于局部邻居分数扩散的去中心化协议，动态切换个体曲率以引导运输方向。实验证实该机制在真实机器人上实现了协同搬运，数值模拟表明其在迷宫环境中具备可扩展性与自适应性。结果显示，在完美迷宫中，到达目标的时间随迷宫规模线性增加，且当环境改变时，群体能自适应找到新的最短路径，验证了该方法在无全局信息下的鲁棒性。",
+    "body_sha256": "ae399af12c82c18f6224828e67eeceb1548baab58064e342940124819284ecea",
+    "checksum": "747670015aa651a722a283b294aa51a20d053f5d8562d99806be3495ccc55411",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8391,
+      "output_tokens": 187,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "941da7bfb166eb691ec52c7af7711ad3730482081cb6e56fbf8e9d71b898895c": {
+    "title_zh": "SpaceNeXt：空间理解的核心在于语言与几何的一致性",
+    "brief": "现有方法多依赖VLM直接生成答案或调用工具，导致预测与场景几何不一致（如交换物体后答案改变）。作者提出SpaceNeXt框架，通过显式建立语言-几何一致性来解决此瓶颈。该框架将任务分解为实例识别、3D提升和几何计算三步：VLM仅负责在视频中定位被引用物体的帧索引和边界框；冻结的分割与几何模型将这些观测提升到共享3D空间形成实例点云；最终答案由固定函数直接从3D几何计算得出，而非由VLM生成。这种设计使模型专注于跨视角的实例对应，无需学习特定任务的映射策略。实验表明，SpaceNeXt-4B仅在17K样本上训练，便在ReVSI基准上取得76.5的平均分，超越最强开源基线DK-VLM-8B达18.2分，且在相对方向和距离等几何敏感任务上优势显著。",
+    "body_sha256": "28ce3d720d93eef1a3e6a2d546ab4fbbfeeaccc4e4e5ef8abcaee27cc233b00f",
+    "checksum": "0d13aaa0ed44025d5f45cedb5a978606e5cede809ef3f83adac9c07d386c9ffd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18663,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b87e90adfb3858936770bbfc8df1349ab2ea047af93ebf3ad5710d6fe8842f99": {
+    "title_zh": "利用17年Fermi-LAT数据在银河系晕中搜寻暗物质伽马射线线状和箱状谱特征",
+    "brief": "此前搜寻暗物质单能光子或箱状谱特征时，常因背景模型过于简化（如低能区仅用幂律）且未充分处理系统误差，导致灵敏度受限。本研究改进了似然分析框架：引入控制区数据约束由背景建模缺陷引发的伪信号 nuisance 参数；在10 GeV以下采用对数抛物线函数更准确地描述银河系弥漫辐射的曲率；并在计算预期计数时完整折叠了能量色散函数以修正有限分辨率带来的迁移效应。此外，首次将事件按能量重建质量分为四类并联合拟合。结果显示，这些改进显著提升了低能区的探测灵敏度。最终未发现统计显著的信号，但给出了迄今最强的Fermi-LAT限制：在低于10 GeV的质量区间，对湮灭截面的限制比之前提升多达两个数量级，达到 $10^{-31}\\,\\mathrm{cm^{3}/s}$，远低于热遗迹值；同时首次给出了银河系晕中箱状特征的约束。",
+    "body_sha256": "ad8e6c8b003f489e86511074c389110e2babe24e849c595412b939208593b86e",
+    "checksum": "b9d57a15cbb8ee20a73a65b06082f5a81513ec25a23b6442ba9cc062922f72f0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7983,
+      "output_tokens": 259,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "500847fb3f56cb74ae95435bd34855382eae0638adf76fd952ae11a948cabebc": {
+    "title_zh": "Role-GAD：基于双码本向量量化的角色感知图异常检测",
+    "brief": "现有图异常检测方法多沿用节点分类思路，假设异常与正常数据分布平滑可分。但作者通过实证分析发现，异常机制高度异质且分散，而正常模式具有重复性，导致传统消息传递无法区分伪装或共谋等复杂边语义。为此，Role-GAD引入原型化表示原则，利用双码本向量量化技术将节点特征和边交互分别离散化为“语义角色”和“交互角色”。模型在由这些角色构成的图上执行消息传递，并统计全局的“角色三元组”频率以捕捉结构规律。这种设计使得罕见的角色组合或偏离常规的角色交互能直接作为异常信号被识别。在YelpChi、Reddit等五个基准数据集上，Role-GAD取得了最佳平均性能，AUPRC较最强基线相对提升9.5%，且收敛速度比CGADM快约10倍。",
+    "body_sha256": "146dc548dbe727693647b966da5bde0ea750dd477c8801148073014a4cf0a38d",
+    "checksum": "1450712b5e33e27453adede86a50be83535aa02d429352f7d094053e70cc8dc7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17758,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6f66529ea9b538d74952179e267aee671da710ac39cfd4868d04f6c4e77b659d": {
+    "title_zh": "面向结构保持软件重生成的可检视控制",
+    "brief": "传统代码生成或修复多在 token 层面操作，难以精确约束宏观结构并保留局部修改自由度。本文提出一种基于层级离散潜变量的控制机制，利用分层 VQ-VAE将 Python 函数编码为粗细两级离散码，并通过掩码离散生成实现“锁定-重生成”：冻结特定位置的粗粒度码以固定结构，仅重新生成未锁定位置。实验表明，在2000个Python函数上，锁定4个顶层码使解析率从0.453提升至0.591，同时保持0.936的编辑自由度和0.998的样本多样性，证实了该潜层控制在提升结构稳定性与保留修改灵活性之间的有效权衡。",
+    "body_sha256": "d8003e8354687da66efb5033c779aa14914d9f86f1d57e495846bd9f27e655ad",
+    "checksum": "a1e13355f58a6860335538943a6845cb6f2186d9503082182f22614ee47453ac",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 2681,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
