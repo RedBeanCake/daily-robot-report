@@ -1,0 +1,237 @@
+{
+  "research_types": [
+    "Agent 系统",
+    "具身机器人",
+    "强化学习",
+    "技能合成"
+  ],
+  "abstract_zh": "长程机器人任务需要多种技能。给基于 LLM 的编码代理配备深度强化学习（RL），可能得到混合技能库，把模块化程序和端到端学习策略结合起来。然而，我们观察到代理会高估 RL 的有效性和必要性，把 RL 过早用在过难或过简单的任务上，导致训练时间变长。我们提出 EdgeRunner，一个用程序化探索来指导任务分解和 RL 分配的代理系统。我们的关键洞见是：合成并测试程序化技能会揭示任务结构，帮助代理在正式投入 RL 之前修正最初的判断。EdgeRunner 先通过程序化探索构建候选子MDP图。如果在预算内没有得到完整解，代理会对尚未解决的缺口排序，并生成 RL 训练环境来学习端到端桥接策略。最终得到的技能会组合起来执行完整任务。我们在桌面机械臂和 Unitree G1 人形机器人上的两个仿真任务中评估 EdgeRunner，其表现与人类专家相当或更好。我们的实验表明，程序化探索可以把代理引导到针对性的 RL 子问题。我们还展示了所学技能在长程全身移动操作任务中的 sim-to-real 迁移。项目网站：https://jaraxxus-me.github.io/EdgeRunner/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "长程机器人任务里，哪些步骤适合交给现成的感知、规划、控制程序，哪些必须依赖端到端策略，常常要人临时判断。这个边界在同一个任务里也会随接触、全身协调和障碍物变化，很难自动划出来。",
+        "block_ids": [
+          "b000007",
+          "b000020"
+        ]
+      },
+      {
+        "text": "已有 coding agent 一旦能调用深度 RL，就容易高估 RL：把本来能用程序解决的简单子问题也丢给 RL，或者把过于难的子问题交给 RL 训练很久。结果是学习预算被拖长，整体鲁棒性反而变差。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 ENPIRE 式的 Direct Agent：给代理同时提供程序化基元和 RL solver，由代理直接决定什么时候开始训练 RL。",
+        "block_ids": [
+          "b000013",
+          "b000056"
+        ]
+      },
+      {
+        "text": "EdgeRunner 把“先试程序、再决定 RL”变成主流程：先在模拟器里合成并测试程序化子任务，用成功技能连出部分解，用失败记录找出仍未解决的缺口，之后只对排序后的缺口生成 RL 训练环境。",
+        "block_ids": [
+          "b000010",
+          "b000026",
+          "b000028",
+          "b000030",
+          "b000033"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统把任务表示成候选子MDP图：节点是状态区域，边是一条经过模拟器测试的从区域 A 到区域 B 的技能。探索阶段从初始区域和目标区域双向生长。代理先提出一个中间区域，构造一个只改变初始区和目标区的子MDP，再尝试用已有基元写成程序。成功就加入图；失败也保留执行历史，用来判断下一轮该往哪边扩展。",
+        "block_ids": [
+          "b000025",
+          "b000028",
+          "b000029",
+          "b000030",
+          "b000015"
+        ]
+      },
+      {
+        "text": "如果预算内没有从初始连到目标的路径，代理会根据图和失败记录给还没连上的桥接候选排序。每个被选中的桥接会被实现成可并行训练的 RL 环境：用来源区域采样状态，用目标区域分类器判断完成，再调用 OmniReset 或 HMI 这类深度 RL solver 学一个端到端反馈策略。人形任务中，代理还会为子问题生成所需参考动作。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000053"
+        ]
+      },
+      {
+        "text": "RL 桥接策略加入图后，composer agent 再整理混合技能库：合并能连续执行的程序技能，给易失败的技能加压力测试、失败判断和回退重试。学习完成后，技能库和高层程序一起冻结，评测或真机执行时不再继续学习或调用 LLM。",
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000019"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "没有固定数据集，学习材料主要来自模拟器交互和代理自己生成的子MDP。方法在 Isaac Lab 中训练，可在 MuJoCo 或真机上评测；coding model 包括 GPT-6-Astra、GPT-6.1-Sol 和 Opus-5.5。BoxBlock 用 UR 机械臂和 Robotiq 夹爪，最终策略要求使用腕部 RGB-D 观察，RL solver 为 OmniReset。Obstruction 用 Unitree G1，真实世界使用 OptiTrack 提供特权状态，RL solver 为 HMI。每个方法有 48 小时学习预算和 token 预算，平均三个随机种子，并在 100 个未见配置上评测。",
+        "block_ids": [
+          "b000016",
+          "b000017",
+          "b000018",
+          "b000019",
+          "b000031",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000053"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "task": "长程任务总体执行",
+        "benchmark": "BoxBlock",
+        "condition": "GPT-6.1-Sol coding model",
+        "metric": "Succ.",
+        "value": 73.3,
+        "unit": "%",
+        "method": "EdgeRunner",
+        "baseline": "Direct Agent",
+        "baseline_value": 42.0,
+        "text": "在 BoxBlock 的 GPT-6.1-Sol 条件下，EdgeRunner 的任务成功率为 73.3%，高于 Direct Agent 的 42.0%，也略高于 Manual 的 69.7%；学习时间为 30.0h，Manual 为 21.4h，Direct Agent 为 43.3h。",
+        "block_ids": [
+          "b000031",
+          "b000050",
+          "b000052"
+        ]
+      },
+      {
+        "task": "Obstruction 的 RL 子问题",
+        "benchmark": "RL subproblem average",
+        "condition": "平均所有运行；Steps 为相对 Manual 的环境步数",
+        "metric": "Succ.",
+        "value": 91.23,
+        "unit": "%",
+        "method": "EdgeRunner",
+        "baseline": "Direct Agent",
+        "baseline_value": 84.3,
+        "text": "在 Obstruction 的 RL 子问题平均结果中，EdgeRunner 的 RL 成功率为 91.23%，高于 Direct Agent 的 84.30%；EdgeRunner 的环境步数为 Manual 的 0.43×，Direct Agent 为 1.38×。",
+        "block_ids": [
+          "b000048",
+          "b000053"
+        ]
+      },
+      {
+        "task": "Sim-to-real 迁移",
+        "benchmark": "Unitree G1 真机",
+        "condition": "Obstruction 真机十次测试",
+        "metric": "average success",
+        "value": null,
+        "unit": null,
+        "method": "EdgeRunner",
+        "baseline": "Manual",
+        "baseline_value": null,
+        "text": "在 Unitree G1 的 Obstruction 真机迁移中，正文报告 EdgeRunner 十次测试的平均成功率高于 Manual；可见表 IV 未呈现具体数值。论文给出的原因是 EdgeRunner 只需一次全身搬运，而 Manual 需要两次，因此失败更少。",
+        "block_ids": [
+          "b000060",
+          "b000066",
+          "b000067"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个“程序化探索作为 RL 分配证据”的思路，可迁移到 VLA 或具身 Agent：当系统要决定哪些低层控制交给 learned policy、哪些交给 planner/tool/code 时，可以先在可交互环境里尝试程序化子任务，把已可解决的区域连成图，只把反复失败的缺口送去 RL 或后训练。这样能减少把 RL 浪费在工具已能解决的问题上。",
+        "block_ids": [
+          "b000010",
+          "b000028",
+          "b000030",
+          "b000033",
+          "b000034"
+        ]
+      },
+      {
+        "text": "composer agent 的失败恢复和压力测试，对长程 Agent 的测试时自适应也有参考价值：把局部技能边界上的失败转化为回退、重试或合并后的技能，从而降低长序列里误差累积。",
+        "block_ids": [
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，EdgeRunner 依赖较可信的 simulation；目标必须以程序化分类器明确给出，从模糊指令推断目标仍是开放问题；学习仍要几十小时，主要因为深度 RL 是从头训练。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000073"
+      ]
+    },
+    {
+      "text": "可见实验规模仍偏小：两个仿真任务、三个 coding model，真机只报告了 Obstruction 的十次测试且正文可见内容没有表 IV 数值。结果段提到 Table II，但具体数值未在输入正文中呈现，因此跨任务、跨具身和自动化程度的结论还需要更多证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000050",
+        "b000060",
+        "b000061",
+        "b000062",
+        "b000067",
+        "b000068"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "正文可见内容中 Table IV 只有标题，未给出真机结果的具体数值；结果段提到的 Table II 也未在输入正文中完整呈现。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "该工作直接处理长程机器人任务中的 Agent 技能编排、任务分解、RL 分配和 sim-to-real 迁移，使用 UR、Unitree G1、BoxBlock、Obstruction 等具身任务，并围绕 coding agent 与深度 RL 的混合技能学习展开，属于重点关注的 Agent 系统与策略学习方向。",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000010",
+        "b000011",
+        "b000013",
+        "b000015",
+        "b000052",
+        "b000053",
+        "b000066",
+        "b000067"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "它提出的具体机制不是单纯“让模型写程序”，而是用模拟器中的程序化探索形成可执行部分解和失败证据，再据此选择少量 bridge sub-MDP 交给深度 RL。这个机制可迁移到具身 VLA、Agent harness 或测试时自适应中，帮助决定何时调用 learned policy、何时使用 planner/tool/code，并减少 RL 训练预算浪费。",
+      "block_ids": [
+        "b000010",
+        "b000028",
+        "b000030",
+        "b000033",
+        "b000034",
+        "b000040"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29497",
+    "version": 1,
+    "input_sha256": "73d6b3a7c5ac07466f7aa065346c30d6b44a3a46f6bd681190f9c2c00f4cb0a4"
+  },
+  "schema_version": "ohana-v61"
+}

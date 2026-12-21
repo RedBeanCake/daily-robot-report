@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "具身导航",
+    "Agent 记忆",
+    "视觉语言导航",
+    "训练自由系统",
+    "Benchmark/评估"
+  ],
+  "abstract_zh": "通用具身导航要求机器人理解任何形式的请求，并在任何环境中到达正确位置。我们提出 Etak，它将现成的视觉语言模型（VLM）和现成的视觉语言导航（VLN）模型组合起来。其核心是 Evolving Associative Memory（EAM），出发点是环境知识应贴近原始经验，并随每个任务演化。EAM 保留机器人的轨迹、原始帧和任务结果；它按语义区域关联不同轨迹中的片段，以推断机器人从未完整走过的路线，并让每个新任务确认或修正这些关联。一个 Agent 导航编排框架让 VLM 监督整个任务，由 VLN 模型执行局部目标，并通过多层验证在执行期间捕获和纠正错误。我们在 HM3D-OVON、A-EQA，以及我们提出的挑战性多模态指令导航 benchmark MMI-Nav 上，将 Etak 与 15 个 state-of-the-art 方法（六个 map-based 方法和九个 VLN 模型）比较。尽管完全不需要训练，Etak 在三个 benchmark 的每个指标上都超过所有基线。相比每个 benchmark 上最强的基线，它在 HM3D-OVON 上的成功率绝对提升 25.0%，在 A-EQA 上的 LLM-Match 绝对提升 24.2%，在 MMI-Nav 上的成功率绝对提升 29.4% 至 39.1%。代码见 https://github.com/I-ESC/Etak，数据集见 https://huggingface.co/datasets/iesc/MMI-Nav。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "通用具身导航不只是走到一个坐标或类别，而是让机器人把常识、当前环境和过去任务经验结合起来，在同一个家里把不同形式的请求变成能执行的局部目标。难点在于：通用 VLM 知道充电器通常可能在哪里，却不知道这个家里它到底被放在哪儿；现成 VLN 能可靠走到眼前的小目标，却不知道整个任务该怎么规划，也记不住过去任务里看到过的具体物体。",
+        "block_ids": [
+          "b000010",
+          "b000012",
+          "b000018",
+          "b000019"
+        ]
+      },
+      {
+        "text": "现有两类做法都卡在一个地方：map-based 方法先按固定表示建地图，等任务来了再去匹配，原始观察和任务经历里的细节容易被丢掉；端到端 VLN 把环境和导航知识写进模型权重，部署后很难更新，遇到训练分布之外的人话请求就明显下滑。",
+        "block_ids": [
+          "b000014",
+          "b000015",
+          "b000016",
+          "b000031",
+          "b000035"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是让 map-based 方法或 end-to-end VLN 各自承担环境知识。Etak 改成把能力拆开：现成 VLM 负责理解任务和调用记忆，现成 VLN 只负责执行视野内的局部移动，另外加入 EAM 保存原始轨迹和任务结果，并把不同轨迹里的区域片段连成一张可检查的语义区域图。",
+        "block_ids": [
+          "b000014",
+          "b000020",
+          "b000021",
+          "b000042"
+        ]
+      },
+      {
+        "text": "这样机器人不需要重新训练 VLM 或 VLN，就能在具体环境里持续积累“某个区域有什么、哪些区域可能相连、上次任务有没有走错”这类经验；再用分层验证限制局部移动跑偏和误判任务完成。",
+        "block_ids": [
+          "b000032",
+          "b000036",
+          "b000081",
+          "b000089"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "EAM 把任务轨迹按机器人动作切成片段，大转向或长距离直行才切断。VLM 读取每个片段后生成空间证据，记录访问区域的描述、显著物体、原始帧，以及从该区域看到但未进入的区域。证据先在同一条轨迹内合并，再跨轨迹合并；匹配使用图像、描述和物体相似度，跨轨迹合并还会回看原始帧确认。相邻但不同区域的证据连成已走通的边；一处看到的区域若与另一轨迹进入过的区域匹配，就添加推断边。",
+        "block_ids": [
+          "b000053",
+          "b000058",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064",
+          "b000065",
+          "b000066"
+        ]
+      },
+      {
+        "text": "每个新任务都会增量扩展这张区域图。新证据挂到最匹配的节点或新建节点，走过的推断边变成已走通的边。失败或卡住的片段不会直接作为事实写入，而由 VLM 对照轨迹判断：误合并的节点会拆开，不可通行的推断边会删除，容易混淆的区域会补上区分细节；若问题出在导航，则把经验记成后续任务的教训。空闲时再整体重跑关联，补上遗漏的连接。",
+        "block_ids": [
+          "b000067",
+          "b000070",
+          "b000071",
+          "b000072",
+          "b000073",
+          "b000074"
+        ]
+      },
+      {
+        "text": "编排框架让 VLM 做 reasoner，VLN 做 executor。reasoner 在包含全景图、EAM 区域图文本、任务历史和记忆回查的 context 中调用四种工具：移动、验证、读历史、读原始帧。发出移动请求时，harness 先选中包含目标的某个全景视图，再把一句只靠地标描述目标的本地指令交给 executor。执行期间，motion verifier 用规则检查原地打转或来回振荡；progress verifier 每 16 步判断是否到达局部目标；只有 task verifier 能宣布任务完成。长任务里，旧观察先保留关键帧，再降为文本日志，最旧的汇总成摘要，并把稳定内容排在前面以复用计算缓存。",
+        "block_ids": [
+          "b000076",
+          "b000079",
+          "b000080",
+          "b000082",
+          "b000083",
+          "b000085",
+          "b000087",
+          "b000088",
+          "b000089",
+          "b000091",
+          "b000092",
+          "b000093"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Etak 本身不做训练。reasoner 默认使用 Gemini 4 Carbon，executor 默认使用 LightNav-0，EAM 中的语义和视觉相似使用 WeMM-Embedding；模型直接使用公开权重或服务，不微调。评测在 Habitat 模拟器中进行，Etak 与 map-based 和 VLN 基线共用同一批历史轨迹，并且各角色提示对不同 VLM 保持统一。",
+        "block_ids": [
+          "b000095",
+          "b000096",
+          "b000105",
+          "b000107"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 HM3D-OVON 上，Etak 的 SR 为 82.7%，比最强基线绝对提升 25.0 个百分点。",
+        "block_ids": [
+          "b000022",
+          "b000112"
+        ],
+        "benchmark": "HM3D-OVON",
+        "method": "Etak",
+        "metric": "SR",
+        "task": "open-vocabulary object navigation",
+        "value": 82.7,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": null
+      },
+      {
+        "text": "在 A-EQA 上，Etak 的 LLM-Match 为 83.0%，比最强基线绝对提升 24.2 个百分点。",
+        "block_ids": [
+          "b000022",
+          "b000112"
+        ],
+        "benchmark": "A-EQA",
+        "method": "Etak",
+        "metric": "LLM-Match",
+        "task": "embodied question answering",
+        "value": 83.0,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": null
+      },
+      {
+        "text": "在 MMI-Nav 的人话指令子集上，Etak 的 SR 为 87.6%，比最强基线绝对提升 39.1 个百分点。",
+        "block_ids": [
+          "b000023",
+          "b000104",
+          "b000112"
+        ],
+        "benchmark": "MMI-Nav",
+        "method": "Etak",
+        "metric": "SR",
+        "task": "multi-modal instruction navigation",
+        "value": 87.6,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "人话指令表达日常需求，多数不直接命名目标物体，需要找到指定具体实例"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "EAM 的区域关联记忆可能迁移到需要长期积累环境知识的机器人 Agent：先保留原始轨迹和帧，再用区域图和成功/失败结果确认或修正连接。对 VLA 或室内移动操作来说，如果任务会重复经过相似空间，且希望在不重训策略的情况下利用历史观测，这种区域级关联记忆可能比易过时的全局坐标地图更合适。",
+        "block_ids": [
+          "b000050",
+          "b000066",
+          "b000072"
+        ]
+      },
+      {
+        "text": "分层验证也值得借到 VLM 驱动的长程 Agent 中：底层规则检查动作是否有效，中层模型检查局部子目标进展，最保守的任务层判定整体完成。这样可把错误限制在局部移动或工具调用阶段，避免机器人任务因一步误判而一路跑偏。",
+        "block_ids": [
+          "b000081",
+          "b000087",
+          "b000089"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "研究问题直接属于具身智能中的 VLN 导航、VLM/VLN 组合、Agent 记忆和空间经验积累，并提出了新的多模态导航 benchmark；但它主要处理导航而非操作或生成式模型本身。",
+      "block_ids": [
+        "b000010",
+        "b000020",
+        "b000042",
+        "b000098"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出两类具体机制：一是用原始轨迹和语义区域图构建可随任务更新的 EAM，二是在 VLM reasoner 与 VLN executor 之间加入动作、进度、任务完成三层验证。这些机制可能迁移到无重训的长期机器人 Agent 和 VLM 工具调用编排中，用历史经验推断未走过路线并限制错误传播；不过论文没有在移动操作或其他 Agent 任务上直接验证迁移效果。",
+      "block_ids": [
+        "b000050",
+        "b000072",
+        "b000081",
+        "b000089"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出系统效果仍受 reasoner 推理能力影响：换成 Qwen3.8-Max 后虽然仍超过基线，但在 MMI-Nav 人话指令这类需要先从需求推断目标的任务上差距最大。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116",
+        "b000119"
+      ]
+    },
+    {
+      "text": "实验主要在 Habitat 模拟器中进行，论文未提供真实机器人部署下的传感器噪声、定位漂移、长时间环境变化验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000107"
+      ]
+    },
+    {
+      "text": "训练自由并不意味着低推理成本：论文报告 Etak 在 MMI-Nav 任务上平均使用约 105K tokens/task，实际部署效果可能受模型服务延迟、预算和可用性影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000134"
+      ]
+    },
+    {
+      "text": "SPL 对比存在评测口径差异：作者说明 3D-Mem 和 Topo-Field 在模拟器 navigation mesh 上按最短路径计算 SPL，而 Etak 不依赖 navigation mesh 规划路径，因此路线可能包含绕行。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.30218",
+    "version": 1,
+    "input_sha256": "76d93c5ca767384fd4b132feea366bac053e93941b7bdd659a38459ba4474d6c"
+  },
+  "schema_version": "ohana-v61"
+}

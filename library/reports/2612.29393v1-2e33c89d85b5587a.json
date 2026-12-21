@@ -1,0 +1,188 @@
+{
+  "research_types": [
+    "具身智能评测",
+    "Agent 评测基准",
+    "空间与物理推理",
+    "交互任务生成",
+    "成本效率分析"
+  ],
+  "abstract_zh": "我们研究具身流态智能，即在沉浸式三维环境中从第一人称视角高效推断并利用陌生环境可行动结构的能力。我们提出 Flint，一个包含 283 个沉浸式物理谜题的基准。agent 通过第一人称视觉感知每个环境，没有特权信息。agent 必须从环境自身的布局和外观推断目标，并通过物理操纵环境中的机构来达成目标。我们的实验结果表明，前沿模型的具身流态智能经历了剧烈变化。在 Flint 上，前沿模型的成功率从 Claude Opus 4.8（2026 年 5 月下旬发布）的 25.6%，提升到 Gemini 4 Neon（2026 年 11 月发布）的 98.1%，六个月内失败率降低 39 倍。相比之下，人类测试者平均解出 Flint 环境的 92.9%。我们进行了大量分析，以揭示这一变化的原因，并指出继续推进具身流态智能的机会。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "具身 Agent 在陌生三维场景里要只靠第一人称视觉推断目标和机关，但常见推理基准往往直接给规则或证据，难以测“从零发现”能力。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "Flint 还要防背题：同一物理原理下不同变体不能靠固定动作或语义先验解决，需要机制多样、交互才能确认的谜题。",
+        "block_ids": [
+          "b000009",
+          "b000021"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是让模型根据给定观察归纳规则。Flint 改成可交互物理环境：没有地图、位置和隐藏状态，模型必须通过移动、点击、拖拽、拿放来触发机关，并从布局、外观和动作后果中推断目标。",
+        "block_ids": [
+          "b000008",
+          "b000020",
+          "b000026"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "作者先用 coding agent 搭出带物理仿真的 3D 引擎和一组人工验证过的可交互零件，再由编排 agent 写任务简报，builder agent 并行拼接环境和变体。每个简报都定义目标、机关核心和变体差异，以覆盖刚体、绳索、镜面、液压、电路等不同机制。",
+        "block_ids": [
+          "b000019",
+          "b000022",
+          "b000027"
+        ]
+      },
+      {
+        "text": "生成后进入自动验收：检查环境不会自己解、记录解法能通过玩家操作达成，且同一环境不同变体不能互相解套；还会用随机动作筛掉太容易被蒙中的任务。随后另一个 agent 主动攻击，找开环动作、跨变体套解等捷径，再让第三个 agent 加固。",
+        "block_ids": [
+          "b000023"
+        ]
+      },
+      {
+        "text": "最终任务还要人工试玩确认目标能在游玩中被发现。通过验证的 283 个环境构成 Flint；人类测试者平均解出 92.9%。验证同时区分“能解”和“机制陌生”：记录解法证明可完成，机制问答显示模型看环境前后对机关的理解会提升。",
+        "block_ids": [
+          "b000024",
+          "b000025"
+        ]
+      },
+      {
+        "text": "评测时每个 episode 都是新上下文，agent 只收到第一人称画面、可用动作说明和少量失败提示，不知道多数任务目标。动作循环里模型调用返回环境最新帧，可连续行动；预算上限每题 500 美元、约 8 小时。指标除 solve rate，还有以人类游玩成本为参照的 success-weighted cost efficiency。",
+        "block_ids": [
+          "b000026",
+          "b000029",
+          "b000030"
+        ]
+      }
+    ],
+    "training": [],
+    "results": [
+      {
+        "text": "在 Flint 每题 500 美元预算下，Gemini 4 Neon 的 solve rate 为 98.1%；人类测试平均为 92.9%。",
+        "block_ids": [
+          "b000012",
+          "b000031"
+        ],
+        "benchmark": "Flint",
+        "task": "283 个第一人称物理谜题",
+        "metric": "solve rate",
+        "value": 98.1,
+        "unit": "%",
+        "baseline": "人类测试者",
+        "baseline_value": 92.9,
+        "condition": "每题最多 500 美元预算"
+      },
+      {
+        "text": "同一预算下，Gemini 4 Neon 的 success-weighted cost efficiency 为 0.51，说明强模型虽接近或超过人类 solve rate，但成本效率仍明显落后。",
+        "block_ids": [
+          "b000031"
+        ],
+        "benchmark": "Flint",
+        "task": "283 个第一人称物理谜题",
+        "metric": "success-weighted cost efficiency",
+        "value": 0.51,
+        "unit": "ratio",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "每题最多 500 美元预算"
+      },
+      {
+        "text": "在六个模型共同成功且操作过全部关键零件的环境变体上，Claude Opus 5.5 操作完关键零件后中位还需 59 次模型调用，低于 Claude Opus 5 的 144 次。",
+        "block_ids": [
+          "b000034"
+        ],
+        "benchmark": "Flint",
+        "task": "已操作全部关键零件后的完成阶段",
+        "metric": "median model calls",
+        "value": 59,
+        "unit": "次",
+        "baseline": "Claude Opus 5",
+        "baseline_value": 144,
+        "condition": "模型共同成功且已操作全部关键零件的环境变体"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Flint 的 coding agent 生成—攻击—加固流水线可迁移到具身 Agent 或世界模型评估中，用来自动构造第一人称交互式、依赖物理因果而非文本常识的测试任务，降低人工造题成本并减少背题。",
+        "block_ids": [
+          "b000010",
+          "b000022",
+          "b000023"
+        ]
+      },
+      {
+        "text": "把成本拆成访问状态数和每状态成本、再用 SCE 相对人类效率，能用于区分策略失败来自探索不足、动作控制粗糙还是观测解释能力弱；适合评估视频模型、机器人策略的在线试错和测试时自适应。",
+        "block_ids": [
+          "b000036",
+          "b000031"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题正是具身 Agent 在陌生物理环境中的第一人称目标推断和交互探索，属于具身智能、空间推理与 Agent 评测的直接方向。",
+      "block_ids": [
+        "b000004",
+        "b000008",
+        "b000031"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是 coding agent 生成并攻击物理谜题环境，以及 success-weighted cost efficiency/状态数与成本拆解。这个机制可迁移到具身 Agent 策略或 world model 的交互式评估与数据构造：因为物理机关、第一人称动作反馈和成本分解能把“采集证据”与“解释证据”分离，直接对应机器人操作策略测试时自适、探索规划和视频世界模型的动作条件评估。",
+      "block_ids": [
+        "b000010",
+        "b000022",
+        "b000023",
+        "b000030",
+        "b000031",
+        "b000036"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "正文显示环境经过自动检查和 agent 攻击，但这类验证主要是筛选明显捷径，不能证明每个谜题都必须依赖预期机制才能解开。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000023"
+      ]
+    },
+    {
+      "text": "评测使用第一人称视觉和通用控制接口，不覆盖真实机器人执行、底层控制和 sim-to-real 误差；人类参考成本也按 25 美元/小时折算，主要反映推理 token 成本而非硬件成本。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000026",
+        "b000030"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未报告模型训练，Flint 是评测基准和任务生成流程，不涉及策略模型训练。"
+    }
+  },
+  "paper": {
+    "id": "2612.29393",
+    "version": 1,
+    "input_sha256": "57a15a3c83da1b0d1a5661561ff6e2db4112a892000a92b5a2bc75afdacad6b2"
+  },
+  "schema_version": "ohana-v61"
+}
