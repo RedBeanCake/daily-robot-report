@@ -9355,5 +9355,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "8f609b8aa056f8685b1963ec1709be18236c282fa75e8bbd40088314804243df": {
+    "title_zh": "CoTWatch：作为思维链监控器的激活预言机",
+    "brief": "现有做法多通过读取模型输出的思维链文本或训练线性探针来监控推理过程，但前者信息不全且无法应对潜在空间推理，后者缺乏自然语言接口。作者提出 CoTWatch 基准测试，并训练 MonitorAO，这是一种专门针对思维链监控任务微调的激活预言机。它直接读取被监控模型的内部激活值，通过自然语言问题预测即将发生的危险行为（如越狱、工具调用）。实验表明，MonitorAO 在 CoTWatch 上表现最强，其 AUC 达到 0.88，与特定任务的线性探针持平，并优于仅读取相同位置文本的转录监控器（TTM），证明了激活预言机在无需完整文本的情况下进行高效安全监控的潜力。",
+    "body_sha256": "b98acb0e92a29d75494605faedc781bf857978d54b75789c04d5edab98840254",
+    "checksum": "f423f3154f013785bf1b8536bec97108abd551464ccd3b2fc8eb78642f398665",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19263,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b592caf1d73b5758ef3137d519ce1bbe915c481cfba97aa33a24524f1c1925cc": {
+    "title_zh": "jina-embeddings-v5.1-omni：跨任务与模态提升嵌入模型性能",
+    "brief": "针对 v5-omni 在非文档图像、视频和音频任务上的性能短板，作者采用分阶段持续训练策略。相比仅训练投影层的前作，本版进一步微调视觉/音频编码器 LoRA 及文本任务 LoRA，并引入文档选择性自蒸馏以保留视觉文档检索能力。实验显示，v5.1-omni-nano 在五个基准测试的平均分较前作提升 5.3 分（其中视频任务提升 12.0 分），且维持了多语言文本和视觉文档检索性能。",
+    "body_sha256": "76f77832b7889498e027a4d02dfa440b4c2253ed788eaae4e2bfe74395cbad48",
+    "checksum": "810c2cec439e45b1ad71c24e8f886c9c5c8e1bac8388cb9a49d754e26295c1d2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20116,
+      "output_tokens": 156,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "67b93b10138faa17fd3cf9ef16b7d9b0d15b340fd99bed23d6a2a930dcbdca92": {
+    "title_zh": "PrimePCB：自主智能体能否实现电路板物理设计闭环？",
+    "brief": "现有硬件基准测试常将元件位置冻结或仅评估二维布线，忽略了布局对信号回流和三维封装的耦合影响。PrimePCB针对这一缺陷，要求智能体从打乱的未布线板出发，从零完成放置与布线，并引入涵盖制造、电气仿真、机械装配及工艺规范的四维联合验收标准。该设计迫使模型在离散空间布局与连续拓扑布线间同时满足多物理场硬约束。实验显示，16个前沿系统中表现最佳的GPT-6.2 Astra平均成功率仅为52.7%，且存在严重的“后DRC悬崖”：44.1%通过二维制造检查的板子因破坏接地回路或导致3D碰撞而最终失败，揭示了当前智能体在真实物理工程闭环上的巨大差距。",
+    "body_sha256": "32502243ec11efec5ef2dd4debd1eac7b40b18a8a5e9443b123b9d6235378a6b",
+    "checksum": "c1375bfe66e3df691300f311bfad9d1bdd52850f745d17d2bc856d1837777e38",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10869,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "468d19bc882d8906a82c685c461f79053329b7129396df1a90e7504909555448": {
+    "title_zh": "SOLO：基于离线智能体交互的自监督在线强化学习",
+    "brief": "现有LLM智能体训练依赖构建高成本的在线RL环境，而直接对离线轨迹进行行为克隆（BC）难以泛化且易遗忘。作者提出SOLO框架，借鉴ELECTRA思想，将离线轨迹转化为自监督任务：随机替换轨迹中的动作或观测为合理替代项，要求策略在单次文本推理中识别被替换位置。该设计使模型无需运行环境即可通过On-policy RL学习理解动态变化。实验表明，SOLO在Sokoban和Terminal-Bench上显著优于BC基线，尤其在更难任务和分布外场景下表现稳健；其作为在线RL初始化点能加速收敛，且在连续多领域训练中有效避免灾难性遗忘。",
+    "body_sha256": "41a1dad17ac18523c0944d7382982db1f3fdaec15ab611c0a986ab0f2b447c08",
+    "checksum": "8aa3f23f07302a7098f3205d8bdc2604719ba3669c1f05303bbef40f50f25eb7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13119,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "57546e831b970a969ff5ac3f6573197f530aa8189aea8e137029f8eb214579ce": {
+    "title_zh": "Delta3R：用于流式三维重建的增量记忆机制",
+    "brief": "现有流式重建方法多依赖窗口注意力或缓存机制，易丢失长期几何证据；而基于测试时训练的方法虽能整合历史但推理开销大。本文提出 Delta3R，核心创新在于 Frame-wise Delta Attention (FDA)。不同于逐 token 更新的线性注意力，FDA 利用帧内所有 token 的重构误差联合更新固定大小的循环状态，既保留了帧间因果性又允许帧内双向交互，并通过分块算法显著降低显存占用。配合锚定滑动窗口注意力提供局部对应关系，以及中间层相机监督和残差相对位姿细化，模型在扩展后的 SpatialBench Dense 基准上表现优异。Direct Mode 在 AUC@30、深度精度和点云 F-Score 上分别超越最强竞品 2.6、9.7 和 4.6 个百分点，证明了其在有限内存下保持长程一致性的有效性。",
+    "body_sha256": "5855a33c8293ea6e0b3f109e2d5b9c3f0be3387ed3488bf63b8a50110b44e151",
+    "checksum": "b406919b6630757420276d8a9eb625e88e3d158245dfd025aec8d94ad36632fb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14700,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "42bcf75772f0b757a5225259387fb2722a29057ea32d64cff76dd05c88385864": {
+    "title_zh": "先合并再蒸馏：重新思考多教师在线策略蒸馏中何时使用专家权重",
+    "brief": "现有方法通常在SFT模型初始化后，通过蒸馏期间动态合并专家权重来加速收敛。作者发现，若先用SWUDI等算法生成强合并模型作为学生初始化，普通MOPD仅需25步即可超越完全训练基线，此时继续在线合并收益甚微；但强初始化会导致学生在已持平或超越专家的领域被直接模仿而能力退化。为此提出Merge-Guided MOPD：复用合并模型为在线参考，构建保留合并偏好的代理教师，引入停止校正以维持各域长度特性，并对验证通过的响应选择性降低负优势惩罚。实验显示，该方法在SmolLM3-3B和Qwen3-4B上分别达到102.49%和99.96%的平均恢复率，较Open-MOPD和IM-MOPD提升超10个百分点，同时实现4至8倍训练加速。",
+    "body_sha256": "781dda48b4b8a950942b60694e0d67f4db16df32ecea8a9389d64868c673450c",
+    "checksum": "1412b78c33fd5eaa123758f09ffec3663f9443260f25178370069bc3fc919609",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15810,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "09ebc720d9ffcb6c7e95d62e21ba6fd7464e672304b2b6d26399dff1144e6ff9": {
+    "title_zh": "深度去偏机器学习：实用指南与实证应用",
+    "brief": "现有的一阶去偏机器学习（DML）虽能消除线性正则化偏差，但在估计处理效应离散度等非线性泛函时，因一阶段回归收敛慢而遗留二次及高阶曲率偏差。本文提出深度去偏方法，通过提取交叉拟合残差构建低维工作空间，利用留一法核平均预测缺失的回归误差，并引入三阶 U 统计量修正或 Jensen 校正的留一更新来抵消高阶项。在1991年SIPP数据中，DDML-U3将401(k)计划对高净值资产持有概率的处理效应标准差从一阶DML估计的2.11个百分点提升至5.85个百分点；在模拟校准下，该方法的均方根误差降低了44%。",
+    "body_sha256": "df4cc21a7400f75bd95fbdd91b6fdfee45d7f326a490b969ebe26a8090aa7ab9",
+    "checksum": "d60437b7a3146626a27d2a3431eb5f805c3f5d2ff7528a3f13c9c447b6b01d50",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 49133,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "df33c403c55c681279124fb87b6103054d3dd8b24eab86a2775f28fb1a33b8c7": {
+    "title_zh": "全局规划，局部行动：面向长时程人类移动的自适应分段预测",
+    "brief": "现有长时程移动预测多采用逐日自回归滚动或固定窗口直接生成，前者易累积误差，后者无法根据上下文可靠性动态调整预测步长。本文提出PlanCAD框架，将预测分解为“规划-评估-执行”三阶段：首先利用LLM骨干网络编码历史轨迹并生成未来每日计划token以捕捉粗粒度结构；随后通过Critic模块结合轨迹统计与计划特征，动态选择最优执行段长度（即决定何时重新规划）；最后由扩散Actor在LLM隐空间内基于选定计划细化表示，映射得到细粒度位置预测。这种设计实现了全局意图引导下的局部灵活执行。实验表明，在Kumamoto数据集7-to-7任务中，PlanCAD的Acc@3从最强基线的50.09%提升至51.10%，且在Sapporo和Hiroshima上均有一致增益，验证了自适应分段策略对长时程预测稳定性的提升。",
+    "body_sha256": "567dec576df906a5bdbd998c63d0abaa341e1ee21d589d6687df1e2b52a6ce60",
+    "checksum": "cbe4c02d23a509bb0e9c9dcdbb50d8108e42e183782877854772b327b1fd33d0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15831,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ddd33571d58c812721cbf0fb95f26358fdfb1001b0ec5206dacbc591adfd73c8": {
+    "title_zh": "深度测试时训练记忆的稳定性：发散与静默崩塌",
+    "brief": "Titans和ATLAS等模型采用测试时训练记忆，将上下文压缩进一个小神经网络权重中，通过在线梯度下降更新。这种机制缺乏稳定性理论保障，常出现数值问题。作者发现两种失效模式：一是发散，由于内层损失曲率随权重增大而增长，形成正反馈导致权重爆炸；二是崩塌，记忆虽有限但多样性丧失，写入方向趋于单一。针对发散，提出限制每次写入大小并保持正向遗忘率的规则即可解决，仅做正交化无效。针对崩塌，指出其由训练习得，动量门控被关闭是主因，且预测损失无法察觉此退化。实验表明，崩塌的记忆在长序列后存储键值对的能力显著下降，需通过状态秩监控而非损失函数来诊断。",
+    "body_sha256": "d7fc69148e82b042feca7edf4d60bf6386540b09922d779ac3d3fdd4bfb58b8b",
+    "checksum": "a51e03e484335bfa5f0505b28003903956c6b79bf67a2bf8f84295347c116dd6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11693,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fd4a5c33109aac7c0d5ca9a6c7a82b374c989a391d19089ac0d7027abd255528": {
+    "title_zh": "循环能替代多少参数？循环神经网络的锐利参数-计算前沿",
+    "brief": "针对循环神经网络中参数复用与近似精度的关系，本文建立了多阶段循环ReLU网络在固定维度下的锐利参数-计算前沿。不同于仅关注总参数或总深度的传统分析，作者证明了对于有界单位Lipschitz函数，最优最坏情况均匀误差阶为 $(JT)^{-1/d}$，其中 $J$ 为存储模块数，$T$ 为调用次数。通过显式构造，作者展示了如何通过将目标值编码在模块权重中并在移位细网格上解码来实现这一界限，且每个模块参数量仅为 $\tilde{O}(d^2)$。研究进一步指出，保持 $JT$ 乘积不变时，减少存储模块可由增加调用次数补偿。此外，文章量化了“循环分配”的影响，证明误差率取决于访问曲线下面积 $W$，揭示了即使每模块调用次数相同，调用顺序（如早期访问更多模块）也能显著改变近似速率。主要结果证实，当常数比例的调用在访问常数比例模块后仍可用时，$(JT)^{-1/d}$ 的前沿得以保留，而过早耗尽调用预算则可能导致性能下降。",
+    "body_sha256": "2f177f324d4b0e058e7321f7e4bd57e1664eb09028da1e6f2211ea8db3f48ca1",
+    "checksum": "10e777b890d4f8d74121595dabf0df6647a5ebf8d537e94b1c71aa5e81765356",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12908,
+      "output_tokens": 270,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
