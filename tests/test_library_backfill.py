@@ -1,6 +1,7 @@
 """Real announcement archive, simulated providers, full text and models. No network."""
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
 from pathlib import Path
 import shutil
@@ -54,7 +55,7 @@ class BackfillTests(TestCase):
 
     @staticmethod
     def respond(**params):
-        if params["model"] == "qwen3.7-flash":
+        if not params.get("stream") and "待处理数据：\n" in params["messages"][0]["content"]:
             papers = json.loads(params["messages"][0]["content"].split("待处理数据：\n")[-1])
             result = [dict(index=p["index"], title_zh="合成测试", relevance=4, inspiration=3,
                            topic="世界模型", contribution="模拟方法", inspiration_reason="模拟机制",
@@ -102,6 +103,12 @@ class BackfillTests(TestCase):
         self.assertEqual(Counter(r["max_completion_tokens"] for r in self.client.requests),
                          {daily.SCREEN_CAP: 20, 32768: 10})
         self.assertEqual(self.lib.run["l1"]["paid_requests_attempted"], 10)
+        ratings = [r for r in self.client.requests if not r.get("stream")]
+        self.assertEqual(len(ratings), 10)
+        self.assertTrue(all(r["model"] == "qwen3.8-flash" and r["extra_body"]["enable_thinking"] is False
+                            for r in ratings))
+        self.assertEqual({r["l1"]["model"] for r in self.lib.rows.values()}, {"qwen3.8-flash"})
+        self.assertEqual(Decimal(self.lib.run["l1"]["cost_charged_or_reserved_cny"]), Decimal("0.0099"))
         self.assertEqual(self.lib.run["l2"]["paid_requests_attempted"], 20)
         self.lib = Library(self.lib.root, TODAY)
         self.execute()

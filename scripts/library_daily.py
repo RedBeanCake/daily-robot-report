@@ -34,7 +34,9 @@ from paper_signal_refresh import RefreshConfig, refresh
 from scripts.l2_daily_validation import CAPS, reading
 from scripts.l2_editor_experiment import edit
 
-FILTER = FilterConfig(strategy="v3.0", batch_size=10, enable_thinking="false", max_workers=5)
+FILTER = FilterConfig(model="qwen3.8-flash", strategy="v3.0", batch_size=10,
+                      enable_thinking="false", max_workers=5)
+TITLE_MODEL = "qwen3.7-flash"
 SCREEN_CAP = 8192
 
 
@@ -58,7 +60,7 @@ def ledger(saved, cost, calls, tokens, retries=0):
 
 
 class MeteredScreen:
-    """Use the existing parallel filter with operator-confirmed ceiling rates per million."""
+    """Use the existing parallel filter with undiscounted ceiling rates per million."""
     def __init__(self, client, budget, rates):
         self.create_completion = client.with_options(max_retries=0).chat.completions.create
         self.budget = budget
@@ -182,7 +184,7 @@ def supplement_titles(lib, client, cost, rates, data_dir):
         before = budget.requests
         try:
             result = MeteredScreen(client, budget, rates).create(
-                model=FILTER.model, timeout=FILTER.request_timeout_seconds,
+                model=TITLE_MODEL, timeout=FILTER.request_timeout_seconds,
                 response_format={"type": "json_object"}, extra_body={"enable_thinking": False},
                 messages=[{"role": "system", "content": (
                     "仅将给定 JSON 中的英文论文标题忠实翻译成中文。保留方法名、缩写、版本号及限定条件，"
@@ -547,11 +549,15 @@ def daily(lib, private, backfill_date=""):
     lib.single = mode == "v61"
     cost = Decimal(os.getenv("DAILY_CNY") or "15")
     limit = int(os.getenv("L2_LIMIT") or "100")
-    rates = [Decimal(os.environ[k]) for k in ("L1_INPUT_CNY", "L1_OUTPUT_CNY")]
-    if not 1 <= limit <= 100 or not all(x.is_finite() and x > 0 for x in [cost, *rates]):
+    title_rates = [Decimal(os.environ[k]) for k in ("L1_INPUT_CNY", "L1_OUTPUT_CNY")]
+    if not 1 <= limit <= 100 or not all(x.is_finite() and x > 0 for x in [cost, *title_rates]):
         raise ValueError("Invalid daily resource limits")
     cost = min(cost, Decimal("15"))
-    region, _, profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=(MODEL,))
+    models = tuple(dict.fromkeys((MODEL, FILTER.model)))
+    region, _, profiles = load_profiles(json.loads(FINAL_PROFILE.read_bytes()), models=models)
+    # L1 shares the Beijing pricing profile, not the old title-only operator rates.
+    tiers = profiles[FILTER.model].tiers
+    screen_rates = (max(t.input_rate for t in tiers), max(t.output_rate for t in tiers))
     secret = os.environ["DASHSCOPE_API_KEY"]
     if not secret:
         raise ValueError("Missing credentials")
@@ -575,7 +581,7 @@ def daily(lib, private, backfill_date=""):
             lib.note("collection", "failed")
     with model_client(region, secret) as client:
         previous = Decimal(lib.run.get("l2", {}).get("cost_charged_or_reserved_cny", "0"))
-        screen(lib, client, ARCHIVE, cost - previous, rates)
+        screen(lib, client, ARCHIVE, cost - previous, screen_rates)
         update_signals(lib, private, backfill_date, candidates)
         spent = Decimal(lib.run.get("l1", {}).get("cost_charged_or_reserved_cny", "0"))
         if spent < cost and not verify_model_catalog(client, [MODEL])["missing_models"]:
@@ -583,7 +589,7 @@ def daily(lib, private, backfill_date=""):
         else:
             lib.note("l2", "budget_deferred" if spent >= cost else "model_unavailable")
             lib.select(0)
-        supplement_titles(lib, client, cost, rates, ARCHIVE.parent)
+        supplement_titles(lib, client, cost, title_rates, ARCHIVE.parent)
     lib.batch["states"] = dict(Counter(r["status"] for r in lib.working_rows()))
 
 
