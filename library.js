@@ -72,15 +72,13 @@ try {marks=JSON.parse(localStorage.getItem(storageKey))||{};} catch {$('#local')
 const logoKey=storageKey+':avatar';
 function setLogo(src){
   const mark=$('#brandMark');
-  mark.textContent='✦';
-  $('#removeLogo').hidden=true;
-  if(src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src)){
-    const img=el('img');
-    img.alt='';
-    img.src=src;
-    mark.replaceChildren(img);
-    $('#removeLogo').hidden=false;
-  }
+  const custom=src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
+  const img=el('img');
+  img.alt='';
+  mark.classList.toggle("default-avatar",!custom);
+  img.src=custom?src:'avatar.png';
+  mark.replaceChildren(img);
+  $('#removeLogo').hidden=!custom;
 }
 try {setLogo(localStorage.getItem(logoKey));} catch {setLogo(null);}
 $('#brandMark').onclick=()=>$('#logoUpload').click();

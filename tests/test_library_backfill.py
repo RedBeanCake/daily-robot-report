@@ -110,7 +110,7 @@ class BackfillTests(TestCase):
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.delivery.read_bytes(), delivery)
         self.assertEqual(signals.read_text(), "daily cache untouched")
-        for name in ("index.html", "library.css", "library.js", "reader.webp"):
+        for name in ("index.html", "library.css", "library.js", "reader.webp", "avatar.png"):
             shutil.copy(name, self.root / name)
         (self.root / "archive").mkdir()
         (self.root / "archive/old.html").write_text("old")
