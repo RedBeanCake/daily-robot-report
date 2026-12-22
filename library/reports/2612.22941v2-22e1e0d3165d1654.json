@@ -1,0 +1,242 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "原生机器人使用智能体",
+    "多轮策略学习",
+    "VLA/RUA",
+    "实时边缘推理"
+  ],
+  "abstract_zh": "前沿模型如 GPT-6 Astra 表明，视觉语言模型（VLM）可以作为原生机器人使用智能体（RUA），无需外部工具壳层或连续动作头，就能把相机图像和机器人状态直接映射到原生 token 空间中的末端执行器位姿目标。现有开源权重 RUA 直接把强化学习（RL）应用于基础 VLM，跳过了具身预训练和多任务监督微调（SFT）。这限制了跨任务泛化，并且每一步都需要秒级链式思考（CoT）推理。我们提出 SPAR（面向原生机器人使用的预训练缩放），这是一个面向原生机器人使用的训练范式和实时推理系统。我们的数据引擎把来自 7 个硬件平台的约 50 万条真实机器人轨迹（约 160 亿个 unique robot tokens）以及来自 7 个仿真套件的数据转化为经回放验证的多轮动作对话。从 Qwen3.5-9B 出发，我们在约 450 亿机器人-VLM 联合 token 上进行两阶段持续预训练，进行 278K 上下文的多源与 VLM 联合监督微调，并使用 Frontier-Discounted Policy Optimization（FDPO）进行 KL 正则化多轮 RL。SPAR-9B 在 LIBERO 上达到 99.55%，在 LIBERO-Plus 上达到 89.71%，在 OOD LIBERO-Pro 上达到 80.25%（比 π0.5 高 27.0 pp）。在完整双臂 RoboDojo 上，总体得分为 12.27%，54 个任务中 24 个有激活得分，接近 PEAR-27B 的 3 倍得分，任务覆盖超过其 3 倍。跨 16 个基准的 VLM 准确率比基础模型提高 5.09 pp。在零 CoT token 下，SPAR-9B 在 LIBERO（99.55% vs. 99.15%）和 LIBERO-Pro（80.25% vs. 78.11%）上超过 Think 模式。我们的混合 persistent-megakernel 引擎在单张消费级 RTX 5090D GPU 上以每步 92.0 ms（超过 10 Hz，12.3 倍加速）运行 SPAR-9B，支持仿真和物理双臂机器人的实时闭环控制。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是原生机器人使用：一个未修改结构的 VLM 直接读取同步相机图像和机器人状态，输出末端执行器位姿目标 JSON，再交给局部 IK 与阻抗控制执行，不另加连续动作头，也不调用外部感知或技能工具。已有开源原生 RUA 往往把基础 VLM 直接扔进仿真 RL，缺少把机器人日志整理成可训练动作对话、再做具身预训练和多任务 SFT 的完整流程，所以跨任务、跨本体泛化不稳定。",
+        "block_ids": [
+          "b000004",
+          "b000009",
+          "b000012"
+        ]
+      },
+      {
+        "text": "困难来自三个相互衔接的环节。第一，原始遥操流通常 15–30 Hz，近重复图像会撑爆上下文，Euler 角还会因旋转缠绕产生跳变；第二，冷启动 RL 的基座模型接近 1.6% 零样本能力，终端奖励稀疏，探索很难；第三，测试时靠数千 CoT token 重新推导手眼几何，PEAR-27B 一旦降低推理预算，LIBERO 成功率从 74.4% 跌到 21.9%。同时，动作头 VLA 虽能快执行，但在 LIBERO-Pro 等 OOD 扰动下常停在 44.0–53.3%，并且严重遗忘 VLM 能力。论文真正要解决的是：如何不加动作头和工具壳层，就把 3D 空间控制训练进 VLM 权重，并让模型能在物理闭环里实时运行。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000024",
+          "b000092",
+          "b000094"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是 PEAR 一类 RL-only 原生 RUA：直接在 Qwen3.8-27B 这样的 VLM 上做仿真强化学习，让模型每步写长 CoT 再输出动作。SPAR 的核心改动是先做“数据接口”和“训练生命周期”的改造：把高速机器人日志转成经闭环回放验证的宏 ΔEEF 动作对话，然后依次做 Embodied CPT、多源与 VLM Co-SFT、多轮在线 RL。这样做的道理是，宏目标数据让 VLM 仍用自然的多轮对话形式学动作，而不是被离散 action token 或连续回归头劫持；CPT 和短运动学 CoT 又把多视角投影、坐标轴、姿态语义、夹爪阶段写进权重，测试时就不再需要几千 token 重新算手眼关系。",
+        "block_ids": [
+          "b000009",
+          "b000013",
+          "b000021",
+          "b000045",
+          "b000051"
+        ]
+      },
+      {
+        "text": "在训练和部署层面，作者针对两类具体问题补机制。对多轮 RL，FDPO 把稀疏成功信号和连续 progress 信号统一起来：只有任务 progress 创出新高才给正向 shaping，回退和重复抓取不给额外奖励，并通过轨迹级均衡和停顿截断避免长卡死样本主导优势估计。对实时推理，系统围绕 Gated DeltaNet 与 full attention 的混合结构做对齐缓存、视觉压缩、JSON 固定前缀投机、状态保护量化和 megakernel 融合，才让 9B 模型在单张消费级 GPU 上接近 10 Hz。",
+        "block_ids": [
+          "b000058",
+          "b000059",
+          "b000065",
+          "b000069"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "控制协议把一个 episode 组织成多轮对话。system prompt 先给机器人部件、右手坐标系、相机布局和任务目标；每轮 observation 包含 overhead/wrist RGB 和当前末端状态 JSON，模型生成可选 think，再输出 Δx、Δy、Δz、Δroll、Δpitch、Δyaw、Δgripper 的相对目标。下层 IK 和阻抗控制沿线性 Cartesian/SLERP 路径走到目标位姿后，再采集下一帧。数据侧把原始轨迹降到 15 Hz，用 URDF 正运动学得到位姿，对 SO(3) 做等价分支选择以消除 ±π 跳变；再按位置弦长、姿态测地距离、位移上限和夹爪状态切分宏 waypoint，用双阈值 Schmitt trigger 对齐抓取/释放起始，最后在 MuJoCo/Isaac Sim 中闭环回放，只保留能完成任务的对话。",
+        "block_ids": [
+          "b000018",
+          "b000020",
+          "b000021",
+          "b000026",
+          "b000028",
+          "b000031",
+          "b000033"
+        ]
+      },
+      {
+        "text": "第一阶段是 Embodied CPT。从 Qwen3.5-9B 出发，每步约 35% 机器人流、65% VLM 流，总量约 45B joint robot-VLM token，序列打包到 16K。机器人流用四类监督接地 3D 控制：子任务多轮控制、视觉反动力学、短程 waypoint 规划、带标定的 2D-3D pose grounding；VLM 流覆盖具身推理、3D 空间计数、2D grounding 和通用 VQA。课程分两步：先均匀覆盖 7 个硬件平台，再退火到更适合双臂评测的 3-camera 桌面本体，并压低 ViT 学习率避免视觉特征漂移。",
+        "block_ids": [
+          "b000041",
+          "b000045",
+          "b000047",
+          "b000036"
+        ]
+      },
+      {
+        "text": "第二阶段是长上下文 Co-SFT。混合约 550K 条 episode，覆盖 LIBERO、RoboDojo、RoboCasa-24、RoboTwin 2.0、BridgeData V2、Fractal、CALVIN，机器人数据占 84–92%，另加 8–16% VLM 监督。VLM 流强调 2D pointing、affordance 和纯文本 anchor，用来防止重复 JSON 动作训练把像素定位能力冲掉；机器人数据同时配紧凑运动学 CoT 和零 CoT 两种格式，前者每轮约 22 token，锚定阶段、ΔEEF 方向和夹爪状态。失败的闭环 replay、卡死恢复轮会被过滤或从 CE loss 中掩掉，但视觉上下文仍保留。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000051"
+        ]
+      },
+      {
+        "text": "第三阶段是多轮在线 RL。从 Co-SFT checkpoint 出发，对每个初始场景采样 G 组闭环 rollout，优化 token-level clipped 目标，并用 KL 向 Co-SFT reference 锚定。FDPO 先计算 progress 的单调 high-watermark frontier，再据此给每轮 reward 和折扣 return；纯二元成功任务退化为折扣成功奖励，多阶段任务里完成前段可保留正 credit，停滞或回退不会得到循环奖励。同时用轨迹等权归一化和 SCAH 截断无 progress 停顿，避免长失败轨迹淹没 batch。推理侧则把 recurrent snapshot 和 KV block 对齐到轮次边界，只预填最新 observation；视觉历史保留 Turn-0 锚点和最近 W=6 帧，每 M=8 步压缩成状态动作文本；JSON 固定头部先确定性填充，再用无参数 suffix-tree 投机解码；Gated DeltaNet 与 attention 权重保持 FP8/BF16，stateless SwiGLU MLP 用 4-bit，最后整体融进 persistent megakernel。",
+        "block_ids": [
+          "b000053",
+          "b000058",
+          "b000059",
+          "b000065",
+          "b000067",
+          "b000069"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主模型是未修改的 Qwen3.5-9B，另有 Qwen3.8-27B 验证缩放。训练数据包括约 500K 条来自 7 个真实硬件平台的机器人轨迹和 7 个仿真套件数据，转成约 16B unique robot tokens；Embodied CPT 使用约 45B joint robot-VLM tokens；Co-SFT 使用约 550K 条跨 LIBERO、RoboDojo、RoboCasa-24、RoboTwin 2.0、BridgeData V2、Fractal、CALVIN 的闭环验证 episode；RL 阶段在仿真闭环环境中在线采样 rollout。",
+        "block_ids": [
+          "b000039",
+          "b000035",
+          "b000049",
+          "b000078"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-2000 闭环评测中，SPAR-9B 零 CoT Fast 模式的成功率为 99.55%，高于只做 RL 的 PEAR-27B xhigh 的 74.4%，也高于 GPT-6 Astra Max 的 80.6%。",
+        "benchmark": "LIBERO-2000",
+        "task": "闭环单臂操作",
+        "metric": "成功率",
+        "value": 99.55,
+        "unit": "%",
+        "baseline": "Qwen3.8-27B-PEAR xhigh",
+        "baseline_value": 74.4,
+        "condition": "SPAR-9B Fast 0-CoT，50 episodes×40 tasks，T_max=60 macro turns",
+        "block_ids": [
+          "b000084",
+          "b000085",
+          "b000080"
+        ]
+      },
+      {
+        "text": "在 OOD LIBERO-Pro 扰动评测中，SPAR-9B 零 CoT 成功率为 80.25%，比 π0.5 的 53.30% 高 27.0 个百分点，也高于 PEAR-27B xhigh 的 62.1%。",
+        "benchmark": "LIBERO-Pro",
+        "task": "分布外扰动操作",
+        "metric": "成功率",
+        "value": 80.25,
+        "unit": "%",
+        "baseline": "π0.5",
+        "baseline_value": 53.3,
+        "condition": "1,510 perturbed episodes，四类扰动 macro-average",
+        "block_ids": [
+          "b000085"
+        ]
+      },
+      {
+        "text": "在完整双臂 RoboDojo 上，SPAR-9B FDPO 的总体成功率为 12.27%，54 个任务中 24 个有非零得分，高于 PEAR-27B 的 4.16% 和 7 个非零任务。",
+        "benchmark": "RoboDojo Full-2.1K",
+        "task": "14-DoF 双臂长程操作",
+        "metric": "总体成功率",
+        "value": 12.27,
+        "unit": "%",
+        "baseline": "PEAR-27B",
+        "baseline_value": 4.16,
+        "condition": "held-out layout_set=0，约 2,100 episodes，zero-CoT",
+        "block_ids": [
+          "b000110"
+        ]
+      },
+      {
+        "text": "在 16 个 VLM 基准的宏平均上，SPAR-9B Think 模式达到 73.25%，比 Qwen3.5-9B Base 的 68.16% 高 5.09 个百分点，说明机器人训练没有牺牲多模态能力。",
+        "benchmark": "16-benchmark VLM suite",
+        "task": "多模态与具身理解保持",
+        "metric": "宏平均准确率",
+        "value": 73.25,
+        "unit": "%",
+        "baseline": "Qwen3.5-9B Base",
+        "baseline_value": 68.16,
+        "condition": "59,214 instances，post-RL Think 模式",
+        "block_ids": [
+          "b000090",
+          "b000088"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把真实/仿真轨迹转成经闭环回放验证的宏 ΔEEF JSON 对话，这个机制值得具身智能体数据管线借用。前提是下层有 IK/阻抗控制器能跟踪位姿目标；这样就能保留 VLM 的多轮语言、记忆和标准 token-level RL 接口，而不必为动作单独造离散词表或连续 action head。",
+        "block_ids": [
+          "b000021",
+          "b000033",
+          "b000039"
+        ]
+      },
+      {
+        "text": "FDPO 的 high-watermark frontier gating 对多轮 agent RL 很具体，适合同时有稀疏成功信号和连续部分进度信号的任务，比如长程操作、GUI agent 或需要多阶段子任务规划的环境；它能降低“来回试探但无真实进展”被错误正奖励的问题，也避免未折扣 progress 求和奖励长停顿轨迹。",
+        "block_ids": [
+          "b000058",
+          "b000059"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身基础模型和原生机器人使用智能体：让未改结构的 VLM 从图像/状态直接输出末端位姿目标，覆盖数据构造、CPT、SFT、多轮 RL、边缘推理和物理闭环部署，完全命中具身 VLA/RUA、跨具身学习和策略学习。",
+      "block_ids": [
+        "b000004",
+        "b000009",
+        "b000013",
+        "b000073"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "SPAR 提出了可迁移的具体机制：replay-verified 宏动作对话用于跨本体 VLA 数据；Embodied CPT 加紧凑运动学 CoT 把空间控制从测试时推理移入权重；FDPO 统一二元成功和多阶段 progress 的多轮 credit assignment；边缘侧通过 hybrid recurrent-KV cache、suffix speculation、state-protected mixed quantization 和 persistent megakernel 实现 9B VLM 单卡实时控制。",
+      "block_ids": [
+        "b000014",
+        "b000058",
+        "b000065",
+        "b000069"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者自述当前工作仍需扩展到更大 backbone、更广泛真实多本体语料，以及力/触觉反馈和全身移动操作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000141"
+      ]
+    },
+    {
+      "text": "定量主结果主要来自 LIBERO、LIBERO-Pro、LIBERO-Plus、RoboDojo、RoboTwin 2.0、CALVIN 等仿真套件；物理机器人部分报告了时延和若干双臂长程 rollout，但正文没有给出覆盖多任务、多场景、多次重复的物理成功率。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000127",
+        "b000128"
+      ]
+    },
+    {
+      "text": "完整双臂 RoboDojo 上总体成功率只有 12.27%，且仅 24/54 任务非零，说明多任务原生控制在未见过组合上仍有明显天花板；同时部分 OOD 对比中 π0.5 采用官方 split 而直接评测 baseline 使用相同 1,400-episode 子集，跨方法绝对值比较需要谨慎。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000110",
+        "b000078"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.22941",
+    "version": 2,
+    "input_sha256": "f97a0a836e8590fbc8a92d6b9f56e9f0c86b2e5dbed010d345267ca230c0f602"
+  },
+  "schema_version": "ohana-v61"
+}

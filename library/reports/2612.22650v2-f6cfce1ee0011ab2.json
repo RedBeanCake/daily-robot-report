@@ -1,0 +1,253 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA策略学习",
+    "视频世界模型",
+    "多模态生成式建模",
+    "机器人操作策略"
+  ],
+  "abstract_zh": "WindowWorld0 是一个机器人基础模型，用一个 transformer 在共享 flow time 下同时去噪每个相机的两个未来视频 latent 和一个 32 步 action chunk；其设计围绕三个接口决定：每个相机通过共享冻结 autoencoder 的独立编码，因此缺失视图不贡献 token，而不是被 padding；一个“2+2”窗口用每个视图四个 latent 保存 1.6 秒视觉上下文，同时 state 和 action 以 30 Hz 保持密集，这使模型成为闭环 feedback law，而不是开环视觉预测器（对 state history 加噪使 rollout error 升至 2.30 倍）；action 是相对于当前 flange 的 end-effector pose，并在 measured trajectory 上监督，这从构造上消除了随来源变化的两帧 command lead。预训练将 31 个开放视频语料库（25.75 TB，281,524 个 episode）与约 7,000 小时双臂遥操作数据一一对应混合，覆盖 88 块 B300 GPU 上的 225.3M 个窗口。在相同接口下，加入机器人视频的帮助远小于修正接口：仅 layout 就把真实机器人 success 从 39.7% 提升到 62.7%，而 robot pretraining 在其上只增加 2.4 个百分点。进行 per-task post-training 后，WindowWorld0 在七个任务上达到 65.1% 的 mean success，而使用 2,100 小时 in-domain pretraining 的 π0.5 为 56.6%；单个 multi-task checkpoint 只损失 1.6 个百分点。32 步 open-loop error 为 17.5 mm，相当于 hold the pose 误差的 54%，其优势随运动增长，而静止窗口约漂移 5 mm。我们还报告了仍存在失败模式：action head 上局部的 warmup-edge optimizer instability、static drift，以及所有方法仍不超过 26% 的 long-horizon sorting。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究双臂机器人操作策略如何同时利用两类信号：机器人动作标签便宜且精确，但遥操作数据有限；开放视频密集多样，却没有兼容的动作。已有联合视频-动作训练常假设收益来自共享梯度或加大视频 loss，但作者发现真正决定结果的是视频和动作如何在同一 token 序列里相遇：相机怎样变成 token、一个训练窗口里视觉与 proprioception/action 各占多少时间、动作 target 和哪个参照系比较。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000021"
+        ]
+      },
+      {
+        "text": "困难来自三个错配。第一，机器人通常有 head 和两个 wrist 相机，开放视频只有一两个相机；若把所有画面拼成一张 canvas，缺失相机要填灰图，padding token 会进入 attention 和 loss，还可能让相机间统计互相污染。第二，视频 latent 很贵，state/action 很便宜；如果按同一时间尺度均匀采样，要么浪费视频 token，要么削弱状态反馈。第三，不同数据源里 commanded 信号和 measured state 不同步，例如某 fleet 有约 2.1 帧 lead；使用绝对动作或 commanded target 会把这种来源差异变成快动作上的不可约误差。",
+        "block_ids": [
+          "b000008",
+          "b000042",
+          "b000016"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的核心主张是：joint video-action 训练有用的产物不是“视频梯度和动作梯度方向一致”，而是一条适合控制任务的共享 token sequence。作者测量到视频和动作梯度在共享 trunk 里几乎正交，median cosine 仅 0.003；λ=50 时 action 项在 loss 中占比不大，却贡献多倍梯度 norm。于是他们不把精力放在调两个 loss 是否平衡，而是设计 tokenization、时间窗口和 action reference，并把 λ 调到 action error plateau。",
+        "block_ids": [
+          "b000006",
+          "b000021",
+          "b000053"
+        ]
+      },
+      {
+        "text": "三个改动分别消除三个错配。tri-view tokenization 让每个相机独立编码，缺失视图完全不产生 token；2+2 window 给视频稀疏但足够覆盖动作形成的时间，给 state 和 action 保持 30 Hz 密集输入输出，使模型成为依赖当下状态的闭环控制器；relative measured target 把动作写成当前 flange 坐标系下的相对位移，并用 measured trajectory 监督，从构造上去掉不同数据源的 command lead，同时缩小平移数值范围。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000045"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练窗口包含三段视频流、语言指令、17 个 measured states 和 32 个未来 actions。模型先用同一个 frozen video autoencoder 分别编码每个相机，再把 left wrist、right wrist、head 的 latent grids 沿宽度拼接；缺相就只缩短序列，不填 padding，rotary camera index 用来区分相机。Text、state、conditioning latents 和加噪 action chunk 进入同一 transformer trunk，两个头在共享 flow time τ 下分别回归视频 velocity 和动作 velocity。",
+        "block_ids": [
+          "b000019",
+          "b000029",
+          "b000032",
+          "b000049"
+        ]
+      },
+      {
+        "text": "2+2 window 从 t−16 到 t+32 取 13 帧、stride 4，每个相机得到 4 个 latents：前 5 帧给 2 个 conditioning latents，后 8 帧给 2 个 predicted latents，覆盖约 1.6 秒；state 仍保留 17 个密集测量值，action 仍输出 32 个密集控制步。这样视频负责提供场景动力学，state 和 action 负责实时控制。推理时模型输入当前相机画面和最后 17 个 state，输出双臂 32 步 end-effector poses，每一步用平移、6D rotation 和 absolute gripper 表示。开放视频窗口没有机器人 state 和兼容 action，因此 state 置零并屏蔽 action loss，避免模型误学成 state 不重要。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000039",
+          "b000029"
+        ]
+      },
+      {
+        "text": "动作 target 不再用 commanded joints 或绝对 base-frame pose，而是在当前 flange frame 下计算 T_rel(j)=T_t^{-1}T_j，即当前 pose 到未来 measured pose 的相对位移；推理时预测先反归一化，再与当前 pose 合成，并用 Gram–Schmidt 重新正交化旋转。Post-training 会重学输入输出投影，适配目标机器人的 24 维 state 和 27 维 joint-space action，但保留预训练 trunk。Loss 是 token-normalized joint flow matching；λ 从 1 扫到 1000 后停在 50，因为 action error 到 50 后 plateau，继续加大会损失视频质量。",
+        "block_ids": [
+          "b000044",
+          "b000047",
+          "b000029",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "预训练混合两类数据：31 个开放视频语料库，共 25.75 TB、281,524 个 episodes；约 7,000 小时双臂遥操作数据，经过滤和 edge padding 后得到 718M legal robot windows。训练每步每 GPU 取 64 个开放视频窗口和 64 个机器人窗口，在 88 块 B300 GPU 上跑 20,000 steps，共消费 225.3M windows，其中 112.6M 是 robot windows。模型从开放 video diffusion 的 native weights 初始化，冻结视频 autoencoder 和 text encoder，使用 AdamW、峰值 lr 2e-4、1,000 steps warmup、constant 到 16,000 steps、再 cooldown。真实机器人任务使用 per-task post-training，在约 1.2 到 5.7 小时任务数据上微调。",
+        "block_ids": [
+          "b000057",
+          "b000061",
+          "b000063",
+          "b000073",
+          "b000094"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在相同 V1 视频预训练 checkpoint 和相同 post-training 数据下，真实机器人七任务平均成功率从 canvas layout 的 39.7% 提升到 tri-view layout 的 62.7%，说明相机 token 化本身是主要瓶颈之一。",
+        "block_ids": [
+          "b000009",
+          "b000109"
+        ],
+        "method": "tri-view layout",
+        "baseline": "canvas layout",
+        "value": 62.7,
+        "baseline_value": 39.7,
+        "benchmark": "real-robot benchmark",
+        "metric": "mean success rate",
+        "unit": "%",
+        "task": "seven manipulation tasks",
+        "condition": "same V1 video-only checkpoint and same post-training data"
+      },
+      {
+        "text": "固定 tri-view 接口后，加入 robot pretraining 的 V5 比未加入 robot pretraining 的 V1 tri-view 平均成功率高 2.4 个百分点，为 65.1% 对 62.7%，但任务差异很大：erasing 提升 16 点，sorting 从 0/36 到 17%，两个 fruit tasks 各下降 13.5 点。",
+        "block_ids": [
+          "b000009",
+          "b000110"
+        ],
+        "method": "WindowWorld0 with robot pretraining",
+        "baseline": "V1 tri-view without robot pretraining",
+        "value": 65.1,
+        "baseline_value": 62.7,
+        "benchmark": "real-robot benchmark",
+        "metric": "mean success rate",
+        "unit": "%",
+        "task": "seven manipulation tasks",
+        "condition": "tri-view interface held fixed"
+      },
+      {
+        "text": "per-task post-training 后，WindowWorld0 在七个真实任务上平均成功率 65.1%，高于使用 2,100 小时 in-domain pretraining 的 π0.5 的 56.6%。",
+        "block_ids": [
+          "b000003",
+          "b000105"
+        ],
+        "method": "WindowWorld0",
+        "baseline": "π0.5",
+        "value": 65.1,
+        "baseline_value": 56.6,
+        "benchmark": "real-robot benchmark",
+        "metric": "mean success rate",
+        "unit": "%",
+        "task": "seven manipulation tasks",
+        "condition": "per-task post-training on identical task data"
+      },
+      {
+        "text": "在 2,133 个 held-out windows 上，32 步 open-loop mean position error 为 17.5 mm，低于 hold the pose 的 32.2 mm 和 constant velocity 的 35.7 mm；但近静止窗口会漂移约 5.2 mm。",
+        "block_ids": [
+          "b000100",
+          "b000102"
+        ],
+        "method": "WindowWorld0",
+        "baseline": "hold the pose",
+        "value": 17.5,
+        "baseline_value": 32.2,
+        "benchmark": "open-loop prediction",
+        "metric": "mean position error",
+        "unit": "mm",
+        "task": "32-step relative trajectory prediction",
+        "condition": "step-15,000 checkpoint, 2,133 held-out windows"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA 或世界模型驱动策略，最值得借用的不是“加一个 video loss”，而是把开放视频和机器人数据统一成一条可被控制器消费的 token sequence：按相机单独编码、缺失视图不 pad；把昂贵视频稀疏采样，把 state/action 保持控制频率；动作 target 放在当前 measured frame，而不是各源各自的 absolute/commanded frame。这个思路可能迁移到多相机、多 embodiment、sim-to-real 或 action-conditioned video policy，前提是要有真实 rollout 或 closed-loop evaluation 来证明接口变化确实降低控制误差。",
+        "block_ids": [
+          "b000023",
+          "b000032",
+          "b000039",
+          "b000045"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "当手臂应保持静止时，32 步预测仍漂移约 5.2 mm，而 hold the pose 误差约 0.58 mm；作者认为原因是 relative displacement parameterization 缺少 stationarity prior。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000115",
+        "b000102"
+      ]
+    },
+    {
+      "text": "所有方法在 multi-object sorting 上成功率为 26% 或更低；作者将其归因于缺少 task-progress 表征，而不是物体感知失败。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119",
+        "b000011"
+      ]
+    },
+    {
+      "text": "warmup 末期出现 action loss spikes，作者通过复现、重评估和优化器状态分析，定位到 action output layer 的相对步长约为 backbone 的 35 倍；但正文没有报告大规模修复实验。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000082",
+        "b000117"
+      ]
+    },
+    {
+      "text": "真实机器人 benchmark 的统计分辨力有限：每格约 50 次试验，near 50% 时 95% interval 约 ±13 个百分点；部分任务的 start-condition set 不完全一致，跨方法差异可能包含 protocol component。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000113",
+        "b000118"
+      ]
+    },
+    {
+      "text": "open-loop numbers 来自 step-15,000 checkpoint，而最终模型包含 cooldown；与 π0.5 的误差比较也受不同 target parameterization 影响，因此只能作为指示性结果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000103",
+        "b000116"
+      ]
+    }
+  ],
+  "missing_information": {
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "正文已给出可迁移的接口机制和具体证据。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文第8节报告了真实机器人、open-loop prediction 和受控对照结果。"
+    },
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文第5至6节报告了数据来源、规模、硬件和训练设置。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接属于具身基础模型和 VLA/世界模型驱动操作策略，研究的是视频预训练如何转化为双臂机器人控制策略，核心贡献在模型接口、训练配方和真实机器人评测。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000025"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出了可迁移的具体机制：按相机无 padding tokenization、dense-in/dense-out 2+2 window、relative measured action targets。对 VLA、跨 embodiment 视频-动作联合训练、action-conditioned video generation 等场景，这套机制提示先把异构观测和时间尺度对齐成可被控制器消费的序列，再考虑 loss weight；实验中的 23 点布局增益、state 加噪后 2.30 倍 rollout error 增加和 command lead 去除提供了因果链条。该迁移在其他问题上仍需验证。",
+      "block_ids": [
+        "b000009",
+        "b000039",
+        "b000045",
+        "b000023"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22650",
+    "version": 2,
+    "input_sha256": "61e5965797ff2c9c2cd3e4d5513bf428f9eacaceaeb14ed8de2d43884fd4b956"
+  },
+  "schema_version": "ohana-v61"
+}

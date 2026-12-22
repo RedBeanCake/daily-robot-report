@@ -1,0 +1,257 @@
+{
+  "research_types": [
+    "机器人操作智能体",
+    "VLA 策略",
+    "具身 Agent Harness",
+    "空间几何感知",
+    "长程任务规划",
+    "基准评测"
+  ],
+  "abstract_zh": "机器人操作智能体（RUA）在机器人操作领域迅速受到关注。一个 RUA 是这样一个 LLM 智能体：它通过工具感知场景，并用解析式原语控制机械臂，通常还会把冻结的视觉-语言-动作模型（VLA）作为又一个原语。RUA 比端到端策略更鲁棒。然而，这种鲁棒性通常来自每一步都调用 LLM，因此代价高、速度慢。我们问：LLM 是否真的每一步都需要？为回答这个问题，我们把任务拆成 atomic actions（atoms），即具有一个可检查效果的短动作。我们发现执行一个 atom 需要的是精确控制而非推理，并且解析式原语和 VLA 在不同 atom 类型上各有优势。基于这一发现，我们提出 AtomHarness，一种围绕 atoms 组织、而不是每一步都调用 LLM 的 RUA harness。一个 LLM planner 把指令翻译成任务级计划，每个 atom 按各自优势由解析式原语或冻结 VLA 执行，LLM agent 只在失败恢复时被调用。在没有任务记忆或微调的情况下，AtomHarness 把冻结 π0.5 的成功率在 LIBERO-PRO 上提升 48.0 点，在 RoboTwin 2.0 上提升 15.8 点，并在 LIBERO-PRO 上以七分之一的 LLM 调用次数和约八十分之一的输入 token 数匹配 Harness VLA。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "这篇工作问的是：RUA 在机器人操作中用 LLM 每一步选 primitive 和参数，这种每步 LLM 决策是否必须。常见 RUA 把工具、几何脚本原语和冻结 VLA 拼成 harness，在任务或场景偏离 π0.5 这类端到端策略的训练分布时更鲁棒；代价是 Harness VLA 每集需要几十次 LLM 调用、约 2.2M 输入 token，规划还要几分钟。",
+        "block_ids": [
+          "b000003",
+          "b000006",
+          "b000005",
+          "b000015"
+        ]
+      },
+      {
+        "text": "难点在于鲁棒性被绑在高层决策上，而真正执行一个短动作时需要的往往是精确控制：到指定位置、对齐、抓握或拉抽屉，LLM 既慢又不适合逐步微调。另一个原因是几何脚本原语和 VLA 并非同强同弱：几何控制在空域和刚体对齐上准，VLA 对接触和关节物体更有用。因此需要一种按原子动作分配执行者、只在规划或失败时调 LLM 的 harness。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000027",
+          "b000063"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 Harness VLA：LLM agent 依靠任务记忆，在每一步选择 primitive、调用 VLA 或填写参数。AtomHarness 的思路是把任务切成 atom：短动作，结束时有可检查物理效果。目标一旦由 LLM 说明，剩下执行就不需要每步调 LLM；决策交给最便宜且可靠的部件。",
+        "block_ids": [
+          "b000008",
+          "b000015",
+          "b000007",
+          "b000010"
+        ]
+      },
+      {
+        "text": "这样有三点：planner 只给 goal predicates，不规定轨迹；executor 按 atom 类型选择几何脚本控制器或冻结 VLA，接触细节失败后可由另一执行器兜底；每个 atom 结束做 effect check，只有检查失败才让 LLM agent 接管恢复。它不需要任务记忆、任务特定代码或 VLA 微调。",
+        "block_ids": [
+          "b000024",
+          "b000027",
+          "b000029",
+          "b000032",
+          "b000009"
+        ]
+      },
+      {
+        "text": "作者主张每步调用 LLM 不是鲁棒性的必要来源；实验和消融支持这一点：AtomHarness 在两个仿真基准上显著超过冻结 VLA，同时在 LIBERO-PRO 接近 Harness VLA，而大幅降低 LLM 调用次数和 token。",
+        "block_ids": [
+          "b000048",
+          "b000056",
+          "b000070"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行流程分四段。Scan 让固定相机和 wrist camera 看 RGB-D，用深度图里的 class-agnostic proposals 加 SAM 3 得到 instance mask，每个 mask 被测量成带整数 ID 的 3D 位置和范围，不读仿真真值，也不需要物体名。Plan 把指令、标注 ID 的图、每个 instance crop 和测量表给 LLM planner；planner 只能输出小词汇表内的 goal predicates 和相关 instance，schema 不允许坐标、姿态、动作或代码，前置条件和最终顺序由 harness 规则决定。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000023",
+          "b000024"
+        ]
+      },
+      {
+        "text": "Execute 把每个 goal 用固定规则展开成 atom chain，例如 transport 变成上方对齐、下降、对齐、抓取、提起、运到目标、下降、释放、后退；目标点、手臂选择、抓取方式由测量几何计算。move/carry/descend/lift/release 这类空域或简单接触 atom 由 scripted harness 的闭环控制或运动规划器执行；align、grasp、pull drawer、push door、turn knob 这类接触细节可交给冻结 VLA。VLA 每 atom 只给短指令，并用测量效果规则停止。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "Handover 在 atom 边界检查效果：运动后末端必须在容差框内，抓取后夹爪宽度对应预期物体，提起后物体必须随手升高，开抽屉或放物体等 goal-level 效果再由感知验证。scripted atom 检查失败就停链，不把未验证状态交给下一步；VLA atom 失败重试一次，再换成有脚本版本。Recover 仅在所有常规选项耗尽后调用 LLM agent，它看失败 atom 历史和当前图，使用 move/nudge/turn/grasp/lift/re-measure 等工具或调用 VLA，然后选择声明完成、重跑 chain 或放弃。",
+        "block_ids": [
+          "b000029",
+          "b000032"
+        ]
+      },
+      {
+        "text": "两个基准上的实现并不完全同构。LIBERO-PRO 中 ten atom kinds 由 harness 负责，eight 先交给 VLA；RoboTwin 2.0 中所有 atoms 都由 cuRobo 脚本规划，VLA 不执行单 atom 而只接整任务，因为该 checkpoint 不跟随 atom prompt。planner 还会先只看 fixed camera 扫描，harness 接受或拒绝任务，接受后才全相机再扫描规划，以便 VLA 从初始场景开始。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000065",
+          "b000066"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练上没有微调任何模型。LIBERO-PRO 使用 RLinf 发布的 π0.5 checkpoint；RoboTwin 2.0 使用官方 π0.5 checkpoint，据文中只见过 clean scenes。感知是 SAM 3，planner 和 recover agent 都是 GPT-6 Astra 低推理强度。实现沿用 Harness VLA 代码库的仿真接口，新的 planner、感知、harness 和 agent 是本文贡献。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000009"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-PRO 上，AtomHarness 将同一冻结 π0.5 的总体成功率从 VLA alone 的 44.0% 提升到 92.0%，增加 48.0 点，并接近 Harness VLA 报告的 92.6%。",
+        "block_ids": [
+          "b000047",
+          "b000048",
+          "b000051",
+          "b000030"
+        ],
+        "task": "LIBERO-PRO overall",
+        "metric": "成功率",
+        "method": "AtomHarness",
+        "value": 92.0,
+        "baseline": "VLA alone",
+        "baseline_value": 44.0,
+        "unit": "%",
+        "benchmark": "LIBERO-PRO",
+        "condition": "Task and position perturbations, 100 episodes per column"
+      },
+      {
+        "text": "在 LIBERO-PRO 成本重跑中，AtomHarness 每 episode 平均 3.4 次 LLM 调用、27.1k 输入 token、0.5k 输出 token；Harness VLA re-run 为 24.2 次、2.2M 输入 token、8.5k 输出 token。",
+        "block_ids": [
+          "b000043",
+          "b000050"
+        ],
+        "task": "LIBERO-PRO LLM cost",
+        "metric": "平均 LLM 调用次数",
+        "method": "AtomHarness",
+        "value": 3.4,
+        "baseline": "Harness VLA re-run",
+        "baseline_value": 24.2,
+        "unit": "次/episode",
+        "benchmark": "LIBERO-PRO",
+        "condition": "重跑 Harness VLA 成功率 78.8%；输入/输出 token 同表比较"
+      },
+      {
+        "text": "在 LIBERO-PRO 单 GPU 上，AtomHarness 平均 82 s/episode，median 57 s，其中 LLM 22.3 s；Harness VLA re-run 的 planner session 平均 523 s。",
+        "block_ids": [
+          "b000053"
+        ],
+        "task": "LIBERO-PRO wall-clock",
+        "metric": "平均 episode 时长",
+        "method": "AtomHarness",
+        "value": 82.0,
+        "unit": "s",
+        "benchmark": "LIBERO-PRO",
+        "condition": "VLA alone median 15 s；Harness VLA re-run planner session 523 s"
+      },
+      {
+        "text": "在 RoboTwin 2.0 域随机化 50 任务上，AtomHarness 把 VLA alone 的 46.8% 成功率提升到 62.6%，高于 Harness VLA Claude Code 的 58.4%。",
+        "block_ids": [
+          "b000042",
+          "b000048",
+          "b000051",
+          "b000043"
+        ],
+        "task": "RoboTwin 2.0 overall",
+        "metric": "成功率",
+        "method": "AtomHarness",
+        "value": 62.6,
+        "baseline": "VLA alone",
+        "baseline_value": 46.8,
+        "unit": "%",
+        "benchmark": "RoboTwin 2.0",
+        "condition": "Domain-randomized setting; bimanual 50 tasks"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA/WAM 的测试时 agent harness 来说，atom 加 effect check 是一个可借用接口：把语言计划压缩成稀疏 goal predicates，把每步控制留在几何求解器或局部策略，只在边界验证失败时升级模型。这适合任务可拆成短动作、且动作效果能用机器人自身状态或感知检查的具身 agent。",
+        "block_ids": [
+          "b000007",
+          "b000024",
+          "b000029",
+          "b000050"
+        ]
+      },
+      {
+        "text": "不同 atom 类型的 executor routing 也可迁移到空间操作：刚体对齐和搬运交给几何规划，关节物体或模糊接触交给 learned policy，再失败后回退。论文中的 Table 6 显示 align/grasp 的脚本检查通过更高，pull 只有 VLA 通过，因此路由不是按模块名，而是按原子效果来选。",
+        "block_ids": [
+          "b000027",
+          "b000063"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自己指出，当前 VLA 不是按 atom-level action 训练的：LIBERO-PRO 上 VLA 执行单 atom 常失败，需要重试或退回脚本；RoboTwin 2.0 checkpoint 不跟随 atom prompt，所以只能让 VLA 跑整任务。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000072",
+        "b000065",
+        "b000066"
+      ]
+    },
+    {
+      "text": "成本对比中 LIBERO-PRO 的 Harness VLA 数字来自重跑，其成功率 78.8% 与原文 92.6% 不同；RoboTwin 2.0 上 ORA 不靠 VLA 达到 69.2%，但每集 28 次 LLM 调用、3.7M 输入 token，AtomHarness 成功率为 62.6%。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000043",
+        "b000051",
+        "b000042"
+      ]
+    },
+    {
+      "text": "方法依赖每个 benchmark 的 predicate 词表、固定几何展开规则和仿真感知；当 goal 无法被词表表达时只能转交 VLA，真实开放任务的词汇和状态估计会更困难。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000024",
+        "b000039",
+        "b000041"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接处理 frozen VLA 之上的 RUA harness、长程操作规划、工具调用和测试时鲁棒性，属于具身基础模型与 agent 系统的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000005",
+        "b000007",
+        "b000010",
+        "b000048"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出可迁移的机制：把动作切成带可检查效果的 atom，按 atom 类型路由到几何控制器、冻结 VLA 和失败后的 LLM agent，并用 atom 边界检查阻止错误状态传播。该机制可用于具身 agent harness、VLA 动作生成和 WAM 条件动作生成中的低成本测试时调度：当高频语言决策代价过大时，可用稀疏 goal plan 加局部执行器与验证器维持鲁棒性。论文在 LIBERO-PRO 和 RoboTwin 2.0 上的成功率、token 成本和时长结果支持其迁移逻辑，但跨到真实机器人和其他 agent 系统仍需进一步验证。",
+      "block_ids": [
+        "b000007",
+        "b000027",
+        "b000029",
+        "b000063",
+        "b000050"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22959",
+    "version": 2,
+    "input_sha256": "c1b2abea6efe53856e20609b5cfea053db9dd76548a299c7db8c6cffca8fe148"
+  },
+  "schema_version": "ohana-v61"
+}

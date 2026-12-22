@@ -1,0 +1,236 @@
+{
+  "research_types": [
+    "具身策略评估",
+    "real-to-sim 仿真",
+    "异步执行仿真",
+    "世界模型驱动评估",
+    "自演化 agent 技能库"
+  ],
+  "abstract_zh": "真实世界机器人评测成本很高，这促使研究用仿真作为可扩展的策略性能代理。虽然近期 real-to-sim 重建已经缩小了仿真和真实世界在视觉与物理上的差距，但如何在物理世界持续演化的过程中，忠实复现机器人如何感知、计算和行动，仍然是一个主要挑战。作者以视觉保真、物理保真和执行保真三项核心原则为指导，提出 Demo2Eval，一个自动化框架，把单条机器人演示转化为可用于真实世界策略评测的仿真环境。Demo2Eval 将一个自演化的 agentic real-to-sim 流水线与异步执行 runtime 结合：前者自主重建并优化可交互物理场景，同时积累可复用的构建技能；后者复现真实世界的感知延迟、推理过程中持续进行的世界演化，以及与部署一致的低层控制。在 DROID-10 上，Demo2Eval 通过 replay 驱动的自演化取得了 state-of-the-art 的视觉和物理重建质量。通过对 π0.5 和 OpenWAM 在 RoboDojo 上的系统研究，作者发现了同步评测与异步评测之间明显的、依赖任务和策略的差异，绝对成功率变化最高达到 32%。在五个重建的真实世界任务和两个真实训练策略（π0.5 和 XR1）上，Demo2Eval 相比同步 rollout 将与真实成功率的 Pearson 相关系数从 0.885 提高到 0.932，将 Spearman 秩相关从 0.804 提高到 0.957，并将 MMRV 从 0.133 降低到 0.040。这些结果说明，要得到可靠的机器人策略评估，必须同时建模物理场景和真实执行动态。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究机器人策略的可靠离线评估：真机评测要占用硬件时间，还要人工复位场景和持续监督，难以比较大量任务、模型和检查点。仿真可以作为代理，但前提是仿真 rollout 的成功率和排序能接近真实机器人结果。",
+        "block_ids": [
+          "b000006"
+        ]
+      },
+      {
+        "text": "现有方法有两个耦合缺口。场景侧，很多 real-to-sim 系统虽然改善了外观和接触几何，但仍依赖人工工作流、手工资产或额外多视角扫描；执行侧，大多数评测器假设同步 rollout：策略推理时冻结物理，观测零延迟、完全对齐，也不复现 action chunk 与低层控制。这样一来，动态任务上的策略会因为观测变旧、推理期间世界继续运动而被错误评价，且偏差随任务和策略变化。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的核心想法是把“场景像真机”和“执行像真机部署”一起建模。场景不像，策略会看错物体和接触；执行不像，策略会在错误的时序条件下动作。Demo2Eval 因此从单条三视角演示自动搭出可交互仿真，再用异步 runtime 评测真实训练策略。",
+        "block_ids": [
+          "b000008",
+          "b000018"
+        ]
+      },
+      {
+        "text": "场景侧不是一次性重建，而是用带时间戳的 replay 反馈：先按演示轨迹重放手臂和夹爪动作，比较真实视频与渲染结果、关节跟踪、接触和物体轨迹，再针对误差修改配准、资产或几何。反复出现的失败会被抽象成经过回归检查的可复用技能，减少后续演示中的同类错误。执行侧则让仿真进程与策略推理进程分离，物理世界在推理等待期间继续推进，观测有延迟，动作块交接也尽量复用真机控制栈。",
+        "block_ids": [
+          "b000025",
+          "b000028",
+          "b000029",
+          "b000019",
+          "b000023"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统输入是一条记录好的演示，包含三路相机流，以及同步的机器人状态和动作，另加机器人、相机规格和任务定义。异步 runtime 在仿真器之上加了一个隔离和调度层：仿真器进程持有场景状态，按固定物理间隔推进；策略推理在另一个进程运行。物理时间 t 随仿真步数前进，墙钟时间 tau 用于测量推理延迟，r=Delta t / Delta tau 用来匹配接近实时的部署。",
+        "block_ids": [
+          "b000018",
+          "b000021"
+        ]
+      },
+      {
+        "text": "相机和本体状态流独立采样。某个传感器包在物理时刻被捕获，但经过传输和处理延迟后，到可用时刻才写入 runtime。策略查询观测时，只能拿到已经可用的最新包，因此返回的图像和关节状态可能来自不同物理时刻，复现了真实机器人上的观测滞后和跨模态时间错配。预测出的 action chunk 经过策略适配器转换为低层命令，沿用部署一致的 IK、轨迹插值和 chunk 交接逻辑；如果新 chunk 还没返回，控制器保持上一个目标，同时物理世界继续前进。",
+        "block_ids": [
+          "b000022",
+          "b000023"
+        ]
+      },
+      {
+        "text": "Scene Architect 用模块化技能调用标定、资产生成和物理仿真工具，把场景拆成可独立修改的标定/布局、交互资产和静态背景。交互资产包括可编辑网格、材质、碰撞几何和关节；静态背景用高斯 splatting 和 mask 补全。replay evaluator 按演示时间戳重放记录的手臂和夹爪轨迹，记录关节跟踪、接触事件、穿透、物体轨迹和任务完成。agent 根据这些诊断提出定向修改，若改了接触几何，就重新跑物理 replay。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "Method Engineer 观察多份演示中的共同失败，把修好的流程写成新技能，并在固定验证案例上与父版本同条件比较。只有目标指标改善且回归检查通过，技能才会被发布，供后续 Scene Architect 使用。场景冻结后，真实训练的策略即可在这个仿真环境中按异步 runtime 进行评测，再与物理真机结果比较。",
+        "block_ids": [
+          "b000029",
+          "b000018",
+          "b000050"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有报告 Demo2Eval 或其中 agent 所用基础模型的训练数据规模和训练过程；场景构建依赖单条演示、仿真工具和可复用技能。被评估的 π0.5 与 OpenWAM 使用 30,000 步、全局 batch size 64 的检查点；真实策略 π0.5 和 XR1 的对比实验在五条 YAM 任务上进行，每个条件包含 30 次物理试验和 100 次仿真 rollout。",
+        "block_ids": [
+          "b000039",
+          "b000047",
+          "b000050"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "DROID-10 十场景重建中，Demo2Eval 的 object mask IoU 为 0.742，高于 WorldMirror 的 0.469；replay 位移误差为 1.89 cm，接近 WorldMirror 的 1.79 cm。",
+        "block_ids": [
+          "b000033",
+          "b000035"
+        ],
+        "benchmark": "DROID-10",
+        "task": "real-to-sim scene reconstruction",
+        "condition": "十场景 physical fidelity",
+        "metric": "object mask IoU",
+        "method": "Demo2Eval",
+        "value": 0.742,
+        "baseline": "WorldMirror",
+        "baseline_value": 0.469,
+        "unit": null
+      },
+      {
+        "text": "RoboDojo 上 π0.5 的 Make kong 任务中，异步评测成功率从同步的 41.0% 提高到 73.0%，提升 32.0 个百分点。",
+        "block_ids": [
+          "b000037",
+          "b000042"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "Make kong",
+        "condition": "π0.5，同步与异步 rollout",
+        "metric": "Success rate",
+        "method": "Async",
+        "value": 73.0,
+        "baseline": "Sync",
+        "baseline_value": 41.0,
+        "unit": "%"
+      },
+      {
+        "text": "RoboDojo 上 π0.5 与 OpenWAM 等权均值中，异步评测相对同步的偏差为 7.64%；加入观测对齐和推理暂停后降到 5.64%，相对减少 26.2%。",
+        "block_ids": [
+          "b000045",
+          "b000048"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "15 tasks per model for π0.5 and OpenWAM",
+        "condition": "Async 与 Async + Align + Pause 的 equal-model mean",
+        "metric": "D^{sync}",
+        "method": "Async + Align + Pause",
+        "value": 5.64,
+        "baseline": "Async",
+        "baseline_value": 7.64,
+        "unit": "%"
+      },
+      {
+        "text": "在五条 YAM 真实重建任务和 π0.5、XR1 两个真实策略上，异步评测把 Spearman 秩相关从 0.804 提高到 0.957，并把 MMRV 从 0.133 降到 0.040。",
+        "block_ids": [
+          "b000047",
+          "b000051",
+          "b000053"
+        ],
+        "benchmark": "YAM real-world manipulation",
+        "task": "five reconstructed tasks, π0.5 and XR1",
+        "condition": "sim rollout vs physical trials",
+        "metric": "Spearman rho",
+        "method": "Async",
+        "value": 0.957,
+        "baseline": "Sync",
+        "baseline_value": 0.804,
+        "unit": null
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "异步 runtime 把策略评估从“模型每步拿到新鲜观测”的假设中释放出来。观测年龄、物理时间/墙钟时间比 r、chunk 耗尽时保持目标等机制，很适合迁移到动态任务、多模态延迟和动作块推理下的 VLA 或世界模型策略评估；否则 conveyor、定时触发抓取这类任务可能被同步 rollout 错误排序。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000023",
+          "b000053"
+        ]
+      },
+      {
+        "text": "replay-driven skill evolution 可迁移到自动搭建可交互世界模型或仿真环境：当系统从视频、深度或稀疏观测生成场景时，可以先重放已知轨迹，比较预测状态和真实状态，再把反复出现的修图/修碰撞/修配准操作沉淀成带回归检查的技能，避免同类重建错误重复发生。",
+        "block_ids": [
+          "b000028",
+          "b000029"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向机器人策略评估，提出 real-to-sim 场景重建和异步执行 runtime 来复现世界动态、感知延迟和低层控制，与具身基础模型评估、世界模型驱动仿真、数据与评估、空间交互建模等重点方向高度相关。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000011"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是把仿真推进、传感器包延迟、观测 staleness、action chunk 交接和真机控制栈统一到异步评测流程，并用 replay 反馈驱动可回归验证的技能演进。该机制可迁移到 VLA/世界模型策略评估，因为动态任务的成功率常取决于推理延迟和观测新鲜度；也可迁移到自动场景生成，因为技能库把重复重建修正变成可复用工具链。",
+      "block_ids": [
+        "b000022",
+        "b000023",
+        "b000028",
+        "b000029",
+        "b000048"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出，即便修复了异步执行带来的时序误差，仍剩余非时序 sim-to-real gap，例如 π0.5 的 bottle placement 和 XR1 的 block stacking，可能来自单条演示重建误差以及仿真器接触物理本身的局限。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000054"
+      ]
+    },
+    {
+      "text": "实验主要围绕 DROID-10、RoboDojo 和五条 YAM 桌面双臂操作任务展开，未报告更大规模跨具身形态、复杂长时序操作或跨场景域的结果，因此对更广泛部署环境的适用性还缺少证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000033",
+        "b000037",
+        "b000047"
+      ]
+    },
+    {
+      "text": "真实评测与仿真相关性的结论基于十个 task-model pair 汇总，虽然 MAE、Pearson、Spearman 和 MMRV 均改善，但样本覆盖仍较有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000051"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未说明 Demo2Eval 的 agent 系统、场景重建工具链或技能库所依赖的基础模型训练数据与规模。"
+    }
+  },
+  "paper": {
+    "id": "2612.33436",
+    "version": 1,
+    "input_sha256": "c0de937ffe47e39c61bc5bb695ad6ad3321cc7388e6e62ff35166ef02b9e9786"
+  },
+  "schema_version": "ohana-v61"
+}

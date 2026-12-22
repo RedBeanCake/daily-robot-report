@@ -1,0 +1,272 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "Agent 系统",
+    "世界模型",
+    "机器人操作",
+    "递归自我改进"
+  ],
+  "abstract_zh": "构建自主人形机器人不仅需要多样化的运动技能，还需要推理、协调并通过经验自我改进的能力。我们提出 Thinker-RSI，一个自我改进的 agentic robot harness，用于统一桌面操作和全身 loco-manipulation 的高层推理、技能编排和实时控制。Thinker-RSI 采用三系统架构，集成推理 agent（S2）、异构技能库（S1）和实时控制系统（S0）。通过组合 vision-language-action 模型、world-action 模型、几何条件运动生成和直接逆运动学，Thinker-RSI 实现了预测式动作审查、几何接地的运动规划和闭环执行。其核心是一个双环递归自我改进机制：Harness RSI 通过累积经验改进任务策略、技能编排和恢复行为，Policy RSI 通过学习执行反馈改进底层模型。我们在多个仿真基准上评估 Thinker-RSI，包括 RoboDojo、RoboColiseum 和 DexJoCo，并在 UBTECH 机器人上完成真实世界任务。在 RoboDojo 任务上，双环 RSI 将成功率从 60% 提升到 90%，同时 token 消耗和推理调用次数分别减少 58.6% 和 23.4%。在真实实验里，迭代系统改进使 token 消耗最高减少 96%，任务完成时间最高减少 88%。这些结果说明 Thinker-RSI 在技能编排、自适应执行和经验驱动改进上是有效的，为能够持续自我改进的通用 humanoid 机器人铺路。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是让人形机器人在桌面精细操作和全身 loco-manipulation 中由一个 agent 统一调度异构技能：S2 负责子目标拆解和审查，S1 里的 VLA、WAM、运动生成和 IK 负责提出动作，S0 负责实时执行并返回实测反馈。现有 robot-use agent 多在仿真机械臂和桌面任务上验证，长时程执行会反复调用大模型，上下文越来越长，token 和延迟难以承受；单独 VLA 或直接控制又对精确、动态、双手协调和接触丰富任务不稳定。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000011"
+        ]
+      },
+      {
+        "text": "更关键的是，agent 提出的动作是否能满足下一技能所需的物理条件，不能只看语言和当前图像；而机器人执行后的成功、失败和恢复也需要沉淀成可复用经验，而不是每次重放整段历史。若只改 harness 规则，底层模型不会变强；若只训练模型，长上下文和错误恢复仍然没有解决。",
+        "block_ids": [
+          "b000008",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是让 S2 直接发指令、让 S1 执行、让 S0 跟踪，或者把冻结 VLA/WAM 当作工具调用；RSI 往往只改 prompt、工具或 skill 编排。Thinker-RSI 的核心改变是建立一套共享执行记录：同一条记录既用于 episode 内的动作审查，也用于跨 episode 的记忆更新和模型训练。",
+        "block_ids": [
+          "b000016",
+          "b000026"
+        ]
+      },
+      {
+        "text": "作者把改进分成两层：Harness RSI 不改模型权重，把验证通过的关键帧、子任务片段、触发条件和恢复检查压缩进 HMR，减少 token 并复用成功参考；Policy RSI 才把经过验证和运动平滑筛过的片段拿去训练 VLA 和 WAM。这样 agent 先学会什么时候该复核、错了怎么救，底层模型再按更干净的执行数据更新。",
+        "block_ids": [
+          "b000011",
+          "b000028",
+          "b000043",
+          "b000056"
+        ]
+      },
+      {
+        "text": "在全身控制上，作者没有让 S2 逐步拼出走、转、蹲、伸手，而是把下一步操作的可达条件变成运动生成约束，再用 IK 精修末端，SONIC 负责实时跟踪；这样几何规划补上了 Whole-Body VLA 在空间和姿态上的缺口。",
+        "block_ids": [
+          "b000013",
+          "b000075",
+          "b000084"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "操作任务开始时，S2 根据指令、当前子目标、多视角观测和 HMR 检索到的经验选择阶段，并决定调用哪类 S1 技能。若走精细操作，VLA 从当前观测 o_t 和子任务指令提出 K 条各含 H 个控制命令的候选轨迹；Thinker-WM 以 Action-to-Video 模式把这些候选动作映射成未来 RGB 预测，RoboDojo 中还会加入深度。S2 比较候选、预测、观测和记忆，选出候选 k_t 及要执行的前缀长度 ell_t；如果都不合适，就要求重提候选、修改候选或换技能。",
+        "block_ids": [
+          "b000025",
+          "b000049",
+          "b000050",
+          "b000053"
+        ]
+      },
+      {
+        "text": "S0 执行通过的前缀并返回实测观测，S2 检查物体是否到位、是否稳定、是否出现失败条件，再决定继续、恢复或进入下一子目标。成功 episode 会被切成子任务阶段，保留初始构型、中间交互和结果关键帧，只留下动作、反馈和物理结果都满足目标的可信片段。这些片段既以轻量索引供后续任务检索，也作为策略训练的样本。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000055",
+          "b000064"
+        ]
+      },
+      {
+        "text": "全身任务中，感知工具给出目标在机器人基坐标系的三维位置，S2 结合 URDF 手臂工作空间和内缩余量确定接近距离、朝向和骨盆高度；ARDY 根据语言、源动作历史、场景约束和检索到的关键姿势生成全身参考，GMR 重定向到机器人，双臂 IK 只精修手部目标，保持腿和躯干参考。S2 再审查、retiming 和检查限位，S0 用 SONIC 跟踪并在等待推理时保持终点。若局部精度不够，S2 可把手臂控制权切给 IK，而腰腿仍由 SONIC 控制。",
+        "block_ids": [
+          "b000084",
+          "b000086",
+          "b000091",
+          "b000095",
+          "b000096",
+          "b000098"
+        ]
+      },
+      {
+        "text": "训练更新按轮次进行：每轮结束后先验证新增策略，要求至少两个不同开发布局支持、正证据多于反证据、无未决冲突，才写入 HMR；Policy RSI 从成功恢复窗口和原始演示构造 VLA 数据，从动作对齐的执行前后观测构造 WAM 数据，并用组件分数和闭环成功率同时不下降来选择新 checkpoint。",
+        "block_ids": [
+          "b000043",
+          "b000059",
+          "b000062",
+          "b000065",
+          "b000066",
+          "b000071",
+          "b000072"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座包括 GPT-6-Astra 作为 S2、pi_0.5 作为机械臂 VLA、Thinker-WM 作为动作条件世界模型；全身部分使用 Whole-Body VLA、ARDY、GMR 和 SONIC。RSI 数据来自 RoboDojo、RoboColiseum、DexJoCo 和 UBTECH Walker C1/Cruzr S2 上的开发 episode，正文只报告了验证通过、子任务切分和运动平滑筛选后的训练片段，没有给出预训练数据规模或训练轮数。",
+        "block_ids": [
+          "b000114",
+          "b000115",
+          "b000064",
+          "b000073",
+          "b000126",
+          "b000158"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboDojo 十个任务、每任务 10 次试验中，S1+S0 的 pi_0.5 单独执行成功率为 25%，S2+S0 直接控制为 13%；加入 S2 审查 VLA 提案并使用 Thinker-WM 的 RGB-D 预测后，整体成功率达到 45%，仅加 RGB 预测时为 33%。",
+        "block_ids": [
+          "b000116",
+          "b000117"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "ten manipulation tasks, 10 trials per task",
+        "condition": "S2 + S1 + S0 with VLA proposal review and +WAM (RGB-D)",
+        "metric": "overall success rate",
+        "value": 45,
+        "unit": "%",
+        "baseline": "S1 + S0 standalone VLA",
+        "baseline_value": 25
+      },
+      {
+        "text": "在 RoboDojo 的 stack_bowls 和 pour_balls_into_vase 两个任务上，RGB-D 审查为 12/20，即 60%；加上 Harness RSI 后为 16/20，即 80%，同时加入 Policy RSI 后为 18/20，即 90%。相对 RGB-D 审查，完整双环 RSI 把成功 episode 的平均 S2 token 从 1.40 M 降到 0.58 M，S2 调用从 27.42 次降到 21.00 次。",
+        "block_ids": [
+          "b000120",
+          "b000117"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "stack_bowls and pour_balls_into_vase, 10 trials per task",
+        "condition": "dual-loop Harness RSI + Policy RSI, development and final layouts disjoint",
+        "metric": "overall success rate",
+        "value": 90,
+        "unit": "%",
+        "baseline": "S2 + S1 + S0 with RGB-D review",
+        "baseline_value": 60
+      },
+      {
+        "text": "在 Walker C1 的真实抓取-放置任务中，三个子任务合计 50 次试验里，S1+S0 仅成功 3 次；加入 S2 审查、恢复和 IK 干预后成功 22 次，其中 10 次为同一 trial 内纠错。T1 从 3/20 到 12/20，T2 从 0/20 到 7/20，T3 从 0/10 到 3/10。",
+        "block_ids": [
+          "b000162",
+          "b000160"
+        ],
+        "benchmark": "UBTECH Walker C1 real robot",
+        "task": "occupied placement, targeted grasping, and ordered placement",
+        "condition": "20 trials for T1 and T2, 10 trials for T3; success requires correct placement, tray retention, and standing balance",
+        "metric": "successful trials",
+        "value": 22,
+        "unit": "out of 50",
+        "baseline": "S1 + S0",
+        "baseline_value": 3
+      },
+      {
+        "text": "在 Cruzr S2 的双臂工件放置任务中，最终 S2+S1+S0 达到 17/20，即 85% 成功；从第一次到最后一次开发迭代，单任务平均 S2 token 从约 10 M 降到约 0.40 M，S2 调用从 355 次降到 60 次，完成时间从约 60 分钟降到约 7 分钟。",
+        "block_ids": [
+          "b000173",
+          "b000172"
+        ],
+        "benchmark": "UBTECH Cruzr S2 real robot",
+        "task": "visual navigation and workpiece placement",
+        "condition": "20 trials from varied starting positions",
+        "metric": "overall success rate",
+        "value": 85,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "HMR 的可复用对象不是完整 episode，而是经过物理验证的子任务片段：它带触发条件、动作、关键帧、反馈和来源。对 agent harness 来说，这个机制可以在不微调底层 VLA 的情况下，先沉淀什么时候检查、失败后怎么救的记忆；适合长时程、调用昂贵、场景可重复的机器人或软件 agent，但需要可靠的完成判据来避免把偶然成功固化。",
+        "block_ids": [
+          "b000033",
+          "b000043",
+          "b000051"
+        ]
+      },
+      {
+        "text": "A2V 审查用动作条件未来视频或深度来区分表面相似但物理结果不同的动作，并把执行多长交给 S2 决定。对世界模型驱动策略学习或策略评估，这种机制可用于筛选训练数据、规划 rollout horizon，或在真实执行前做低成本 what-if 检查；前提是 WAM 预测在关键接触阶段足够校准。",
+        "block_ids": [
+          "b000049",
+          "b000051",
+          "b000053",
+          "b000055"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，Walker C1 完整长时程任务只成功 2/10，失败主要来自各阶段累积的定位误差，使篮子和桌面难对齐；把记忆和模型更新迁移到新任务、新布局仍待验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000151",
+        "b000176"
+      ]
+    },
+    {
+      "text": "RoboColiseum 的重试协议只保留更高 process score，因此无法干净隔离 Harness RSI 的贡献。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119"
+      ]
+    },
+    {
+      "text": "DexJoCo 的恢复实验是对已知失败 episode 重跑，检查来自这些失败并在重跑前冻结，因此只说明能救同类失败，不能证明泛化到新 episode。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000130"
+      ]
+    },
+    {
+      "text": "作者也区分了参考准确和执行准确：即使参考手腕误差很小，执行手腕误差仍达到 3.41 cm；总误差指标不能拆出跟踪、初始化和接触各自的贡献。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000143"
+      ]
+    },
+    {
+      "text": "从论文正文看，真实实验的 token、时间和成功率样本较小，部分数值为近似值；没有给出跨具身泛化、人工操作员对照或组件级完整消融，因此对方法通用性的支持主要限于这些基准和机器人。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000163",
+        "b000173",
+        "b000114"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文说明 VLA/WAM 使用执行记录和已有演示进行更新，但未给出完整预训练数据来源、数据量、训练轮数或 checkpoint 训练成本。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文的核心问题直接对应具身 agent、VLA、world-action model、全身操作和经验驱动自我改进，不是单点机器人控制或硬件研究。",
+      "block_ids": [
+        "b000003",
+        "b000004",
+        "b000011",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了共享执行记录驱动的双环机制：HMR 把验证通过的关键帧、子任务片段和恢复检查做成版本化记忆，A2V 预测帮助选择动作候选和执行长度。这个机制可迁移到长时程 agent harness 和策略数据整理中，用来压缩上下文、筛选可训练片段并决定 rollout horizon；迁移合理性在于执行记录同时服务决策和模型更新，且已在 RoboDojo 两任务和真实机器人上展示效率与成功率变化。",
+      "block_ids": [
+        "b000028",
+        "b000033",
+        "b000043",
+        "b000050",
+        "b000051",
+        "b000117"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18668",
+    "version": 4,
+    "input_sha256": "c3aa876688545554869270f4b91a9b746de2adf0cdfb4ede63e4f0c4ee2200da"
+  },
+  "schema_version": "ohana-v61"
+}
