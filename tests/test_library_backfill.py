@@ -46,7 +46,7 @@ class BackfillTests(TestCase):
         self.client.with_options = lambda **kw: self.client
         self.addCleanup(daily.archive_day.cache_clear)
         self.enterContext(patch.object(daily, "ARCHIVE", self.archive))
-        self.enterContext(patch.dict("os.environ", DASHSCOPE_API_KEY=SECRET, L1_INPUT_CNY="1", L1_OUTPUT_CNY="2",
+        self.enterContext(patch.dict("os.environ", DASHSCOPE_API_KEY=SECRET,
                                      L2_LIMIT="100", DAILY_CNY="30", LIBRARY_PERSIST="false"))
         self.enterContext(patch.object(daily, "model_client", return_value=self.client))
         self.collect = self.enterContext(patch.object(daily, "collect", side_effect=AssertionError))

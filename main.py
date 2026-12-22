@@ -17,7 +17,7 @@ client_llm = OpenAI(
 )
 FEISHU_WEBHOOK = os.getenv("FEISHU_WEBHOOK")
 DAILY_FILTER_CONFIG = FilterConfig(
-    model="qwen3.7-flash",
+    model="qwen3.8-flash",
     batch_size=10,
     enable_thinking="false",
     request_timeout_seconds=90,
