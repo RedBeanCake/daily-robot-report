@@ -1,0 +1,57 @@
+name: Ohana L2 Round 2 Revised Prompt (isolated)
+on:
+  push:
+    branches: ['experiment/l2-readable-round2-20261222']
+    paths: ['.github/workflows/l2-readable-round2.yml']
+permissions:
+  contents: read
+concurrency:
+  group: paper-fulltext-acquisition-experiment
+  cancel-in-progress: false
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/library.gpg
+          key: library-sealed-v1-50759665578-2
+      - name: Restore existing encrypted cache only
+        continue-on-error: true
+        env:
+          LIBRARY_CACHE_KEY: ${{ secrets.LIBRARY_CACHE_KEY }}
+        run: python -m scripts.library_cache restore
+      - name: Run isolated round 2 comparison
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        run: |
+          umask 077
+          unset OPENAI_LOG
+          python -m scripts.l2_readable_round2
+      - name: Blind text
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l2-round2-blind-review
+          path: ${{ runner.temp }}/ohana-l2-round2/review.md
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Metrics and mapping
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l2-round2-unblind
+          path: |
+            ${{ runner.temp }}/ohana-l2-round2/metrics.json
+            ${{ runner.temp }}/ohana-l2-round2/mapping.json
+          if-no-files-found: warn
+          retention-days: 7
