@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "具身操作策略",
+    "等变生成模型",
+    "flow matching",
+    "模仿学习",
+    "几何代数",
+    "机器人操作"
+  ],
+  "abstract_zh": "仅具备等变传输并不能保证等变操作策略。需要一个兼容的源分布——即随观测一致变换的分布。我们证明，在可逆等变流下，策略会原样继承源分布的等变误差，因此无法纠正不兼容的源。特别地，常用的以世界系原点为中心的各向同性高斯并非平移等变——源分布与其平移版本之间的 KL 散度随平移距离二次增长。我们进一步通过唯一的坐标系相对规范形式刻画所有兼容的条件源分布。对机器人动作而言，该刻画表明平移需要依赖观测，而归一化 Haar 测度是唯一不依赖观测的旋转源。基于这些结果，我们提出 GARLIC，一种 SE(3)-等变 flow-matching 策略，将平移源锚定在末端执行器，从归一化 Haar 测度采样旋转，并使用等变几何代数 Transformer 进行传输。在 RLBench 上，GARLIC 在任务成功率和分布外泛化上优于现有基线，展现更高参数效率，并迁移到真实机器人操作。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究生成式机器人策略的 SE(3) 等变：输入点云和末端执行器状态，输出绝对世界坐标下的目标末端位姿与夹爪动作。场景整体平移旋转时，动作分布应随之变换。常见做法只让网络或速度场等变，却固定用世界原点高斯源，或限制到旋转子群、相对动作；R3 没有平移不变的合法概率测度，绝对位姿用观测无关平移源就不兼容。",
+        "block_ids": [
+          "b000004",
+          "b000008",
+          "b000009",
+          "b000022",
+          "b000025",
+          "b000030"
+        ]
+      },
+      {
+        "text": "作者进一步量化源不兼容的后果：等变生成核不能增大源误差，可逆等变流原样继承误差。固定高斯在平移 v 下的 KL 误差为 ||v||^2/(2σ^2)，随距离二次增长。问题因此变成如何为 flow matching 构造 compatible source。",
+        "block_ids": [
+          "b000012",
+          "b000038",
+          "b000043",
+          "b000044"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近做法是等变 backbone 加固定高斯或 canonicalization。作者改变边界：先证明误差由源决定，不能只改传输；再用等变帧把兼容源唯一表示为相对坐标系分布的 pushforward，并得出平移需依赖观测、旋转唯一 Haar、夹爪任意。",
+        "block_ids": [
+          "b000012",
+          "b000028",
+          "b000039",
+          "b000047",
+          "b000054"
+        ]
+      },
+      {
+        "text": "GARLIC 据此把平移噪声锚到末端执行器位置，旋转用 6D 各向同性高斯经 Gram-Schmidt 诱导 Haar，夹爪均匀采样；传输使用 SE(3)-等变 GATr。理想策略端到端等变，预期改善样本效率、参数效率和 OOD 泛化。",
+        "block_ids": [
+          "b000013",
+          "b000057",
+          "b000065",
+          "b000063"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "源采样：对观测 O=(X,Tee,g)，z0 ~ N(p^ee,σ^2 I3)⊗N(0,σ^2 I6)⊗U[-1/2,1/2]。平移块中心随场景刚体变换同移动，旋转块投影到 SO(3) 后为 Haar 源。",
+        "block_ids": [
+          "b000022",
+          "b000066",
+          "b000067"
+        ]
+      },
+      {
+        "text": "编码与流：点云每点编码成 PGA point token，末端位姿编码成四通道 point-plane token，夹爪走标量通道。观测历史经自注意力 GATr blocks 和 SE(3)-invariant FPS 压成 context。每个 z_t 动作步形成 query，与 context cross-attend，再经 equivariant temporal convolution 耦合动作步。",
+        "block_ids": [
+          "b000062",
+          "b000069",
+          "b000071",
+          "b000072"
+        ]
+      },
+      {
+        "text": "训练推理：沿直线 z_t=(1-t)z0+t z1，网络预测 endpoint z1，并转换成速度做 CFM 监督；推理从同一源采样，Euler 积分后 Gram-Schmidt 投影。由于源满足 A1、传输满足 A2，理想 ODE 流策略为 SE(3)-等变。",
+        "block_ids": [
+          "b000073",
+          "b000029",
+          "b000039"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "没有预训练基座；用专家演示从头训练。RLBench 四任务各用 10、50、100 条演示，三随机种子，最后五个 checkpoint 平均，在 100 个随机初始场景评估。真实机器人每任务 20 条遥操作演示，在 10 个未见物体位姿各测一次。",
+        "block_ids": [
+          "b000084",
+          "b000096"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RLBench Unplug Charger 的 50 条演示实验中，GARLIC 成功率为 56.5±3.4%，高于 PFM 的 50.4±2.7%。",
+        "block_ids": [
+          "b000086"
+        ],
+        "benchmark": "RLBench",
+        "task": "Unplug Charger",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "GARLIC",
+        "value": 56.5,
+        "baseline": "PFM",
+        "baseline_value": 50.4,
+        "condition": "50 demonstrations"
+      },
+      {
+        "text": "RLBench Water Plants 的 50 条演示实验中，GARLIC 成功率 81.3±1.5%，高于所有 100 条演示基线中的最好值 DP3 73.3±6.2%。",
+        "block_ids": [
+          "b000086"
+        ],
+        "benchmark": "RLBench",
+        "task": "Water Plants",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "GARLIC",
+        "value": 81.3,
+        "baseline": "DP3",
+        "baseline_value": 73.3,
+        "condition": "50 demonstrations"
+      },
+      {
+        "text": "在 Unplug Charger 上加入随机 SE(2) 场景刚体变换后，GARLIC 的 OOD 相对 ID 成功率只下降 1.2 个百分点；DP3 和 PFM 的 OOD 性能大幅下降。",
+        "block_ids": [
+          "b000090"
+        ],
+        "benchmark": "RLBench",
+        "task": "Unplug Charger",
+        "metric": "success-rate gap",
+        "unit": "percentage points",
+        "method": "GARLIC",
+        "value": -1.2,
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "without fine-tuning"
+      },
+      {
+        "text": "真实机器人 Hang hat on rack 上，GARLIC 成功率 1.0，DP3 为 0.7。",
+        "block_ids": [
+          "b000095",
+          "b000096"
+        ],
+        "benchmark": "real-world Franka manipulation",
+        "task": "Hang hat on rack",
+        "metric": "success rate",
+        "unit": "rate",
+        "method": "GARLIC",
+        "value": 1.0,
+        "baseline": "DP3",
+        "baseline_value": 0.7,
+        "condition": "10 unseen object poses"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可用于 VLA/流式动作模型的世界系动作先验设计：先检查采样源是否随观测同变换；绝对平移噪声需锚定本体帧，旋转可用 Haar 源。对潜空间世界模型，也可用它诊断传输前分布误差，避免把源不兼容误归因于网络容量。",
+        "block_ids": [
+          "b000012",
+          "b000054",
+          "b000057"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文主要验证四个 RLBench 仿真任务、一个平面玩具任务和四个真实任务，覆盖范围有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000015",
+        "b000084",
+        "b000094"
+      ]
+    },
+    {
+      "text": "真实机器人每任务仅 10 次未见位姿测试，统计功效较低。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "SE(3) 等变主要是理想化策略图和理论条件，实际离散数值积分和网络近似仍可能引入残差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000063",
+        "b000039"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理具身操作中的生成式策略等变性和 flow matching 源设计，核心问题属于具身基础模型与生成式动作表示。",
+      "block_ids": [
+        "b000004",
+        "b000013",
+        "b000022"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "其可逆等变流源误差继承定理、兼容源规范形式和末端锚定/Haar源构造，可用于诊断和重构其他 SE(3) 条件生成策略、世界模型采样先验和动作 head 设计。",
+      "block_ids": [
+        "b000038",
+        "b000047",
+        "b000057"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.35371",
+    "version": 1,
+    "input_sha256": "2e6730dfb81800bbd8b9c6464d31f2ef23e0bc86550a6a0f7c4e0aedc04c7371"
+  },
+  "schema_version": "ohana-v61"
+}
