@@ -10993,5 +10993,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "9e05c7f837bae0d5a403dd8ef4c9584c96895f441fe0512f566c885406d5db37": {
+    "title_zh": "隐藏的正样本：为什么代码检索基准低估了模型质量",
+    "brief": "现有代码检索基准常将有效的替代实现标记为负样本，导致模型性能被低估且跨模型比较不稳定。作者提出用统一的LLM评判协议重新标注所有基准的Top-10结果，以消除标注不一致。在训练端，作者构建了一个由小LLM监督的重排序器，对3亿个启发式文本-代码对进行语义过滤，生成包含1.93亿高质量正样本的MegaCode数据集，并挖掘困难负样本用于对比学习微调。实验显示，在该统一评判协议下，MegaCode的0.5B微调模型平均MRR@10优于参数规模达8B的先前开源代码嵌入模型，而7B微调模型比最强基线高出4.6个百分点。",
+    "body_sha256": "bb7852b69090f9b320eb242b7528b57e9ef51beb4cb7b677a6fef4fe2a85404d",
+    "checksum": "e42989c2c0002ae3c87e9314618d8af076f0cacf392862807713c048fc455a87",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18616,
+      "output_tokens": 189,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9f3c9af31c2e0663c2ceb792d06b836f908b30ed28d5d51bdc4b8d477a002687": {
+    "title_zh": "点击过去：屏幕历史如何误导计算机使用智能体",
+    "brief": "现有视频流式计算机使用智能体（CUAs）常将屏幕历史直接拼接到当前帧输入模型，导致“点击过去”现象：即使界面已静止，旧帧中的目标位置仍会干扰坐标生成。作者通过注意力掩码分析发现，这种空间偏差主要源于预填充阶段早期视觉键对当前帧状态的污染，且单纯屏蔽解码阶段或丢弃历史均无法兼顾目标识别与准确定位。为此提出解耦定位方法：复用同一冻结模型进行两次独立调用，第一次仅利用历史确定点击目标身份，第二次仅基于当前帧结合原始指令完成精确坐标预测。在167个真实动态桌面录制测试中，该方法使Qwen3-VL-8B的准确率从加入历史后的9%恢复至81%，并将旧位置错误率降至0%，接近前沿闭源模型表现。",
+    "body_sha256": "40a8cdd2200ad4a1d371b5e47c4af9190e253fb621095d7b469baa22f4dbf612",
+    "checksum": "694fe5c03c1bb6d1be6750ba140c5c2d5a1148d80e04065d784d6d576376486c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12756,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "676486845074f4cb417adb4e8bd8e8e27ebaccc0f70e3908f6595ab0a25131b7": {
+    "title_zh": "ProgramBench Pro：编码智能体能否重建真实世界的 GUI 应用？",
+    "brief": "现有基准多测试基于既有代码库的修改、CLI 工具的黑盒重建或孤立的前端渲染，难以评估从零构建完整软件的能力。本文提出 ProgramBench Pro，要求智能体在八小时内通过黑盒接口探索参考应用，独立实现涵盖全栈 Web、桌面及终端 TUI 的五类成熟应用。评测以完整使用场景为单元，结合智能体验证器检查前端交互与确定性脚本校验后端状态，仅当所有检查点通过才算成功。实验显示，最强模型 Claude Sonnet 5.5 得分仅为 69.1，多数模型低于 35，表明当前智能体仍难胜任完整软件开发。分析指出，模型易遗漏复杂行为变体，且在视觉交互密集的桌面应用中表现不佳，常误判剩余时间与完成度。引入并行探索与差异验证的多智能体协作能显著提升行为覆盖率。",
+    "body_sha256": "24113618b284d236372c6f3b0fa5271562ef2bc96ab7885c584c97c2ab7b987d",
+    "checksum": "e5c21c171f6eb9d103ee8e98599578fa799d7b8df1db86235ba55fd4ed43b1a0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13211,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "563c78dcb79e09a7e92d09bc27f02586baf5729da81c836fb3fd6d3463027968": {
+    "title_zh": "DragAV：运动可控的联合音视频生成",
+    "brief": "现有联合音视频生成模型通常仅将运动信号注入视频部分，导致音频无法直接感知运动时序，声音与画面动作不同步。作者提出 DragAV 框架，核心改进是为视频和音频分别提供与其自身 token 对齐的运动信号。在视频侧，通过运动记忆 token 压缩轨迹条件以降低开销，并引入轨迹锚定的对应损失来强化注意力机制对轨迹的跟随；在音频侧，将轨迹的运动学特征编码为仅在音频帧率下可见的 kinematics token，使音频能直接获取时间对齐的运动信息。此外，为解决缺乏运动-声音配对数据的问题，构建了包含 500K 片段的 DragAV-500K 数据集及 DragAV-Bench 基准。实验表明，DragAV 在 DragAV-Bench 上显著优于现有方法，视频端点误差降至 7.65 像素，音频运动一致性得分达 0.406，事件时间误差降至 101 毫秒。",
+    "body_sha256": "9bc89d460943da1d5a19a82babc7ea9c4554da53a2dc317c6e74e577cd09e07d",
+    "checksum": "09ce5348807ba1c24c3df476ba0cd8ddc3c5d34e5bc14edb7f55eee45af5a52d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27390,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fe338dba279810d8cf107fa29641f8aa4fa640435660e95cfa2cefbe7eebca27": {
+    "title_zh": "RealQ-Bench：面向自主量子实验室核心任务的AI智能体评估基准",
+    "brief": "现有评测多聚焦于电路设计或单一校准环节，难以检验智能体能否从含噪实验数据中推断物理参数并闭环决策。本文提出RealQ-Bench，涵盖八类任务、20个量子实验室工作流，整合大规模处理器实测数据与数字孪生交互环境。其创新在于引入轨迹驱动的任务精炼机制，通过可执行验证器自动校验解是否符合数学约束与物理容差，而非依赖LLM评判。实验评估了14种模型配置，结果显示GPT-6.3 Astra在编译任务上表现完美，但在基于存档扫描的脉冲校准及测量推断任务中得分极低（平均仅0.2393），表明当前前沿模型在处理真实噪声数据进行参数估计时仍存在显著短板。",
+    "body_sha256": "50d02b9158d34a58850e46182de3cb7f5d162a4e48a737ecbf719a698c3d5bcd",
+    "checksum": "233ca75142a217c71ec339707f7f8164e01f268004509862e200561ad386db0d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 2353,
+      "output_tokens": 190,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7dae3e676da8780dfe131a2c3f5c9b005e4fc4896797a4c0bb9b9fa4c860e525": {
+    "title_zh": "UniMixer-V2：推荐系统中特征交互与序列建模的协同扩展",
+    "brief": "传统做法将特征交互与序列建模分离，导致两者难以联合优化且无法协同扩展。作者提出 UniMixer-V2，首先通过归一化机制和双轴异构混合器（DAHM）实现全局逐元素特征混合，替代了原 UniMixer 中复杂的 Sinkhorn-Knopp 迭代约束。接着，在 nUniMixer-Seq 架构中，利用 MixCross 模块将原始多行为序列直接注入每一层隐藏状态，使序列检索与当前层的特征交互对齐并共同训练。此外，设计 UI-nUniMixer-Seq 解耦用户侧计算以共享推理开销。实验显示，在快手广告场景中，nUniMixer 在不增加 GPU 的情况下使用户累计活跃天数提升 4.775%；在推送通知场景，nUniMixer-Seq 使日活用户提升 0.063%，而 UI-nUniMixer-Seq 相比 nUniMixer-Seq 在线推理 QPS 提升 45%。",
+    "body_sha256": "0a1283eb12d04582269fe42dadb299154af0f95e32a531f23439bacbdbd3007a",
+    "checksum": "3553206f0f5a0e69f8df28c474183f4cb3496200d34b0abd33ea929b970fec9e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27695,
+      "output_tokens": 249,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "95ea9a63fa59cf43d6364bd3efd852e7f26fae5ae311ad860d7029cc07aa48b7": {
+    "title_zh": "Ichnia：从通用深度研究到医疗深度研究",
+    "brief": "现有深度研究智能体在长周期任务中常因上下文压缩丢失关键证据，且通用搜索难以满足医疗领域对证据时效性和指南版本追溯的严格要求。Ichnia 针对此问题，引入结构化研究状态机制，智能体主动维护候选答案、支持及冲突证据和未决问题；在提交状态更新前，系统通过确定性校验器检查结构一致性及源可追溯性，确保证据链完整。此外，Ichnia-med 结合精选医学文献库与时间过滤检索工具，并经过多跳问答轨迹监督微调及强化学习训练，以优化搜索策略与证据综合。实验显示，35B 参数的 Ichnia-base 在 BrowseComp 上达到 88.1% 准确率，领先所有小于 40B 参数的同类模型；Ichnia-med 在 MedProbeBench 指南生成任务得分为 52.4/100，在 GuideEvo-Bench 指南修订任务得分为 20.8/100，均居紧凑模型首位并超越部分大参数开源模型。",
+    "body_sha256": "829d9fcd1d3a3a04e4400d7cce462c50b357c47a01dc98c9dbe92f577961f338",
+    "checksum": "4028774062dea6fba1ba5abbaf2109cb990cdcc5d8099f6399ad2e4f6348ef85",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13697,
+      "output_tokens": 259,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0bcfeeb2a0778d14722b94bee33e634887d500864353ad7893f3113a58570726": {
+    "title_zh": "LLScenes：从真实世界扫描中通过智能体建模的高保真3D场景数据集",
+    "brief": "现有方法如NeRF或SuGaR虽能合成新视图，但难以直接支持物体级编辑和物理模拟所需的显式几何结构。LLScenes利用多模态编码智能体在Blender中构建可编辑的3D模型，解决了这一痛点。智能体根据源图像估计相机位姿并建立初始布局，随后通过渲染与实拍照片对比轮廓、纹理及阴影差异，迭代修正网格、材质和光照，最终生成包含独立网格、材质和光源的原生Blender工程文件。该流程保留了原始相机轨迹，确保几何与视觉的一致性。在ScanNet++室内场景评估中，该方法生成的渲染结果与输入照片的平均PSNR达到17.96 dB，且重建表面与扫描点云的平均Chamfer距离仅为2.02 cm，证明了其在保持高视觉保真度的同时具备精确的空间几何结构。",
+    "body_sha256": "6f1aa7f389046636515d9cb2922ee93ad512d16fd2bf930ab75160d56be73e3e",
+    "checksum": "7581cb4c816f82efdf88fee6886a28bce2ac82d54829dd6704a699d57a391e70",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 4663,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3f3ae07bf33cbb282e28ba49a369ad200413f906873324431abfa188210b5026": {
+    "title_zh": "Hy World 3：迈向高分辨率、大规模且可编辑的三维世界生成",
+    "brief": "针对现有方法在高分辨率、大尺度及可编辑性上的不足，Hy-World 3 整合了生成器、重建器和组合器三大模块。其核心改进在于将预训练视频扩散模型迁移至新视角合成时，用基于6D相机位姿的位置编码替代时间索引，以解决空间记忆缺失问题；在3DGS优化阶段，摒弃直接拟合存在跨视图不一致性的生成图像，转而采用前馈高斯初始化结合参考引导修复策略，逐位置吸收全景信息以消除鬼影和模糊。此外，引入编程代理辅助场景分解与网格资产替换。在第三方人工评估中，Hy-World 3 生成的可探索3D世界在五个维度上均获最高平均分（3.07/5），显著优于 Hy-World 2.1 和 Marble 1.1-Plus，尤其在视觉纹理质量和几何质量上提升明显。",
+    "body_sha256": "3266f30a59d4c88b20653d2a8245b6f2ce9cde6308355fd8b2218d753bdb61ba",
+    "checksum": "2d0b04fdabceae66aa40bd425f95c7e488cc2998b063c892875f5385bcf37688",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8759,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e03b4e0a4d9fc8b52bcc7f4a6bf05902cbf44e8e579b2feb58cdc2cc31e0f487": {
+    "title_zh": "自管理智能体团队实现集体智能",
+    "brief": "现有主流多智能体系统通常将具体工作分配给整个团队，但把组织决策（如角色定义、团队规模调整）固定在设计阶段或交由单一协调者处理。这种中心化或静态的组织方式难以适应长周期任务中随进展动态变化的需求，导致协调效率低下。作者提出 Self-Managing Agent Teams (SMAT)，核心改进在于赋予每个成员平等的“组织者”权限。在执行过程中，任何成员都能根据实时情况自主决定招募新队友、让空闲成员休眠或唤醒待命成员，以及共同维护共享上下文（包括发布、检索、修订和删除笔记）。通过让组织行为与具体工作一样去中心化和动态化，SMAT 解决了传统方法在复杂任务中因信息滞后或结构僵化导致的协作瓶颈。实验表明，在 ProgramBench 上，SMAT 以比独立并行运行低 35% 的成本，平均超出 Union@16 基线 8.4 个百分点，证明了其能产生超越简单叠加的集体智能。",
+    "body_sha256": "c05132f143af174f8f434f833c055f0360109020a42f3d30a3b29813aa5b238b",
+    "checksum": "f1c797dc8f5ee0d917b584217e69ed151e4503a7a357c3bd68a611a9a1eb3bfd",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15070,
+      "output_tokens": 240,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
