@@ -1,0 +1,252 @@
+{
+  "research_types": [
+    "视觉世界模型",
+    "测试时规划",
+    "双向树搜索",
+    "模型预测控制",
+    "潜空间动作先验"
+  ],
+  "abstract_zh": "在每轮 MPC 有限的模型调用预算下，视觉世界模型中的前向搜索随着规划时域增长，可能错过能够到达目标的动作。从目标向后搜索可以提示怎样收尾，但误差会在多步反向预测中累积。本文证明，一个不完美的反向预测器（在一个 26.52M 参数辅助栈中占 20.12M 参数）就能在固定调用预算下提升规划。Moonwalk 从目标长出反向树，提出短动作后缀，并用潜空间邻近度在独立长出的前向树中筛选可附着的位置。在验证预算内，冻结前向模型重放最接近的完整候选连接，并与最佳纯前向分支竞争。在冻结的 DINO-WM 基准（PushT、PointMaze、Wall）上，Moonwalk 在 90 组匹配预算/匹配先验比较中的 83 组取得更高观察成功率（64 组在族内 Holm-Bonferroni 校正后仍成立，且只有一组显著失败；所有置信区间都依赖于每个环境的一次辅助训练）。在独立生成的 Fresh120 PushT 队列上，Moonwalk 在状态先验和目标条件先验下分别于 256 次调用/轮解决 69.4% 和 70.3% 的试验，对应最强前向基线在 1,250 次调用下的 69.2% 和 69.7%（六个前向分支范围为 54.7%-69.7%）。在 PushT 200 上，目标条件 KPIECE 在 256 次调用时领先（34.5% 对 28.2%），随后在约 43.5% 平台，而目标条件 Moonwalk 在 1,250 次调用时达到 57.0%。在 PushT 上，基于探测的开放环反向有效性随深度下降，但在 Moonwalk 筛选出的后缀条件下，将反向引导的附着点替换为随机同深度或只看目标的宿主选择，成功率分别下降 6.7 和 13.7 个百分点（在筛选列表内部随机打乱配对使成功率变化 0.8 个百分点）。在一项独立的默认成本消融中，带 fallback 的前向重放比选择最近潜变量对提高 7.3 个百分点。这些结果表明，近似反向预测似乎通过缩小需要尝试目标动作的位置来帮助规划，而前向重放负责评估生成的计划。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究如何在不改动预训练视觉世界模型 DINO-WM 的前提下，在每轮有限的模型调用预算里做模型预测控制，让智能体从当前图像观测到达目标图像。已有采样式优化器（CEM、iCEM）在 PushT 这类接触丰富任务上很耗调用；Forward RRT 和 KPIECE 更省调用，但只从当前状态向前扩展时，规划时域变长后仍可能找不到真正到达目标的短尾动作。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "双向搜索的直觉是从目标往回预测，但 DINO-WM 的前向预测器不可逆：同一个目标状态可能对应许多前驱状态；如果多步反向 rollout，误差会快速累积；固定预算下每多一次反向扩展或验证，就少一次前向探索。作者真正要解决的问题不是造一个精确逆动力学，而是如何把不准确的反向预测用于在哪里试什么尾动作的候选生成，同时不让反向误差直接进入最终执行的动作序列。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000005"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有方法是在潜空间中生长一棵 forward tree：从当前 latent 出发，用动作先验或采样优化器向前扩展，再以到目标 latent 的距离打分。这种方法的动作序列完全由前向搜索生成，因此如果目标需要先绕开、旋转或多次推挤，有限预算下搜索树容易只留下接近但不可达的分支。",
+        "block_ids": [
+          "b000007",
+          "b000015"
+        ]
+      },
+      {
+        "text": "Moonwalk 改为反向提出、正向验证。反向树从目标 latent 用 learned backward predictor 生成若干短动作链；它不要求反向状态完全准确，也不把反向状态直接接进计划。前向树独立从当前状态生长。之后只在共享 descriptor 空间里找附近节点，把反向动作链按时间顺序贴到前向节点历史之后，再用冻结前向模型重放完整动作序列并打分。这样反向模型只负责缩小候选集合，最终计划是否可行由前向模型评估。",
+        "block_ids": [
+          "b000010",
+          "b000060"
+        ]
+      },
+      {
+        "text": "同时，Moonwalk 保留最佳纯前向分支作为 fallback，并用剩余可执行步数上限控制计划长度，避免双向连接因为尾部错误、不可执行或预测漂移而比单独 forward 搜索更差。",
+        "block_ids": [
+          "b000010",
+          "b000025"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型输入是 RGB 图像和本体感知，经冻结 DINOv2 ViT-S/14 编码成 patch latent z_vis 和 proprio latent z_prop；动作按 5 个仿真子步打包成 macro block。冻结前向预测器 f_phi 根据最近若干帧历史 latent 和对应动作预测下一帧。为了比较树节点和目标，Moonwalk 用一个低维 descriptor 做最近邻，终态打分 C 是 visual latent MSE 加上 alpha 加权的 proprio MSE；PushT 主实验把 alpha 调到 0.1，导航环境保持 1.0。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000023"
+        ]
+      },
+      {
+        "text": "训练阶段冻结 released DINO-WM 的 encoder 和 forward predictor，只离线训练辅助模块：backward ViT g_theta 用 20.12M 参数，在反向排列的轨迹窗口上做 MSE 回归，学习给定后续 latent 和动作块预测前驱 latent；动作先验是小 rectified-flow MLP，包括状态条件 forward prior、backward prior 和目标条件 GC prior。PushT 辅助网络用除最后 1,000 episodes 外的 17,685 条离线轨迹训练。测试时反向树查询 g_theta，所有前向扩展、验证和 CEM rollout 都用 f_phi。",
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000032",
+          "b000067"
+        ]
+      },
+      {
+        "text": "每一轮 MPC 把调用预算分成 search 和 polish 两部分，Moonwalk 与 Forward RRT 都保留 30% 给 CEM polish；search 内再按 30% backward、15% verification、55% forward 分配。Phase 1 从目标 latent z_g 用 g_theta 和 backward prior 扩展反向树，节点保存从目标到该节点的动作链 A_v。Phase 2 从当前 latent z_0 用 f_phi 和 forward 或 GC prior 独立扩展前向树。",
+        "block_ids": [
+          "b000040",
+          "b000044",
+          "b000045",
+          "b000061"
+        ]
+      },
+      {
+        "text": "Phase 3 枚举深度和不超过有效规划长度的前向节点 u 与反向节点 v，按 descriptor 距离取 top 64；在验证预算内把反向动作链反转为时间顺序，从对应前向节点的历史重新经过 f_phi 重放，计算终态 C，和所有纯前向分支一起选最优 plan。Phase 4 用 CEM 扰动执行前缀，最多覆盖 5 个 macro block，更长尾段固定不动，重放并打分后只执行前缀。",
+        "block_ids": [
+          "b000048",
+          "b000054",
+          "b000060"
+        ]
+      },
+      {
+        "text": "所有 planner 共享有限时域边界：在 receding-horizon 的最后一轮，候选计划只能覆盖还能执行的动作块。Moonwalk 的连接计划平均更长，所以不施加这个约束会额外惩罚它；施加后，它不会因为给尾部不可执行动作打分而被拖低成功率。",
+        "block_ids": [
+          "b000026",
+          "b000135"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是公开 DINO-WM 的 PushT、PointMaze、Wall checkpoints，encoder 和 forward ViT 全冻结。Moonwalk 为每个环境训练约 26.52M 个辅助参数，包括 20.12M 的 backward predictor g_theta、各 3.20M 的 state 和 backward action priors，目标条件实验再加 3.66M 的 GC prior。辅助网络只使用每个环境的 released offline trajectories；PushT 使用 17,685 episodes 训练，最后 1,000 episodes 留出。评估采用统一有限时域协议和匹配预算。",
+        "block_ids": [
+          "b000067",
+          "b000032",
+          "b000004"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Fresh120 PushT 队列的状态先验下，Moonwalk 每轮 256 次模型调用达到 69.4% 成功率；对应最强前向基线 iCEM 需要 1,250 次调用才达到 69.2%，两者接近，说明反向后缀连接显著降低了到达同等成功率所需的调用预算。",
+        "block_ids": [
+          "b000004",
+          "b000089"
+        ],
+        "method": "Moonwalk（状态先验，256 calls）",
+        "metric": "success rate",
+        "task": "Fresh120 PushT",
+        "benchmark": "DINO-WM",
+        "condition": "每轮 256 次模型调用，状态先验，与 1,250 次调用基线比较",
+        "value": 69.4,
+        "baseline": "iCEM（状态先验，1,250 calls）",
+        "baseline_value": 69.2,
+        "unit": "%"
+      },
+      {
+        "text": "在 Fresh120 PushT 的目标条件先验下，Moonwalk + GC 在 256 次调用时达到 70.3% 成功率，而 iCEM + GC 在 1,250 次调用时达到 69.7%，表明优势不只来自状态先验，在目标条件先验下也成立。",
+        "block_ids": [
+          "b000004",
+          "b000089"
+        ],
+        "method": "Moonwalk + GC（目标条件先验，256 calls）",
+        "metric": "success rate",
+        "task": "Fresh120 PushT",
+        "benchmark": "DINO-WM",
+        "condition": "每轮 256 次模型调用，目标条件先验，与 1,250 次调用基线比较",
+        "value": 70.3,
+        "baseline": "iCEM + GC（目标条件先验，1,250 calls）",
+        "baseline_value": 69.7,
+        "unit": "%"
+      },
+      {
+        "text": "在开发用 PushT 200 上，目标条件 Moonwalk + GC 在 256 次调用时为 28.2%，低于 KPIECE + GC 的 34.5%；但随着预算扩大到 1,250 次调用，Moonwalk + GC 升到 57.0%，超过 Forward RRT + GC 的 47.8%，显示其收益在更高预算和更长规划深度下更明显。",
+        "block_ids": [
+          "b000004",
+          "b000085",
+          "b000089"
+        ],
+        "method": "Moonwalk + GC（1,250 calls）",
+        "metric": "success rate",
+        "task": "PushT 200",
+        "benchmark": "DINO-WM",
+        "condition": "开发用 PushT 200，目标条件先验，alpha=0.1，1,250 calls/round",
+        "value": 57.0,
+        "baseline": "Forward RRT + GC（1,250 calls）",
+        "baseline_value": 47.8,
+        "unit": "%"
+      },
+      {
+        "text": "在 PushT、PointMaze、Wall 共 90 组匹配预算和匹配先验的比较中，Moonwalk 在 83 组取得更高观察成功率，其中 64 组在 Holm-Bonferroni 校正后仍成立，且只有一组显著落后。",
+        "block_ids": [
+          "b000004"
+        ],
+        "method": "Moonwalk",
+        "metric": "higher observed success comparisons",
+        "task": "DINO-WM MPC planning",
+        "benchmark": "PushT, PointMaze, Wall",
+        "condition": "90 组 matched-budget、matched-prior comparisons",
+        "value": 83,
+        "baseline": "Forward RRT、KPIECE、iCEM",
+        "baseline_value": null,
+        "unit": "组"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把不准确的 backward model 当作短动作后缀的提议器，而不是最终轨迹来源，这一思路可用于其他冻结世界模型 MPC：当逆动力学很弱但 forward model 较可靠时，先预测目标附近的区域和收尾动作，再让 forward model 重放候选来过滤。对机器人操作中需要长尾动作、固定推理调用预算、或 VLA 测试时搜索缺少目标条件分支的情况，这种 proposal/evaluation 分离有直接迁移价值。",
+        "block_ids": [
+          "b000010",
+          "b000060"
+        ]
+      },
+      {
+        "text": "另一个可借用的工程点是有限时域 fallback：反向 latent 只用于选择附着点，验证预算用于完整 forward replay，同时保留纯前向最佳分支并限制最后阶段可执行动作数。对视频生成、世界模型 rollout 候选重排或短 horizon test-time optimizer 也有借鉴意义，尤其适合双向搜索容易生成过长、不可执行或误差累积候选的场景。",
+        "block_ids": [
+          "b000060",
+          "b000025",
+          "b000135"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究冻结视觉世界模型 DINO-WM 上的测试时树搜索、模型预测控制和动作先验学习，属于世界模型与具身基础模型中的核心规划问题。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000015"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "Moonwalk 的具体机制不完美反向预测只作 proposal、冻结前向模型验证、有限时域 fallback，对逆动力学不可靠但前向模型可靠的测试时规划问题有清晰迁移思路；但其证据主要来自 2D 确定性环境，跨世界模型族和真实机器人仍待验证。",
+      "block_ids": [
+        "b000010",
+        "b000060",
+        "b000137"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "全部结果基于冻结 DINO-WM 的三个 deterministic 2D 环境，调用预算为 256 到 1,250 次；尚未验证到随机环境、3D 接触丰富操作、真实机器人或其他视觉世界模型族。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000137"
+      ]
+    },
+    {
+      "text": "Moonwalk 需要每个环境额外训练约 26.52M 辅助参数，并在测试时维护 reference descriptors；500 次调用下 idle GPU 的 runtime 与 Forward RRT 接近，但更高预算下的 wall-clock 和 FLOPs 扩展没有 profiling。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000137",
+        "b000063"
+      ]
+    },
+    {
+      "text": "非反向控制和机制消融存在边界：部分研究使用 Fixed-10 或默认成本 alpha=1.0，训练 bundles 的 backward training steps 和 GC prior 训练时长混杂；未独立替换 suffix action content，也未测较长连接计划上的 forward drift 或优化器选择偏差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000137",
+        "b000097",
+        "b000127"
+      ]
+    },
+    {
+      "text": "主评估的置信区间和 Holm 校正主要反映任务与 planner seed 的变异；作者说明这些区间依赖于每个环境的一次辅助训练，三组训练 bundle 显示结果有方差，但混杂因素使得跨训练稳定性不能从正文主表中直接严格证明。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000004",
+        "b000130"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.34362",
+    "version": 1,
+    "input_sha256": "25ff6c4a55337370a4908ce11c2b25ec6a6a3ff6efa23926c1ad1c8962d5ed04"
+  },
+  "schema_version": "ohana-v61"
+}

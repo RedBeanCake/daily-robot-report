@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "VLA post-training",
+    "continual learning",
+    "agentic model selection",
+    "flow-matching policy tuning"
+  ],
+  "abstract_zh": "有监督后训练可以让通用 vision-language-action（VLA）策略学会新任务，但代价是先前技能可能被遗忘。作者提出 CHEF，据作者所知，这是首个通过在无需 rollout 的情况下估计遗忘程度，来为通用 VLA 策略选择后训练配置的 agentic 方法。对于每个任务，一个 large language model（LLM）agent 会提出如何组合和调节遗忘缓解措施。一个固定规则保留那些在 development layouts 上达到或超过最佳固定缓解措施成功率的候选配置，然后选择其中在先前任务已存 demonstrations 上造成 flow-matching loss 上升最小的配置。预注册实验使用在 LIBERO 上微调的 π0.5，以及由 coding agent 编写的 repair programs 产生的数据。固定缓解措施在三个 object-swap 任务上的排序并不一致。平均而言，CHEF 比 naive fine-tuning 学得更多且遗忘更少。与最佳固定缓解措施和 random search 相比，CHEF 达到了非劣的学习效果并保留了更多已有能力，同时探针计算量约为 random search 的三分之一。CHEF 为每个任务选出的配置也改善了 sequential learning，而从这些配置中蒸馏出的单一 recipe 在三个新任务上几乎没有学习效果。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是通用 VLA 策略在部署后遇到新任务变体时的有监督后训练问题。以 π0.5 在 LIBERO 上的微调策略为例，当熟悉场景中的物体位置交换时，策略虽然可以通过新任务数据修复该变体，但会破坏已经学会的其他操作能力。实验中，naive fine-tuning 在三个扰动 LIBERO 任务上平均把新任务成功率高约 15 pp，却把保留任务成功率高估为下降约 61 pp。核心困难不是单纯调学习率，而是既要让新任务学进去，又要让旧任务不明显退化。",
+        "block_ids": [
+          "b000008"
+        ]
+      },
+      {
+        "text": "现有缓解遗忘的方法大多依赖固定训练配方，例如 replay、KL anchor、ConSFT、RETAIN 等。这些机制各自改变了数据、输出约束、样本权重或 LoRA 更新强度，但通常需要人工预设力度。更麻烦的是，固定缓解措施在不同任务上的排序不一致：偏保守的配置遗忘少，但新任务学不好；偏激进的配置学得多，却破坏旧技能。如果每个候选配置都要在真实机器人或仿真器上做 rollout 来测保留任务表现，成本又很高。因此论文真正要解决的是：如何在不为每个候选执行保留任务 rollout 的前提下，为每个新任务选出一组配置，使其学习不弱于最佳固定缓解措施，同时估计的遗忘更小。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是：从若干已知 model-based remedies 中挑一个，固定它的强度，然后用成功率和保留任务表现决定是否采用。CHEF 改变的是选择方式。作者把每个新任务的后训练看成配置搜索：一个 LLM agent 负责提出候选配置，候选不仅包含单个 remedy，还可以组合 replay、KL anchor、ConSFT、RETAIN、学习率和训练步数。随后用一个固定规则评分：候选必须在新任务的 development layouts 上至少达到最佳固定缓解措施的学习增益，否则淘汰；在通过门槛的候选中，选择在保留任务已存 demonstrations 上 flow-matching loss 上升最小的配置。",
+        "block_ids": [
+          "b000010",
+          "b000036"
+        ]
+      },
+      {
+        "text": "这个设计背后的关键思想，是用策略自身 loss 的变化替代昂贵 rollout。对每个保留任务，作者已经存有成功 demonstrations。把新训练后的策略和原始策略在同一批样本、同一批噪声和 flow time 上跑一次 forward pass，计算 loss 上升 ΔL。若策略对这些旧任务样本的动作流预测明显变差，就认为旧任务成功率可能下降。这样遗忘估计只需要前向传播，不需要为每个候选重新做机器人或仿真器任务执行。Agent 的作用也不是最终裁决，而是根据 ledger 中的历史候选、成本和其他任务结果，提出下一步值得尝试的配置组合；最终取舍由固定规则完成。",
+        "block_ids": [
+          "b000034",
+          "b000011",
+          "b000056"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "配置空间包含六个可调项。第一是数据：只用 repair data，加入约 20% self-replay frames，或混合两个 repair programs。第二是 KL anchor 权重 λ，用于约束新策略的速度场不要偏离原始策略。第三是 ConSFT 初始温度 τ0，训练早期降低高损失样本权重，随 step 增加逐渐恢复到普通 fine-tuning。第四是 RETAIN 缩放 α，训练完成后把 LoRA 更新乘 α，即 θc=θ0+αΔθ。第五是学习率 η，第六是默认五 epoch 上的 step multiplier m。对 flow-matching 的 π0.5，每个样本是 50 步的 7 维动作 chunk，loss 是预测速度和 target velocity 的均方误差。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000048"
+        ]
+      },
+      {
+        "text": "每个候选只训练一次，固定 seed 1000 和完整训练 schedule。如果一个候选只与已有候选相差 RETAIN 的 α，可以直接复用已有 LoRA adapter，不重新训练。评分有两个估计量。学习估计 Ĝ 是在 60 个 development layouts 上的成功率减去 base policy 的成功率；这些 layouts 与最终测试 layouts 不重叠。遗忘估计 ΔL 则在保留任务已存 demonstrations 上计算：每条 demonstration 采样若干 action chunk、噪声 ε 和 flow time t，所有候选共用这些随机样本；分别用新策略和 base policy 跑 forward pass，取 flow-matching loss 的平均增加量。ΔL 越大，说明策略对旧任务成功轨迹的模仿能力退化越多。",
+        "block_ids": [
+          "b000052",
+          "b000053"
+        ]
+      },
+      {
+        "text": "搜索从固定 remedies 组成的 ledger 开始，包括 naive、tuned SFT、KL anchor 和 RETAIN。先在这些固定 remedy 中选 f⋆：只考虑学习估计在最佳固定 remedy 10 pp 以内的候选，再取其中 ΔL 最小的一个。f⋆ 给出学习 floor。之后进入两轮 agent proposal，每轮每个任务提出 3 个新配置，agent 会看到当前任务 ledger、其他任务 top 3 候选、配置规则、成本，以及固定规则使用的数值 floor。所有被探测过的候选都加入 ledger。最终在 ledger 中选满足 Ĝ ≥ Ĝ(f⋆) 且 ΔL 最小的候选，作为该任务的后训练配置。被选中的配置再用新 seeds 重训并在保留 layout 和最终测试 layout 上评估。",
+        "block_ids": [
+          "b000036",
+          "b000039",
+          "b000054",
+          "b000056",
+          "b000062"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验使用 LeRobot 版本的 π0.5 checkpoint，该模型已在四个 LIBERO suites 上微调过。新任务是 LIBERO-PRO 中三个 object-swap 扰动任务，分别来自 Spatial、Goal 和 Object suite。修复数据来自两个由 coding agent 写出的 repair programs：它们在仿真中监控 base policy rollout，当策略抓错物体或放错位置时，借助 simulator object poses 接管并执行正确抓取或放置，只保留成功 episodes。每个任务的主要 repair program 提供 21 到 42 条成功 episode，约 3,000 帧。每个新任务的 self-replay pool 则来自原始 LIBERO 任务中非保留任务上的成功 base rollouts。",
+        "block_ids": [
+          "b000058",
+          "b000059"
+        ]
+      },
+      {
+        "text": "训练只在 action expert 的相关 linear layers、action projections 和 time MLP 上加 rank 32 的 LoRA，vision-language backbone 冻结。优化器是 AdamW，batch size 16，学习率 warm-up 后 cosine decay，使用 NVIDIA A100。每个搜索在共享 round 0 的固定 remedy ledger 上开始，三个 CHEF 搜索和三个 random search 使用同一规则。最终 selected configurations 和 baselines 用 seeds 2000 和 3000 重训，并评估在保留任务初始状态与未泄漏的测试 layouts 上。",
+        "block_ids": [
+          "b000060",
+          "b000062"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在三项 LIBERO object-swap 训练任务的预注册平均比较中，CHEF 相对 naive fine-tuning 的 retention 高 +48 pp，95% CI 为 [+42, +54]，表明它显著减少旧任务遗忘。",
+        "block_ids": [
+          "b000066",
+          "b000068"
+        ],
+        "task": "three perturbed LIBERO object-swap tasks",
+        "metric": "retention relative to naive fine-tuning",
+        "value": 48,
+        "unit": "pp",
+        "baseline": "naive fine-tuning",
+        "baseline_value": null,
+        "condition": "preregistered average over three tasks and two retrain seeds",
+        "method": "CHEF"
+      },
+      {
+        "text": "在同一预注册设置下，CHEF 相对 naive fine-tuning 的新任务 learning gain 高 +19 pp，95% CI 为 [+10, +28]，说明保留能力的提升不是以牺牲新任务学习为代价。",
+        "block_ids": [
+          "b000066",
+          "b000068"
+        ],
+        "task": "three perturbed LIBERO object-swap tasks",
+        "metric": "learning gain relative to naive fine-tuning",
+        "value": 19,
+        "unit": "pp",
+        "baseline": "naive fine-tuning",
+        "baseline_value": null,
+        "condition": "preregistered average over three tasks and two retrain seeds",
+        "method": "CHEF"
+      },
+      {
+        "text": "相比 random search 使用同样的 selection rule 和同样候选预算，CHEF 的 retention 高 +6 pp，95% CI 为 [+1, +11]，learning gain 为 +7 pp，95% CI 为 [-2, +15]，达到预注册的非劣学习标准。",
+        "block_ids": [
+          "b000066",
+          "b000078"
+        ],
+        "task": "three perturbed LIBERO object-swap tasks",
+        "metric": "retention relative to random search",
+        "value": 6,
+        "unit": "pp",
+        "baseline": "random search",
+        "baseline_value": null,
+        "condition": "same selection rule, two agent/random rounds, three proposals per task per round",
+        "method": "CHEF"
+      },
+      {
+        "text": "在相同的搜索轮数和候选数量下，每次 CHEF 搜索中用于产生成功候选的训练开销约为 13.1 到 14.6 GPU-hours，而 random search 约为 34.2 到 49.6 GPU-hours，节省主要来自 agent 复用已有 adapter 和选择更便宜的 α rescaling 等候选。",
+        "block_ids": [
+          "b000078"
+        ],
+        "task": "CHEF versus random search probe budget",
+        "metric": "successful probe training cost",
+        "value": null,
+        "unit": "GPU-hours per search",
+        "baseline": "random search",
+        "baseline_value": null,
+        "condition": "same rule and same number of proposals per round",
+        "method": "CHEF"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借鉴的是用已存成功轨迹上的 action loss 上升作为 rollout-free retention proxy。对于 VLA 或具身基础模型的后训练，当每次评估旧任务都要机器人重置或长 rollout 时，可以在候选之间先用同一批保留任务样本和固定噪声做 forward pass，得到低成本排序；再用一个 learning floor 过滤掉学不会新任务的候选。这个思路可迁移到跨任务终身学习、WAM 策略微调，以及需要频繁模型更新的 agent policy 选择。",
+        "block_ids": [
+          "b000034",
+          "b000052",
+          "b000081"
+        ]
+      },
+      {
+        "text": "另一个有启发的机制是 agent-ledger 和固定规则分工：agent 不直接决定最终配置，而是读取历史候选、估计值、成本和其他任务 top candidates，提出组合与调节；固定规则负责用可审计的约束筛选。尤其当配置空间中有低成本操作，例如只改 RETAIN 的 α 就能复用 LoRA adapter 时，这种结构能让 agent 在少量 GPU-hours 内探索多个组合。",
+        "block_ids": [
+          "b000011",
+          "b000048",
+          "b000078"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "实验只验证了 π0.5 这一种 flow-matching VLA，并使用 LoRA action expert 与冻结 backbone；全量 fine-tuning 和 autoregressive VLAs 未在正文实验中被检验。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081"
+      ]
+    },
+    {
+      "text": "CHEF 的遗忘估计依赖保留任务已有成功 demonstrations。如果旧任务只能靠实时 rollout 评估、没有可用训练轨迹，ΔL 这条路线就不直接成立。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089"
+      ]
+    },
+    {
+      "text": "论文中的 search 主要面向三个任务共同选择配置，未测试单任务搜索、不借助其他任务 ledger 的设定，也未比较除 LLM agent 之外的非 agent proposer。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000078"
+      ]
+    },
+    {
+      "text": "从分析角度看，CHEF 的收益高度依赖任务内 repair data、development layouts 和固定 remedy ledger。蒸馏出的单一 recipe 虽能迁移部分 remedies，但在新任务上几乎没有学习增益，说明方法更支持逐任务配置选择，而不是自动产生通用配方。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000087",
+        "b000088"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理通用 VLA 策略的后训练、灾难性遗忘、per-task hyperparameter/config selection 和 LLM agent 驱动的模型选择，属于具身基础模型、策略学习和 agent systems 的核心交叉问题。",
+      "block_ids": [
+        "b000008",
+        "b000010",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出的关键机制是用保留任务已存 demonstrations 上的 flow-matching loss 增加量做无 rollout 遗忘估计，并以 learning floor 约束候选；该机制可迁移到 VLA 终身学习、世界模型策略评估或 agent policy post-training 中，当机器人 rollout 昂贵而需要低成本候选排序时尤其有借鉴价值。",
+      "block_ids": [
+        "b000034",
+        "b000052",
+        "b000078"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.33472",
+    "version": 1,
+    "input_sha256": "6a567972a0f71ee56786b98c0c4002566aae235cabcb645e8b7faf0043afba76"
+  },
+  "schema_version": "ohana-v61"
+}
