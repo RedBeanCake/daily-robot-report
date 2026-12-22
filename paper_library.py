@@ -192,6 +192,7 @@ class Library:
             for row in json.loads(path.read_bytes()):
                 self.rows[row["id"]] = row
         ledger_day = date.fromisoformat(ledger_day or today).isoformat()
+        self.ledger_day = ledger_day
         self.run_path = self.root / "runs" / (ledger_day + ".json")
         self.run = read_json(self.run_path, {"date": ledger_day, "selected": [], "sent": False, "new": []})
 
@@ -202,7 +203,8 @@ class Library:
     def working_rows(self):
         if self.backfill_ids is not None:
             return [self.rows[pid] for pid in self.backfill_ids]
-        return [row for row in self.rows.values() if not row.get("backfill_only")]
+        return [row for row in self.rows.values() if not row.get("backfill_only")
+                and row["archive"] <= self.ledger_day and row["date"] <= self.ledger_day]
 
     def note(self, stage, outcome, count=1):
         stats = self.batch.setdefault("events", {}).setdefault(stage, {})
@@ -251,7 +253,8 @@ class Library:
             v = p.get("version")
             if old and (v or 0) < (old["version"] or 0):
                 continue
-            if historical and old and old["archive"] > p["announcement_date"]:
+            if old and (old["archive"] > self.ledger_day or
+                        historical and old["archive"] > p["announcement_date"]):
                 continue
             content = hashes(p)
             if old and v == old["version"] and (content == old["content_hashes"] or

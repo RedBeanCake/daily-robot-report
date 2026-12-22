@@ -48,6 +48,7 @@ class ArxivClient:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "daily-robot-report/arxiv-collector-v2 (+https://github.com/RedBeanCake/daily-robot-report)"
+        self.restricted = False
         self.next_request = 0
 
     def get(self, url, params=None):
@@ -63,6 +64,8 @@ class ArxivClient:
                 response = error.response
                 if response is not None:
                     status = response.status_code
+                    if status in (401, 403, 429):
+                        self.restricted = True
                     if status not in (408, 429) and status < 500:
                         raise
                     retry_after = response.headers.get("Retry-After", "")

@@ -47,3 +47,83 @@ class LibraryDayTests(unittest.TestCase):
             self.assertEqual(getattr(remaining_fetch_budget(history), metric), 10)
         for key in ("stop_reason", "restricted", "exhausted"):
             self.assertIsNone(remaining_fetch_budget([dict(batch, **{key: True})]))
+
+    def test_local_exhaustion_is_not_a_global_stop(self):
+        for reason in ("request", "byte", "time"):
+            history = [dict(http_requests=100, downloaded_bytes=1024**3, elapsed_seconds=1500,
+                            exhausted=reason, stop_reason=None)]
+            self.assertEqual(remaining_fetch_budget(history).max_requests, 100)
+            self.assertIsNone(remaining_fetch_budget(history * 4))
+            history[0]["restricted"] = True
+            self.assertIsNone(remaining_fetch_budget(history))
+
+
+class CollectionGuardTests(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        from scripts import library_daily as daily
+        self.daily = daily
+        self.day = "2026-12-22"
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.lib = Library(self.root, "2026-12-23", ledger_day=self.day)
+        self.collect = self.enterContext(patch.object(daily, "collect"))
+        self.sleep = self.enterContext(patch.object(daily.time, "sleep"))
+        self.row = dict(id="2612.00001", announcement_date=self.day,
+                        announcement_type="new", categories=["cs.RO"])
+        self.empty = dict(dates=[self.day], papers=[], warnings=["RSS cs.RO: PRIVATE"])
+
+    def test_cross_day_excludes_future_queue_and_retries_empty(self):
+        self.collect.side_effect = [self.empty, dict(dates=[self.day], papers=[self.row])]
+        self.lib.rows["later"] = dict(date=self.day, archive="2026-12-23")
+        self.assertFalse(self.lib.working_rows())
+        self.assertEqual(self.daily.checked_collection(self.lib)["papers"], [self.row])
+        self.sleep.assert_called_once_with(60)
+        for call in self.collect.call_args_list:
+            self.assertEqual(call.kwargs["through"], self.day)
+        self.assertNotIn("PRIVATE", str(self.lib.run))
+
+    def test_empty_day_blocks_archive_models_and_delivery(self):
+        from unittest.mock import patch
+        self.collect.return_value = self.empty
+        self.lib.run["selected"] = ["2612.00001v1"]
+        with patch.dict("os.environ", DASHSCOPE_API_KEY="mock"), \
+                patch.object(self.daily, "save_collection") as save, \
+                patch.object(self.daily, "model_client") as client:
+            with self.assertRaises(self.daily.CollectionError):
+                self.daily.daily(self.lib, self.root)
+            save.assert_not_called()
+            client.assert_not_called()
+        with patch.object(self.daily.requests, "post") as send:
+            self.daily.notify(self.lib, self.root, "unused", "unused")
+            send.assert_not_called()
+        self.assertEqual(self.collect.call_count, 2)
+        self.assertNotIn("PRIVATE", self.lib.run_path.read_text())
+        self.assertEqual(self.lib.run["collection_attempts"][-1]["status"], "empty_day")
+
+    def test_stale_or_replacement_only_does_not_pass(self):
+        for row in (dict(self.row, announcement_date="2026-12-21"),
+                    dict(self.row, announcement_type="replace")):
+            self.collect.return_value = dict(dates=[row["announcement_date"]], papers=[row])
+            with self.assertRaises(self.daily.CollectionError):
+                self.daily.checked_collection(self.lib)
+
+    def test_future_day_is_rejected_without_retry(self):
+        self.collect.return_value = dict(dates=["2026-12-23"], papers=[self.row])
+        with self.assertRaises(self.daily.CollectionError):
+            self.daily.checked_collection(self.lib)
+        self.sleep.assert_not_called()
+
+    def test_no_extra_poll_after_restriction(self):
+        def restricted(client, *args, **kwargs):
+            client.restricted = True
+            return self.empty
+        self.collect.side_effect = restricted
+        with self.assertRaises(self.daily.CollectionError):
+            self.daily.checked_collection(self.lib)
+        self.sleep.assert_not_called()
+
+    def test_weekend_accepts_previous_announcement(self):
+        lib = Library(self.root, "2026-12-26")
+        self.collect.return_value = dict(dates=[self.day, lib.today], papers=[self.row])
+        self.assertEqual(self.daily.checked_collection(lib)["dates"], [self.day])
+        self.sleep.assert_not_called()
