@@ -54,7 +54,7 @@ score 达到 {threshold} 分时还必须提供 title_zh（中文标题）。其�
 
 @dataclass(frozen=True)
 class FilterConfig:
-    model: str = "qwen3.7-flash"
+    model: str = "qwen3.8-flash"
     batch_size: int = 40
     temperature: float | None = None
     recommendation_threshold: int = 8

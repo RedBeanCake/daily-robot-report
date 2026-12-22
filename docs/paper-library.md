@@ -60,9 +60,8 @@ R 或 T 为 5 的有 75 篇，双 4 有 38 篇，单 4 加有效强信号有 1 �
 
 1. 两个 PR 人工审查合并、确认阅读页已部署后才可开启。沿用 DASHSCOPE_API_KEY、FEISHU_WEBHOOK。
    生产 L1 打分使用 qwen3.8-flash，按北京区正式模型配置的未折扣单价预留和结算。
-   仅补译旧记录标题仍使用 qwen3.7-flash；LIBRARY_L1_INPUT_CNY、LIBRARY_L1_OUTPUT_CNY
-   继续提供其每百万 Token 的人民币预留单价。
-   建议配置缓存密钥。LIBRARY_L2_LIMIT 允许 1–100，默认 100。LIBRARY_DAILY_CNY 默认 30。
+   中文标题补译复用同一模型及费率，不再读取独立的标题单价变量。
+   建议配置缓存密钥。OHANA_L2_LIMIT 允许 1–100，默认 100。LIBRARY_DAILY_CNY 默认 15。
 2. 经人工批准，等旧任务结束，在下一公告日前设置仓库变量 PAPER_LIBRARY_ENABLED=true。
    仍使用 daily.yml 原串行组、北京时间工作日 10 点及 main 检出。留空 ID 才进入新流程。
    指定 ID 仍走旧的人工入口。避免与手动采集实验、其他访问 arXiv 的任务重叠。

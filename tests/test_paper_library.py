@@ -80,6 +80,7 @@ class LibraryTests(TestCase):
         self.titles()
         self.titles()
         self.assertEqual(len(self.client.requests), 1)
+        self.assertEqual(self.client.requests[0]["model"], "qwen3.8-flash")
         self.assertEqual(json.loads(self.client.requests[0]["messages"][1]["content"]), {"0": first["title"]})
         self.assertEqual(self.lib.run["l1"]["paid_requests_attempted"], 1)
         self.assertEqual(summary_row(first)["title_zh"], "合成论文")
@@ -245,7 +246,7 @@ class LibraryTests(TestCase):
             data = {"papers": [dict(index=1, title_zh="测试论文", relevance=5, inspiration=4,
                 topic="世界模型", contribution="方法", inspiration_reason="机制", uncertain=False,
                 uncertainty_reason="", excluded=False, exclude_reason="")]}
-            return SimpleNamespace(model="qwen3.7-flash", usage=SimpleNamespace(prompt_tokens=900, completion_tokens=100),
+            return SimpleNamespace(model="qwen3.8-flash", usage=SimpleNamespace(prompt_tokens=900, completion_tokens=100),
                                    choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(data)))])
         client = Client(complete)
         client.api_key = SECRET

@@ -72,7 +72,7 @@ class DailyDeliveryTests(unittest.TestCase):
         calls = self.create.call_args_list
         self.assertEqual([len(self.submitted_ids(call)) for call in calls], [10, 10, 3])
         for call in calls:
-            self.assertEqual(call.kwargs["model"], "qwen3.7-flash")
+            self.assertEqual(call.kwargs["model"], "qwen3.8-flash")
             self.assertEqual(call.kwargs["extra_body"], {"enable_thinking": False})
             self.assertEqual(call.kwargs["timeout"], 90)
 

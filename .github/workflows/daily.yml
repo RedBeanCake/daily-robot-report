@@ -133,8 +133,6 @@ jobs:
           LIBRARY_ANALYSIS: ${{ vars.OHANA_ANALYSIS || 'v61' }}
           DAILY_CNY: ${{ vars.LIBRARY_DAILY_CNY || '15' }}
           L2_LIMIT: ${{ vars.OHANA_L2_LIMIT || '100' }}
-          L1_INPUT_CNY: ${{ vars.LIBRARY_L1_INPUT_CNY }}
-          L1_OUTPUT_CNY: ${{ vars.LIBRARY_L1_OUTPUT_CNY }}
         run: |
           umask 077
           python -m scripts.library_daily update
