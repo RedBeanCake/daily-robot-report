@@ -11123,5 +11123,128 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "8d34dec28bf2ecf22dad3f5d8e8d2dc8acd232ef0d1d9c16b0aa6033189337fb": {
+    "title_zh": "SciDet-Bench：学术写作中AI生成文本检测的基准测试",
+    "brief": "现有评估多聚焦单一生成或对抗改写，难以区分不同学术写作任务对可检测性的影响。作者构建 SciDet-Bench，以同一批人类段落为源，让8个LLM执行直接重写、笔记扩写、续写和主题生成四类任务，再用6种humanizer独立改写生成结果，形成受控对比链。实验发现27个检测器中仅3个在5% FPR下总体召回率超50%，且模型修改既有散文或扩写技术笔记时最难检出。RepreGuard在全部6种改写下的联合召回率最高，仅为22.1%，表明针对单个攻击工具的鲁棒性无法代表整体表现。",
+    "body_sha256": "78e73bd583e3df397ae605b5a65711101886870afee513c9f430d95628f3d724",
+    "checksum": "cf186d0404984b7c9b86e54e7b2469f96ac4db438c3063a19dc870a45f3d762d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27827,
+      "output_tokens": 179,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aa14ca81bec8bcd0bcc4042a9392dba9b8104780b7c0eb1d206346e255ffc3a5": {
+    "title_zh": "权重空间编程无法取代思考，但能决定何时思考：可操控激活微调解码",
+    "brief": "现有混合推理模型在直接回答与深度推理间存在精度与成本的权衡。此前研究试图通过权重空间编程（WSP）或激活引导来弥补这一差距，但实验表明这些方法单独使用均无法闭合“思考间隙”，最佳效果仅提升2个百分点。为此，作者提出SAND算法：首先计算仅在难题上区分两种模式的“思考引导向量”；推理时并行生成普通与引导后的非思考草稿，若两者答案一致则直接输出，不一致时才触发完整的思考模式。这种机制将推理决策转化为轻量级的一致性检查。在Qwen3-1.7B的GSM8K测试中，SAND恢复了87%的思考间隙精度，同时比全量思考少生成41%的token，证明了以极低成本按需调用复杂推理的有效性。",
+    "body_sha256": "17bb8558ab7e588010d4a8b12a46abe4b66e78617689cec76f1797da9bc5bd63",
+    "checksum": "1a6a214b53e18fb8254ff4b85e9b600e49c93985a65a1e2a7b8e4fed087bd64d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17804,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ef3754ce0c962e70105e1a517eec3e22d8efa0c8561d6d900243b462bd86ac9c": {
+    "title_zh": "在约束下做对：评估与提升大语言模型的创造力",
+    "brief": "现有LLM创造力基准多仅评分正确性，未对比无约束基线且对题目扰动敏感。作者基于心理学“受约束的问题解决”定义，构建Omega-Constraint和Omni-MATH-Constraint，通过禁用参考解法、限制长度或字符来关闭常规路径，并引入工具、威胁等情境因素。实验发现模型在约束下准确率显著下降，常以新名称复用被禁方法。为改进此问题，作者提出Proposer-Composer Harness (PCH)，模拟创意过程的两阶段：小模型作为proposer生成候选（原型），大模型作为composer将其发展为符合约束的答案。结果显示，PCH能显著提升模型在多重约束下的表现，如在Omega上使OLMo-2-32B的准确率从4.5%提升至61.7%，远超同等计算量的重复采样。",
+    "body_sha256": "d16173147e0509719080443fe974f969ad9fb0057c3c5a225451f7c2558619dc",
+    "checksum": "f7c1b8494544bfa9951a0ae8fe011bfc86702970277dcbc08aff8b180ff3d23b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22142,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f0e141153426da8b28100ffa8747bdc83ee311f1cb91771cf66c22eedc185f9d": {
+    "title_zh": "INTELLECT-4：面向长程智能体任务的统一后训练栈",
+    "brief": "当前开源模型在长程智能体任务上的表现，往往受限于后训练数据、执行环境与强化学习基础设施之间的脱节。作者基于 DeepSeek-V4-Flash-Base 构建了 INTELLECT-4，通过统一的后训练栈将数据生成、监督微调与异步强化学习深度耦合。核心改进在于让模型原生适配递归语言模型（RLM）架构，使其能够直接在持久化内核中编写 Python 代码来调用工具、压缩上下文并委托子任务，而非依赖外部框架的硬编码接口。这种设计解决了长轨迹训练中推理与训练不同步导致的效率瓶颈，以及多轮交互中的状态管理难题。实验表明，在 14 项智能体基准测试中，INTELLECT-4 在 13 项上优于同源基线 DeepSeek-V4-Flash-0731，并在 SWE-sweep 和 AutomationBench 等关键套件上取得开源模型最高分，确立了性能与推理成本的最佳平衡点。",
+    "body_sha256": "604eea9307a4b3228380891bb5fd15a6884a43dcd0d4af65b10e9c2fdc83e7f6",
+    "checksum": "740ffba3363f2fb0ebbfdff0b768fa109d77ee31e01af2e7cf4c369561acd787",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27239,
+      "output_tokens": 244,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cd1e4b4a65e445d32a5d02993a808d2b4ea42854d2d139d670653d9faf2e2fb8": {
+    "title_zh": "SyncStream: 隐式双视角视频流",
+    "brief": "现有方法要么依赖推理时的显式三维重建，要么将文本生成多视角与视频重角度任务割裂处理。SyncStream提出一种隐式自回归模型，通过共享KV缓存联合去噪两个视角，无需推理时重建即可同步生成双流视频。其核心改进在于训练流程：首先微调双向教师模型以支持两任务，经DMD蒸馏为少步因果学生；随后利用几何基础模型估计的相对位姿作为奖励，通过GRPO强化学习修正位姿偏差；最后再次DMD恢复画质。实验显示，在固定相机设置下，SyncStream的旋转误差仅为6.02度，低于MV-Forcing（7.43度），且稳态帧率达到后者的2.5倍，首帧延迟低于1秒。",
+    "body_sha256": "50ed0ead334d1d513b9f1455f1d58a5e174700ff6af23fe662f3c31fac78af2d",
+    "checksum": "10b0ae446af96e42d77095776e9bcd44d88f983c7ae4e4bf9e64a38d83c3cb9e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15656,
+      "output_tokens": 194,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "63ea5a1a5c63b03016ed3d17052f044c21d806a06e0f8051dafd997ee9cea0db": {
+    "title_zh": "无除法结式、全密度模子集和以及椭圆曲线上的代数 syzygies",
+    "brief": "传统做法中，计算低次多项式的结式通常依赖 Sylvester 或 Bézout 行列式展开，而求解模子集和问题则常使用受限于特定密度的中间相遇算法。作者利用 Grassmann-Plücker 关系简化了结式计算中的冗余项，并设计了共享核心的循环弧 Voronoi 合并树来处理子集和。通过消除除法操作，他们实现了在任意交换环上以最少乘法次数计算结式，并将验证电路的见证列大幅压缩；同时，该树结构能自适应地过滤中间和，从而在所有密度下高效求解子集和。实验与形式化证明显示，三阶首一多项式的结式仅需 12 次乘法即可算出，使得 256 位非原生椭圆曲线的零知识证明见证列从 817 个降至 219 个；此外，模子集和问题的时间复杂度被严格控制在小于 $2^{0.3400n}$，空间复杂度小于 $2^{0.2500n}$。",
+    "body_sha256": "b45920ed69666e39afccf3e708ad5f99d743ce7e83ed78b0273b2d2a02d622ab",
+    "checksum": "66c40a2ffb4a796b4d4c73d720d20630b2cc7f053d36ba88f6e0a15474016f56",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 35116,
+      "output_tokens": 265,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "98d9d6cf12fb3b4bf00617ff839e8205d608ecf456e15993291b8a56376813ed": {
+    "title_zh": "失忆编排：在小 Token 预算下的多模型智能体数学发现",
+    "brief": "现有自主研究系统主要采用单模型长程思维或依赖不断累积叙事摘要的多智能体循环。作者审计发现，尽管模型在超过50万Token时仍能精准检索信息，但连续对话历史会导致“框架锁定”，使智能体受困于早期错误假设并停止执行工具。为此，提出“失忆编排”方法，通过Context Shedding机制在任务交接时丢弃所有助手生成的自然语言叙述，仅保留确定性种子、可执行验证器和数值收据（约1.8k Token）。该架构协调五个异构模型家族运行短波次探索，利用不相交的结构透镜和跨模型伪证者进行验证。实验表明，该方法在每集中位输出97k Token的预算下，成功发现了将单调三次结式乘法次数从15降至12的新公式，并通过零导入Lean 4内核验证了2032个定理。",
+    "body_sha256": "9daeaf86c69dc224cc3f6e98d8dfd67e21bf310fc09a59f31d2a986fbd0899ad",
+    "checksum": "ee16e5ae99cc2a8b17a75f44de1f1e688fce9c2d9490a8518676b8b310ec48a9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14753,
+      "output_tokens": 220,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c89e8bc839fb0d5c631c3255407861aedeec1532fb7eeca525a343b39489fdec": {
+    "title_zh": "MiroHand: 用于第一人称视角手部重建的统一多模态模型",
+    "brief": "现有方法多依赖裁剪图像或单一传感器，难以统一处理异构的第一人称相机模型。MiroHand采用混合Transformer架构，融合全帧RGB、深度及相机内外参，提出射线对齐的虚拟相机表示：将手部锚点反投影为射线，在该局部坐标系中预测朝向与归一化距离，从而解耦焦距变化带来的尺度歧义，支持针孔与鱼眼镜头。世界坐标定位通过轻量残差适配器优化外部相机轨迹误差。实验显示，在ARCTIC等六个基准上，其绝对MPJPE达26.9毫米，世界空间重建误差显著低于HaWoR、FAH等基线，实现SOTA精度。",
+    "body_sha256": "01e8f8a4a467187382b4eed1e6a9f462ad1250b017dd878d5bd24f4e1623b3db",
+    "checksum": "b0a98e540861f1976240b8cd4a8bc4a1b2463e30a2cfd8a007c9e18af648d6c0"
+  },
+  "69684be4983ef93e601072bb388ab402c1a718842f117a50a20bb6dea6c443ce": {
+    "title_zh": "表格型 TD 算法沿绝对贝尔曼误差下降",
+    "brief": "传统观点认为，即使是在表格型设定下，TD 学习的期望更新也不是任何全局目标的负梯度，因此难以用经典优化理论解释其收敛性。现有分析多依赖 Bellman 算子的压缩映射性质或 ODE 稳定性，缺乏对单步更新严格下降的全局度量描述。本文发现并证明，期望异步表格型 TD 更新严格降低平稳分布加权的绝对 Bellman 误差（$BE_1$）。作者指出，只要被更新状态的 Bellman 误差不为零，任意步长下的单状态期望更新都会使 $BE_1$ 严格减小，这一单调性直接导出了标准条件下的收敛性证明。此外，该下降性质可被解释为在特定多面体信赖域内最小化 $BE_1$ 的支撑仿射模型。基于此，论文进一步推导了独立采样下 TD 的有限样本复杂度界。主要结果表明，$BE_1$ 是期望异步表格型 TD 的 Lyapunov 函数，且由该下降不等式导出的样本复杂度在均匀采样和奖励有界时，与已知最优的最大误差界具有相同的状态数和有效视界依赖阶数。",
+    "body_sha256": "61718223b5301886472d287ff491bf1bea5c49bf90b7aa001f10ddfb17fd97d4",
+    "checksum": "02abe6db93a7ba064cc801bb2067247f1c0864f289ac812bb06795853e0d9040",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13105,
+      "output_tokens": 273,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7bd3999ca00e4c0b76c4585c3b2e86ccca0e11ef06e6c84fb926edf3e4d4edcd": {
+    "title_zh": "GLANCE：临床问诊中的视线标注分析",
+    "brief": "以往评估医患沟通质量需人工逐帧标注视频，效率低下且难以扩展。现有自动化方法多依赖单一视角或简单规则，在自然诊室环境中鲁棒性不足。本文提出GLANCE管线，通过组合冻结的视线方向、目标估计模型及头部姿态特征，利用梯度提升树进行逐帧分类，并引入隐马尔可夫模型对双方联合状态进行时序平滑。这种设计旨在无需微调大型感知模型的前提下，从少量标注数据中实现可靠的“注视对方”与“注视屏幕”二分类。实验显示，在19个保留的临床问诊视频中，GLANCE与人工标注的一致性达到Cohen's kappa=0.60（准确率84.9%），其中视线目标线索和时序平滑是性能提升的关键因素。",
+    "body_sha256": "680920000c1246b0811459af02481745afc6a14a1c4db6167052f7a2edbfa786",
+    "checksum": "01622d5284b225b71a7b8025ef617321ae9323291a8a86fe99697773e7fce547",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7975,
+      "output_tokens": 190,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
