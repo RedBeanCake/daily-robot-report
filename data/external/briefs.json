@@ -10733,5 +10733,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "879b8e8fa17ffb5815a7a00ef852ebeed5956ba6e99dca872f470432df347d65": {
+    "title_zh": "RUABench: 面向机器人使用智能体的实时动态操作基准",
+    "brief": "现有操作基准在模型推理时暂停仿真，或通过事后重放延迟来评估，无法真实反映闭环交互中决策延迟对任务成功的影响。RUABench 构建了基于 Isaac Sim 的实时仿真基础设施，将物理模拟时间与墙钟推理延迟直接绑定，支持单臂/双臂及灵巧手等四种本体、73 个动态任务配置。其核心创新在于引入从离线到实时的四级渐进计时模式，并通过解耦高频物理与低频渲染、统一非阻塞接口及系统级运行时优化，确保多环境并发下的严格时序监控。实验表明，随着实时约束收紧，代表性机器人智能体性能急剧下降，深度推理带来的优势大幅压缩；而端到端策略虽响应快但泛化受限。该工作揭示了当前范式在动态环境中的时序瓶颈，为构建高响应的通用机器人操作提供了诊断性评测平台。",
+    "body_sha256": "a71da8d0b5065c8ba56c3c5ad536b28a88a0e7205804e07f163c30667c50386e",
+    "checksum": "debbae5ecdadc6b9f52a3c2d8611e07e4d9bcdeecce8ac12c43f7cb63d7bce1f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25755,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "663ed6c24f86aff7533d64a99a2aad5368c67a59e563904feee830d122f62e3e": {
+    "title_zh": "SuperServo：精确的 System 0 如何赋能机器人领域的 System 2？",
+    "brief": "现有机器人智能体多通过逐帧方向指令控制机械臂，导致执行频繁中断且效率低下。本文提出 SuperServo，让 System 2 规划带时间戳的三维路径点，利用最小加加速度原理生成平滑轨迹，并采用结合扰动观测器的计算力矩控制实现精准跟踪。这种设计使系统能在运动中动态修正计划，显著减少停顿次数并提升执行速度。在模拟方块放置任务中，该方法相比方向控制基线将耗时减少 75%，仅需单次规划即可完成；在受到 10 N 侧向推力干扰时，其均方根跟踪误差较标准计算力矩控制降低 94%。",
+    "body_sha256": "7c552b1daeb824346870640476091fc4689ff60add157b3a268634abcbf570be",
+    "checksum": "cd474f73c4c1e3b12c3c6362206ff13783510e6efbc2abe43dd6a7e573e19745",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12413,
+      "output_tokens": 175,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1dc51f6e3277e62ab9f8264b7c55c94f53fd17db791f651140e9e0c50f591f1b": {
+    "title_zh": "URA：数分钟内实现人形机器人运动追踪的通用真实世界适配",
+    "brief": "现有仿真训练的人形运动追踪器因动力学失配在实机部署时精度下降，通常需反复调整模拟器或仅针对单机器人微调。作者提出 URA，核心在于保留跨 61 种人形预训练的无特权 World-Action-Value (WAV) Transformer 作为可复用适配先验。该模型利用本体感知历史和物理描述符推断动力学，部署后仅需少量真实交互校准世界模型，并通过可微想象 rollout 优化自身策略或直接改进外部追踪器（如 GEAR-SONIC、ScaleBFM）。实验显示，在健康及老化的 Unitree G1 上，5–10 分钟的真实数据可将未参与校准动作的全局追踪误差降低 5–21%，证明跨形态预训练能高效提升通用与专用控制器的实机表现。",
+    "body_sha256": "85c1a0d404df062d327f93ff7078215ad69d0c10632f9888b13bf43c6cc22247",
+    "checksum": "83af45b2d0d3b4154c70164916aba14902dd4b0f58faf77e88da8dc427ae052f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10393,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c25271dddf001f20ca6ef700cfe9696b4adee97ede6df8b2d41e69202bd39445": {
+    "title_zh": "CyberPlayground：面向仓库级智能体漏洞发现的受控基准",
+    "brief": "现有漏洞发现基准多依赖已知CVE或简单注入，难以评估真实审计行为且存在数据污染风险。CyberPlayground通过在90个真实开源项目中合成501个新颖漏洞，构建了包含178个盲测任务的受控基准。作者改进了传统静态植入方式，采用项目感知的智能体合成技术，确保漏洞符合代码上下文并覆盖从局部到跨文件的复杂逻辑，同时引入多维变量（如规模、复杂度、子代理配置）以系统分析智能体行为。实验显示该基准极具挑战性，最强模型Claude Opus 5.5的验证召回率仅为61.7%。分析揭示主要瓶颈在于探索范围不随代码库规模扩展、已读代码中的识别失败以及早期发现后的过早终止，而非PoV构造能力不足。",
+    "body_sha256": "87169f412ae688814071d23f296c82d74c332f1e6d1eb3f85cfd8627b44be197",
+    "checksum": "863312ffee4868124dbfacaaf4fba3999ef4dacd725f4baa425ef6d6b733bf82",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18656,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "94984111eec507fd2d1a01712e1ab16bdd5e850161d4dfb58139a68e68aa93f4": {
+    "title_zh": "注意差距：解析全模态模型中的跨模态干扰与证据归因",
+    "brief": "现有全模态评测多关注整体视听理解，难以区分模型是否真正联合使用了不同来源的证据。作者提出OEABench，基于最小充分证据集原则，通过受控的视听合成构建5154个问题，涵盖视觉、语音语义、非语音声音及副语言属性。其核心改进在于将证据分为线索和答案两类，并设计反向任务以消除单模态捷径，同时标注错误选项的来源以细化分析。实验评估了17个模型，发现即便在视觉-语音关联表现强劲时，涉及非语音或副语言的联合推理准确率显著下降，且存在明显的方向不对称性。例如，Qwen2.5-Omni在非语音到语音任务中准确率达82.6%，但反向仅22.1%。此外，模型对缺失证据的弃权能力不均，且在冲突文本干预下极易产生幻觉，显示出严重的跨模态依赖缺陷。",
+    "body_sha256": "63dd6692e9280c9b5ed094ddab7cc3b27629053da68cdd7e50270df6af8459ae",
+    "checksum": "42988a4256f45b0119d796ff6e99e3476d9da61f96766641a5daf9f22d869903",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7841,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "663085288f99bc249c9dc30808bfa459b1b90b60a8d86d38c76aaae05ba37c6c": {
+    "title_zh": "Waifu2D：为你将插画动画化",
+    "brief": "传统Live2D绑定需艺术家手动切分图层并设置变形，工作量大；而图像生成视频模型虽能自动动画，但输出固定片段且无法交互。Waifu2D提出一种代理系统，以生成的视频为运动参考，通过“资产准备”和“渲染模拟”两阶段，将单张插画转化为可实时交互的2D角色。在资产准备中，利用VLM代理与图像模型构建分层纹理、骨架及物理参数，并通过迭代验证修复错误；渲染阶段则执行这些资产，结合残差物理实现自然动态。实验表明，相比See-through等方法，Waifu2D在保持线条清晰度和隐藏表面完整性方面表现更优，且能响应超出视频内容的交互输入（如面部捕捉），有效解决了开放词汇分解、遮挡顺序及非线性运动等挑战。",
+    "body_sha256": "f219fe33cddc42909b324a18cedac43e3d6dd403e43bba4def08bff9d60bf899",
+    "checksum": "6cf5779348a05a4509955757c3198772cb493678e313c1ef1a4b57b718140884",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13419,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3352aa85d6e13299633b896dc10a0a15727e3d231d9195b80e493fae2b7f2891": {
+    "title_zh": "解决任务还是构建意大利面式仓库？SpaghettiCodeBench：超越任务完成的代码库可维护性基准测试",
+    "brief": "现有编码智能体基准多关注即时测试通过，忽略了长期可维护性。本文提出 SpaghettiCodeBench，将从零构建与独立维护解耦：第一阶段由构建者在41轮累积需求下生成仓库，第二阶段由独立维护者在20轮预算内对冻结仓库及参考实现执行未来任务。该设计隔离了代码质量与维护者能力的影响。实验显示，尽管所有构建模型均能通过初始测试，但在后续维护中表现显著低于参考实现（Future Pass@20 仅为50.3%至76.0%，远低于参考的93.3%），且 Token Tax 高达1.09至1.95倍。分析表明，结构复杂度越高，维护成本越大，多数失败源于契约违规，证实了当前智能体倾向于构建难以维护的代码库。",
+    "body_sha256": "5ed0424da315c93eeb9b366c5765d1e03018bc405e3c33fa9f6a388a4bb4628b",
+    "checksum": "b788223ebb1c0983d1b0f38fe4228b8fbc0f5a1c0bf44699e3da094d70875e91",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13392,
+      "output_tokens": 213,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cb637e58407089c825eb861ee345e2be71af6b86e852fcf2cc0218eb7f2a74de": {
+    "title_zh": "Flash4DGS：用于动态场景渲染的快速且紧凑的 4D 高斯泼溅",
+    "brief": "现有动态高斯泼溅方法通常对每个高斯基元统一分配完整的四维球谐系数，导致大量冗余存储与计算。作者提出 Flash4DGS，通过验证门控机制按需激活外观容量。该方法从基础颜色出发，利用零点探测和跨视图梯度一致性生成候选系数更新，仅在联合渲染能显著降低未见观测损失时才正式启用该频带。这种设计避免了为静态或遮挡区域分配不必要的高阶项。在 Neural 3D Video 数据集上，相比同等迭代次数的均匀 4DSH 基线，该方法仅激活 6.4% 的非直流系数行，模型体积缩小 4.8 倍，PSNR 提升 0.86 dB，同时实现 1841 FPS 的高速渲染。",
+    "body_sha256": "a18fe53be54e4306330b8a7e04b8577c7e9ea65ae3315dec814942f5da139d4f",
+    "checksum": "8e8dbc344e512d751ca94a5c75717aba2d8b3b7217a03127783ea465a8275e1a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14804,
+      "output_tokens": 205,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "faac7aa6c4aa4da2bc980685e1eb883b49c2ced49fa7c51f03a8c7d8b534c0ff": {
+    "title_zh": "StateFlow: 建模视频世界模型中视线外状态的演化",
+    "brief": "现有端到端视频世界模型多依赖基于相机位姿的检索来维持静态场景一致，但缺乏显式的时间引导，难以预测视线外动态状态的有效演化。StateFlow针对此问题，在记忆机制上引入时空感知内存（STAM），通过联合计算相机位姿与时间距离，利用最远点采样策略选取覆盖度最高的历史帧作为固定预算的记忆，并保留全局时间索引以提供时序证据；在训练上设计两阶段课程，先通过视频拼接预训练模拟视线中断以学习通用状态演化，再在自建数据集上进行相机重访微调以实现平滑过渡。实验显示，在StateFlowBench基准测试中，该方法在五维平均分上达到0.619，比次优基线HY-World 1.5高出0.112，且在事件进展和返回状态一致性等关键指标上表现最佳。",
+    "body_sha256": "6fc557a0d8e40184188090ddd6b32059f403d69e8aec75280093a1ec17646b9f",
+    "checksum": "3adf61905c8596ffd37794f805d487b74229719dfb92221e365fd31f186ea463",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11792,
+      "output_tokens": 216,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dc40f0e7d5656fa8f9bffd1f67b154246d485f47e9549bc350ea4d09c7f84169": {
+    "title_zh": "GameCrafter：面向多玩法游戏世界生成的智能体框架",
+    "brief": "现有自动化游戏生成系统多聚焦于孤立资产或单一玩法，难以保证视觉场景在运行时真正可玩。GameCrafter 提出一种基于共享规范和产物依赖图的智能体工作流，协调 Tripo、Blender 和 Unreal Engine 等工具。该方法将外观与执行结构（如路径规划、碰撞代理、骨骼动画）联合建模，确保环境连通性与角色交互逻辑一致，并通过闭环视觉审查与自动试玩定位并修复特定环节错误。最终生成支持探索与 Boss 战斗共存、多视角切换的可编辑 Unreal Engine 项目。在十任务基准测试中，由 VLM 评判的综合得分为 87.77，优于最强基线 80.14；核心机制表现持平，主要增益来自美术与呈现质量（73.04 vs 52.81）。",
+    "body_sha256": "89e0d0c95fd3b791cf03ad7dd1e1a28a32f80e0f9c1307a6287c376c67d159e2",
+    "checksum": "49bb840f061893bfd7f94bd8041fc82fa9d492a1ba8060f4b32c5e0cf95a5d16",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8039,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
