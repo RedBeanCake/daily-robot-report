@@ -1,0 +1,232 @@
+{
+  "research_types": [
+    "具身操作策略",
+    "VLA",
+    "模仿学习",
+    "空间泛化",
+    "推理时适应"
+  ],
+  "abstract_zh": "在机器人操作领域，基于模仿学习训练的策略通常在分布内（ID）布局下表现良好，但在分布外（OOD）物体配置下会遇到困难。即使操作任务不变，将这些策略适配到新布局通常也需要大量额外数据收集和策略重训练。我们提出 ShiftBack，这是一种推理时方法，通过低成本的、协同调整机器人起始姿态和视觉观测，把冻结操作策略的输入拉回其训练分布。ShiftBack 首先从原始演示中的夹爪事件中提取抓取和放置的空间参考。在测试时，我们使用开放词表物体检测器（OWLv2）定位目标物体和放置目标，并利用标定的第三人称相机以及演示中的抓取和释放高度估计它们的空间位移，无需深度感知或额外人工标注。基于估计的位移，我们重新放置机器人臂的起始姿态，并平移第三人称图像，使目标物体对齐其在演示中的位置。一旦物体被抓取，对放置目标应用相同过程。在四个 LIBERO-Pro relocation suites 上，ShiftBack 将冻结 pi_{0.5} 的 OOD 成功率从 16/46/34/7% 显著提升为 74/70/50/17%，在 ID 布局上无可测量损失，改进效果也延伸到另外四个操作策略。在真实 Franka 机器人上，ShiftBack 在物体位置移动时使成功次数从 1/10 增加到 7/10，在放置目标移动时从 0/10 增加到 7/10，且不需要额外演示或重训练。代码和视频：https://github.com/ThoughtToTorque/ShiftBack。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文要处理已训练操作或 VLA 策略在物体、放置目标被水平挪动后输入出分布的问题：任务技能可能仍可用，但策略按旧像素和旧相对位置预测动作，导致抓空或放错。已有方法要么重训策略、改数据或架构，要么在推理时依赖规划器、VLM、深度和物体位姿。作者真正要解决的是能否只用原始演示、标定相机和开放词表定位，把冻结策略的输入映射回训练分布。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "核心是把输入变回去：若目标移动 Delta，就同时平移机器人起始姿态和反向平移第三人称图像，使目标回到演示像素、机器人回到相对演示位置；腕部相机随夹爪移动，不需要纠正。",
+        "block_ids": [
+          "b000012",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "由于物体和放置目标可能分别移动，方法在首次查询前处理抓取，在夹爪闭合后再处理放置，保持策略完整动作序列，而非直接规划到目标。",
+        "block_ids": [
+          "b000037",
+          "b000066"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "离线阶段从演示的夹爪命令找闭合和打开事件，取闭合和打开时夹爪位置平均值作为抓取、释放锚点，保存其三维坐标、像素和高度。这一步不需要物体位姿或人工标注。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052"
+        ]
+      },
+      {
+        "text": "推理时在首帧用 OWLv2 定位目标物体和放置表面，把检测像素对应的相机射线投到演示抓取或释放高度平面，与演示锚点投影相减，得到水平位移和图像平移量；位移小于 4 cm 不纠正。",
+        "block_ids": [
+          "b000053",
+          "b000054",
+          "b000055",
+          "b000056",
+          "b000057"
+        ]
+      },
+      {
+        "text": "执行时，先把起始姿态移动 Delta，再在每次策略调用前把第三人称帧平移回演示位置，腕部帧不变；若策略读取状态则同步减去 Delta。夹爪第一次闭合后，用释放锚点估计放置位移，把携带物体的手臂抬到演示过渡高度、按差值平移，并把后续图像平移切换到放置目标。",
+        "block_ids": [
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000064",
+          "b000066"
+        ]
+      },
+      {
+        "text": "该纠正正交假设下精确；透视相机在抓取平面近似，高度和远处物体会残留误差，因此起始姿态平移贡献更大。",
+        "block_ids": [
+          "b000037",
+          "b000039"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "本文不重训操作策略。模拟测试使用冻结 pi_{0.5}、pi_{0}、OpenVLA-OFT 和从头训练的 diffusion、ACT，在 LIBERO-Pro 四个 relocation suites 上按官方协议评估；OWLv2 在模拟演示首帧上微调。真实 Franka 用 40 条同布局演示微调 pi_{0.5}，并通过演示标定第三人称相机，OWLv2 不微调。",
+        "block_ids": [
+          "b000077",
+          "b000078",
+          "b000074",
+          "b000119",
+          "b000120",
+          "b000121"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-Pro object relocation 上，冻结 pi_{0.5} 成功率 16.2%，加上 ShiftBack 后升到 74.0%，净增 289 次（291 gained、2 lost），p 约 10^{-84}。",
+        "block_ids": [
+          "b000080",
+          "b000081"
+        ],
+        "task": "object relocation",
+        "benchmark": "LIBERO-Pro",
+        "metric": "success rate",
+        "method": "pi_{0.5} + ShiftBack",
+        "baseline": "pi_{0.5} frozen",
+        "value": 74.0,
+        "baseline_value": 16.2,
+        "unit": "%",
+        "condition": "official protocol, 500 episodes"
+      },
+      {
+        "text": "在 LIBERO-Pro spatial relocation 上，成功率从 46.2% 提升到 69.6%（132 gained、15 lost），说明放置侧纠正对目标面移动场景有效。",
+        "block_ids": [
+          "b000080",
+          "b000081"
+        ],
+        "task": "spatial relocation",
+        "benchmark": "LIBERO-Pro",
+        "metric": "success rate",
+        "method": "pi_{0.5} + ShiftBack",
+        "baseline": "pi_{0.5} frozen",
+        "value": 69.6,
+        "baseline_value": 46.2,
+        "unit": "%",
+        "condition": "official protocol, 500 episodes"
+      },
+      {
+        "text": "在 ID 标准布局上，object 套件成功率从 98.7% 到 97.7%，三个 seed 下差异约 ±1 点，支持该方法不损伤训练布局。",
+        "block_ids": [
+          "b000080",
+          "b000082"
+        ],
+        "task": "standard object suite ID retention",
+        "benchmark": "LIBERO-Pro",
+        "metric": "success rate",
+        "method": "pi_{0.5} + ShiftBack",
+        "baseline": "pi_{0.5} frozen",
+        "value": 97.7,
+        "baseline_value": 98.7,
+        "unit": "%",
+        "condition": "three seeds"
+      },
+      {
+        "text": "真实 Franka 上，当胶带仍在演示位置、托盘移动约 8.8 cm 时，冻结策略 0/10，ShiftBack 7/10，p=0.003。",
+        "block_ids": [
+          "b000125",
+          "b000126"
+        ],
+        "task": "tray moved",
+        "benchmark": "real Franka",
+        "metric": "successful trials",
+        "method": "pi_{0.5} + ShiftBack",
+        "baseline": "pi_{0.5} frozen",
+        "value": 7,
+        "baseline_value": 0,
+        "unit": "trials/10",
+        "condition": "placement target relocated"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最有可迁移性的机制是演示事件锚点加单相机平面投影位移，再协同平移状态和图像。对数据少但布局常变的 VLA 或冻结策略，可在不重训下把已知水平平移输入归一化；前提是相机标定可靠且目标不会选错。",
+        "block_ids": [
+          "b000012",
+          "b000031",
+          "b000050",
+          "b000055",
+          "b000069"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出方法目前只处理水平平移，不建模任意旋转或视角变化；第三人称相机必须保持在标定位姿，长时序任务只纠正阶段起点，且相似物体定位失败无法由阈值补救。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000014",
+        "b000105",
+        "b000128"
+      ]
+    },
+    {
+      "text": "实验显示 long suite 置信区间触及零，即使位移正确仍有多个任务接近失败；fine-tuned localizer 接近 oracle，但会混淆相似物体，错选时纠正会放大误差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000081",
+        "b000091",
+        "b000097"
+      ]
+    },
+    {
+      "text": "真实机器人只有单任务、三种布局、每种条件十次试验，支持可行性但统计强度有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000125",
+        "b000128"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究具身操作中 VLA/模仿学习策略的 OOD 空间布局泛化，涉及推理时策略适配、视觉观测校正和机器人操作部署。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000010",
+        "b000016"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是从演示夹爪事件提取抓取和释放锚点，用标定单相机把检测像素抬到已知平面估计位移，再同步平移机器人状态和第三人称图像。这个机制可迁移到数据少、布局频繁换动的冻结 VLA/操作策略，在目标只发生水平位移时避免重训；其合理性来自这些策略输出相对观测动作，而输入归一化能恢复 ID 相对关系。",
+      "block_ids": [
+        "b000012",
+        "b000031",
+        "b000032",
+        "b000050",
+        "b000055",
+        "b000069"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.32225",
+    "version": 1,
+    "input_sha256": "81902ba3efa2faff4c00ff0dfb704f50f23f424c150b11b96f529ec3373a3884"
+  },
+  "schema_version": "ohana-v61"
+}

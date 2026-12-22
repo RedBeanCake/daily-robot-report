@@ -1,0 +1,246 @@
+{
+  "research_types": [
+    "具身智能",
+    "VLA 操作策略",
+    "在线强化学习",
+    "Agent 教学与经验记忆",
+    "策略蒸馏"
+  ],
+  "abstract_zh": "预训练的视觉-语言-动作（VLA）策略能够处理常规操作，但精度关键阶段通常需要纠错经验。本文提出 PARIS，一种物理 agent-in-the-loop 的递归改进系统，把按需教学和无教师部署连接起来。一个在人工 warmup 标注上训练的阶段分类器，会在线上训练和部署期间切换 VLA 与轻量级 RL Token（RLT）策略。另一个请求头只在线上训练的关键阶段，对困难的 RLT 状态请求帮助。一个多模态教师 agent 观察场景、检查策略提案，并在物理反馈下执行短纠正。一个执行对齐接口记录接管和交接期间实际运行的动作。这些交互更新 RLT 策略以及任务记忆中存储的经验，而 VLA 和教师权重保持冻结。为了处理质量不一的纠正，本文复用已有 critic 估计教师-agent 优势，并据此调整严格为正的 teacher-action 行为克隆权重，同时对自主动作保留 VLA support regularization。部署时保留 VLA、RLT 和阶段分类器，没有教师调用和教师 token 成本。完整 PARIS 在四个物理任务族和模拟 peg insertion 中，从完整任务初始状态、教师禁用条件下取得 247/250 次成功，平均 98.8%，高于无人工纠正的几何支持行为正则化（GSBR）76.8%，以及任务微调基线策略 73.2%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文关注预训练 VLA 在高精度操作末段的失效问题。机器人可以把接头带到目标附近，但最后几毫米的微小错位、遮挡和接触扰动会让标称轨迹缺少可用纠正，导致插线、插座、光模块等任务失败。在线 RL 能利用纠正经验，但如果关键阶段一直由人判断和接管，操作负担会转移到人身上；让多模态教师全程参与又会增加推理和 token 开销，而且一次被老师救活的 episode 也不等于学生已经学会纠正。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "因此，作者真正要解决的是如何把关键阶段的 teacher correction 变成 student policy 的本地能力：什么时候求助、只学哪些实际执行过的动作、如何处理教师纠正质量不一，以及部署时怎样去掉教师调用。",
+        "block_ids": [
+          "b000007",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "PARIS 把 VLA、轻量 RLT 和教师 Astra 分成不同角色：常规阶段由 frozen VLA 控制，精度关键阶段由 RLT 控制。在线训练时，request head 只在预测为 critical 且容易失败的 RLT 状态请求 Astra 执行短纠正。这样教师不再全程接管，而是集中处理少量难状态；这些纠正再通过执行对齐的数据转成 RLT 的训练信号。",
+        "block_ids": [
+          "b000008",
+          "b000030",
+          "b000032",
+          "b000037"
+        ]
+      },
+      {
+        "text": "PARIS 还区分了教师上下文和学生输入。task memory 只用来改进后续 Astra 的纠正表现，不直接放进学生 actor；学生只从实际执行过的动作中学习。这样做能避免把未执行提案、过期回复或纯等待当成监督信号。对于质量不齐的教师纠正，PARIS 复用已有 critic，把教师动作窗和学生当前动作窗在同一状态下的价值差，转换成有界且严格为正的 BC 权重：好的纠正权重更高，差的纠正权重降低但不完全丢弃，GSBR 则继续约束自主动作不要明显偏离 frozen VLA。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000038",
+          "b000039",
+          "b000048",
+          "b000052"
+        ]
+      },
+      {
+        "text": "部署时去掉教师、请求头和 critic，只保留 VLA、RLT 和 phase classifier。因此，teacher-disabled success 能直接检验纠正经验是否已经转移到本地学生策略。",
+        "block_ids": [
+          "b000061"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时输入是相机观测和机器人状态 o_t，以及任务指令 ell。frozen VLA 给出特征 z_t 和参考动作 chunk bar a_t；RLT actor 把 z_t 和展平的 bar a_t 拼接投影，用 MLP 预测 H=10 个动作。每个动作包含 9 维末端位姿量，即 3D translation increment 和 6D rotation representation，夹爪命令仍由 frozen VLA 提供。phase classifier 使用 frozen VLA 特征和一个小型 MLP，区分 routine 与 critical：routine 阶段执行 VLA，critical 阶段执行 RLT。这个分类器由人工在 warmup 标注的关键阶段进入和退出边界训练，在线训练和部署都用它自动切换控制源。",
+        "block_ids": [
+          "b000028",
+          "b000029",
+          "b000067"
+        ]
+      },
+      {
+        "text": "在线训练时，request head q_omega(z_t) 与 RLT 共享 frozen VLA feature，经过 32D projection、LayerNorm、GELU 和二分类读出，预测当前自主状态是否发生在一轮 takeover 或 failure 之前。正窗口设为事件发生前 30 到 90 个执行步，末尾 30 步不作为启动自动请求的负样本，因此鼓励提前求助。请求只在预测为 critical 且没有 active intervention 时允许。Astra 收到 task memory、当前图像、测量位姿、VLA/RLT candidate c_t 和会话历史，可以复用候选前缀、修改提案或生成新的 corrective chunk；控制层验证并执行每段纠正，再返回新观测，让教师根据物理反馈继续调整。交接时未执行的建议被丢弃，系统重新获取观测后再恢复本地控制。",
+        "block_ids": [
+          "b000030",
+          "b000032",
+          "b000033",
+          "b000037",
+          "b000038"
+        ]
+      },
+      {
+        "text": "replay 只收录实际执行过的 command，并为每条 command 配上前后观测和控制来源。如果一个 chunk 只执行了前缀，就保留该前缀和执行后状态，不保留未执行 suffix。critic 以人工给定的 sparse terminal reward 学习任务价值，成功为 1、失败为 0。actor loss 汇总 critic Q 项、GSBR support penalty、weighted teacher BC 和辅助监督。对于完整且只来自 agent 的纠正窗口，target critic 比较教师实际动作窗和学生当前 chunk 的平均 Q，得到 advantage；advantage 经 sigmoid 映射成 0.5 到 1.5 的乘数，零优势乘数为 1，正优势提高 BC loss 权重，负优势降低但不归零。GSBR 对自主动作使用 8 个 frozen VLA reference samples 和 95% 分位 nearest-neighbor distance 作为 support radius，惩罚明显偏离 VLA 支持集的自主动作。",
+        "block_ids": [
+          "b000038",
+          "b000042",
+          "b000050",
+          "b000051",
+          "b000055",
+          "b000057"
+        ]
+      },
+      {
+        "text": "task memory 分为固定的 prepared context 和跨 episode 累积的 lessons/evidence。每 3 个训练 episode，系统复盘最近 3 个纠正 episode 和人工结果，更新 lessons/evidence；这些更新只用于后续 Astra 的上下文，不进入 RLT actor。部署保留 VLA、RLT、phase classifier 和 action adapter，关闭 Astra inference、memory retrieval、request head 和 critic；控制路由由 phase classifier 自动完成。",
+        "block_ids": [
+          "b000039",
+          "b000060",
+          "b000061"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验使用带腕部相机和固定视角相机、无触觉的自定义机械臂，控制频率 30 Hz。四个实体任务包括 wire assembly、optical-module insertion、Ethernet connection 和 Chinese two-pin plug insertion，模拟任务是在 Isaac Lab 中的 peg insertion。基座 pi_0.5 先在各任务 200-600 条演示上微调，既作为 VLA baseline，也作为 frozen backbone。在线训练用两张 RTX 4090，一张做 actor-critic 更新和推理，另一张异步提取 replay features 并生成 GSBR reference actions。warmup 收集人工标注阶段边界的 5000 transitions，并优化 20000 updates；之后在线最多再加 60000 updates，或 teacher-disabled success 达到 100% 时早停。人类在 warmup 标关键阶段边界，并给终局成功或失败评分。",
+        "block_ids": [
+          "b000065",
+          "b000066",
+          "b000067",
+          "b000069",
+          "b000071"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "主测试中，完整 PARIS 在四个实体任务族和模拟 peg insertion 上，从完整任务初始状态、关闭教师后成功 247/250 次，平均成功率 98.8%，比无人工纠正的 GSBR 192/250 的 76.8% 高 22.0 个百分点，比任务微调 pi_0.5 183/250 的 73.2% 高 25.6 个百分点。",
+        "block_ids": [
+          "b000068",
+          "b000073"
+        ],
+        "method": "Full PARIS",
+        "baseline": "GSBR, no corrections",
+        "task": "wire assembly, optical module, Ethernet, plug, peg sim",
+        "benchmark": "main task comparison",
+        "metric": "teacher-disabled success rate",
+        "condition": "full-task initial state, one final checkpoint, 50 attempts per method-task",
+        "value": 98.8,
+        "unit": "%",
+        "baseline_value": 76.8
+      },
+      {
+        "text": "按任务看，最难的光模块插入从 GSBR 无纠正的 14/50 提升到 PARIS 的 48/50；PARIS 在 wire assembly 为 49/50，Ethernet 和 plug 为 50/50，模拟 peg insertion 为 50/50。",
+        "block_ids": [
+          "b000068"
+        ],
+        "method": "Full PARIS",
+        "baseline": "GSBR, no corrections",
+        "task": "optical-module insertion",
+        "benchmark": "Table 1",
+        "metric": "successes per 50 teacher-disabled attempts",
+        "condition": "full-task initial state, final checkpoint",
+        "value": 48,
+        "unit": "successes/50",
+        "baseline_value": 14
+      },
+      {
+        "text": "人工纠正的 GSBR 作为高成本参考达到 249/250、99.6% 成功率；文中说明 249/250 与 247/250 之间 2 次成功的差距不足以证明两种系统等价，且结果来自单个 final checkpoint。",
+        "block_ids": [
+          "b000068",
+          "b000074"
+        ],
+        "method": "GSBR, human corrections",
+        "baseline": "Full PARIS",
+        "task": "wire assembly, optical module, Ethernet, plug, peg sim",
+        "benchmark": "main task comparison",
+        "metric": "teacher-disabled success rate",
+        "condition": "full-task initial state, one final checkpoint, 50 attempts per method-task",
+        "value": 99.6,
+        "unit": "%",
+        "baseline_value": 98.8
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "如果任务里有可执行动作和现成 critic/value 模型，而监督来自 LLM teacher、人类 demo 或 agent correction 且质量不齐，critic advantage 加权 BC 可能值得借鉴。它用价值差判断哪些实际执行过的教师动作更值得模仿，差的纠正仍保留弱监督，不额外训练奖励模型。",
+        "block_ids": [
+          "b000011",
+          "b000048",
+          "b000050"
+        ]
+      },
+      {
+        "text": "对 frozen VLA 加小型局部适配器的机器人策略，phase classifier 加 request head 的路由思路也有一定迁移价值：用轻量分类器判断何时需要 expensive planner 或 teacher 介入，而不是每步调用。前提是阶段边界能从 warmup 数据学到，且小模型能承接关键阶段的局部修正。",
+        "block_ids": [
+          "b000028",
+          "b000030",
+          "b000032"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "教师推理等待会拖慢在线训练。人类仍要在 warmup 标注阶段边界、给 episode 结果评分，并在教师释放控制后决定机器人能否继续。critic 加权依赖学到的价值估计，不能保证每条纠正的质量。作者还说明每个方法-任务只评测一个 checkpoint，缺少多次独立训练 run 的方差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000097"
+      ]
+    },
+    {
+      "text": "文中未报告完整部署栈的 wall-clock、token 成本或教师请求的真实开销；训练中的 correction session 数也不能直接换算成 token 或时间节省。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000061",
+        "b000086"
+      ]
+    },
+    {
+      "text": "主结果依赖单个 final checkpoint 和每任务 50 次测试，不能直接反映训练随机性或跨任务泛化能力；PARIS 247/250 与人工纠正 GSBR 249/250 之间差距很小，不能据此宣称两者等价。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000071",
+        "b000073",
+        "b000074"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未报告全栈部署延迟、教师 token 成本或训练 wall-clock 的完整测量。"
+    },
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "主结果未报告多次独立训练 run 的方差，且部分机制效果主要由消融实验给出。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身 VLA 操作策略、在线 RL 与 agent teacher 的纠正经验转移，涉及 VLA、RLT、phase routing、task memory 和 teacher-free deployment，与具身基础模型和 Agent 系统直接相关；其核心不是纯运动控制、硬件、自动驾驶或医疗机器人。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000008",
+        "b000014",
+        "b000065"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出了具体可迁移机制：用已有 critic 对实际执行过的 teacher correction 做 advantage 加权 BC，解决模仿目标质量不齐的问题；用 phase classifier 和 request head 把 expensive teacher 限制在难状态，降低部署推理开销。这些机制可迁移到具身策略从 LLM/人类/agent 纠错中学习的场景，但验证范围仍是有限操作任务和单 checkpoint，所以评分低于 5。",
+      "block_ids": [
+        "b000011",
+        "b000032",
+        "b000038",
+        "b000048",
+        "b000050"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.34830",
+    "version": 1,
+    "input_sha256": "89a4ce701ef70650110b0ed812ea6a2708ac6585bfe2b53ad19db8b128ae53ba"
+  },
+  "schema_version": "ohana-v61"
+}

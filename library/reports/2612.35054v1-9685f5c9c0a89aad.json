@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "VLA 策略记忆",
+    "比特分配",
+    "闭环评估",
+    "具身操作",
+    "码本学习"
+  ],
+  "abstract_zh": "机器人最应该精确记住哪些细节？只最小化动作误差，可能让视觉-语言-动作策略保存错误的信息。在 RoboMME 的 RouteStick 任务上，公开的 LTM-π 策略用一种压缩记忆完成了 128 集里的 53 集，用另一种完成了 17 集。更成功的那段记忆平均动作误差更高，但在机器人于每个 segment start 选择下一个目标时误差更低。我们通过比较反馈后仍存活下来的偏差与关键时刻可用的物理余量，推导出 closed-loop reverse water-filling。该规则用 (GJ/τ)^2 给 cue 误差的平方加权，结合动作敏感度 J、闭环增益 G 和有效容差 τ。当 G/τ 为常数时，该规则恢复动作一致分配。在模拟柜中用两个字节记忆时，偏向 route 而非 wrist 精度使窄轨上的无接触放置提高 52.1 个百分点，但在更宽导轨和更大 pin 上降低 10.4 个百分点。校准在评估前预测出每个 fixture 上得分最高的拆分，而动作误差在两个 fixture 上都偏向 wrist。当我们按后果同时加权 codebook 学习和编码时，对于数值 cue 以及在 16 个新 layouts 上从 video 读取 cue 的情况，排序也会反转。最终的设计规则是：把下一 bit 给反馈后其误差消耗可用余量最大那部分的 cue。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 VLA 机器人在演示记忆有限时该精确记住哪些线索，例如柜式放置里既要知道过缝位置又要知道手腕转角。现有 NativeMEM、VLA-ACL 这类做法用预测动作变化来选帧或剪 token，隐含假设动作误差小就等于任务后果轻。问题在于，记忆误差会不会导致失败，还要看误差发生在决策的哪一刻、控制器反馈能否把它抵消、以及到达约束点时还剩多少物理余量。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000021"
+        ]
+      },
+      {
+        "text": "这种偏差带来两个相互关联的困难。第一，平均动作误差可能误导排序：RouteStick 上更成功的 LTM-π 记忆平均动作误差反而更大，但它在 segment start 选下一目标时更准。第二，固定动作误差无法随环境几何变化：柜式任务里两种比特拆分在接触前发出相同命令，动作误差在窄轨和宽轨夹具上都偏向 wrist，但窄轨下更准的过缝位置能减少 rail contact，换到宽轨和大 pin 后更准的 wrist 才更好。论文要解决的技术问题是：在编码前用有限比特或学习码本分配精度，使反馈后仍消耗物理容差最少的线索得到更高精度，而不是单纯最小化动作误差。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近已有方法是在动作一致性的框架下压缩：保留能让 predicted actions 变化最小的视觉 token 或帧。作者认为这不够，因为它把动作空间和任务空间混为一谈：同一单位命令误差，在不同方向、不同控制器增益、不同余量下造成的成功率损失不同。新方法把误差后果拆成三段传播链：线索误差先改变命令，命令改变经闭环控制器后仍保留到关键约束的物理偏差，最后除以该偏差方向的容差。",
+        "block_ids": [
+          "b000007",
+          "b000018",
+          "b000026"
+        ]
+      },
+      {
+        "text": "于是每个线索的代价用 (GJ/τ)^2 乘上编码误差均方。J 是动作敏感度，G 是闭环增益，τ 是有效容差。若 G/τ 对所有线索相同，这套权重退回普通动作误差排序；若不同，就会出现动作误差和成功率排序反转。作者还强调评分时刻要放在每个 segment 的选择目标处，而不是平均整段动作，因为一次错误如果只发生在无关后续查询，其后果可能被高估或低估。第三个想法是把同一原理从比特分配推进到码本学习和编码：训练时加权，编码时也加权，让夹具几何决定应保路线还是保手腕。",
+        "block_ids": [
+          "b000029",
+          "b000035",
+          "b000051",
+          "b000053"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "沿模型处理顺序看，先把每个记忆线索写成 cue i=(k,t)，k 是路线或手腕等线索，t 是演示段；同一段里一个线索即使被查询多次也只需编码一次。编码产生误差 ε_i，其均方为 D_i(m)。作者用匹配状态下的扰动估计 J_i：改变线索后归一化命令差的大小近似 J_i|ε_i|。再在同一起始和噪声下跑闭环，测量到达第一个约束前一仿真子步的横向位移或腕角偏差，拟合 |Δx_i| 对命令变化的斜率，得到 G_i。最后估计 τ_i，即路径上可吸收偏差的容差；文中用精确重放的 90% 无接触成功阈值，或者未压缩执行轨迹的边距十分位数，并对左右两个方向分别估计、取更紧一侧。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000043",
+          "b000044"
+        ]
+      },
+      {
+        "text": "得到权重后，分配比特的问题变成最小化 C(m)=Σ(GJ/τ)^2D_i(m)。若误差模型为 D_i=σ_i^2 2^{-2b_i}，在总比特预算下可解出闭环逆注水：b_i=[0.5log2(w_iσ_i^2/θ)]_+，w_i=(GJ/τ)^2。它的意思是：下一 bit 给当前加权误差 w_iD_i 最大的线索，直到各有效线索的边际代价平衡。若 w_iσ_i^2 低于水位 θ，线索得到 0 bit。柜式两字节实验中，每个 segment 有四个 bits，一个 bits 给符号，剩余 magnitude bits 的分配由 route 与 wrist 的 R=(g_route/τ_route)/(g_wrist/τ_wrist) 决定，R>2 选 3+1，R<1/2 选 1+3，中间选 2+2。",
+        "block_ids": [
+          "b000027",
+          "b000029",
+          "b000039",
+          "b000040",
+          "b000046",
+          "b000048"
+        ]
+      },
+      {
+        "text": "训练码本时不逐个分配 magnitude bits，而是用两 bits 在四个 route-wrist 组合里选 index，另用符号 bits 保持总共两 bytes。动作误差本身已经包含 J^2，所以损失只用 (G/τ)^2 加权：L_w=Σ(G/τ)^2||Δa_i||^2。数值 cue 从执行策略自身路径估计 τ；视频 cue 用 frozen features 重新估计反馈增益，并从单 pin 校准转移容差。推理或编码时按同一权重选择码本组合，使不同夹具可以偏向 route 或 wrist。",
+        "block_ids": [
+          "b000051",
+          "b000053",
+          "b000054",
+          "b000055"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座和训练数据以公开策略和合成演示为主。RouteStick 直接评测公开 LTM-π 10× checkpoint，在 RoboMME 的 64 个 held-out layouts 上做 closed-loop 实验，每个 layout 两个匹配 seed，六种记忆共 768 集。柜式 LIBERO 任务使用三个策略：两个在 π0.5 backbone 上通过 modulation 注入演示记忆（seed 47 和 211），一个使用更宽 memory prefix（seed 47）。数值码本在 256 个合成演示上学习，128 个演示上选择初始化，24 个 layouts 上评估；视频码本在 12 个 layouts 的 frozen features 上训练 readout 和 codebook，再在 16 个新 layouts 上测试。",
+        "block_ids": [
+          "b000059",
+          "b000061",
+          "b000072",
+          "b000097",
+          "b000098"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboMME RouteStick 上，按 segment start 排序的准确率从所有查询的 39.3% 提高到 75.9%，提升 36.6 个百分点。",
+        "block_ids": [
+          "b000066"
+        ],
+        "benchmark": "RoboMME RouteStick",
+        "task": "记忆排序正确率",
+        "metric": "正确率",
+        "value": 75.9,
+        "unit": "percentage points",
+        "baseline": "所有查询",
+        "baseline_value": 39.3,
+        "condition": "64 held-out layouts，two matched seeds"
+      },
+      {
+        "text": "在 LIBERO 柜式任务中，A 夹具（每侧边距 10.5 mm、钉半径 13 mm）里 route 占优的 3+1 比 wrist 占优的 1+3 多 52.08 个百分点无接触放置；换成 B 夹具（每侧 24 mm、半径 20 mm）后变成少 10.42 个百分点，夹具交互为 62.50 个百分点。按几何余量校准在评估前选出了各自夹具里最好的拆分，跨两个夹具合计 340/384，而两个夹具都按动作误差选 1+3 时只有 240/384。",
+        "block_ids": [
+          "b000091",
+          "b000093"
+        ],
+        "benchmark": "LIBERO cabinet",
+        "task": "contact-free placement",
+        "metric": "夹具交互造成的无接触放置优势变化",
+        "value": 62.5,
+        "unit": "percentage points",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "Fixture A vs Fixture B"
+      },
+      {
+        "text": "在隐藏导轨的反馈实验中，把过缝线索移动 ±10.5 mm 后，可见 crossing marker 使窄缝无接触放置从 32/512 提高到 497/512；宽缝两种可见条件均 512/512，因此窄缝相对宽缝的增益高 90.82 个百分点。",
+        "block_ids": [
+          "b000083"
+        ],
+        "benchmark": "LIBERO cabinet",
+        "task": "feedback before contact",
+        "metric": "窄缝增益差",
+        "value": 90.82,
+        "unit": "percentage points",
+        "baseline": "宽缝可见增益",
+        "baseline_value": null,
+        "condition": "crossing marker visible vs masked"
+      },
+      {
+        "text": "学习码本实验中，数值演示里按后果匹配夹具达到 333/384 无接触放置，等权动作误差只有 232/384；视频码本里 A 在窄轨上比等权高 11.46 个百分点，A/B 夹具交互为 +12.76 个百分点。",
+        "block_ids": [
+          "b000097",
+          "b000099"
+        ],
+        "benchmark": "LIBERO cabinet",
+        "task": "learned codebooks",
+        "metric": "无接触放置次数",
+        "value": 333,
+        "unit": "out of 384 starts",
+        "baseline": "等权动作误差",
+        "baseline_value": 232,
+        "condition": "numerical codebooks；video codebooks interaction +12.76"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套机制适合有限记忆或有限 token 的 VLA、agent 策略：先问记录误差经过控制器和反馈后还剩多少物理偏差，再除以任务可用余量，按误差占用容差的比例分配比特、token 或码本中心。前提是有可估计的动作敏感度和明确约束，例如穿过间隙、绕开障碍、工具对准等需要空间精度的操作。",
+        "block_ids": [
+          "b000029",
+          "b000040",
+          "b000053"
+        ]
+      },
+      {
+        "text": "对闭环评测也有借鉴：同一组动作误差下，可只测关键决策时刻（segment start）和关键约束前一子步的幸存偏差，并用同起始扰动配对运行来预测新编码的失败概率。这比单纯看 rollout 成功率或全段动作误差更能解释失败来源。",
+        "block_ids": [
+          "b000019",
+          "b000066",
+          "b000079"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确说明所有实验都在模拟环境；柜式编码知道夹具几何，视频码本使用 frozen features；面对陌生夹具时，需要先估计余量再分配比特，端到端 VLA 压缩器的闭环目标尚未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000104"
+      ]
+    },
+    {
+      "text": "方法依赖局部线性、可分离近似和单点约束估计。若多个约束强耦合、控制器反馈高度非线性、或任务容差难以定义为单一 τ，J/G/τ 的测量可能不稳定。同时，校准和配对扰动需要额外 rollout，随 cue 数量线性增长；实验成功标准聚焦无接触放置和方向正确，是否扩展到更开放语义任务还缺证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000023",
+        "b000031",
+        "b000050",
+        "b000071"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接面向 VLA 演示记忆压缩、有限比特分配和机器人操作中的闭环策略评估，与具身基础模型、agent 记忆和策略学习高度相关。",
+      "block_ids": [
+        "b000007",
+        "b000012",
+        "b000015"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出的闭环误差后果权重 (GJ/τ)^2、segment-start scoring 和码本损失加权，可迁移到 VLA token selection、上下文压缩、演示记忆管理和有物理约束的动作条件模型评估。",
+      "block_ids": [
+        "b000029",
+        "b000040",
+        "b000053",
+        "b000019"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.35054",
+    "version": 1,
+    "input_sha256": "169611bb8b06e6a09dec9a8108c512a8433dbbfb9119f39de97556e8c70028b8"
+  },
+  "schema_version": "ohana-v61"
+}

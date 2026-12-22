@@ -1,0 +1,264 @@
+{
+  "research_types": [
+    "具身导航",
+    "Agent Harness",
+    "递归自我改进",
+    "工具调用",
+    "经验复用",
+    "空间智能"
+  ],
+  "abstract_zh": "通用具身导航要求 agent 在任务目标、空间上下文和环境条件不断变化时调整行为。虽然近期 agentic navigation 方法利用 pretrained VLM 进行灵活推理，但它们大多仍是 task-specific，缺乏跨任务和跨环境复用经验的机制。本文提出 RING-Nav，一个用于 training-free generalist navigation 的 recursive self-improving (RSI) harness。RING-Nav 维护一个 contextualized navigation state (CNS)，统一任务进度、空间证据、episodic memory 和 tool feedback，使 frozen VLM 能动态编排共享导航工具。为了支持跨 episode 的持续改进，RSI experience graph (RSI-EG) 记录 contextualized tool transitions 及其结果，检索相关的历史经验，并在不更新模型参数的情况下引导后续 tool decisions。RING-Nav 由此统一 spatially grounded tool orchestration (SGTO) 与 experience-driven self-improvement，使单一 navigation agent 能够适应多样任务和环境。大量实验表明，RING-Nav 在 single-task 和 heterogeneous multi-stage navigation 上都比代表性 baseline 取得更高 success rate。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 training-free generalist embodied navigation：一个冻结 VLM 和一组共享导航工具要在同一 agent 内处理 R2R-CE 指令跟随、HM3D/MP3D ObjectNav、GOAT-Bench 多目标和 OmniNavBench 异质多阶段任务。困难在于任务目标、空间观察和工具反馈会同时变化，早期选择还会改变后续可用的空间信息。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000012"
+        ]
+      },
+      {
+        "text": "已有端到端方法需要大规模训练和适配；模块化 zero-shot 方法虽然灵活，但感知、探索、规划等模块各自独立，误差容易累积；现有 agentic navigation harness 大多只针对单个任务，缺少把不同任务和环境中的工具转移经验复用的机制。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000012"
+        ]
+      },
+      {
+        "text": "因此论文要解决的核心问题是：在不更新 VLM 和工具参数的前提下，让 agent 根据当前空间证据选择工具，并让历史 episode 中工具转移的成败影响后续类似决策，从而实现跨任务、跨环境的持续改进。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的 agentic VLM navigation 方法给 frozen VLM 加 planner、memory 和 tools，让它根据当前观察选择动作；但这些设计常把经验绑定到具体任务，不能把某次 object search 或 follow 的成败迁移到其他任务。",
+        "block_ids": [
+          "b000007",
+          "b000012"
+        ]
+      },
+      {
+        "text": "RING-Nav 把自改进放在 harness 层：CNS 统一当前子任务、进度、episodic memory 和 RGB/depth/pose/occupancy map/semantic scene graph；RSI-EG 记录工具边上的情境和 episode 效用，并检索相似历史工具转移来辅助下一步选择。",
+        "block_ids": [
+          "b000011",
+          "b000020",
+          "b000029",
+          "b000030",
+          "b000042"
+        ]
+      },
+      {
+        "text": "这里的关键不是重新训练 VLM，而是把整段轨迹的成功拆成工具转移层面的经验价值：CNS 保证工具参数可执行，RSI-EG 提供跨 episode 先验；当历史支持不足时，决策退回 VLM 当前偏好。",
+        "block_ids": [
+          "b000022",
+          "b000025",
+          "b000051",
+          "b000054"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理时，agent 接收任务说明，由 high-level planner 分解子任务，同时 continuous perception/localization 从 RGB-D 得到 robot pose、object detections、3D occupancy map 和 semantic scene graph。这些信息与 active subtask、progress、episodic memory 合并成 CNS。CNS 再为每个工具生成当前可行参数，例如可 track 的人 ID 或未探索 frontier，构成 structured action set。",
+        "block_ids": [
+          "b000020",
+          "b000029",
+          "b000030",
+          "b000031"
+        ]
+      },
+      {
+        "text": "对每个候选动作，frozen VLM 根据任务、CNS、候选集和检索到的历史给出相对偏好分数；随后 harness 从 RSI-EG 读取上一工具到候选工具的经验边。RSI-EG 的每条边存有多条 record，每条 record 包含任务条件、视觉上下文、候选相关局部几何和近期执行行为，以及历史 episode 效用。",
+        "block_ids": [
+          "b000031",
+          "b000035",
+          "b000042"
+        ]
+      },
+      {
+        "text": "检索时，harness 用任务、视觉、几何、执行历史四路距离比较当前 record 与历史 record，取 top-K 并用 exp(-d/tau) 加权，得到 context-conditioned historical value Q；再用支持数计算 lambda。最终动作选择 argmax [(1-lambda)*VLM score + lambda*Q]，所以历史影响随相似证据增多而增大，但有上限；没有相关历史时 lambda=0。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000048",
+          "b000049",
+          "b000051",
+          "b000053",
+          "b000054"
+        ]
+      },
+      {
+        "text": "执行候选动作后，新观察和工具返回的状态更新 CNS、子任务进度和 episodic memory，agent 重新选择下一步工具。Episode 结束后，benchmark 指标被映射成归一化效用 G，写回该 episode 经过的 tool transition 边；成功和失败记录都保留。工具层包括 Object Search、Exploration、3D Planning、Junction Select、Follow、Recovery、Visual Planning，均在 planning level 使用统一接口。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000032",
+          "b000033",
+          "b000037",
+          "b000038",
+          "b000040",
+          "b000042"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有梯度式训练：GPT-4o/GPT-5.5/Qwen2.5-VL-7B 等 VLM 和导航工具参数冻结。RSI-EG 在 development episodes 上累积：episode 结束后用预定义 metric weights 和 normalization 把不同 benchmark 的指标变成 [0,1] higher-is-better utility，写入对应工具转移；held-out 测试前图冻结，测试指标不写回，ground truth 也不暴露给在线决策。",
+        "block_ids": [
+          "b000020",
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000056",
+          "b000069"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 VLN-CE 的 R2R-CE 上，同为 GPT-4o 且 training-free 时，RING-Nav-GPT4o 的 SR 为 60.0%，EvoNav-GPT4o 为 30.0%，SPL 也从 24.91% 升到 52.20%。",
+        "benchmark": "R2R-CE",
+        "task": "instruction-following navigation",
+        "method": "RING-Nav-GPT4o",
+        "baseline": "EvoNav-GPT4o",
+        "metric": "SR",
+        "value": 60.0,
+        "baseline_value": 30.0,
+        "unit": "%",
+        "condition": "同一 GPT-4o 基座、training-free 设置",
+        "block_ids": [
+          "b000057",
+          "b000059",
+          "b000012"
+        ]
+      },
+      {
+        "text": "在 HM3D ObjectNav 的 zero-shot Habitat 协议下，RING-Nav 的 SR 为 67.0%，高于 ASCENT 的 65.4%，SPL 为 33.8% 对 33.5%。",
+        "benchmark": "HM3D ObjectNav",
+        "task": "zero-shot object-goal navigation",
+        "method": "RING-Nav",
+        "baseline": "ASCENT",
+        "metric": "SR",
+        "value": 67.0,
+        "baseline_value": 65.4,
+        "unit": "%",
+        "condition": "Habitat ObjectNav protocol",
+        "block_ids": [
+          "b000061",
+          "b000060",
+          "b000012"
+        ]
+      },
+      {
+        "text": "在 OmniNavBench 的轮式机器人异质多阶段导航中，RING-Nav 的 SR 为 36.25%，OmniNav 为 1.25%，SPL 为 24.39% 对 1.16%。",
+        "benchmark": "OmniNavBench",
+        "task": "heterogeneous multi-stage navigation",
+        "method": "RING-Nav",
+        "baseline": "OmniNav",
+        "metric": "SR",
+        "value": 36.25,
+        "baseline_value": 1.25,
+        "unit": "%",
+        "condition": "wheeled robot",
+        "block_ids": [
+          "b000064",
+          "b000067",
+          "b000012"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "RSI-EG 把 agent 工具选择从单次 prompt 推理变成可检索的经验图：节点是工具，边记录上一工具、下一工具、上下文和结果。对于机器人操作、VLA sub-policy 选择或多工具 Agent，如果有可自动评价的成功指标，这种机制可以在不更新 policy weights 的情况下，把历史失败转移的代价提前过滤掉。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000048",
+          "b000053",
+          "b000054"
+        ]
+      },
+      {
+        "text": "用任务、视觉、局部几何、执行历史四路距离检索，并用 lambda 控制历史影响，适合迁移到需要空间一致性的经验复用：只有当前局部可通行和可执行证据充分时，历史工具偏好才覆盖 VLM 推理；证据稀疏时保持 VLM 保守。",
+        "block_ids": [
+          "b000030",
+          "b000043",
+          "b000051",
+          "b000054"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述未来要改进 experience selection、retention、pruning 和 retrieval efficiency，说明大规模长期经验图的维护仍不是本文充分解决的部分。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079"
+      ]
+    },
+    {
+      "text": "正文只报告 R2R-CE、ObjectNav、GOAT-Bench、OmniNavBench 等 benchmark 结果，没有给出真实机器人闭环部署或 sim-to-real 实验，因此这些结论主要支持仿真评估。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000056",
+        "b000059",
+        "b000061",
+        "b000064"
+      ]
+    },
+    {
+      "text": "历史效用依赖预先设定的 metric weights 和 normalization，正文没有给出权重选择过程或敏感性，可能使经验信号偏向某些指标。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000036",
+        "b000037",
+        "b000038",
+        "b000040"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 training-free embodied navigation 中的 agent harness、RSI、工具编排、episodic memory 和跨 episode 经验复用，核心问题与 Agent 系统、具身基础模型和空间智能高度匹配。",
+      "block_ids": [
+        "b000006",
+        "b000011",
+        "b000012",
+        "b000056",
+        "b000064"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出 frozen-VLM harness：CNS 约束工具转移集，RSI-EG 把 episode 指标归一化为效用，按任务/视觉/几何/执行历史检索工具边经验，并用 lambda 融合成下一步选择。该机制可迁移到具身 Agent 的工具或子策略路由和测试时经验复用，因为机器人任务同样有离散工具序列、执行反馈和可计算成功指标，可在不更新权重条件下积累跨 episode 决策知识。",
+      "block_ids": [
+        "b000020",
+        "b000036",
+        "b000042",
+        "b000043",
+        "b000048",
+        "b000053",
+        "b000054"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.34244",
+    "version": 1,
+    "input_sha256": "adf0490f9db98736244911c540da9cec67ee8559c49c3ad772a876960077623d"
+  },
+  "schema_version": "ohana-v61"
+}
