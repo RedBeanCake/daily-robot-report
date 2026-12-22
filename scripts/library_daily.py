@@ -10,15 +10,16 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import requests
 
-from arxiv_collector import ARCHIVE, ArxivClient, collect, read_json, save_collection, write_json
+from arxiv_collector import ARCHIVE, NEW, ArxivClient, collect, read_json, save_collection, write_json
 from paper_filter import FilterConfig, filter_papers, calculate_budget
 from paper_filter_v3 import HAN
-from paper_fulltext_fetch import acquire, private_cache
+from paper_fulltext_fetch import FetchConfig, acquire, private_cache
 from paper_fulltext_parse_experiment import parse_outcome
 from paper_l2_analysis import V3, canonical_json, prepare_l2, unique_json_object
 from paper_l2_dashscope import DashScopeL2Backend, RunBudget, load_profiles, token_usage
@@ -247,6 +248,23 @@ def prepare(target, result, private):
     return request
 
 
+def remaining_fetch_budget(previous):
+    """Retain four full batches of resources, charging only actual usage."""
+    if any(s["stop_reason"] or s.get("restricted") or
+           s["exhausted"] not in (None, "request", "byte", "time") for s in previous):
+        return None
+    cfg = FetchConfig()
+    limits = {}
+    for field, metric in (("max_requests", "http_requests"), ("max_total_bytes", "downloaded_bytes"),
+                          ("max_runtime_seconds", "elapsed_seconds")):
+        cap = getattr(cfg, field)
+        remaining = 4 * cap - sum(s[metric] for s in previous)
+        if remaining < 1:
+            return None
+        limits[field] = min(cap, remaining)
+    return replace(cfg, **limits)
+
+
 def stage1_jobs(lib, rows, archive, private):
     targets = []
     for row in rows:
@@ -260,11 +278,12 @@ def stage1_jobs(lib, rows, archive, private):
                         "planned_l3": False})
     for offset in range(0, len(targets), 30):
         previous = lib.run.get("acquisition", [])
-        if len(previous) >= 4 or any(s["stop_reason"] or s["exhausted"] or s.get("restricted") for s in previous):
+        config = remaining_fetch_budget(previous)
+        if config is None:
             lib.note("acquisition", "limit_deferred", len(targets) - offset)
             break
         batch = targets[offset:offset + 30]
-        result = acquire(batch, cache_dir=private, require_local_body=True)
+        result = acquire(batch, config=config, cache_dir=private, require_local_body=True)
         stats = result["budget"]
         stats["restricted"] = any(r["status"] in ("rate_limited", "access_denied") for r in result["results"])
         lib.run.setdefault("acquisition", []).append(stats)
@@ -459,6 +478,8 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
 
 
 def notify(lib, archive, webhook, url):
+    if lib.run.get("failure") == "collection":
+        return
     if lib.backfill_ids is not None or lib.run["sent"] or not (lib.run["new"] or lib.run["selected"]):
         return
     if lib.run.get("notification") == "dispatching":
@@ -466,7 +487,7 @@ def notify(lib, archive, webhook, url):
     lib.run["notification"] = "dispatching"
     lib.save()
     checkpoint(lib)
-    text = (f"科研论文更新 · {lib.today}\n新增筛选 {len(lib.run['new'])} 篇 · "
+    text = (f"科研论文更新 · {lib.ledger_day}\n新增筛选 {len(lib.run['new'])} 篇 · "
             f"本批可读 {lib.run['readable']} 篇 · 待处理 {lib.run['pending']} 篇\n{url}")
     response = requests.post(webhook, json={"msg_type": "text", "content": {"text": text}}, timeout=20,
                              allow_redirects=False)
@@ -483,7 +504,7 @@ def notify(lib, archive, webhook, url):
         lib.save()
         raise RuntimeError("Unconfirmed delivery")
     path = archive / "delivery.json"
-    delivery = read_json(path, {"first_date": lib.today, "ids": []})
+    delivery = read_json(path, {"first_date": lib.ledger_day, "ids": []})
     delivery["ids"] = sorted(set(delivery["ids"]) | {r["id"] for r in lib.working_rows() if "l1" in r})
     write_json(path, delivery)
     lib.run.update(sent=True, notification="confirmed")
@@ -491,7 +512,7 @@ def notify(lib, archive, webhook, url):
 
 
 def load_backfill(lib, day):
-    if date.fromisoformat(day).isoformat() != day or day > lib.today:
+    if date.fromisoformat(day).isoformat() != day or day > lib.ledger_day:
         raise ValueError("Expected a past or current YYYY-MM-DD announcement date")
     path = ARCHIVE / f"{day}.json"
     if path.is_symlink() or not path.is_file():
@@ -539,6 +560,64 @@ def update_signals(lib, private, day, candidates):
     lib.save()
 
 
+class CollectionError(RuntimeError):
+    pass
+
+
+def checked_collection(lib):
+    """Validate announcement rows before deduplication, payment or delivery."""
+    cutoff = lib.ledger_day
+    weekday = date.fromisoformat(cutoff).weekday() < 5
+    client = ArxivClient()
+    attempts = lib.run.setdefault("collection_attempts", [])
+    for attempt in range(2):
+        info = {"through": cutoff, "execution_day": lib.today}
+        attempts.append(info)
+        try:
+            result = collect(client, ARCHIVE, through=cutoff)
+        except (requests.RequestException, RuntimeError, ValueError) as error:
+            # Transport retries already ran inside the client.
+            info["status"] = type(error).__name__
+            break
+        warnings = result.get("warnings", [])
+        lib.note("collection", "warnings", len(warnings))
+        # Only publish controlled categories, never exception strings or response bodies.
+        kinds = Counter()
+        for message in warnings:
+            match = re.match(r"(RSS|recent|Official recent coverage incomplete for) (cs[.][A-Z]{2})[ :]", message)
+            kinds[match[0].rstrip(": ") if match else "api_or_metadata"] += 1
+        counts = Counter(p["announcement_date"] for p in result["papers"])
+        current = {p["id"] for p in result["papers"] if p["announcement_date"] == cutoff
+                   and "cs.RO" in p["categories"] and p["announcement_type"] in NEW}
+        official = result.get("official_recent", {}).get(cutoff, {}).get("cs.RO", {})
+        info.update(counts=dict(counts), warnings=dict(kinds), cs_ro=len(current),
+                    recent_total=official.get("total"))
+        if any(d > cutoff for d in (*result["dates"], *counts)):
+            info["status"] = "future_announcement"
+            break
+        if not counts or (weekday and not counts[cutoff]):
+            info["status"] = "empty_day" if cutoff in result["dates"] else "missing_day"
+        elif weekday and not current:
+            info["status"] = "no_cs_ro_announcements"
+        else:
+            missing = len(set(official.get("ids", [])) - current)
+            if missing:
+                # Preserve usable rows. The rolling collection can fill gaps later.
+                print(f"::warning::arXiv {cutoff}: missing {missing} listed cs.RO IDs", flush=True)
+            info.update(status="partial" if missing else "ok", missing_cs_ro=missing)
+            result["dates"] = [d for d in result["dates"] if counts[d]]
+            return result
+        if attempt or client.restricted:
+            break
+        print(f"::warning::arXiv {cutoff}: {info['status']}. Retrying once in 60s.", flush=True)
+        time.sleep(60)
+    lib.note("collection", "failed")
+    lib.run["failure"] = "collection"
+    lib.save()
+    print("::error::arXiv collection stopped before analysis: " + json.dumps(info), flush=True)
+    raise CollectionError("Unconfirmed arXiv collection")
+
+
 def daily(lib, private, backfill_date=""):
     if not Path("library.js").exists() or lib.run.get("preview_only"):
         raise RuntimeError("Production requires the library reader and a non-preview directory")
@@ -568,15 +647,11 @@ def daily(lib, private, backfill_date=""):
         if not candidates:
             return
     else:
-        try:
-            result = collect(ArxivClient(), ARCHIVE)
-            save_collection(ARCHIVE, result)
-            archive_day.cache_clear()
-            lib.note("collection", "warnings", len(result.get("warnings", [])))
-            lib.ingest(result, read_json(ARCHIVE / "delivery.json", {"first_date": result["dates"][-1], "ids": []}))
-            lib.save()
-        except (requests.RequestException, RuntimeError, ValueError):
-            lib.note("collection", "failed")
+        result = checked_collection(lib)
+        save_collection(ARCHIVE, result)
+        archive_day.cache_clear()
+        lib.ingest(result, read_json(ARCHIVE / "delivery.json", {"first_date": result["dates"][-1], "ids": []}))
+        lib.save()
     with model_client(region, secret) as client:
         previous = Decimal(lib.run.get("l2", {}).get("cost_charged_or_reserved_cny", "0"))
         screen(lib, client, ARCHIVE, cost - previous, screen_rates)
@@ -593,7 +668,7 @@ def daily(lib, private, backfill_date=""):
 
 def main(command):
     today = os.environ["LIBRARY_DAY"]
-    lib = Library(Path("library"), today)
+    lib = Library(Path("library"), os.getenv("LIBRARY_EXECUTION_DAY", today), ledger_day=today)
     if command == "notify":
         if os.getenv("LIBRARY_BACKFILL_DATE"):
             return
@@ -602,18 +677,28 @@ def main(command):
     elif command == "update":
         day = os.getenv("LIBRARY_BACKFILL_DATE", "")
         try:
+            before = {pid for pid, row in lib.rows.items() if row.get("report")}
             daily(lib, private_cache(Path(os.environ["RUNNER_TEMP"]) / "library-private"), day)
             lib.batch.pop("failure", None)
+            rows = list(lib.working_rows())
+            if (any(r["status"] in ("pending", "fetch_pending") for r in rows)
+                    and not any(r.get("report") and r["id"] not in before for r in rows)):
+                print("::warning::Pending L2 papers but no new readable reports this invocation. "
+                      "Check ledger " + today + " and acquisition limits.")
         except Exception as error:
             if day and lib.backfill_ids is None:
                 raise SystemExit("Backfill not started. Check date, eligible archive and configuration.") from None
-            lib.batch["failure"] = ("checkpoint" if isinstance(error, subprocess.SubprocessError)
+            lib.batch["failure"] = ("collection" if isinstance(error, CollectionError)
+                                    else "checkpoint" if isinstance(error, subprocess.SubprocessError)
                                     else "configuration" if isinstance(error, (KeyError, ValueError))
                                     else "pipeline")
             raise
         finally:
             if not day or lib.backfill_ids is not None:
-                lib.publish()
+                if lib.batch.get("failure") == "collection":
+                    lib.save()
+                else:
+                    lib.publish()
                 stats = {k: lib.batch[k] for k in ("events", "failure", "signals", "pending", "readable", "states",
                                                    "candidates", "matched", "l2_limit", "daily_cny") if k in lib.batch}
                 stats.update({k: lib.run[k] for k in ("l1", "l2") if k in lib.run})
