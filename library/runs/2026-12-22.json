@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-22",
+  "selected": [
+    "2612.23913v1",
+    "2612.24836v1",
+    "2612.23105v1",
+    "2612.22624v1",
+    "2612.17896v1",
+    "2612.18077v1"
+  ],
+  "sent": false,
+  "new": [],
+  "events": {
+    "collection": {
+      "warnings": 5
+    },
+    "acquisition": {
+      "not_available": 6
+    }
+  },
+  "signals": "partial",
+  "stage1_config": {
+    "prompt_version": "ohana-v61",
+    "prompt_sha256": "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903",
+    "parser": "html-parser-v1",
+    "model": "qwen3.8-flash",
+    "cap": 32768,
+    "thinking": "default"
+  },
+  "stage2_config": null,
+  "acquisition": [
+    {
+      "http_requests": 7,
+      "retries": 0,
+      "downloaded_bytes": 5854,
+      "elapsed_seconds": 90.383514,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
+    }
+  ],
+  "l2": {
+    "paid_requests_attempted": 0,
+    "retry_requests": 0,
+    "outputs_charged_or_reserved": 0,
+    "cost_charged_or_reserved_cny": "0",
+    "known_estimated_cost_cny": null,
+    "requests_in_flight": 0,
+    "peak_requests_in_flight": 0,
+    "stop_reason": null
+  },
+  "states": {
+    "l1": 432,
+    "complete": 210,
+    "partial": 82,
+    "fetch_pending": 6
+  },
+  "pending": 6,
+  "readable": 0
+}
