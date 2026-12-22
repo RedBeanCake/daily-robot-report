@@ -12000,5 +12000,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "4df9377f58e7c7b1615d746a6c93be19c0f18727fb558d468c59a5b644106dc7": {
+    "title_zh": "UDA：面向人形机器人移动操作任务的通用动力学对齐",
+    "brief": "在人形机器人策略学习中，异构演示数据与行为基础模型（BFM）之间存在动力学对齐难题。现有方法依赖逐条数据的采样搜索来反推控制指令，不仅计算成本高，且易导致监督信号不一致。本文提出 UDA，将这一逆问题转化为前馈映射任务。作者训练一个轻量级对齐模型，输入世界坐标系下的身体轨迹，输出目标 BFM 的原生指令。为解决逆问题的不适定性，UDA 采用动力学一致的参考动作进行强化学习训练，并引入特定于 BFM 的运动先验进行正则化，从而确保恢复的指令既物理可行又符合原生分布。实验表明，在 SONIC、TWIST 和 UFO 三种不同接口的 BFM 上，UDA 均实现了高精度追踪，其中手部位置误差低至 0.53–1.50 cm，显著优于基于采样的搜索基线（TTCO，误差约 3.71–5.05 cm），且计算效率大幅提升。",
+    "body_sha256": "dcb9a214f57a26e95d981b92f66257b786674bda46fdb6b5b07731be9b122574",
+    "checksum": "2f68ef4851f1ea333cb7bf6c153a4db2c48ac748a02754ece0cdadc1dcdaa19a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7762,
+      "output_tokens": 240,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1fbeed42e781187e1982b679e8af668d17ff9e628cb6b6098d1246a8db57e2cd": {
+    "title_zh": "基于智能体AI的实时自适应旅游推荐",
+    "brief": "现有LLM旅行规划器通常仅生成初始行程，无法应对旅途中突发的天气、拥堵或疲劳等干扰。AdaptTour提出了一种闭环控制架构：将多源信号融合为上下文快照，经防抖触发器注册表后，由重规划器锁定已执行的前缀并重新优化剩余尾部，每次迭代均强制校验预算、无障碍及碳排放等约束。系统严格划分职责，LLM仅负责候选评分与理由生成，检索、排序及路由逻辑保持确定性，确保可审计性。在演示场景中，当检测到降雨时，系统能在60秒防抖后自动将户外景点替换为室内博物馆，且单次重规划的LLM成本低于0.05美元（gpt-4o-mini），有效实现了旅途中的动态适应。",
+    "body_sha256": "6642d19704aace23ea816cec6a92425e8d7e39c59e98b851c7bf56f112f95141",
+    "checksum": "82667b2a6933d4e692862aa6055dc409345d7cad0f1f3b4bd14b60ebff3235f9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 6727,
+      "output_tokens": 191,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eed5ebf96b29728f9deea52b5bd327e2115ff7ba42b3cb1ec024b793df7d9b1b": {
+    "title_zh": "面向通用视觉语言导航的角度低频建模与动作精炼",
+    "brief": "现有基于世界模型的视觉语言导航方法虽能预测未来状态，但常因缺乏精确的空间几何理解而导致方向选择和停止决策错误。本文提出FLARE-Nav，首先引入全景观测的角度低频空间表示，通过频率引导的空间表示学习，利用傅里叶系数提取平滑的跨视图结构并过滤场景特定噪声，以此监督当前及想象的未来潜在状态。其次，设计时空动作精炼模块（STAR），在推理时结合预测的空间上下文与导航历史，通过调整停止得分、评估候选动作可靠性以及按需重采样来优化最终决策。实验表明，该方法在GSA-R2R基准的N-Basic分割上，相比基线Memoir实现了4.18个百分点的SPL提升，显著增强了跨场景和指令风格的泛化能力。",
+    "body_sha256": "e6328cb6e2b5fdc72ffc522856475157a5431937bc7da4ca7048bcd3302cbbe0",
+    "checksum": "43556c435b02ad84c39f7facd22666353ae23f5c1fcef0b892d726d98c75e23e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18342,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8559bb184a4ecb9f18e246f92a0449ad540819e2cf0aace6e6342e6b4791ee4e": {
+    "title_zh": "计划而非位置：作为紧凑可编辑文本潜变量的离散步骤编码",
+    "brief": "现有概念模型（如NCM、Cola-DLM）的潜在表示通常按固定位置或Token划分，导致难以评估失败源于潜变量本身还是生成器预测不准。作者提出DiSC，将答案分解为“主旨”和“步骤”，每个推导步骤或句子对应一个离散Trace Code，通过并行解码器重建。这种设计使潜变量与语义单元对齐，便于编辑且更紧凑。实验显示，在iGSM数学推导任务中，相同大小下基于步骤的代码恢复率达47.9%，远高于基于位置代码的17.2%；达到同等分数时，NCM需消耗DiSC 12.7倍的比特数。尽管从Prompt生成时受限于规划器预测难度，但验证了步骤级离散编码在压缩率和局部可编辑性上的优势。",
+    "body_sha256": "5504965d0f15f57f7658b2107de2906b7e8b5363afe19124c6962954d33795bb",
+    "checksum": "3959c34435fbb983cff9faba677eedd769e4a036e6881012bd040a23e05dcccb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16262,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d52fb32c3974d5c4689ed8fc6beaf7097d8b63f6eaa86200e5f144223cf77184": {
+    "title_zh": "LiveGeneBench：评估自主AI智能体在前瞻性人类遗传发现与机制转化中的表现",
+    "brief": "现有生物医学基准多依赖静态问答或固定数据集，难以区分模型的真实推理能力与对已发表文献的记忆。本文提出 LiveGeneBench，一个持续更新的基准及标准化研究环境，将新发表的湿实验和临床发现转化为前瞻性任务。其核心改进在于构建了一个时间锁定的沙盒，限制智能体仅使用2022年前的多组学参考数据库、匿名GWAS汇总统计信息及受控的日期门控网络搜索工具，从而强制进行基于工具的证据推导而非文本回忆。评测涵盖全基因组疾病基因提名（Open-Discovery）和变异功能优先级排序（Perturbation-V2F），并引入轨迹接地的机制验证以确保结论有据可依。实验显示，即便最强的GPT-6.3-Astra智能体端到端通过率也仅为53.8%，在全基因组发现任务上的nDCG@10得分为0.390，显著低于其在变异优先级排序任务上的0.642分，揭示了当前AI在解决非编码区机制推理及不确定性校准方面的瓶颈。",
+    "body_sha256": "1b39e040ae18964229fb7fd85a9d9925d05fc62f77debba0b7d67f9ecc56a124",
+    "checksum": "4905aa4c6989d7cc4cdc82be21db92202717bd645c84f704cfada08b30123e05",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 31588,
+      "output_tokens": 256,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4851019589aa3699c56c8e6982e69b75dd2c06feaebd8998441a9c60f78bf2f3": {
+    "title_zh": "0.55 T 髓鞘水成像：可行性及加速、重建和去噪的影响",
+    "brief": "传统髓鞘水成像依赖高场强设备，限制了普及。本研究在0.55T低场MRI上采用3D多回波GRASE序列验证其可行性，重点考察并行成像加速、深度学习重建及局部PCA去噪对髓鞘水分数（MWF）估算的影响。作者对比了两种加速方案（13分钟与6.4分钟），发现高加速数据经常规重建后局部图谱质量显著下降，但使用基于变分网络原理的深度学习重建可改善体素级一致性。此外，局部PCA去噪虽提升了空间细节匹配度，却普遍降低了平均MWF值并削弱了区域间相关性。实验表明，在20个白质纤维束中，NNLS算法对髓鞘水T2截断值最不敏感。研究强调评估MWF时不能仅看区域平均值，必须结合体素级图谱质量以全面反映处理策略的影响。",
+    "body_sha256": "245d3c7eb564aa630ced7e6f373177668a606dccd8ab605ab2f2e9d1baed0fef",
+    "checksum": "d3b164da3d508b8fa680e360bad4736671e75076057ba74f4b29ffd0de3a7118",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16228,
+      "output_tokens": 227,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "da4d43e7cfbb7fdff9a076a892a848d8a7723dd89a9eb0b08ec2387e10355873": {
+    "title_zh": "面向实时情感人机交互的可公平审计轻量级情绪图网络",
+    "brief": "现有面部表情识别模型多为大型CNN或Transformer，计算成本高且缺乏人口统计偏差审计。本文提出EmoGraphNet，将人脸转换为68节点Delaunay地标图，利用GATv2块处理稀疏几何信息以大幅降低参数量；同时嵌入基于FairFace代理标签的偏差度量工具，通过组平衡重采样器在训练阶段主动缓解表现差距。实验表明，在FERPlus数据集上采用α=0.25的重加权策略后，整体准确率从72.12%提升至74.39%，表观年龄准确率差距减半（从21.98降至10.78个百分点），性别差距接近持平，实现了效率、精度与公平性的同步提升。",
+    "body_sha256": "5e466e6e42668ce4be8327976e6883f48fac47c2bc63a295447eecb6e824ab0e",
+    "checksum": "8b53425b6b9971383503c8f70db56f03f2039d4cced1d8a52a0cfff5a6eedca9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24559,
+      "output_tokens": 186,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "05dc27f047e0ac7be622bcdb68ab6315e600e75214be3824c43ecb7ae2e70cca": {
+    "title_zh": "世界模型是否有助于视觉语言模型预判驾驶风险？",
+    "brief": "现有做法多单独依赖VLM的语义理解或WM的未来预测，难以兼顾场景认知与动态演化。本文提出将WM生成的潜在特征作为额外Token拼接到VLM输入中，使模型在仅观测历史帧时能利用预测信息评估安全风险。具体而言，Cosmos、Vista和V-JEPA2等WM从历史视频提取未来状态的潜在表示，经投影后与VLM原生视觉上下文融合，通过联合微调优化安全分类损失。这种设计避免了昂贵的RGB解码，直接让VLM“看到”预测的轨迹演变。实验表明，在Nexar数据集上，所有九种WM-VLM组合的F1分数均优于纯VLM基线，提升幅度达5.2至24.3个百分点；其中Cosmos-2B配合Qwen3-2B在未参与训练的外部数据集（如Waymo）上也实现了零样本泛化，证明了结合语义推理与学习到的动力学预测对预判驾驶风险的有效性。",
+    "body_sha256": "1c028ffff35b8e9978edf922929cca3cb5b95b7c7784e7613b231b45fd250893",
+    "checksum": "7be1bf8afa9b0df7e446749acab8f6ee7d4bc888b0073e46cfbde48417cd2cd8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12895,
+      "output_tokens": 235,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bfcd627155b582b8585d615c9c8106a7be6bb79ea3ffc12c7dfe506f46806c75": {
+    "title_zh": "弯曲时空中的协变量子力学：从黑洞视界到极小超空间宇宙学",
+    "brief": "传统弯曲时空量子化常因算符排序或路径积分时间切片方案不同，导致出现系数各异的曲率依赖项。本文提出将相对论粒子动力学表述为沿平移1-形式的速度分量（即Hamel准速度），使欧拉-拉格朗日方程各项显式协变。作者利用这些平移场定义动量算符为对应的矢量场，并通过要求算符在特定测度下对称来固定内积结构。该构造并未消除排序模糊性，而是将其与平移场的选择绑定，进而通过完备性、对称规范等四条几何准则确定具体形式。作为一致性检验，在Schwarzschild和缓慢旋转Kerr背景的近视界动力学中，该方法复现了温度为T_H的热隧穿效应及超辐射频移；在FLRW极小超空间中，它给出了具有确定排序的Wheeler-DeWitt方程，且内部时间演化在无边界条件下保持幺正。",
+    "body_sha256": "646502a106ff87c81ee5bc0672dd3f27addf0f0b296a9589476bfb87a56fc696",
+    "checksum": "8039fbd2e0bc79a0855bfe2e2cfcd9f8daf5ba957e222fd6c575f2875e1ee4cf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 35597,
+      "output_tokens": 237,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
