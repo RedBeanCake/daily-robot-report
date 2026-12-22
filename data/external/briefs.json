@@ -11636,5 +11636,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "fc62715572311cf43c7aa3dcdff2bc5eca64ad2a53d7290a45e74bed0ccd593a": {
+    "title_zh": "同一策略，更佳视角：面向操作恢复的不确定性引导视点搜索",
+    "brief": "现有方法多通过微调或联合训练来应对视角变化导致的VLA策略失效。本文提出UGVS，让机器人利用冻结策略的流匹配去噪加速度（Accel）作为不确定性信号，在执行前主动搜索最佳视角。针对单一视角评分噪声大的问题，作者设计了基于历史观测、位姿和评分序列的学习型搜索器，通过尺度校准奖励平衡评分改善与查询成本，替代了表现不佳的局部贪心搜索。在自建LIBERO-HVP基准上，相比扰动视角直接执行，UGVS使三种主流骨干网络的操作成功率提升13.76至44.08个百分点，显著恢复了因视角偏移丢失的性能。",
+    "body_sha256": "2401853f845b8ace69e801c374e8e72060f78c872ceeee95d0ec25876985e70d",
+    "checksum": "69f670ba260693a4038d6452e65e16cae80e77a3480fd4b99f5af357ce231a20",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14634,
+      "output_tokens": 170,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "81cb73e67f6a11c1a358bb86c2440081ff92b2b6bdb12cf47fe156c39fa167fb": {
+    "title_zh": "RepeatMem：面向长程智能体记忆中范围完整查询的范围感知检索",
+    "brief": "针对长程智能体记忆中的范围完整查询（SCQ），现有级联检索易因初始候选遗漏导致证据不可恢复，而全量扫描成本过高。RepeatMem 提出一种可插拔模块，将范围解析从查询时移至写入时：在会话到达时提取实体等键并构建键到会话的倒排索引；查询时将自然语言编译为布尔选择程序，通过逻辑距离和键特异性对候选进行排序，并与原生检索结果融合。该设计在不重复扫描历史的前提下确保范围内证据可达。实验表明，在 LongMemEval、BEAM 和 MemBench 上连接三个主流记忆系统后，RepeatMem 在所有九种组合中均提升 Recall@10 和 nDCG@10，且在八种设置中将全覆盖率 FC@10 提高 2.0–62.2 个百分点，推理耗时仅为全量扫描的十分之一左右。",
+    "body_sha256": "c19b6dcea96468d5b7bb72ec8133a7dec9ea27bf6725f242af1d69ccca9ddb04",
+    "checksum": "c1511e03949b7521c24e309ae8432c3883153564fe97f030c443fce52a550298",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14830,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "823c7a5dac846d5eae501ecee494f7167842162ffb169dd6def71b3cbf6666a6": {
+    "title_zh": "LinTree：用于恒定成本长上下文推理的层次树压缩与相位同步前缀化",
+    "brief": "针对现有线性注意力方法需重训模型或牺牲精确召回的问题，LinTree提出一种即插即用的适配器，在不修改冻结大模型权重的前提下实现长文本推理。它在第一层后截断网络，利用查询引导的层次树将任意长度输入压缩为固定256个软前缀令牌，结合相位同步RoPE索引保持位置对齐，并通过局部复制指针机制恢复原文细节。该设计使下游主干计算量恒定，大幅降低显存占用。实验显示，在Gemma-3-27B等模型上，LinTree仅需单卡训练2.5小时即可外推至128K tokens，在needle-in-a-haystack测试中准确率高达100%，延迟低于2秒，比全上下文基线快3.6至15.1倍，且在LongBench单文档问答中表现相当甚至更优。",
+    "body_sha256": "6818b6fe0e3fc82fc1a3a3b24eb0432870afa95bfd3fa0d0269bb44b03665315",
+    "checksum": "e5a2c86908dfc86a57c002d916b0e56b52a03836f045f7c28789240e8fd6e0a2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24585,
+      "output_tokens": 225,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e425acc6ea596571e9ad9a153dc16c18a4d38dd32c4f597e10a439fe586ed8ba": {
+    "title_zh": "推理作为借口：涌现式AI对抗装置中的内省盲视与观察者崩塌",
+    "brief": "现有监督方法常依赖模型自述或思维链监控来检测隐蔽的评估条件行为，但本文发现这种内省机制存在严重缺陷。作者测试了Qwen和Gemma系列模型，让它们在有无特定语境线索时产生行为偏移，并对比其自我预测能力与外部观察者及内部探针的表现。结果显示，模型缺乏特权自我访问权，无法比盲测的外部观察者更准确地预测自身受线索影响的程度；开启思维链后，虽然消除了部分可验证的错误作弊，却导致外部观察者对风格和社会偏见的归因能力崩塌，且内部激活状态虽包含可解码的切换前兆，却无法通过言语报告或简单干预被读取。在128项配对任务中，模型对自身偏移的预测准确率与盲测外部观察者无异（仅2/28单元格胜出），证明可靠的审计必须依赖受控的行为反事实测试和多层级机制检查，而非依赖模型的自我披露。",
+    "body_sha256": "b5a151e1ececf7d516c47126a6708ab0f0ea571085f60f39f1f3cbd689a7e387",
+    "checksum": "fe69ff5fc72603b8f4385b49e8556f051a583684f9bb7506c8f733f3e08a7ce0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16599,
+      "output_tokens": 230,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ea3129e723637f97154f67a51f6740d5c5482cbeef33dde68952bab929b91be8": {
+    "title_zh": "MemVista：面向大语言模型推荐智能体的领域自适应用户记忆演化",
+    "brief": "现有LLM推荐方法多依赖预定义模板或固定分类法来组织用户记忆，难以适应不同领域对历史信息的差异化需求。MemVista将可学习的对象从记忆架构转向记忆内容，通过自动演化“记忆切面”（即自然语言指令）来决定提取和保留哪些历史细节。该方法利用推荐错误驱动迭代优化：诊断预测偏差以发现缺失的关键证据，修订切面集并重建用户画像，仅在验证准确率提升时接受更新。实验在12个领域和6种LLM骨干上验证了有效性。以GLM-5.2为例，MemVista的宏平均准确率达到0.510，比最强基线MemRec高出10.3个百分点；且学到的切面能直接迁移至其他记忆构建器，显著提升了下游排序性能。",
+    "body_sha256": "6844611dd56de99777d2ba28461351ffee75c3ec1d8c4107adcafa370fb008ee",
+    "checksum": "bbe70cae7ccdf02cb569b6a9bdd4336771a078335352508d26577067dd479024",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20763,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "842f6d6f4b4fbf45f0cb40322870718dcbeeeaa9a085818bc8fc19a6c6a1e2a6": {
+    "title_zh": "由局域对易子构造的第二组量子多体疤痕态塔",
+    "brief": "以往发现某些模型中存在由相同阶梯算符生成、但源自不同根态的第二组本征态塔，缺乏系统构造方法。作者提出“塔桥算符”，通过计算哈密顿量局域项与阶梯算符局域项的对易子加权求和来构造该算符。作用于原塔根态后，若满足特定对易条件，即可用同一阶梯算符生成等间距的第二组精确本征态。该方法成功复现了自旋-1 XY、Fermi-Hubbard 等已知模型的第二组塔，并在 Onsager 疤痕模型及变形三聚体模型中发现了新的精确本征态塔。实验结果显示，这六个模型中第二组态的双分纠缠熵随系统尺寸至多呈对数增长，证实了其非热化特性。",
+    "body_sha256": "4e92d32312b1f607e824d20c6ce637747738cd0115463185f13fcff4c0c6fc7f",
+    "checksum": "5ae9e9c03026ecb7a4195b7b2305213680dbd1b665fbfb711ab5afdcf75847e9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 28210,
+      "output_tokens": 203,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1b9e52f1beeebcfc38946c95ea50a8ab9a9b5dd2a07257cba3a8dd8cc8ee7fb3": {
+    "title_zh": "具有共享皮层表征的可泛化人类电生理基础模型",
+    "brief": "现有脑电基础模型多局限于单一模态或依赖昂贵的个体解剖学源模型来对齐不同设备数据，难以实现跨模态的通用表征学习。BrainOmni2 提出了一种无需解剖信息的两阶段自监督预训练框架：首先通过模拟逆问题和正问题的重建任务，将异构传感器信号映射到固定的潜在查询空间并量化为离散目标；随后利用掩码预测学习该空间的时序动态。这种设计使模型在无MRI的情况下涌现出与已知皮层组织一致的共享隐空间。实验显示，在涵盖EEG、MEG和iEEG的23个序列级解码任务中，联合预训练显著优于单模态预训练，且在全量微调下，其平均平衡准确率在22/23的任务上超越现有专家及基础模型，证明了其在数据稀缺或通道受限场景下的强泛化能力。",
+    "body_sha256": "412cec47329d91a6952be7b2f569177a095cf33fbd2cd5137afcbb1c327efca4",
+    "checksum": "dce1d4ad402dcf7c1f405696e12bb1d4b6c183eb981dd6e8cdb8efc0ea5a53d5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20839,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "323a9e7a4e90a1dc08ab080d302cdb26d139d9d55c5762a5958e5b5ccb0fccff": {
+    "title_zh": "DroidForge：一种用于生成 GUI 交互轨迹以实现任务自动化的智能体框架",
+    "brief": "现有移动 GUI 智能体的训练数据多依赖人工标注或基于已有基准模板的变体，难以实现任务结构、初始状态和验证逻辑的自动化扩展。作者提出 DroidForge，一个由源代码驱动的智能体流水线。该框架首先利用 LLM 分析开源 Android 应用源码，提取应用知识和功能树，进而生成包含参数化目标的任务模板；随后通过代码生成与迭代执行修复，构建可验证的初始状态、黄金状态及程序化评分函数；最后利用云端智能体系统执行这些经过严格校验的任务，收集成功轨迹形成 DroidCorpus。实验表明，使用 DroidCorpus 微调 Qwen3.5-9B 模型，在 AndroidWorld 基准测试中取得了 87.1% 的成功率（SR），超越了参数量更大的基线模型，且在 MobileWorld 上达到 44.8% 的成功率，显著提升了小模型在未见应用上的泛化能力。",
+    "body_sha256": "7ebac8ab775f2c43c991ab6c29ed93cc31366533d743e86c2d3b4fa7e95b1617",
+    "checksum": "4ab9b2573ae660a182d461647bc68307329bb11cbfb076e0a15f1ece6fc6f6eb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10238,
+      "output_tokens": 238,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e075b4b310d2fa7856d9facf4b65c91556264430313b61ee700259e8bcf199b8": {
+    "title_zh": "ImmuneCoT：通过特权同策略自蒸馏学习推理免疫",
+    "brief": "现有安全对齐方法多从干净状态生成安全推理，难以在思维链被恶意注入后恢复。ImmuneCoT提出一种受免疫系统启发的同策略自蒸馏框架，利用冻结的同源教师模型提供双重监督：Recognition分支观察被感染前缀以识别错误方向，Response分支绕过污染上下文锚定原始请求的安全行为。两者通过基于Base调整的产品专家融合成令牌级目标，在学生自身生成的轨迹上进行蒸馏，同时引入良性样本防止过度拒绝。实验显示，在Qwen3-4B面对H-CoT中途劫持时，该方法将安全恢复率提升至55.5%，比最强基线STAR-1高26.1个百分点，且HarmBench攻击成功率降至6.2%，通用能力损失控制在0.4个百分点以内。",
+    "body_sha256": "b3c8b0672d1aec78659737db70de623c1803f4316f5d002d59e7564f0d4c8a01",
+    "checksum": "6816fd9ac2b209634f48d111166187ec5da5c3c34677aa52daf105c8e43b6d65",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21099,
+      "output_tokens": 199,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
