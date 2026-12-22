@@ -1,0 +1,242 @@
+{
+  "research_types": [
+    "具身 Agent",
+    "机器人长时程任务",
+    "导航",
+    "操作",
+    "离线递归自我改进",
+    "跨具身团队协调"
+  ],
+  "abstract_zh": "HoloAgent-0 展示了大语言模型如何为长时程机器人任务编排专家技能和学习策略。然而，该模型主要关注初始规划，把后续大部分决策留给预定义工作流。我们提出 HoloAgent-1，一个面向导航和操作统一机器人使用智能体（RUA）框架。在整个执行过程中，模型利用观测、工具反馈和任务记忆，决定推进到下一个子任务、从失败中恢复还是重新规划。在异构团队中，主智能体根据机器人能力和任务依赖分配子任务，机器人子智能体负责本地执行。共享工具和环境适配器支持同一个 Harness 在仿真和真实部署中使用。执行记录可用于 Harness 的离线递归自我改进（RSI）。在导航基准上，HoloAgent-1 与 HoloNav-0 在 R2R-CE Rand100 开发集上达到 93% 成功率，并在 HM3D-OVON-120 的 0.25 米判定阈值下达到 70.83%，总体与人类表现相当。在完整的 2,100 集 RoboDojo 基准上，相比单独使用 HWM-0，HoloAgent-1 与 HWM-0 将五维平均成功率从 41.72% 提升到 51.18%，平均进度得分从 48.41 提升到 58.24。在一个复杂真实洗衣流程中，HoloAgent-1 协调三种类型的五台机器人完成 15 个相互依赖的子任务，并基于执行证据动态调度并行执行和跨机器人交接。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "长时程机器人任务不是单条指令加一个动作策略就能完成：机器人要把导航、找物、搬运、放置、交接等技能串起来。已有 HoloAgent-0 用大模型把技能编排成计划，但重点在前端规划，后续执行仍主要由预定义 workflow 推进。这样一来，当实际观测和计划不一致、技能没有真的达到目标、或某台机器人还没空时，系统难以及时判断应该继续、恢复、重规划，还是把子任务交给别的机器人；在团队任务里还会造成交接过早、并行被阻塞或能力匹配错误。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把智能体从“一次性规划者”改成“持续执行控制器”：主智能体把指令拆成带依赖的子任务 DAG，机器人子智能体在执行每个子任务时都把观测、工具返回和任务记忆当作证据，检查当前结果是否满足下一步前提，再决定推进、本地恢复、换工具或重新规划。这样做的理由是，导航和操作的底层技能差异很大，但任务层面的前提—证据—决策模式可以共用。",
+        "block_ids": [
+          "b000008",
+          "b000028",
+          "b000029"
+        ]
+      },
+      {
+        "text": "团队层面沿用同一思想：主智能体不直接干预低层控制，而是看子智能体回报的进度证据和机器人能力，判断哪些交接完成、哪些任务可并行、哪些分配需要调整。执行框架的离线 RSI 则把每次执行记录变成改进依据，修工具调用规则、记忆检索和任务控制，再在相同任务上复测。",
+        "block_ids": [
+          "b000042",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行入口是主智能体：它接收任务，读取各子智能体注册的机器人能力、可用状态和进度，生成 DAG 并派发 ready 子任务。若某台机器人在执行中发现依赖被破坏，它回报给主智能体，主智能体可以改分配、推迟交接或让其他无依赖任务先走。",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000024",
+          "b000042"
+        ]
+      },
+      {
+        "text": "单个机器人子智能体先根据当前场景、指令、机器人状态、空间/任务记忆和工具注册表选一个 ready 子任务，再选择调用方式：把短段导航整体交给冻结 HoloNav-0，让它从 RGB-D 全景里提候选路径点，再由 Qwen3-VL 选择路径点或局部 STOP；操作时，可以整体交给 HWM-0 预测一段动作，或直接调用 move_to、grasp、release 等工具；需要中间量时，还能生成程序把感知、几何计算和恢复分支拼起来。",
+        "block_ids": [
+          "b000029",
+          "b000035",
+          "b000051",
+          "b000056",
+          "b000080",
+          "b000093",
+          "b000096",
+          "b000097"
+        ]
+      },
+      {
+        "text": "每次工具返回后，子智能体检查证据是否满足该子任务目标：导航要看实际位移和当前视图是否对应路线中的位置，放置要看夹爪松开后物体相对目标区域的位置；然后更新任务记忆，按成功、重试或跳过控制流程。只有达到尝试上限才跳过，并把失败证据记下来供主智能体判断。局部 STOP 只结束一段，真正结束 episode 需要带观测证据的终止请求。仿真和真实世界通过环境适配层接到 Habitat、RoboDojo 或 ROS 2 后端，调用约定不变。",
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000039",
+          "b000064",
+          "b000100",
+          "b000103",
+          "b000107"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "正文没有把这版执行框架作为端到端模型重新训练；它更像围绕冻结策略和规划器的控制器。导航主实验使用冻结 HoloNav-0 作为路径策略，多模态 planner 用 GPT-6.2 Sol/Astra 系列，路径点选择器是 Qwen3-VL；操作实验使用 HWM-0 的 mid-trained 和 post-trained checkpoint。所谓改进主要来自离线 RSI：用执行记录修改工具配置、记忆使用、任务控制和 planner 推理强度，并在同一 Rand100 任务上复测。",
+        "block_ids": [
+          "b000012",
+          "b000051",
+          "b000056",
+          "b000125",
+          "b000139"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Habitat 的 R2R-CE Rand100 开发集上，HoloAgent-1 搭配 HoloNav-0 并使用 GPT-6.2 Astra(max) 规划器，按停止于目标 3 米内判定，成功率达到 93%，高于单独 HoloNav-0 的 68%。",
+        "block_ids": [
+          "b000125",
+          "b000128"
+        ],
+        "benchmark": "R2R-CE Rand100 development set",
+        "task": "route following",
+        "metric": "success rate",
+        "method": "HoloAgent-1 + HoloNav-0 (GPT-6.2 Astra max)",
+        "value": 93.0,
+        "unit": "%",
+        "baseline": "HoloNav-0",
+        "baseline_value": 68.0,
+        "condition": "500 primitive actions, 1,500 s planning budget, stop within 3 m"
+      },
+      {
+        "text": "在 HM3D-OVON-120 的开放词表找物任务中，使用 GPT-6.2 Sol(xhigh) 规划器，0.25 米判定阈值下 HoloAgent-1 + HoloNav-0 的成功率为 70.83%，单独 HoloNav-0 为 41.67%，本文选定的最好人类参与者为 53.33%。",
+        "block_ids": [
+          "b000132",
+          "b000134"
+        ],
+        "benchmark": "HM3D-OVON-120",
+        "task": "open-vocabulary object search",
+        "metric": "success rate at 0.25 m",
+        "method": "HoloAgent-1 + HoloNav-0 (GPT-6.2 Sol xhigh)",
+        "value": 70.83,
+        "unit": "%",
+        "baseline": "HoloNav-0",
+        "baseline_value": 41.67,
+        "condition": "500 steps, 600 s, 0.25 m threshold"
+      },
+      {
+        "text": "在完整 2,100 集 RoboDojo 上，HoloAgent-1 + HWM-0 的五维平均成功率为 51.18%，单独 HWM-0 为 41.72%。",
+        "block_ids": [
+          "b000147",
+          "b000148"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "manipulation benchmark",
+        "metric": "five-dimension mean success rate",
+        "method": "HoloAgent-1 + HWM-0",
+        "value": 51.18,
+        "unit": "%",
+        "baseline": "Standalone HWM-0",
+        "baseline_value": 41.72,
+        "condition": "2,100 episodes, equally weighted five dimensions"
+      },
+      {
+        "text": "同一 RoboDojo 完整评测中，HoloAgent-1 + HWM-0 的五维平均进度得分为 58.24，单独 HWM-0 为 48.41。",
+        "block_ids": [
+          "b000147",
+          "b000148"
+        ],
+        "benchmark": "RoboDojo",
+        "task": "manipulation benchmark",
+        "metric": "five-dimension mean progress score",
+        "method": "HoloAgent-1 + HWM-0",
+        "value": 58.24,
+        "unit": "score",
+        "baseline": "Standalone HWM-0",
+        "baseline_value": 48.41,
+        "condition": "2,100 episodes, equally weighted five dimensions"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对策略已经能用、但长时程任务常因过早停止或局部失败卡住的 Agent，可借用它的执行证据控制器：把子任务目标写成可检查条件，工具返回后先用观测、状态和任务记忆判成功、重试或跳过，再汇报给主调度。这个机制适合迁移到 VLA/WAM 驱动的家庭或工业长任务，因为无需重训底层策略，只改外层执行框架。",
+        "block_ids": [
+          "b000029",
+          "b000064",
+          "b000103"
+        ]
+      },
+      {
+        "text": "离线 RSI 的做法也值得参考：先记录工具调用、决策和结果，再围绕失败集中修改记忆检索、到达判定和最终段路径点限制，并用同任务复测。对任何需要 harness 自我改进的系统，这提供了比直接改 prompt 更闭环的证据回路。",
+        "block_ids": [
+          "b000047",
+          "b000139",
+          "b000141"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者承认当前离线 RSI 依赖固定执行记录，而每次 Harness 改动会改变后续部署遇到的行为和失败模式，连续自我改进尚未闭合。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000173"
+      ]
+    },
+    {
+      "text": "作者指出仿真到真实仍有差距，工具执行反馈、跨环境和跨具身的任务逻辑迁移、以及在更少真实试验下复现失败，都是未来问题。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000174"
+      ]
+    },
+    {
+      "text": "真实洗衣团队协调主要给流程演示，正文没有报告成功率、完成时间、token 或失败率，因此跨机器人动态调度的量化收益不足。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000161",
+        "b000167"
+      ]
+    },
+    {
+      "text": "93% 的 R2R-CE 结果来自开发集上的多轮 RSI 和 planner/推理强度选择，正文未给出完全独立测试集，可能高估泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000139",
+        "b000141",
+        "b000142"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未说明主 Harness 或规划器的训练数据来源、数据规模、优化步骤；只列出冻结的 HoloNav-0/HWM-0 checkpoint 和离线 RSI 复测。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究长时程机器人任务中的具身 Agent、导航与操作统一编排、工具调用、任务记忆和离线 RSI，与具身基础模型、世界模型策略学习、Agent 系统等重点高度相关。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000027",
+        "b000047"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其执行证据闭环和离线 RSI 机制具体可迁移到 VLA/WAM 上层 harness、测试时策略选择和机器人数据驱动控制器迭代；但论文自身未验证跨领域迁移，因此给高分而非满分。",
+      "block_ids": [
+        "b000029",
+        "b000047",
+        "b000064",
+        "b000103"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.35204",
+    "version": 1,
+    "input_sha256": "d09797d42f8f76205186b1819f4d7e00228283db8c3f92a9f4f060810852cfa9"
+  },
+  "schema_version": "ohana-v61"
+}

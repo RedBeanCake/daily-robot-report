@@ -1,0 +1,199 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "多模态策略学习",
+    "知识蒸馏",
+    "机器人操作数据"
+  ],
+  "abstract_zh": "视频生成模型通过预测未来场景在机器人控制中取得进展，但生成逼真纹理并不保证深度和运动等物理属性准确。KRUG 是一个基于“生成即理解”的两阶段框架。作者用少量多模态数据对预训练视频生成器做多模态指令微调，激活其隐式世界理解，得到能按模态指令生成深度、表面法向、分割掩码或光流的 World Understanding Expert。为了把这种理解迁移到只以 RGB 为输入的 student policy，作者提出 World-to-Action Distillation：冻结该专家作为教师，用相同的 action queries 从教师和学生中检索特征并做对齐，以指导动作预测。训练数据来自九个来源的 RGB 视频并补充多模态标注，包含 600000 个训练片段、按可用模态合计超过 1200 小时。KRUG 在 RoboTwin 2.0 上表现较强，并在 DexJoCo 上推进 state of the art，平均成功率为 60.4%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向机器人操作策略：模型每步收到多视角 RGB 观测、机器人状态和语言指令，需要预测一段动作。VLA 依赖大量配对观测、指令和动作数据；World Action Models 用视频生成预测未来场景，但预训练目标主要优化画面真实感，输出的 RGB 并不显式表达深度、物体边界、表面朝向和运动。对机器人动作来说，这些物理量比纹理更关键；即使生成视频看起来合理，微小像素偏移也可能破坏动作预测。因此真正要解决的是，如何把视频生成器里的隐式世界知识变成可用监督，再迁移到只能看 RGB 的动作模型。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000011",
+          "b000014",
+          "b000029"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是在同一个模型里用未来 RGB 视频损失联合训练视频专家和动作专家。KRUG 改变了视频模型的角色：先让一个共享视频生成专家按指令生成多种未来模态，把生成“看起来像”变成能读出物理状态；然后不把多种模态都塞进部署模型，而是把教师在动作相关特征上的表示蒸馏给 RGB 学生。作者把问题拆成从哪里蒸馏和蒸馏什么：先训练动作专家，让 action queries 在多模态任务中学会到正确位置取信息；再固定教师，用同一组查询从教师和学生里读出特征并对齐。这样学生不需要深度、分割或光流输入，也能让动作预测所需的视觉特征带上几何、语义和运动信息。",
+        "block_ids": [
+          "b000010",
+          "b000012",
+          "b000013",
+          "b000014",
+          "b000035",
+          "b000046",
+          "b000048",
+          "b000049",
+          "b000050"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Stage 1 的输入是某个相机视角的当前 RGB 帧、语言指令和目标模态标识。作者把 Wan2.2-TI2V-5B 的视频 VAE 只当作 RGB 式编解码器：对深度、法向、分割和光流分别做可逆变换，转成三通道 RGB-style 视频，编码后与当前帧 latent 拼接，未来 latent 加噪声。文本指令由冻结 T5 编码；每个模态配一个固定文本 prompt，经可学习投影器变成模态 embedding，再加到时序 embedding 上，作为统一任务调制信号。共享 DiT 预测 RGB-style latent，视频解码后通过反变换恢复物理量或标签；训练用 flow matching 更新 DiT 和任务调制，VAE 与 T5 冻结。",
+        "block_ids": [
+          "b000038",
+          "b000042",
+          "b000044"
+        ]
+      },
+      {
+        "text": "Stage 2 的学生由 World Generation Expert 和 Action Expert 组成，二者在堆叠 Transformer 块中通过 joint attention 交互；学生初始化为同一视频专家权重。先做 action-query tuning：冻结多模态教师，只更新动作专家，用跨五个模态的视频和动作损失让动作 token 学会从未来视频特征中读取与动作相关的信息。随后进入蒸馏：教师读取辅助模态的未来视频 latent，学生读取 RGB 未来视频 latent，两者共享当前 RGB 观测、指令、时序和噪声；在选定 Transformer 层用动作专家的查询分别得到 Z_T 和 Z_S，教师侧加 stop-gradient，避免查询为了降低对齐误差去改动教师目标。",
+        "block_ids": [
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000052",
+          "b000053"
+        ]
+      },
+      {
+        "text": "对齐目标在 action tokens 和注意力头上取平均：先对 Z_T 和 Z_S 做 L2 normalization，再算二者差的平方，即 W2AD loss。总损失为动作损失、RGB 视频 flow matching 损失和蒸馏损失之和，更新学生视频专家和动作专家，教师冻结。推理时不用教师，也不输入辅助模态，只运行 RGB World Generation Expert 与 Action Expert，用当前 RGB 观测预测动作 chunk。",
+        "block_ids": [
+          "b000055",
+          "b000058",
+          "b000060",
+          "b000063"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型基于 Wan2.2-TI2V-5B，用 120 张 H200 GPU 训练。作者从 AgiBot、CALVIN、Dex-YCB、DexJoCo、DROID、Galaxea、HOI4D、LIBERO、RoboTwin 收集约 140000 个 RGB 片段，生成多模态标注后约 600000 个训练片段，按可用模态合计超过 1200 小时；Stage 1 用其中约 600 小时。RoboTwin 用 27500 条轨迹、50 个任务；DexJoCo 用 1100 条官方演示、11 个任务；真实机器人 Galaxea R1 Lite 的五个定量任务各采集 30 条演示并训练独立策略。",
+        "block_ids": [
+          "b000016",
+          "b000036",
+          "b000063",
+          "b000064",
+          "b000065",
+          "b000066",
+          "b000067"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 的 Random 设定下，KRUG 的平均成功率为 91.82%，高于 LingBot-VA 的 91.50%，整体高于 Motus、pi0.5 和 X-VLA；Clean 设定下 KRUG 为 92.76%，接近 LingBot-VA 的 92.90%。",
+        "task": "仿真机器人操作",
+        "benchmark": "RoboTwin 2.0",
+        "metric": "success rate",
+        "value": 91.82,
+        "unit": "%",
+        "baseline": "LingBot-VA",
+        "baseline_value": 91.5,
+        "condition": "Random configuration, average over 50 tasks",
+        "block_ids": [
+          "b000069",
+          "b000075"
+        ]
+      },
+      {
+        "text": "在 DexJoCo 多任务操作基准的 rand-obj 配置下，KRUG 平均成功率 60.4%，高于 DECO 的 56.4% 和 pi0.5 的 45.5%，并在 11 个任务中的 7 个任务上排名第一。",
+        "task": "多任务机器人操作",
+        "benchmark": "DexJoCo",
+        "metric": "success rate",
+        "value": 60.4,
+        "unit": "%",
+        "baseline": "DECO",
+        "baseline_value": 56.4,
+        "condition": "rand-obj configuration",
+        "block_ids": [
+          "b000070",
+          "b000075"
+        ]
+      },
+      {
+        "text": "在 Galaxea R1 Lite 真实机器人的五个定量任务上，KRUG 平均成功率 76%，高于 pi0.5 的 42% 和 VPP 的 46%；该设定只使用 RGB 观测、机器人状态、指令和动作做 post-training。",
+        "task": "真实机器人操作",
+        "benchmark": "Galaxea R1 Lite real-world tasks",
+        "metric": "success rate",
+        "value": 76,
+        "unit": "%",
+        "baseline": "pi0.5",
+        "baseline_value": 42,
+        "condition": "five tasks, ten trials per task, RGB-only post-training",
+        "block_ids": [
+          "b000067",
+          "b000071",
+          "b000077"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "两个机制值得借用：一是把深度、法向、分割和光流转成三通道 RGB-style 目标，并用统一模态 embedding 让同一个视频 DiT 输出多种物理或语义视频，这给具身 WAM 或 VLA 提供了一个把生成视频中的隐式物理信息显式化的低成本方式。二是 action-query 特征蒸馏，即不蒸馏完整输出，而是让动作查询从冻结多模态教师中取特征，再强迫 RGB 学生在同一层、同一查询下表示一致；它适合在部署端只有 RGB、但训练端可以用特权几何、光流或分割标注的机器人策略训练。",
+        "block_ids": [
+          "b000038",
+          "b000044",
+          "b000050",
+          "b000052",
+          "b000056"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "核心问题是具身操作中的世界理解与策略学习，直接涉及视频生成世界模型、多模态显式物理属性、RGB-only action distillation，落在具身基础模型和世界模型重点方向。",
+      "block_ids": [
+        "b000009",
+        "b000011",
+        "b000029",
+        "b000046"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的 RGB-style 多模态生成专家和 action-query 蒸馏机制可迁移到 VLA、WAM 和空间策略学习，用于解决仅 RGB 观测难以监督深度、运动、语义特征的问题；迁移逻辑具体，但实验主要在机器人操作任务上验证。",
+      "block_ids": [
+        "b000038",
+        "b000050",
+        "b000056",
+        "b000091"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "limitations": [
+    {
+      "text": "真实机器人定量评估只覆盖五个任务，且每任务单独训练策略，主要说明单任务微调收益，不能充分证明跨机器人、跨任务和零样本泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000067",
+        "b000077"
+      ]
+    },
+    {
+      "text": "多模态标注来自外部模型，如 DPFlow 生成光流、MoGe-2 生成深度和法向、LangSAM 生成分割，教师的世界理解上限可能受伪标签质量影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000064"
+      ]
+    },
+    {
+      "text": "世界理解评测条件不完全对等：教师从当前帧预测下一帧，而专用感知模型直接观察目标帧；深度还涉及尺度模糊和 median-aligned 处理，且光流因使用 DPFlow 监督而未被定量评估。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000080",
+        "b000081"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.34092",
+    "version": 1,
+    "input_sha256": "767c27148bc22fd546635c7f44a76b549103e5482c949c2c34e6828333c31199"
+  },
+  "schema_version": "ohana-v61"
+}

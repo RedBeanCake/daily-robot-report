@@ -1,0 +1,228 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界动作模型",
+    "长时机器人操作",
+    "测试时搜索",
+    "经验检索",
+    "递归自我改进"
+  ],
+  "abstract_zh": "世界动作模型（WAM）在大多数原子操作任务上能成功，但在长时复合任务上会失败，因为它们往往会在相互依赖的子任务之间遗忘任务状态。由于不知道自身动作的因果效应，它们也无法判断失败后应回溯到哪里。我们将仿真中的长时执行建模为一个搜索问题，并提出 TreeHarness：该执行框架把每个任务分解为 Task、Subtask、Manipulation 和 Step 四层，并把每次失败归因到其发生的层级。动作候选来自在多个任务层级上提示的 WAM 以及解析动作，从而改善对模型能力空间的探索。所得搜索树既可作为相似情况的经验，也可作为揭示 WAM 能力缺口的因果数据引擎。用该引擎微调 WAM 会增强其在每个任务层级上遵循指令的能力，从根本上提升长时成功率，并指向递归自我改进。在 RoboCasa365 上，使用冻结 WAM 的 TreeHarness 在 official protocol 上达到 78.7%，在不恢复任何状态的 unseen kitchens 中达到 75.6%，高于单独 policy 以及在同一 policy 上的 agent harnesses；允许 checkpoint restore 时分别达到 90.6% 和 89.6%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 frozen world action model（WAM）如何可靠完成 RoboCasa365 中的长时复合操作。WAM 单独 rollout 时，单个原子任务成功率高，但子任务相互依赖，长执行中会忘记已达成目标，也说不清失败动作影响的是哪一层、应从哪一步重试；作者称 composite tasks 成功率会降到约 20–60%，成功也常依赖采样或超预算尝试。",
+        "block_ids": [
+          "b000009"
+        ]
+      },
+      {
+        "text": "现有 agent harness 和 test-time search 虽然会包装 policy，但动作评估较粗、候选同质，且 WAM 对原子指令的跟随能力不足。因此需要解决的问题是：不直接重训模型，也能把长任务拆成可验证片段、定位失败层级、决定回溯点，并把搜索失败转化为可训练数据。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 planner 或 verifier/value 从 policy 候选里选下一步。TreeHarness 改的是评估对象：不再只看最终结果，而是用四层任务树给每一步设置条件。Task 检查环境总成功，Subtask 检查目标状态持续，Manipulation 检查对正确物体完成完整接触，Step 检查接近、接触、执行、释放各阶段。失败会归因到最高失效层，回溯点随之确定。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000027",
+          "b000035"
+        ]
+      },
+      {
+        "text": "作者还刻意让动作候选跨指令粒度：同一 Step 可用 Task、Manipulation、Step 三种 WAM 提示，也可调用基于物体位姿的解析动作。由此搜索树覆盖更广。树本身既作为经验索引复用，也把同一 checkpoint 的成功和失败边作为因果对照，用来发现 WAM 短板并训练轻量 expert。",
+        "block_ids": [
+          "b000029",
+          "b000043",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "任务树由 VLM 从指令生成，每个节点有 instruction p_u 和 verifier c_u。搜索状态是 checkpoint n=(s,m,u)，保存仿真状态、WAM memory 和当前 Step。候选执行后若 c_u(s') 通过、路径上所有已达成 Subtask 也仍成立，这条边才入树；否则找到最高失效层 λ，Step 失败在 n 重试，Manipulation 失败回该 Manipulation 起点，Subtask 失败回最近仍满足目标的 checkpoint。无恢复模式下不能回仿真状态，只能在当前状态重试、改指令或重规划。",
+        "block_ids": [
+          "b000027",
+          "b000031",
+          "b000033",
+          "b000037"
+        ]
+      },
+      {
+        "text": "每个 checkpoint 的动作候选包括 frozen π 按三种层 instruction 生成的动作，以及 grounded object poses 下的几何 primitive/solver。VLM 还会改写 instruction、提议替代分解，或选择一条 Task-level WAM edge 一次推进多个 Step。搜索在 task tree 和 action tree 间交替增长，直到找到通过环境 success check 的路径或用完 45 分钟预算。",
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000058"
+        ]
+      },
+      {
+        "text": "完成或失败的树按 Task、Subtask goal、Manipulation object/operation、Step type 建索引。新搜索检索最深层匹配的旧记录，用它们 replan、edit instruction、复用已验证动作序列或排序候选；失败记录也保留，但任何检索候选仍要经过同一 verifier。数据侧把每条已尝试边存为 (n,p,a,y,λ)，同一 checkpoint 的成功或失败动作形成对照；对低接受率的 skill，取 WAM 全败而其他候选成功且通过严格检查的 segment，用 LoRA 在 frozen WAM 上训练 skill-specific expert，并保留 base WAM 作为候选。",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000043",
+          "b000047",
+          "b000049"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 frozen Awomo-0.5I WAM 和 Xiaomi-Robotics-1 VLA；搜索与验证使用 Qwen3.8-Flash-Next，目标层级只从相机视图配合 SAM3 和 VLX-Seek 判断物体状态，P tier 读 simulator predicates。实验使用 RoboCasa365 的 50 个 target tasks，official protocol 有 1500 cells，agent protocol 在预训练未见 kitchens 中有 250 cells。因果数据引擎的示例训练只用 60 个训练 cells 中的 78 段 release 数据，并在 18 个 held-out cells 评估。",
+        "block_ids": [
+          "b000055",
+          "b000056",
+          "b000058",
+          "b000060",
+          "b000076"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboCasa365 official protocol 上，Awomo-0.5I 加 TreeHarness 不恢复状态的整体成功率是 78.7%，高于单独 policy 的 63.3% 和 RPent 的 67.2%；允许 checkpoint restore 后为 90.6%。",
+        "block_ids": [
+          "b000052",
+          "b000063"
+        ],
+        "benchmark": "RoboCasa365",
+        "task": "all",
+        "metric": "成功率",
+        "method": "TreeHarness",
+        "value": 78.7,
+        "unit": "%",
+        "baseline": "Policy alone",
+        "baseline_value": 63.3,
+        "condition": "official protocol, frozen Awomo-0.5I, no restore"
+      },
+      {
+        "text": "在 target kitchens 的 agent protocol 中，Awomo-0.5I 加 TreeHarness 不恢复状态的整体成功率为 75.6%，高于 PyRUA-Lean 的 74.4%、RPent 的 65.2% 和单独 policy 的 62.4%。",
+        "block_ids": [
+          "b000053",
+          "b000066"
+        ],
+        "benchmark": "RoboCasa365",
+        "task": "all",
+        "metric": "成功率",
+        "method": "TreeHarness",
+        "value": 75.6,
+        "unit": "%",
+        "baseline": "PyRUA-Lean",
+        "baseline_value": 74.4,
+        "condition": "unseen target kitchens, seeds 1–5, no restore"
+      },
+      {
+        "text": "从搜索树收集 release 教师段训练 LoRA expert 后，在 18 个 held-out cells 的 release checkpoint 上成功率为 62.2%，base WAM 为 10.4%；把 expert 作为额外候选后，无恢复搜索整体成功率从 75.6% 升到 78.8%。",
+        "block_ids": [
+          "b000076"
+        ],
+        "benchmark": "RoboCasa365",
+        "task": "release Steps",
+        "metric": "成功率",
+        "method": "release LoRA expert",
+        "value": 62.2,
+        "unit": "%",
+        "baseline": "Awomo-0.5I base WAM",
+        "baseline_value": 10.4,
+        "condition": "18 held-out cells, release checkpoints"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的机制是带层级验证器的搜索树即因果数据集：若一个具身策略能在同一初始状态尝试多个候选，并有可检查子目标状态的 verifier，就可以把成功或失败边配成 positive/negative pair，再针对具体 skill 训练 LoRA expert，而不直接破坏 base WAM 或 VLA。",
+        "block_ids": [
+          "b000024",
+          "b000043",
+          "b000047"
+        ]
+      },
+      {
+        "text": "四层索引经验也可用于 agent memory：把轨迹按任务、子目标、操作和动作阶段归档，检索失败记录也能帮助改写指令；但需要验证器守住入口，否则旧经验会污染当前策略。",
+        "block_ids": [
+          "b000040",
+          "b000041"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "正文只在 RoboCasa365 仿真中评测；不恢复状态被类比为真实机器人，但没有真实机器人实验，checkpoint restore 依赖仿真状态。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000037",
+        "b000060"
+      ]
+    },
+    {
+      "text": "搜索成本较高，每个 cell 最多 45 分钟，且 composite-unseen 不恢复时仍只有 53.8% 或 43.8%，说明长尾能力缺口未完全解决。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000058",
+        "b000052",
+        "b000053"
+      ]
+    },
+    {
+      "text": "验证依赖 VLM 和物体 grounding；去掉 SAM3/VLX-Seek grounding 后整体成功率下降，说明验证误判会直接影响回溯和因果标签。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060",
+        "b000078"
+      ]
+    },
+    {
+      "text": "因果数据引擎的实验只展示了 release 类短段的局部增强，训练样本规模很小；跨 skill、跨任务和长期 expert 准入没有完整报告。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000076",
+        "b000049"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未完整报告 LoRA 优化步数、学习率、各 skill 数据总量和所有 expert 训练细节。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 WAM/VLA 在长时机器人操作中的策略组合、测试时搜索、经验检索和递归自我改进，属于具身基础模型和 agent 系统核心问题。",
+      "block_ids": [
+        "b000009",
+        "b000011",
+        "b000012",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "它提出的层级验证搜索树能把同一 checkpoint 的成功和失败候选转成因果标注，并用 skill-specific LoRA expert 保留 base policy；这为 WAM、VLA 和 agent self-improvement 提供了可迁移的数据生成与评测闭环，前提是任务状态可验证。",
+      "block_ids": [
+        "b000024",
+        "b000043",
+        "b000047",
+        "b000049"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.34417",
+    "version": 1,
+    "input_sha256": "a04c8e99d484c217309710846498a10770e84b1a7f3070ad7c076824c8e2e0b2"
+  },
+  "schema_version": "ohana-v61"
+}

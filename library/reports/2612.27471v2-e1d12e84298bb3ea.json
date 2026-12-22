@@ -1,0 +1,255 @@
+{
+  "research_types": [
+    "具身智能体",
+    "机器人操作",
+    "自主进化",
+    "跨具身学习",
+    "Agent 系统"
+  ],
+  "abstract_zh": "Robot-use agents（RUAs）通过构建和改进程序化工具，并从经验中提炼技能来控制机器人，提供了一条无需重新训练即可持续自我改进的路径。然而在真实世界中，自我演化面临四个瓶颈：人工重置场景；单一智能体同时承担规划和执行而负载过重；推理延迟导致机器人停滞；同步反思会在依赖执行智能体有限记忆的同时暂停运行。本文提出 COHERE：Executor 和 Resetter 各自拥有作为 System 2 的专用规划器，在流水线化、低延迟运行时上向共享的 System 1 智能体发出匿名化子目标。Resetter 通过同一个 System 1 布置场景，取消人工重置，并把场景恢复转化为练习。此外，COHERE 通过后台的异步 Writer–Reviewer 循环，把反思与操作分离。通过分析完整 episode 轨迹（这些信息超出了任何执行智能体保留的记忆），这些专用智能体系统地识别反复出现的失败模式和低效之处，生成经过验证的针对性技能和复合工具。COHERE 将操作策略与具体本体控制分离，使不同臂设计的机器人能够共享并互相借鉴经验。COHERE 在 5 台机器人上运行了超过 200 robot-hours 和 311 个 episode，没有人工干预。其他本体上的智能体查阅了 51 项演化技能中的 44 项，并执行了 33 个演化工具中的 29 个。利用演化后的库，全新智能体完成了逼近双手平行夹爪硬件极限的高难度任务。演示视频见 https://hydrofoooil.github.io/COHERE/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究真实世界中的 Robot-Use Agents：基础模型不更新权重，而是让 agent 写代码、调用工具、积累技能，从而持续改进操作能力。现有做法在真机上有明显断点：每次 episode 后常需人把场景恢复到合法初始状态；同一 agent 既要长程规划又要低层执行，上下文膨胀；推理延迟会让机械臂直接等待；反思通常同步发生，只靠执行者当时的有限记忆，容易错过跨层失败模式。",
+        "block_ids": [
+          "b000007",
+          "b000019",
+          "b000020",
+          "b000021"
+        ]
+      },
+      {
+        "text": "进一步的问题是车队扩展：不同机器人手臂结构不同，一个工具在一台机器人上可用，不代表另一台也安全可用；如果库更新没有验证和统一接口，共享经验反而会把错误扩散到所有机器人。论文要解决的是如何在不频繁人工重置、不阻塞硬件、不依赖执行者记忆的前提下，让多台双臂机器人无人干预地共同积累技能和工具。",
+        "block_ids": [
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "COHERE 的核心思路不是训练新策略，而是把“执行”“复位”“进化”拆成不同角色。Executor 负责完成操作任务，Resetter 负责布置下一轮合法场景并判定结果；两者都把匿名化子目标发给同一个 System 1 操作 agent。这样高层规划不再与低层动作混在同一上下文里，Resetter 布置场景也使用同一套抓取、对齐、放置能力，恢复时间变成操作练习。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000016"
+        ]
+      },
+      {
+        "text": "另一个改变是把反思从在线 episode 中移出，交给后台 Writer 和 Reviewer。Writer 看完整轨迹，提炼技能和复合工具；Reviewer 检查泛化性、复用性和安全性，通过后才合入版本化共享库。相比让执行 agent 边做边改库，这种异步闭环让机器人继续动，同时让库更新基于完整跨层证据，而不只是执行者被裁剪的会话记忆。",
+        "block_ids": [
+          "b000031",
+          "b000039"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每台机器人由 orchestrator 管理，核心有三层：Executor planner、Resetter planner 和共享 System 1。两个 planner 只给 System 1 子目标，System 1 不知道目标来自哪位 planner。Resetter planner 会选下一个任务、安排初始场景，并用只对 Resetter 可见的验收标准判断执行是否成功，减少 Executor 自评偏差。Executor planner 根据当前场景和 System 1 的结构化进度报告继续下发子目标，例如把多个推针放置目标合并成一个带坐标的子目标。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "System 1 是唯一能真正动臂的层，通过统一工具接口调用库工具或直接写代码。底层软件把不同本体差异压到控制器：工具只指定末端执行器 pose，MCP tool server 提供统一接口，session daemon 以 10 Hz 插值轨迹，station server 用 cuRobo 解逆运动学，robot PC 用 PD 跟踪关节目标。三层 guard 拒绝越界、不可达或自碰撞目标，以及异常抖动、突跳和接触电流；失败动作会清空队列，System 1 基于新观测重规划。运行时还允许动作入队，使模型推理与机械臂运动重叠，并只在队列清空或失败时传图像，控制上下文长度。",
+        "block_ids": [
+          "b000042",
+          "b000044",
+          "b000043"
+        ]
+      },
+      {
+        "text": "在线 episode 期间 agent 不改共享库。episode 完成后，Writer 读取压缩后的 System 2 和 System 1 完整轨迹，从重复失败和低效动作中提炼自然语言技能，并把多次开环动作封装成带自检的 Python 工具。候选更新先通过 sandboxed unit tests，Reviewer 再按跨任务泛化、跨本体复用、步骤更少更安全等标准决定是否合入；证据不足的更新会被推迟。Recommender 在每个子目标进入 System 1 前提示相关工具和技能，System 1 也可按需检索完整条目。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000037",
+          "b000038",
+          "b000039"
+        ]
+      },
+      {
+        "text": "跨本体共享依赖两个条件：工具只表达操作意图和末端位姿，不写死某台臂的关节序列；每次合入前由 Reviewer 验证安全性和泛化性。初始库只有少量运动原语，例如移动末端、开合夹爪、接触探测、回 home；后续工具和技能由 Writer 在真实 episode 后逐步生成，并用 Git 版本化后同步给车队。",
+        "block_ids": [
+          "b000037",
+          "b000041",
+          "b000042"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基础模型保持冻结，不做策略权重更新。Executor、Resetter、System 1、Writer、Reviewer 使用 GPT-6.3 Astra，Recommender 使用 Claude Haiku 5.5；真正变化的是共享 skills 和 tools 库。每次部署边界会重启 agent session，但库继续保留。",
+        "block_ids": [
+          "b000019",
+          "b000049",
+          "b000050"
+        ]
+      },
+      {
+        "text": "经验来自真实双臂工作站的长期自主运行，包括两台 AgileX Piper X、两台 AgileX Piper 和一台 ARX X5，配备 overhead 和 wrist RGB-D 相机。任务由预先给定的较长自然语言任务列表产生，机器人按 episode 循环进行布置场景、执行和判定；人工只保留启动/停止、接管和急停。",
+        "block_ids": [
+          "b000034",
+          "b000037",
+          "b000041",
+          "b000030"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在真实车队、三次部署、预定义任务列表、零人工干预条件下，COHERE 在 5 台双手臂机器人上累计运行 200.6 robot-hours、311 episodes，且没有报告硬件损坏。",
+        "block_ids": [
+          "b000049"
+        ],
+        "benchmark": null,
+        "task": "真实机器人车队无人运行",
+        "method": "COHERE",
+        "metric": "累计机器人运行时长",
+        "value": 200.6,
+        "unit": "robot-hours",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "5 台双手臂机器人、3 次部署、冻结基础模型、共享技能/工具库"
+      },
+      {
+        "text": "流水线运行时使模型推理与手臂运动高度重叠，论文统计重叠比例为 93.9% 的机械臂运动时间。",
+        "block_ids": [
+          "b000050"
+        ],
+        "benchmark": null,
+        "task": "低延迟动作执行",
+        "method": "COHERE pipelined runtime",
+        "metric": "推理与运动时间重叠率",
+        "value": 93.9,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "真实双臂工作站运行中，统计模型推理覆盖机械臂运动时间的比例"
+      },
+      {
+        "text": "在 10 个日常操作任务上，全新 agent 使用 seed library 只完成 2 个任务，使用经过车队长期运行演化后的 shared library 零样本完成 10 个任务。",
+        "block_ids": [
+          "b000053"
+        ],
+        "benchmark": null,
+        "task": "10 个日常操作任务",
+        "method": "COHERE evolved shared library",
+        "metric": "零样本完成任务数",
+        "value": 10,
+        "unit": "任务数",
+        "baseline": "seed library",
+        "baseline_value": 2,
+        "condition": "fresh agents、两个冻结库快照、同一任务集合"
+      },
+      {
+        "text": "不同手臂设计的机器人使用了同一库中的经验：System 1 读取 51 项演化技能中的 44 项、调用 33 个演化工具中的 29 个；跨本体调用占演化工具总调用的 45.1%。",
+        "block_ids": [
+          "b000057"
+        ],
+        "benchmark": null,
+        "task": "跨本体经验复用",
+        "method": "COHERE shared library",
+        "metric": "演化工具调用中跨本体比例",
+        "value": 45.1,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "不同手臂设计机器人读取/调用已演化 skills 和 tools"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Writer–Reviewer 异步库进化机制可迁移到 VLA/Agent 系统的能力沉淀：执行智能体不在 rollout 中直接改库，而是把完整轨迹交给后台整理者，提炼可复用技能并做回归检查。若在线策略记忆有限或容易在噪声 rollout 上过度更新，这种“先收集证据、再安全合并”的做法可作为长期任务中的记忆巩固模块。",
+        "block_ids": [
+          "b000031",
+          "b000039"
+        ]
+      },
+      {
+        "text": "Executor/Resetter 共用 System 1、并把复位当成操作练习的思路，可用于机器人数据闭环和自主实验：如果场景布置与任务执行共享抓取、对齐、放置等底层能力，reset 阶段也能产出可复用经验；把验收标准从执行者隐藏起来，则可能减少自评偏差。该机制在双臂桌面任务上有效，能否迁移到接触密集、动态操作或学习式低层策略仍需验证。",
+        "block_ids": [
+          "b000023",
+          "b000030"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，虽然动作流水线隐藏了部分推理延迟，但残余延迟仍不适合快速反应控制或动态操作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000067"
+      ]
+    },
+    {
+      "text": "作者指出当前本体限于双手平行夹爪，多指灵巧手等高维动作空间尚未解决；实验也集中在桌面操作、冻结基础模型和预定义任务列表，触觉/力觉、开放式任务发现以及融合 learned low-level policy 都是未来方向。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000067"
+      ]
+    },
+    {
+      "text": "作者承认共享库的改进不仅来自新增条目，也来自已有技能的反复修订，例如 screw-cap 被修订多次；但论文未把总体增益拆分成“新增工具/技能”与“修订旧条目”的贡献，因此对进化机制的细粒度归因仍不充分。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000066"
+      ]
+    },
+    {
+      "text": "从设计看，episode 成败主要由 Resetter 依据 Executor 不可见的验收标准判定。这能减少执行者自评偏差，但 Resetter 对场景合法性和结果判定的质量成为关键依赖；论文报告了未出现硬件损坏和任务完成数，但没有给出独立成功检测器的误差率或漏判率。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000023",
+        "b000047",
+        "b000053"
+      ]
+    },
+    {
+      "text": "跨本体复用主要依赖统一末端 pose 接口、下层控制器适配和 Reviewer 验证，适合论文中的双臂平行夹爪桌面操作。若不同机器人传感布局、力控约束、接触策略或失败恢复流程差异更大，同一工具是否仍能稳定复用需要更多验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000037",
+        "b000042",
+        "b000057"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究真实世界中 robot-use agents 的持续自我进化，涉及 embodied manipulation、agent harness、跨具身技能共享、工具调用和异步反思，属于重点方向中的具身基础模型/Agent 系统与机器人操作策略学习。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000019"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制可被其他 agent/embodied system 借用：异步 Writer–Reviewer 用完整轨迹做安全能力沉淀，Executor/Resetter 共享 System 1 把复位转为练习，统一末端位姿工具接口支撑跨本体复用。这些机制有明确迁移价值，尤其适合解决在线 agent 记忆有限、同步反思阻塞执行、技能库易过拟合/不安全的问题；但其验证范围仍主要是双臂桌面操作和冻结基础模型。",
+      "block_ids": [
+        "b000008",
+        "b000031",
+        "b000037",
+        "b000039"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27471",
+    "version": 2,
+    "input_sha256": "10c90fc34c0a7876a8a62fa41ab3f092c44af57d1154fb611b8661510ad9779a"
+  },
+  "schema_version": "ohana-v61"
+}

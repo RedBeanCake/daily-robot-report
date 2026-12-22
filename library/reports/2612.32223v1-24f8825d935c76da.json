@@ -1,0 +1,230 @@
+{
+  "research_types": [
+    "World Action Models",
+    "机器人操作策略",
+    "视频生成",
+    "跨具身学习",
+    "动作表示"
+  ],
+  "abstract_zh": "现有的世界动作模型（WAM）通过在具身后训练中附加独立的动作模块或动作 token，把预训练视频生成器适配到机器人控制。由于低层状态和动作不在像素空间中，这些设计打破了与视频预训练的模态一致性，引入了未预训练参数，并把策略绑定到具体机器人形态。我们把机器人控制表述为纯视频生成，并提出动作面板（action panel）：视频画布内的一个标准图像块，在条件帧中渲染当前本体感知状态，在预测帧中渲染未来 6 自由度（6-DoF）末端执行器位姿。将观测和动作都表示为像素，可以让预训练视频生成器保持原样，不需要独立动作模块或非视觉损失，并允许从生成帧解析式解码动作。动作面板在标准机器人坐标系下把图像块划分为 3 个 patch 对齐的空间带，在视频自编码器压缩下仍保持毫米级精度，同时在单一视频目标下统一单臂、双臂和手持具身。基于 Wan2.2-5B 主干，在 9 个异构操作数据集上进行具身后训练后，我们的 panel-only 模型在 LIBERO-Plus 上达到 88.1%，在 6 个真实世界 Franka 任务上达到 75.8%，在 3 个双臂 Galbot 任务上达到 58.3%，超过 OpenWAM 基线（+6.4、+14.2、+28.3）以及既有 VLA 和 WAM 方法。值得注意地，在 FLUX 3 的 held-out-skill 研究中，面板把同一数据训练的原生动作 token 的闭环成功率几乎翻倍。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究怎样让预训练视频生成器直接输出机器人控制：输入多视角画面、指令和当前状态，连续预测动作。现有 WAM 会加状态编码器、动作 token 或动作专家；低层动作不在像素空间，导致引入未训练参数和新损失，视频先验只能间接利用。",
+        "block_ids": [
+          "b000005",
+          "b000022"
+        ]
+      },
+      {
+        "text": "动作空间差异还会割裂单臂、双臂和手持数据，跨本体共训需要 padding 或形态头。作者真正要解决的是：如何在不改视频模态的情况下表示状态和动作，使后训练目标和接口尽量保持与预训练一致。",
+        "block_ids": [
+          "b000006",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法在去噪未来视频的同时去噪动作，但动作通道仍要机器人数据从零学。作者改为把本体状态和目标动作画进复合视频帧：相机视图管场景，小面板管机器人。",
+        "block_ids": [
+          "b000012",
+          "b000027"
+        ]
+      },
+      {
+        "text": "关键是把动作像素化后仍能在 VAE 压缩下可靠读出。面板分三条横带，分别把旋转、位置、夹爪展开成整幅带宽的几何模式，再用固定拟合解析解码。",
+        "block_ids": [
+          "b000040",
+          "b000006"
+        ]
+      },
+      {
+        "text": "这样无需额外动作模块或非视觉损失，同一 tile 可适配单臂、双臂和手持；实验支持其能更好利用视频先验，但闭环仍依赖运动学和控制器。",
+        "block_ids": [
+          "b000009",
+          "b000027",
+          "b000089"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "渲染器把 6-DoF 末端位姿和夹爪宽度画成 RGB tile；条件帧 tile 来自当前测量状态，预测帧 tile 来自未来目标动作。训练只让视频主干从复合帧和历史帧预测未来复合帧，损失仍是视频生成损失。",
+        "block_ids": [
+          "b000027",
+          "b000030",
+          "b000033"
+        ]
+      },
+      {
+        "text": "三条带分别编码动作分量：旋转带把虚拟相机射线按旋转矩阵上色，解码时反色成方向向量并用带权 Procrustes/SVD 求旋转；位置带用红绿蓝通道的宽 Gaussian 峰编码 x,y,z，解码取行中值并鲁棒拟合峰位；夹爪带用水平 sigmoid 阶跃编码开合。",
+        "block_ids": [
+          "b000038",
+          "b000040"
+        ]
+      },
+      {
+        "text": "推理生成未来复合帧后，解析器从右下角 panel 解出每步 6-DoF 目标，再交给空间控制或 IK 跟踪。拟合残差可过滤无效帧，降低压缩坏点造成的错误动作。",
+        "block_ids": [
+          "b000034",
+          "b000042"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型基于 Wan2.2-5B 预训练视频生成器；先在 DROID、FastUMI、AgiBot World、InternData-A1、Galaxea、RH20T 和 RoboMIND 等 9 个数据集（清理后约 4,243 小时）做 panel-only 联合后训练，再在目标任务上微调。",
+        "block_ids": [
+          "b000047"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO-Plus 1,003 任务分片上，panel-only 成功率 88.1%，高于同骨干同设置的 OpenWAM 81.7%。",
+        "block_ids": [
+          "b000052",
+          "b000054"
+        ],
+        "method": "Panel-Only (Ours)",
+        "baseline": "OpenWAM",
+        "metric": "Success rate",
+        "value": 88.1,
+        "baseline_value": 81.7,
+        "unit": "%",
+        "benchmark": "LIBERO-Plus",
+        "task": "机器人操作闭环策略评估",
+        "condition": "1,003-task shard, standard task instructions"
+      },
+      {
+        "text": "真实 6 项 Franka 任务平均成功率 75.8%，高于 OpenWAM 61.7%。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "method": "Panel-Only (Ours)",
+        "baseline": "OpenWAM",
+        "metric": "Average success rate",
+        "value": 75.8,
+        "baseline_value": 61.7,
+        "unit": "%",
+        "benchmark": "DROID/Franka real-world",
+        "task": "6 个单臂 Franka 操作任务",
+        "condition": "每任务 20 次试验，匹配初始物体布局"
+      },
+      {
+        "text": "真实 3 项双臂 Galbot 任务平均成功率 58.3%，高于 OpenWAM 30.0%。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "method": "Panel-Only (Ours)",
+        "baseline": "OpenWAM",
+        "metric": "Average success rate",
+        "value": 58.3,
+        "baseline_value": 30.0,
+        "unit": "%",
+        "benchmark": "Galbot real-world",
+        "task": "3 个双臂 Galbot 操作任务",
+        "condition": "每任务 20 次试验，匹配初始物体布局"
+      },
+      {
+        "text": "FLUX 3 held-out-skill 研究中，Full 数据下 panel 读出成功 101/401 次，动作 token 读出成功 48/401 次。",
+        "block_ids": [
+          "b000079",
+          "b000080"
+        ],
+        "method": "Panel readout (P)",
+        "baseline": "Action-token readout (T)",
+        "metric": "Closed-loop success count",
+        "value": 101,
+        "baseline_value": 48,
+        "unit": "episodes",
+        "benchmark": "FLUX 3 held-out-skill study / RoboLab",
+        "task": "同一 DROID Full 训练数据下的闭环技能泛化",
+        "condition": "Full split, 401 seeded episodes after 1M training windows"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这一动作像素条机制可迁移到需要复用视频先验的 VLA/WAM 或动作条件生成：当控制信号低维但动作空间跨本体差异大时，可用结构化、解析可读的画布内条带替代独立动作头，减少模态冲突；其抗压缩几何编码也提示多模态生成中如何把非视觉目标写入可解码像素。",
+        "block_ids": [
+          "b000040",
+          "b000042"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，条件帧用测量状态、预测帧用指令目标；当控制器滞后或接触使二者不同，模型只能隐式吸收；只记录测量状态的数据会教机器人学到终点而非指令。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089"
+      ]
+    },
+    {
+      "text": "作者说明 panel 不编码力，因此 sweep 等接触密集长程任务仍难；扩展更多自由度和灵巧手需要更丰富的面板。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089",
+        "b000063"
+      ]
+    },
+    {
+      "text": "作者提到多数比较只用一个训练 seed，真实和仿真结论仍需多随机种子验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089"
+      ]
+    },
+    {
+      "text": "真实世界每任务仅 20 次试验且初始布置受控，能支持相对优劣判断，但不能直接推断开放环境长期稳定性。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060",
+        "b000063"
+      ]
+    },
+    {
+      "text": "held-out-skill 结果基于 FLUX 3 和指令分类，说明面板更利用视频先验，但不是主 Wan2.2-5B 结果的直接复现。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000079",
+        "b000080"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "该工作直接面向世界动作模型和跨具身机器人操作，研究如何让预训练视频生成器在不加动作模块的情况下输出控制。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "实际机制是 action panel：在视频画布中用三条 patch 对齐像素带编码 6-DoF 位姿和夹爪，解析解码抗 VAE 压缩，并用单一 video loss 统一多具身。该机制可迁移到 VLA/WAM、动作条件视频生成或多模态策略中，用于避免非视觉动作 head、保持预训练模态一致性并跨本体共享视频先验；迁移合理性来自同 backbone 同数据下 panel-only 提升闭环成功和抗噪声/视角鲁棒，但未在所有场景验证。",
+      "block_ids": [
+        "b000006",
+        "b000040",
+        "b000042",
+        "b000054",
+        "b000063",
+        "b000080"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.32223",
+    "version": 1,
+    "input_sha256": "3fcd158c3cfa44cb99d05d772c3222a29f150a519f26c92c1884e783d419b70c"
+  },
+  "schema_version": "ohana-v61"
+}
