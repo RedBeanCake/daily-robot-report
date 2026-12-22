@@ -12975,5 +12975,109 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f40e06df728dbde250a266be277cb4d47c56a83d0632d5153006ff9ecd74549e": {
+    "title_zh": "Quaia类星体分布中的偶极子与宇宙各向同性",
+    "brief": "此前研究在射电及红外类星体巡天中测得的数密度偶极子幅度显著高于基于CMB偶极子的运动学预期，引发对宇宙各向同性的质疑。本文利用Quaia和CatWISE全天空类星体样本，重点改进了选择函数的建模：除传统系统误差模板外，新增黄道光作为物理模板，并采用最大似然估计与贝叶斯前向建模两种方法测量偶极子。沿数据流来看，作者先通过高斯过程拟合修正源计数，再分别测试自由方向和固定为CMB方向两种假设。结果显示，在包含黄道光的更完善选择函数下，两个样本的偶极子幅度虽仍略高于Ellis-Baldwin公式预测值（约1.3–2倍），但统计显著性大幅降低至1–3σ区间，且方向偏差较大。结论认为，当前数据中的偶极子异常主要受限于选择函数模型的不确定性，尚不足以构成对标准宇宙学模型的挑战。",
+    "body_sha256": "1656337a5694874803be2ffdb58e20f52eaa35ff14ac8b4489e5976814c9c4d3",
+    "checksum": "df6db71a227602dbf6999ce94cefcd9c01b3685a07914fe184e01fc72c249fe7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21136,
+      "output_tokens": 248,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "65dcf5a3f7113e0c63c99b6e0c5879def992cb6aa4e97e5d7ba8af9bc4fe1b70": {
+    "title_zh": "Driving-LRM：面向驾驶场景的4D大重建模型",
+    "brief": "现有前馈式驾驶场景重建方法（如STORM）多在图像Token空间预测运动，易受深度排序歧义影响且全局时空注意力计算开销大。本文提出Driving-LRM，核心改进是引入时空BEV解码器：将多视图特征提升为以自车坐标系锚定的逐时刻体素网格，并通过补丁级多尺度时间交叉注意力与帧级空间交叉注意力来推断高斯点的3D速度场。这种设计利用显式的静态/动态门控和阈值过滤，在保持线性复杂度的同时实现了更精准的几何对齐与运动解耦。实验表明，该方法在Waymo Open Dataset上实现了25.85 dB的全图PSNR，优于最强基线STORM约2.32 dB，并在动态区域重建质量及3D场景流估计精度上均达到领先水平。",
+    "body_sha256": "5c6d4220540b2e02ef756e1739eb8c467aafb1c03269d69b5a94da917618b7cd",
+    "checksum": "360c14681aa6582bc180eb9c1fe69efa08076e24ffed929bbee4f3fcbc1e24e1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14086,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "94b9d01fd45dc7336e080014dad418b1a73bcd7adabe92a94bd666124f222eff": {
+    "title_zh": "基于Gaia DR4星系、类星体与CMB透镜效应的超大尺度原初非高斯性",
+    "brief": "传统方法依赖地面或红外巡天构建类星体样本以探测原初非高斯性，但易受前景污染且精度受限。本文改用Gaia DR4光学数据，将195万星系和类星体在六个红移区间内与Planck PR4 CMB透镜图进行交叉相关。为消除深度变化等系统误差，作者利用SDSS和DESI光谱校准红移分布，并通过小尺度聚类约束示踪剂偏置，从而在避免加性噪声干扰的前提下提取大尺度信号。主要结果显示，假设通用晕响应参数p=1时，测得局部型原初非高斯性f_NL^loc = +1^{+29}_{-28}（68%置信区间），该结果与标准宇宙学模型一致，未检测到显著的非高斯信号。",
+    "body_sha256": "cbab1dd6cb683f987873eef07db2aa06aab6c59c7fa2373af4cd7cc802ee7036",
+    "checksum": "78cb1aaa9f123c10fb844f32e3459a0962c0bf234b2a370b9598d95e2fad9d82",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27427,
+      "output_tokens": 221,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9be831ef3234020447dd9ce7de521622725e98e8d69660b66ecb47d74f1b0cf0": {
+    "title_zh": "OmegaLoop：迈向语言模型的可扩展深层循环",
+    "brief": "现有循环Transformer在增加深度时精度提升有限，且自回归解码延迟随循环次数线性增长。作者提出统一训练与推理方案，核心改动包括跨循环残差更新（CLR）和随机循环训练。CLR将共享核心层包裹在预归一化残差连接中，使状态传递稳定且计算轻量；随机循环训练则在每个批次内按比例分配不同深度的序列进行监督，确保各层级预测质量单调提升。这种设计支持激进的推测解码（ASD），利用浅层循环的高准确率指导草稿生成并联合验证，同时结合移位残差并行（SRP）解码消除循环间的串行依赖。实验显示，4.8B参数MoE模型在四个循环下NLL从1.4068降至1.3508，ASD实现最高4.41倍无损加速，SRP使每步解码延迟保持在约2.8毫秒不随深度显著增加。",
+    "body_sha256": "d54d3b3572735d11d157a5880cf42c6ca3e5ad3e42403f7eb5167d0caf91e7ac",
+    "checksum": "18a25db0f0b1075550d2e59741bc0167c91454cccd98d530c4d6d912b5dcdf1a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32087,
+      "output_tokens": 226,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6a31033259d20ec6762dcbaa1878265b69d887fbc949f59efdf005e639980278": {
+    "title_zh": "Omni-Agent：驾驭任意模态的智能体",
+    "brief": "现有通用编码智能体虽能打开各类文件，但常因缺乏格式特定知识而误读内容，且错误无法察觉。作者提出 Omni-Agent，利用“模态开放、数据形式封闭”的特性，将感知算子绑定至11种底层数据形式而非具体模态。Sense层通过字节级验证解码元数据，提供从概览到细节的查询机制及专家模型辅助；Mind层让多个独立轨迹并行解题，仅在结论分歧时触发裁判重新测量文件以修正错误。在包含150个任务的OmniSense-Bench测试中，相比仅使用通用工具的基线，Omni-Agent平均提升困难任务感知准确率10.1个百分点，整体回答准确率8.8个百分点，并在GPT-6.2-sol上达到98.1%的感知准确率。",
+    "body_sha256": "de5362bb58be9997d2fedb167200d2881adf5a989edec3dd02f2ca2383a2f4d9",
+    "checksum": "4d2ff41733f599bf264b906f2f862baea15bda1dcc816652ff0b7527a55354d6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29240,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "cfb9b54eaa098cd2503a2ea9c657fce8fff688190ddc0e91188d7eea4fc65127": {
+    "title_zh": "TRACER：面向量化因果世界模型误差降低的时序响应感知校准",
+    "brief": "现有低比特量化方法在双向视频扩散模型中表现良好，但直接应用于因果世界模型时，因KV缓存中的误差随长序列生成不断累积，导致严重的视觉质量退化。传统后量化补偿通常对各通道均匀优化，忽略了不同通道对后续注意力输出的差异化影响。作者提出TRACER，一种免梯度的K/V投影校准框架。该方法首先解析计算因果注意力敏感度，量化每个缓存通道扰动对未来chunk注意力响应的贡献；随后在自生成的量化轨迹上收集数据，利用该敏感度作为权重，通过闭式求解将残差压缩为低秩修正矩阵。实验表明，在HY-World 1.5等四个模型上，TRACER显著提升了W3A8/W4A8设置下的成像质量与尾部一致性，且相比BF16基线，在GPTQ W4A8下峰值内存降低最高达59.0%，延迟减少最高30.7%。",
+    "body_sha256": "f3b6b70dcfb560638e7a4a8d602bfbf62570b8df4b64417ffecb4cc84d11e031",
+    "checksum": "fa771dedbb1ccee981d8e63fbace7605df79cbd2ca9baad0be3ce6d4f103e66f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 26553,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f289d003b9935218c5d369847dbbb094268173a0d689d8026881b417ee55a935": {
+    "title_zh": "Atlas：用于地图锚定世界生成的持久空间记忆",
+    "brief": "现有视频世界模型通常按时间顺序存储历史帧或缓存，导致返回旧区域时画面不一致，且显存占用随生成长度线性增长。Atlas 改为让模型联合生成第一人称视角和抽象俯视地图，并将外观记忆绑定到地图坐标而非时间步。具体而言，DiT 同步输出视图与布局，系统根据生成的角色标记动态维护以世界坐标索引的地图缓存；外观特征通过门控机制写入对应网格单元，实现“所见即所记”的空间寻址。这种设计使记忆大小仅取决于探索范围，并支持原地更新以应对动态变化。在 Minecraft 村庄数据集上，Atlas 在重返初始位置时恢复原有生物身份的成功率达 77%，显著优于基于帧检索、3D 体素状态及潜在寄存器的基线方法（最高仅 21%）。",
+    "body_sha256": "3a50b8cdb1a852db314878b60355af0d6602882a047a05243a8535031b36cb6f",
+    "checksum": "b4890ee15fc85d5eb96da414e6e8b338a2be0ea34aa5422391a78e3dc1f04f09",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12768,
+      "output_tokens": 204,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "876cb7780b86c32ce5b8cb0dde1b9bb4e34fb4d8685cba2e57039a7cca06a1a0": {
+    "title_zh": "StreamRUA: 全双工流式机器人使用智能体",
+    "brief": "现有机器人智能体难以兼顾效率与响应：逐步调用模型延迟高，多步规划又难应对执行中的场景变化。作者提出 StreamRUA，一种无需训练的流式运行时。它将动作定义为单行原语，通过 SSE 流式传输并在收到换行符时立即执行，实现推理与运动重叠。关键改进在于执行前的规则校验：利用本地状态实时修正小幅 3D 漂移，遇大幅变动或硬件故障则中断并清空队列，且在释放物体前检查支撑间隙以防坠落。实验显示，在 LIBERO-PRO 等三个模拟器的 187 个零样本任务中，其准确率相当但耗时大幅降低；在 20 Hz 动态扰动下，消除了因漂移导致的队列刷新，并将人工干预延迟降低了一个数量级。",
+    "body_sha256": "acae0f2d1beac3d3346d2864b801cd30ae990618d3cb15538a9b58dfbd76946e",
+    "checksum": "154f3d509c11ff0212c4791dc1dba5c3305937d614eb2cd446ca31771301c618",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15945,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
