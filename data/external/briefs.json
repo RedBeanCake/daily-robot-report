@@ -12364,5 +12364,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "30b7832e40972cfbd46177f83cbf773998a031c18a390ff7064dc590a30e75a1": {
+    "title_zh": "“看见”不等于“使用”：通过 OV 电路归因实现免训练 LLM 重排序",
+    "brief": "现有免训练重排序方法依赖 QK 注意力分数，易受表面词重叠误导。本文提出 OVHead，改由测量 passage 对模型生成答案的实际贡献来打分。具体而言，先让冻结 LLM 基于候选段落生成简短答案，通过对比有无段落时的隐藏状态差值提取“答案方向”，再计算各注意力头中 passage token 的加权 OV 向量在该方向上的正投影之和作为相关性得分。这种方法避开了单纯看模型“关注哪里”，而是量化其“使用了什么”。在 BEIR 和 BRIGHT-Pro 基准上，OVHead 在三个开源模型上均优于现有免训练基线，尤其在推理密集检索和多轮智能体搜索中表现显著，证明了基于 OV 电路归因能提供更忠实的相关性信号。",
+    "body_sha256": "b25b479c1e6b8305a96de28298cfa2596843e8eea42c769e42bc3bbc2dbfba07",
+    "checksum": "00b0ac1de4645a2580e8297e1b09763262088509164480758f025dd24b3bcddc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21758,
+      "output_tokens": 206,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c227b330b3d2e23a8ca5fecd259daf4634175214020dfeca759d8ba330b69011": {
+    "title_zh": "合作式多智能体强化学习的统一视角",
+    "brief": "现有合作式多智能体强化学习方法分散于策略梯度、值分解、序贯更新和乐观学习等独立框架，缺乏统一的理论联系。作者提出一种基于策略投影的统一公式，将各算法转化为最小化集中式目标策略与受限分布式团队策略之间的期望 alpha-散度。通过调整条件信息结构、队友参考策略、散度阶数 alpha 及目标分数这四个核心设计选择，该闭式解能精确还原超过25种代表性算法。这一视角不仅揭示了不同方法间的等价关系，还阐明了序贯更新优于并行更新的临界条件，指出协同难度随团队规模线性增长，并推导出一种区分队友不确定性与环境随机性的两阶段乐观投影机制。",
+    "body_sha256": "1a612c6f74d0ce49b4c4622b61eaf5e5f2f40d4c0de7378ee8cdc0b26919a1da",
+    "checksum": "786fd537e26884ca9a08ad06ab40217843c0b6532e7a66c53f3528f9a3c9e529",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14959,
+      "output_tokens": 176,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1a43cc18730caedd392c5b0a0372ef1302e6eb2d9e32484b47eae402586ffca8": {
+    "title_zh": "医学AI中跨路由与专家模型的风险控制",
+    "brief": "现有选择性预测多针对单一决策点，难以处理临床工作流中上游路由错误对下游诊断的污染。作者提出两阶段风险控制框架：先校准路由器阈值并冻结，再在路由器实际接收的样本流（包含误路由案例）上校准各专科模型的接受阈值，将误路由计入下游误差。该设计确保风险评估反映真实操作环境而非理想化子集。在十个公开影像数据集、五类模态的回顾性评估中，设定路由和专科接受误差目标分别为1%和20%，系统接受案例错误率为17.0%，AI管理覆盖率为79.7%。相比仅依赖专科拒绝的策略，该框架将接受案例中的误路由污染从3.00%降至0.49%，覆盖率仅降低1.3个百分点，有效控制了级联错误风险。",
+    "body_sha256": "2740e2419e776e219d8d9745a70a9a37414f0f829f0ccc6bf7bf217972f4b5ab",
+    "checksum": "48d8ac197b4edeef16b6a4226c3426c57a673f2a9ea490fc136ece6e2db5654b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 37036,
+      "output_tokens": 201,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e4c0d30f37668ca22c9df42998e18c4982fe3779f30b0c77c60e148b8d24dccc": {
+    "title_zh": "GazeLIFT：面向医学图像分割的注视引导少样本适配",
+    "brief": "现有方法如 GazeRefine 利用专家注视进行免训练特征细化，但稀疏注视点无法勾勒边界，且缺乏针对特定任务的表示变换。作者提出 GazeLIFT，在冻结 DINOv3 编码器基础上引入参数高效的语义适配与细节融合机制。具体而言，将注视点转化为热图，通过计算前景与背景特征原型的余弦相似度差异来增强多深度语义特征；同时设计仅含八个可学习参数的提升小波变换路径，补充低对比度图像的边界细节。该架构仅需约 0.82M 可训练参数。实验表明，在 Kvasir-SEG 和 NCI-ISBI 数据集上，GazeLIFT 分别达到 93.35% 和 89.24% 的平均 Dice 系数，显著优于现有最先进方法；在极少监督下（如仅 9 张训练掩码），仍能保持 83.16% 的性能，验证了其少样本适配能力。",
+    "body_sha256": "a7fffc4172dbbbe9c137939c56b5b9cffaa61ea38dda0bce60130bc9439c610d",
+    "checksum": "0d36d08f73c0dcaf0ab51222c85834cec02e83150238e00926a01e9f203f73e0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7447,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3d584a1a69d3880865235e9d5c248f62b9ab3fd9ff8c8664b9c09d4eab1b3b0e": {
+    "title_zh": "混合大语言模型中的后训练循环有效",
+    "brief": "现有研究在预训练后添加推理循环的效果上结论不一，且难以排除因提前停止生成带来的准确率虚高。本文针对 Qwen 混合架构模型提出改进：仅微调中间四分之一的共享层（Core），并引入 InputGate 机制，使第二次前向传播以原始输入为基础、叠加受限修正量，从而解决重复计算导致的激活分布偏移问题。同时冻结前后层及输出头，防止模型通过缩短思考长度来投机取巧。实验显示，在严格对齐 1024 个思考 token 的条件下，9B 和 27B 模型的数学与科学任务准确率分别比单遍推理基线提升约 4.8 和 4.7 个百分点；在 65K 预算下，27B 模型综合得分达 88.3%，且平均思考 token 数减少 50%。",
+    "body_sha256": "b25625b27734f492972aadc7aeb66406f15b100920bbeb338bb830aef5094db2",
+    "checksum": "50339251a9aa3099ffa8ec9a69d4995c6201a8c965df358ec50ebef72035a745",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14539,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1c47623b452713e9753e3e140dad3d0a4f27bc734dca6df8d70df4774a0a071d": {
+    "title_zh": "med-e1：通过递归自我改进构建医疗智能体的行动基础设施",
+    "brief": "现有医疗智能体依赖人工维护参考源、工具和临床技能，难以扩展。本文提出进化引擎和插件库 med-e1，实现插件级递归自我改进。引擎中，步骤提议者读取任务会话并编辑插件（含工具、服务及技能），外层提议者进一步修订指导策略，使进化机制自身也能进化。为防止过拟合，引擎禁止在插件中包含任务内容，并通过验证任务决定保留或回滚修改，同时利用操作系统隔离角色与服务环境。实验显示，基于 Qwen3.8-27B 进化出的 med-e1 在 MedXpertQA、HealthBench Professional 和 MentalHealthBench 上均显著提升智能体表现，且这些插件无需修改即可迁移至 Mistral、GLM 等其他模型家族，证明整合通用医疗插件是提升医疗智能体性能的有效途径。",
+    "body_sha256": "5225e97799be0ac333c36290a32c67a5cc556a533ef41f7a32eb0f71938cd24a",
+    "checksum": "ac142cb5a83f4ecc0ce6cf96ab4263d9c8342993df511ad699d58a93a0e3c5ab",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19227,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0441d9ec2fb6a791954e675cf73ce626f8dd0b4a65bccd5f4d009b31de834bd0": {
+    "title_zh": "局域纯化密度算符的时间依赖变分原理",
+    "brief": "在模拟一维开放量子系统时，常用的矩阵乘积算符（MPO）虽能高效表示密度矩阵，但无法保证物理态所需的半正定性，易产生非物理结果。为此，作者提出LP-TDVP算法，将时间依赖变分原理应用于局域纯化密度算符（LPDO）。该方法将Lindblad演化分解为有效哈密顿量演化与跳跃过程：前者直接作用于纯化态；后者通过引入玻色子辅助自由度，将跳跃映射转化为联合系统上的非厄米哈密顿量演化，从而在压缩过程中严格保持态的正定性。实验对比边界驱动XXZ链发现，相比传统TEBD方法，该算法显著降低了稳态电流的计算误差；此外，成功实现了长程集体耗散下的暗态搜索及GHZ态保真度评估，验证了其在处理长程相互作用及高精度稳态求解中的优势。",
+    "body_sha256": "8953e348abe84ce6cfba35293e2b5897341eb320916ed643c5312c5b457b1f24",
+    "checksum": "bb208cca4e62ac5a9a106c79d07a7afe46067808a2503db73fd6d01e990e29a2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7047,
+      "output_tokens": 218,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "681d0fa713ccbdadbdadcdb5fdf76f4f9e98262197b2164f1a7769bdea2018e8": {
+    "title_zh": "CLS-RSI：面向递归自我改进智能体的互补学习系统",
+    "brief": "现有递归自我改进方法常因仅关注基准平均分而忽略局部退化，导致新编辑破坏原有正确回答且难以迁移。本文提出 CLS-RSI，借鉴互补学习系统理论，将更新分为快慢两个阶段。快速“清醒”阶段针对最新失败案例生成受限技能或代码，并通过配对探针测试确保修复多于破坏；缓慢“睡眠”阶段定期回放经验，仅当保留集任务损失不超过重评估噪声时，才将技能固化至核心提示中。实验表明，该方法在九个基准上平均得分 77.11，显著优于最强基线 RRSI（68.35），并在 DeepSearchQA 等迁移任务上领先 16 分，是唯一在所有测试基准上均超越初始框架的方法。",
+    "body_sha256": "63b72b59b2765c0215e2d2696c4555b24ec26d04e0f6deeaf42ebb6e456203eb",
+    "checksum": "90f29d26403bec5144786c4f914912f16da8253e16951d653e41ea6b9f9b9be7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15832,
+      "output_tokens": 193,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9cfc50fa3d87fb5ee58483e3bd4662f075f05a590677d67cd33c429690cd5962": {
+    "title_zh": "Senior SWE-bench：将编码智能体作为高级软件工程师进行评估",
+    "brief": "现有基准多采用预写测试或纯LLM评审，难以可靠评估指令模糊、允许多种合法解法的高级工程任务。作者提出 Senior SWE-bench，引入两个核心机制改进评分流程：一是“验证智能体”，依据专家设计的行为故事配方，针对每个提交的解决方案动态编写并执行系统级测试，兼顾代码执行的可靠性与对多样实现的适应性；二是“品味评审”，结合参考实现和代码库规范，从相对质量和实践对齐度等维度量化代码质量。在100个源自真实开源仓库的任务上评测46种前沿配置发现，最高行为正确率avg@3为60.7%，但计入品味后的综合得分仅降至34.6%，表明当前模型在代码优雅度和符合工程规范方面仍有显著差距。",
+    "body_sha256": "4b8aefe2ba4441f3732a930630f18b4eb519df6db8baf45f908e8e74a2027d4a",
+    "checksum": "7b2495e7b2ea7b9b5953a3ef0ea34fff5d38afd98bf9b7a47461830e402397ef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15089,
+      "output_tokens": 197,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
