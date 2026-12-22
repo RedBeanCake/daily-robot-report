@@ -11753,5 +11753,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "84084ddd3744fec78cd0edb4f0a7f2aa469a67c3a354b7f626efb7ec5ac9b72e": {
+    "title_zh": "利用重复射电 SETI 观测识别技术签名寿命分布",
+    "brief": "传统 SETI 分析常假设信号持续发射，但间歇性发射与短寿命在两次观测中会产生相同的统计特征，导致无法区分寿命与开关状态。作者指出，若对同一目标进行三次观测，且首尾两次均检测到信号，则中间次检测到的概率仅取决于发射的间歇性参数（如 ON 比例和相关时间），而与窗口存活率无关。这一特性使得通过不同时间间隔下的中间检测率来独立约束间歇性成为可能。基于 Breakthrough Listen GBT L-band 数据，在恢复效率为 0.127 时，持久发射源的流行度上限为 2.67%；而对于长寿命、ON 比例为 0.30 的间歇源，该上限升至 25.4%。模拟实验表明，在相同观测预算下，三历元历史数据能以 82.2% 的成功率识别出特定 Weibull 寿命分布，显著优于两历元数据的 17.5%，证明了保留完整探测历史对推断寿命分布的关键作用。",
+    "body_sha256": "da6b9f6b966e47cf95f6013cc1179caf6af762f02b572558d9ce3b6c02ace0f8",
+    "checksum": "fb4beb9fed1532ff00523e09a49f76e157414a41f2c3a16130facd69debe2a87",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 31520,
+      "output_tokens": 256,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "70188863d0987437ce8716513319a5b0deac97c29c5a71b225a1d9a0a3851dfb": {
+    "title_zh": "角度调度 Muon：用显式调度替代隐式步长衰减",
+    "brief": "Muon 优化器通过正交化动量固定更新范数，但在训练中权重范数持续增长，导致相对于权重的“角度步长”（即有效旋转幅度）随时间隐式衰减，且这种衰减不受学习率调度直接控制。作者提出 Angle-Scheduled Muon (ASM)，保留 Muon 的正交化方向，但将每步更新的长度动态设置为当前权重范数的固定比例，从而实现对角度步长的显式调度。该方法仅需额外计算范数和标量缩放，无需重新参数化或增加梯度评估。在 FineWeb 语言建模和 CIFAR-100 图像分类实验中，ASM 在所有测试任务上均优于 Muon 及其他变体；例如在 300M 语言模型上，验证损失从 3.0086 降至 2.8725，且在 ResNet-50 上 Top-1 准确率提升 3.54 个百分点至 81.26%，证明了显式控制角度步长能有效提升训练效率与最终性能。",
+    "body_sha256": "1c1f8263f6be16ab757d893aaeed91bd8475ff94df1845891215a50ac928edd1",
+    "checksum": "d75cf2381eee81bfd6e6ce276c108d7b665360162aabf520bea8e3d9bca8e001",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14155,
+      "output_tokens": 255,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "024ddc3ea42cc3a09bac4a4601b0234296772a39a6aebb113fc97b0823f57397": {
+    "title_zh": "3DIS：基于 3DGS 场景三维重要性采样的实时混合重光照",
+    "brief": "现有方法在将网格物体插入高斯泼溅（3DGS）场景时，通常依赖特定视角或位置的 HDR 环境贴图，导致物体移动时需反复估计光照且难以保持全局一致性。作者提出一种可复用的空间光照场重建方案：离线阶段在场景中布置多个探针，渲染全景图并估算 HDR 观测；利用语义约束定位主光源，结合 HDR 重要性采样初始化一组虚拟点光源（VPL）。通过分阶段优化 VPL 的能量和颜色，构建出能近似直接及间接照明的共享光照场。在线渲染时，该光照场直接用于计算物体的 PBR 着色与阴影，无需重复生成式光照估计。实验表明，该方法在 ComGS 基准测试中实现了最优的视觉一致性（全图 PSNR 达 25.34 dB），并在物体交互移动时维持了 40.28 FPS 的实时渲染性能。",
+    "body_sha256": "618c8947548e7a6cd041b6e15267937c766b23c64c0e2cdc5a8d8c760f599a5f",
+    "checksum": "359558b7f343616913adf7a5282663ca43b687729c05215b43beddeccf99ca51",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 43815,
+      "output_tokens": 228,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "af726c50ce1364b796cfea3c0f360ae88685a55303cad24ded5c347083ae9485": {
+    "title_zh": "双向潜在世界模型",
+    "brief": "针对基于联合嵌入预测架构（JEPA）的世界模型在长程规划中因前向搜索视野受限而失败的问题，作者提出ReWorldModel。该方法让单一预测器通过方向嵌入同时学习正向和逆向动力学。规划时，模型从目标状态反向 rollout 生成候选子目标，并利用正向预测校验一致性以剔除错误状态，随后将保留的子目标作为中间锚点引导标准的前向交叉熵方法进行搜索。这种设计无需额外网络或存储观测数据即可解决子目标选择难题。实验表明，在LeWorldModel的四个环境及九房间迷宫中，相比同等计算预算的前向规划器，该方法显著提升了远距离目标的成功率，例如在Two-Room环境中成功率从51.8%提升至82.7%，且向后预测器可附加于冻结模型上独立生效。",
+    "body_sha256": "31b34f8dea1b2f930fc451e90399f4f49bfcbe107680d7bf9b8c461fb090a270",
+    "checksum": "edc060ece1d77be20b1a92c18c6179ac345468690b24d1b312df0db2380f50a6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11928,
+      "output_tokens": 196,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9b8cda90a1afb8765dd02afac4790c6e53dbf5e07acdad62d6998b48a2afe54c": {
+    "title_zh": "面向真实驾驶场景的多模态大模型鲁棒性基准测试",
+    "brief": "现有研究多依赖合成退化评估自动驾驶视觉语言模型（VLM）的鲁棒性，难以反映真实相机物理缺陷的影响。本文提出MEIGA数据集与基准，核心改进在于构建双相机同步采集系统：在行车记录仪中固定一路清晰镜头，另一路通过舵机控制产生振动并随机调整曝光，从而获取同一场景下成对的真实退化视频。针对10项驾驶任务，作者利用人工校准的大模型流水线生成高质量标注，并确立以gpt-oss-20b作为裁判模型的评测标准。实验表明，所有参评VLM在真实退化输入下性能均显著下降。关键发现是，通过在MEIGA上混合真实与合成数据进行微调，小参数模型（如InternVL3-2B）在退化场景下的平均评分达到4.26，超越Cosmos3等大模型，证明针对性数据适配能显著提升边缘端部署模型的抗干扰能力。",
+    "body_sha256": "04db1742caf09f1bdd0396aeefdc641020a4a6dc5c37e7838ac2ae6c5832097b",
+    "checksum": "e91196a91d9d881fee2284655fe25f1d18e62a399336ff1c04f30f8becf53a0c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 39784,
+      "output_tokens": 223,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b36f4324db56631063440555c0d49f463fd3ac69beb2ef510ffc453f55c738d4": {
+    "title_zh": "通用脑模型：跨记录设备扩展单一架构",
+    "brief": "现有脑科学模型通常局限于单一记录设备，导致数据孤岛和评估碎片化。作者提出 Universal Brain Model，这是首个统一 EEG、MEG、iEEG、fMRI 和 fNIRS 五种模态的基础模型。其核心改进在于采用掩码自编码器架构，通过设备特定的 tokenizer 将不同时空分辨率的信号映射为统一 token，并引入冻结预训练模型提取的刺激特征作为辅助监督信号，以弥补纯掩码预测在语义理解上的不足。该模型在超过10万小时的多源数据上预训练。在扩展后的 NeuralBench 基准测试中，Universal Brain Model 在所有五种设备上均获得最高综合得分，且在73%的任务-设备组合中排名前三。特别是在癫痫检测等临床任务上，它超越了高度专业化的专用架构，证明了多设备联合预训练带来的表征泛化能力与可扩展性。",
+    "body_sha256": "19735f901e177e25acf8d4fc05eadebc4da1f1dd9f0768b55023a7fa55eafd47",
+    "checksum": "830d89e645c7dd53e77ecc68c71ae65b04c8d6a2d18b970db50896bcc06bef92",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12145,
+      "output_tokens": 210,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7fa0c0821f326eee2f987dd237cf738704a974dbe8c87b504274a6f3f09ab978": {
+    "title_zh": "Unisis：支持仿真、渲染、合成、学习、验证与部署的具身智能AI代理",
+    "brief": "现有具身智能流水线常因动作裁剪记录错误、场景修复破坏物理约束或可视化干扰物理观测而难以调试。Unisis通过统一Python API和JSON命令行，将仿真、渲染、合成等模块解耦，实现三循环频率分离。它强制在动作裁剪后记录指令，独立于物理引擎运行渲染器，并建立基于SHA-256的场景验证机制以防止“作弊”式修复。实验显示，在Franka机械臂到达任务中，Genesis、MuJoCo和Newton三个引擎的最终末端执行器位置最大两两距离仅为0.17毫米；在LIBERO基准测试中，π0.5策略在原生环境成功率为9/9，而在Newton和Genesis上均为8/9，证明了平台在多引擎一致性和策略评估上的有效性。",
+    "body_sha256": "fe05d123194bb27a2eff1cd6b7d14c4d0e64befca53174358c763cd7c45e79e8",
+    "checksum": "dc01f549c50dd22468e9073817ccbcdc9aec91272a09ba24db51116b101d3e27",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 2622,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4d3d22913dbf448feb9dac5834e0b22a6e60a5586f73005f608552c55de50c6b": {
+    "title_zh": "通过池化和探测注意力头输出来检测上下文幻觉",
+    "brief": "现有方法多基于线性探针检测模型内部表征中的真实性信号，但常局限于单个终止位置的激活值，难以捕捉长回复中分散的幻觉证据。作者提出HeadAxis，改进点在于构建响应级表征：仅保留生成过程中各位置的当前值贡献（排除提示词直接干扰），将其跨位置平均后归一化，再对每个注意力头训练线性探针并稀疏组合得分。该设计使早期生成的错误声明也能影响最终判断。在RAGTruth等基准及LLaMA-2、Mistral等模型上的实验表明，HeadAxis在所有12个设置中均取得最高AUROC，显著优于Lookback Lens和ITI-Detect等强基线，且具备跨数据集迁移能力。",
+    "body_sha256": "a7704bfb84231cf4669e2399ca35f9d362b9ba43e7a80fe7191aa97f0ed11e92",
+    "checksum": "e19f090f98a3a960f55a2cff64bed48461c14028769f0be78e51552432fb4788",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11334,
+      "output_tokens": 180,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bb5bce021320da60cf5d3a687d46fcc55bffb5df827399f1552f0dacb172e403": {
+    "title_zh": "辫子覆盖的精确 Schwarz 亏格与同调亏格",
+    "brief": "此前关于复平面配置空间遗忘排序覆盖 $q_n$ 的 Schwarz 亏格，Vassiliev 给出了下界但上界未定。本文通过引入 Young 子群构造辅助覆盖，利用其度数互质特性及 Freudenthal 悬停定理，证明了该下界即为精确值，并确定了同调亏格。具体而言，作者根据 $n$ 在素数基底下的数字和定义参数 $s(n)$，指出当 $n$ 为素数幂时亏格最大。主要结果表明，对于所有 $n \\ge 1$，Schwarz 亏格与同调亏格相等，且公式为 $g(q_n) = n - s(n) + 1$。这一结论不仅解决了长期存在的猜想，还通过计算 $g(q_{18})=17$ 直接推翻了 Arone 关于特定同调群非零即导致亏格取最大值的假设。",
+    "body_sha256": "41497be1a82e4e4c8cb815dbe90bec7a66f6af14020971f33f70be51c83996be",
+    "checksum": "9144e7abe1e802b61902ddbce6270b3bfb37f6d09335355ed445cc6107569c00",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22233,
+      "output_tokens": 235,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c178acf7620457a4f2be707f5540b6b6ec9df137f8fcd943aabfcd8f74d65f56": {
+    "title_zh": "人机对话与人人对话能否共享大脑编码模型？",
+    "brief": "现有研究多依赖行为或主观指标，难以捕捉交互中的连续认知状态。作者将TRIBE v2多模态全脑编码模型适配至人-机器人交互（HRI），在Rauchbauer和NeuroEngage两个fMRI数据集上测试其跨“人-人”（HH）与“人-机”（HR）对话的迁移能力。实验发现，当HR条件保留了更接近HH的多模态动态（如VR遥操作下的自然表情与动作）时，模型可无损双向迁移；而在差异较大的脚本化机器人场景中，HH训练模型向HR迁移优于反向，且视觉通道的动态差异是主要瓶颈。此外，跨语料库（不同任务/语言）的泛化损失远大于同一语料库内伙伴类型的错配损失。结果表明，模型迁移性取决于交互的多模态动态相似度，而非单纯的伙伴类别。",
+    "body_sha256": "0f4730b3ece1ca82a7a3a8f284f64d95d9caa45415269486d27c54f5f36c6fe1",
+    "checksum": "dba981df9a2fc15fe32c93a53df900460bc034c224987f8d38c9b4d9b9842218",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13160,
+      "output_tokens": 215,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
