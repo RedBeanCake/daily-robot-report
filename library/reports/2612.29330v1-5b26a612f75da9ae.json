@@ -1,0 +1,242 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA",
+    "流匹配策略",
+    "在线强化学习",
+    "机器人操作",
+    "离线到在线训练",
+    "生成式动作建模"
+  ],
+  "abstract_zh": "流策略能够建模多模态动作，并可扩展到通用机器人控制，但用在线强化学习优化它仍会耗费较多交互数据和多步生成。已有方法要么把流引向高价值动作，要么编辑其样本；不过，如果一个当前价值低的动作经过编辑后被移入高价值区域，它仍然值得生成。本文提出可编辑引导的流编辑（Steerable Flow Editing, SFEdit），通过同一个近端策略改进目标同时推导出倾斜和编辑。一个 Wasserstein 平滑的 KL 正则项给出精确的倾斜–传输分解：流按修正后能达到的价值（扣除移动代价）来偏好动作，近端映射负责修正。缩放后的近端位移提供 actor 学习信号，同一映射也决定交互中执行的动作和 critic 回传动作。作者通过伴随匹配实现该倾斜，并提出 iQAM，一种积分因子离散化，可在不增加向量–雅可比积的情况下减少少步学习的退化。在跨越十个领域的 50 个 OGBench 任务上，SFEdit 在在线训练和七个领域的离线到在线训练中取得最高的最终聚合成功率，达到最先进水平。在两个细粒度真机操作任务上，经过 45 分钟在线训练，它把冻结 π_0.5 策略的成功率提高了近三倍。项目页面：https://wkguo.github.io/SFEdit",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在线强化学习能直接把改进后的动作执行效果写回 critic，但把 critic 对单个动作的评分转成对生成过程的更新并不简单，尤其是对流策略而言，完整多步采样本身就很贵。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "已有做法常把“让流偏向 critic 认可的动作”和“生成后再修改变动作”分开设计；当最终会执行编辑后的动作时，按未编辑的 critic 值训练流会低估那些当前价值不高但可被修正到高价值区的动作。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000044"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把流训练向 critic 值倾斜，或额外学习一个编辑网络修正样本；本文把这两步放进一个近端目标：动作生成负责分配概率，动作修正负责在可移动范围内提高可达价值。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000044"
+        ]
+      },
+      {
+        "text": "具体改动是让流学习“编辑后的价值减去移动代价”的包络，而不是直接学习编辑后的动作分布；执行、训练信号和 critic 回传都由同一个近端修正算子给出，这样流会主动偏好那些经修正后值得生成的动作。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000038",
+          "b000041",
+          "b000049"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "给定状态后，参考流先采样一个候选动作 chunk。critic 不把这个候选当成最终动作，而是允许在固定范围内做一次有代价的修正；候选动作的价值被重新定义为从它出发修正后能到达的最好 critic 值，再减去移动代价。这样，当前分数不高但靠近高价值区的候选也能获得正向学习信号。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000045"
+        ]
+      },
+      {
+        "text": "实际求解近端修正时，作者对有界动作做几次投影梯度上升，朝着 critic 梯度方向移动候选动作，同时受动作边界和移动尺度限制。这个求解输出修正动作，而修正动作与候选动作之差按尺度缩放后，正好是 actor 训练需要的端点梯度。随后把这一信号送入伴随匹配，在断开的采样轨迹上更新流的速度场，避免对多步生成过程反传。",
+        "block_ids": [
+          "b000052",
+          "b000053",
+          "b000048",
+          "b000049",
+          "b000010"
+        ]
+      },
+      {
+        "text": "同一个近端修正贯穿训练、执行和回传：交互时执行修正后的动作并存入 replay，critic 更新下一状态时也用修正后的动作 bootstrap，使 TD 目标衡量实际执行的策略。仿真从同一离线 QAM checkpoint 启动，保留离线数据作 replay；真机只训练紧凑学生流和 critic，π_0.5 表征保持冻结，学生以少量 Euler 步输出动作 chunk，再由近端修正后执行。",
+        "block_ids": [
+          "b000049",
+          "b000023",
+          "b000065",
+          "b000071"
+        ]
+      },
+      {
+        "text": "针对少步采样时伴随学习容易退化，作者把伴随方程中的标量项用积分因子吸收，让离散 Jacobian 增量乘上时间步比例后再更新；这在不增加额外向量雅可比积的情况下让少量流步数仍能保留主要梯度方向。",
+        "block_ids": [
+          "b000056",
+          "b000071"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "仿真在线学习从每个任务的离线 QAM checkpoint 初始化，使用同一任务离线数据作为 replay，在 OGBench 10 域 50 任务上每步一次更新训练 500k 环境步；离线到在线主结果则给出 1M 离线更新后接 500k 在线步。真机基座是微调后的 π_0.5 教师，其中 Screw Sorting 用 60 条遥操作演示、Plate Stacking 用 40 条演示，教师表征冻结；再训练一个参数量约 1/50 的学生流和 critic，每任务三次 45 分钟无干预在线运行，最终在 30 个 episode 上评估。",
+        "block_ids": [
+          "b000065",
+          "b000067",
+          "b000069",
+          "b000071",
+          "b000082"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 OGBench 10 个领域、50 个任务、每任务 5 seeds 的在线设定中，SFEdit 使用 iQAM 取得最高最终聚合成功率 87.6%。",
+        "block_ids": [
+          "b000076",
+          "b000080"
+        ],
+        "benchmark": "OGBench",
+        "task": "在线训练",
+        "metric": "success",
+        "method": "SFEdit (iQAM)",
+        "baseline": null,
+        "value": 87.6,
+        "baseline_value": null,
+        "unit": "%",
+        "condition": "50 tasks, 10 domains, 500k online steps"
+      },
+      {
+        "text": "在七域离线到在线管线中，SFEdit 的总成功率从 21.3% 提高到 86.4%，高于 QAM 的 71.9% 和 QAM-E 的 79.7%。",
+        "block_ids": [
+          "b000076",
+          "b000082"
+        ],
+        "benchmark": "OGBench",
+        "task": "Offline-to-online",
+        "metric": "success",
+        "method": "SFEdit",
+        "baseline": "QAM",
+        "value": 86.4,
+        "baseline_value": 71.9,
+        "unit": "%",
+        "condition": "1M offline updates then 500k online steps"
+      },
+      {
+        "text": "在 Screw Sorting 真机任务上，45 分钟在线训练后，SFEdit 成功率从冻结 π_0.5 的 28.9% 提高到 84.4%，QAM 为 67.8%。",
+        "block_ids": [
+          "b000090"
+        ],
+        "benchmark": "Real robot manipulation",
+        "task": "Screw Sorting",
+        "metric": "success",
+        "method": "SFEdit",
+        "baseline": "Frozen π_0.5",
+        "value": 84.4,
+        "baseline_value": 28.9,
+        "unit": "%",
+        "condition": "3 runs per task, 30 evaluation episodes, 45-minute online budget"
+      },
+      {
+        "text": "在 Plate Stacking 上，SFEdit 成功率从冻结 π_0.5 的 17.8% 提高到 51.1%，QAM 为 44.4%。",
+        "block_ids": [
+          "b000090"
+        ],
+        "benchmark": "Real robot manipulation",
+        "task": "Plate Stacking",
+        "metric": "success",
+        "method": "SFEdit",
+        "baseline": "Frozen π_0.5",
+        "value": 51.1,
+        "baseline_value": 17.8,
+        "unit": "%",
+        "condition": "3 runs per task, 30 evaluation episodes, 45-minute online budget"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "如果机器人策略在部署时会经过动作编辑、约束投影、安全滤波或局部搜索，这种“训练生成器按修正后可达价值分配概率”的目标可以直接借用，尤其适合在线适配一个冻结基础模型时减少无效候选的浪费；前提是把修正代价和可达区域显式定义出来，并且执行动作确实经过该修正。",
+        "block_ids": [
+          "b000009",
+          "b000041",
+          "b000049"
+        ]
+      },
+      {
+        "text": "iQAM 这种积分因子离散化适合需要少步采样的流策略；当动作 chunk 生成要求低延迟、而反向传播预算有限时，可以用它稳定伴随梯度，而不额外训练网络或增加向量雅可比积。",
+        "block_ids": [
+          "b000056",
+          "b000071"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "正文指出理论分析假设固定 critic 和精确优化，学习到的 critic、近似 actor、有限求解步数只能近似满足这些条件，因此不能保证在线回报单调改进。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "作者承认包络目标可能扩散被高估的价值峰值，移动代价只能限制动作移动距离，不能保证修正后的动作安全。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "在接近饱和的任务上，编辑带来的增益较小甚至可能损失少量点数；真机中的冻结表征也会限制完全未见场景下的候选动作可修正性。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "仅可见正文中的真机证据集中在两个任务、每任务三次运行和 30 个评估 episode，且两个任务上 SFEdit 与 QAM 的误差棒存在重叠；跨场景、更长在线预算和更严格统计显著性尚未在正文中展开。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000069",
+        "b000090"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究在线 RL 优化流/VLA 式机器人操作策略，覆盖 OGBench 仿真和真机细粒度操作，与具身基础模型、策略学习和生成式动作表示高度相关。",
+      "block_ids": [
+        "b000007",
+        "b000067",
+        "b000069"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "其关键机制是在一个目标里联合优化生成概率和样本修正，使流按“修正后可达价值”学习，并让同一个近端修正给出 actor 梯度、执行动作和 bootstrap 动作；这可以直接迁移到带测试时校正、安全投影或局部搜索的 VLA/流策略。该迁移合理，因为这些场景里生成出的原始动作不一定要原样执行，按修正后价值分配概率能避免低估可编辑候选，同时不引入额外编辑网络。",
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000049",
+        "b000056"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29330",
+    "version": 1,
+    "input_sha256": "a600f9d4ee54de52dd9e3d391e6333b2da2118dec9dd639b6a766fd33e4c48d4"
+  },
+  "schema_version": "ohana-v61"
+}

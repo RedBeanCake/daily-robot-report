@@ -1,0 +1,270 @@
+{
+  "research_types": [
+    "生成式模仿学习",
+    "机器人操作策略",
+    "策略自改进",
+    "仿真器分叉评估",
+    "预算分配",
+    "视觉-语言-动作模型"
+  ],
+  "abstract_zh": "生成式模仿策略在哪里丢掉成功率？我们表明，答案有结构，并且可以在任何训练前、在策略自身到达的状态上测出来。换一条推理噪声会改变 43% 的 diffusion policy episode 的结果；用同一批数据训练出的模型会落入相差最多 25 个百分点的初始化盆地；在 5% 的 StackCube 起始状态上，全部五个训练种子都失败，而演示者却能完成这些起始状态的 96%。我们沿一条策略的生命周期，把丢掉的成操作性地拆成四个来源——数据中的 Bias、训练中的 Seed、采样中的 Noise、执行中的 Rollout——并用仿真器分叉和 held-out continuation 测量每个来源还能挽回多少。主导来源因任务而异。FourSight 把这一诊断变成一个目标：在学生自身状态上做 advantage-weighted maximum likelihood；四个来源是四个候选生成器——在所有兄弟候选都失败处的 expert takeover、其他训练种子、每步或每 episode 的其他噪声、以及重跑——advantage 由真实分叉的 Monte-Carlo 估计得到。预算按单位成本的测得 headroom 分配，用 leave-one-out calibration，用 gate 防止退化，部署时仍是一个网络、单遍推理。在与最强已发表方法使用相同基础策略和仿真预算的情况下（训练额外种子使 FourSight 在 ManiSkill3 上的 GPU 时间约为一个基线的 2.2–2.3 倍），FourSight 在 Transport 上把成功率从 61.6% 提高到 78.0%，并在 RoboMimic、robosuite/MimicGen 和 ManiSkill3 的五个任务上比最强基线高 5.4 到 10.9 个百分点（在 4 倍预算下的 peg insertion 上高 24.2 个百分点）。在 LIBERO-90 上配合 pi0.5，它把成功率从 44.0% 提高到 66.5%；在相同预算下它领先 Golden Ticket 的结果不显著（+1.5 个百分点），在 2 倍预算下领先 4.1 个百分点。在有专家时，它用 1,130 次调用把 peg insertion 从 28.2% 提升到 84.4%，比 ThriftyDAgger-style selection 高 17.8 个百分点，比用 10,000 次调用的 full DAgger 高 13.6 个百分点。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "从演示学习 diffusion/flow 生成式操作策略时，策略常在只有 30–80% 成功率的任务上失败，而演示者几乎总能完成。真正困难的是训练前先判断损失来自数据偏置、训练种子、采样噪声还是执行运气，以及各自还能挽回多少。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "专家纠正、固定噪声票、兄弟模型蒸馏和自我模仿各自只处理一类候选；但不同任务的主因和成本不同，固定一种来源难以高效改进。",
+        "block_ids": [
+          "b000009",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的互动模仿/自改进方法会选一种候选并固定权重。FourSight 改的是诊断环节：先在学生的状态上分叉，测四类候选池的 held-out headroom；再把四类来源合并成同一个 advantage-weighted likelihood，并按测得收益除以成本分配预算。",
+        "block_ids": [
+          "b000009"
+        ]
+      },
+      {
+        "text": "它不是单纯蒸馏多 seed 或搜索 noise ticket，而是把专家接管、兄弟 seed、噪声组和重跑都变成候选生成器，让测量结果决定每轮用哪种、用多少。",
+        "block_ids": [
+          "b000009",
+          "b000012"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "方法从学生自己的 episode 状态开始，保存或重建仿真器状态后分叉。候选有四类：同一模型换初始噪声；同噪声下取其他训练种子模型的 chunk，或对各 seed 的去噪更新做 consensus；所有兄弟候选都失败时请专家接管整段 episode；同一起始按同样流程重跑整段。",
+        "block_ids": [
+          "b000031",
+          "b000060",
+          "b000066",
+          "b000068"
+        ]
+      },
+      {
+        "text": "每个候选只执行一个 action chunk，随后让当前学生继续到结束。同一组候选尽量共用后续噪声流，减少运气差异。候选质量由继续 rollout 的成功率估计，减去组均值得到相对 advantage，避免把状态本身好坏当成动作好坏。",
+        "block_ids": [
+          "b000016",
+          "b000048",
+          "b000050"
+        ]
+      },
+      {
+        "text": "训练把四类候选统一成 advantage-weighted maximum likelihood：diffusion/flow 用 negative denoising loss 代替 log probability，advantage 正者加权，负者权重为零。演示、成功专家接管和早期正样本作为 anchor，降低只跟当前学生候选走偏的风险。",
+        "block_ids": [
+          "b000043",
+          "b000046",
+          "b000052",
+          "b000054"
+        ]
+      },
+      {
+        "text": "每轮先估计四个来源的 headroom，再按预期收益除以成本分配仿真、专家和训练权重；同时训练去掉某个 generator 的变体来校准其实际贡献。开发集 gate 会在完整更新、zero-sum 变体、剪枝变体和旧学生之间选择，若新学生更差就拒绝，但已采数据保留。部署仍是单网络单遍推理。",
+        "block_ids": [
+          "b000070",
+          "b000074",
+          "b000075",
+          "b000041"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验不替换基座：RoboMimic 用发布的 Diffusion Policy checkpoints，robosuite/MimicGen 用图像 diffusion policy，ManiSkill3 用官方 100 条演示基线，LIBERO-90 用 pi0.5。FourSight 额外训练多个 seed，并在每轮继续更新；最多三轮，超参数跨 benchmark 统一，只有预算不同。",
+        "block_ids": [
+          "b000010",
+          "b000081",
+          "b000087"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "task": "Transport",
+        "benchmark": "RoboMimic",
+        "metric": "success rate",
+        "method": "FourSight",
+        "baseline": "StED",
+        "value": 78.0,
+        "baseline_value": 72.0,
+        "unit": "%",
+        "condition": "同一基座、同一仿真预算，1,000 held-out initial conditions",
+        "text": "Transport (RoboMimic)：同一基座和同一仿真预算下，FourSight 成功率 78.0%，Base 61.6%，最强基线 StED 72.0%，领先 +6.0 个百分点，90% bootstrap 区间 [+3.6,+8.5]。",
+        "block_ids": [
+          "b000087",
+          "b000092",
+          "b000094"
+        ]
+      },
+      {
+        "task": "PegInsertionSide",
+        "benchmark": "ManiSkill3",
+        "metric": "success rate",
+        "method": "FourSight",
+        "baseline": "StED",
+        "value": 40.8,
+        "baseline_value": 29.9,
+        "unit": "%",
+        "condition": "同一基座、同一仿真预算，1,000 held-out initial conditions",
+        "text": "PegInsertionSide (ManiSkill3)：同一基座和同一仿真预算下，FourSight 40.8%，Base 28.9%，最强基线 StED 29.9%，领先 +10.9 个百分点 [+8.1,+13.6]。",
+        "block_ids": [
+          "b000087",
+          "b000092",
+          "b000094"
+        ]
+      },
+      {
+        "task": "LIBERO-90",
+        "benchmark": "LIBERO-90",
+        "metric": "success rate",
+        "method": "FourSight",
+        "baseline": "Golden Ticket",
+        "value": 66.5,
+        "baseline_value": 65.0,
+        "unit": "%",
+        "condition": "pi0.5，同一基座、相同仿真预算，14 个任务 × 100 initial states",
+        "text": "LIBERO-90 + pi0.5：同一基座、相同仿真预算下，FourSight 66.5%，Base 44.0%，Golden Ticket 65.0%，领先 +1.5 个百分点 [-0.9,+3.9]；作者判为不显著，主要意义在于迁移到 VLA。",
+        "block_ids": [
+          "b000092",
+          "b000096"
+        ]
+      },
+      {
+        "task": "PegInsertionSide",
+        "benchmark": "ManiSkill3",
+        "metric": "success rate",
+        "method": "FourSight loop",
+        "baseline": "ThriftyDAgger-style selection",
+        "value": 84.4,
+        "baseline_value": 66.7,
+        "unit": "%",
+        "condition": "1,130 expert calls，1,000 held-out starts",
+        "text": "有专家时，PegInsertionSide 的 FourSight loop 用 1,130 次调用达到 84.4%，同调用 ThriftyDAgger-style selection 为 66.7%。",
+        "block_ids": [
+          "b000102",
+          "b000103"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "做 VLA 或扩散策略自改进时，可借“先测 headroom 再花钱”这一招：在可重置仿真里分别测换噪声、换 seed、问专家、重跑的 held-out oracle gain，再决定训练几个 seed、多少 best-of-N、多少专家标注。",
+        "block_ids": [
+          "b000008",
+          "b000070"
+        ]
+      },
+      {
+        "text": "另一个可借用机制是组内蒙特卡洛 advantage 加 gate：当动作优势随状态和当前策略快速变化时，直接分叉打分、拒绝退化更新，比一次性学价值模型更适合接触操作和长时程选择。",
+        "block_ids": [
+          "b000116",
+          "b000074"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "方法依赖可保存或重建状态并分叉的仿真器；在真机上需要可重置场景或学习型仿真器，而论文显示学习型后果模型在接触丰富阶段仍不够准。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000133",
+        "b000134"
+      ]
+    },
+    {
+      "text": "headroom 能判断某一来源是否值得训练，也能在任务内排序，但跨基准的定量收益不稳定；作者报告 35 个预登记预测中只有 9 个完全命中、9 个部分命中、17 个错。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000136"
+      ]
+    },
+    {
+      "text": "所谓 same budget 是仿真预算，不是 GPU 计算；额外训练 seed 使 ManiSkill3 上的 GPU 时间约为基线的 2.2–2.3 倍。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000138",
+        "b000003"
+      ]
+    },
+    {
+      "text": "专家调用状态选择仍不稳定；1 mm peg 上 risk×rescue 排序不如 ThriftyDAgger-style selection，StackCube 和少量调用时也出现不占优。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000108",
+        "b000136"
+      ]
+    },
+    {
+      "text": "结果对个别任务可能敏感：LIBERO 的大预算优势主要来自 task 77；去掉该任务后，2 倍预算差距从 +4.1 降到 +1.6。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "文中 loop 结果使用较早 gate，且 bias-only loop 在 PegInsertionSide 比 full loop 高 4.4 个百分点，说明多生成器在专家主导任务上仍可能拖低收益，统一 gate 的完整结果尚未报告。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000105",
+        "b000083",
+        "b000140"
+      ]
+    }
+  ],
+  "missing_information": {
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "正文给出了可迁移机制和适用前提。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "正文给出了主要基准结果和专家调用结果。"
+    },
+    "training": {
+      "status": "not_applicable",
+      "reason": "正文说明了基座、数据来源、种子预算与循环设置。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 diffusion/flow 与 VLA 机器人策略在模仿学习中的成功损失、自改进预算和仿真评估，属于具身基础模型、生成式策略和策略学习交叉问题。",
+      "block_ids": [
+        "b000006",
+        "b000010",
+        "b000087"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出四类候选来源的 held-out headroom 测量、按 gain/cost 分配预算、组内蒙特卡洛 advantage-weighted likelihood 和 gate。该机制可迁移到 VLA 或扩散策略的测试时计算分配、多 seed 蒸馏、专家调用预算和 rollout 筛选，因为这些场景都需要判断换噪声、换 seed、问专家或重跑哪个更值钱，而论文用多任务证据表明主导来源不同。",
+      "block_ids": [
+        "b000008",
+        "b000070",
+        "b000041",
+        "b000116"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25992",
+    "version": 1,
+    "input_sha256": "7c90d0520f6a835ef44e962b5fa80c3b6ac2ac9b9e5aef1a2f103ab483fabaa8"
+  },
+  "schema_version": "ohana-v61"
+}

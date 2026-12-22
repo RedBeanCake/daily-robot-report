@@ -1,0 +1,197 @@
+{
+  "research_types": [
+    "具身智能",
+    "Agent 系统",
+    "视觉语言模型",
+    "导航"
+  ],
+  "abstract_zh": "前沿视觉语言模型在机器人决策上越来越强，为指令跟随、物体搜索、按照片定位等 agentic navigation 提供了基础。已有 agent harness 常依赖固定流程或任务专用模块。作者提出 ATHENA，一个最小任务无关 harness，只给 VLM 两类工具：感知和移动，不做任务特定设计。Agent 自己决定何时感知、何时用工具移动、何时直接用 primitive actions。无需额外训练，ATHENA 在六个 benchmark、四类任务上，用不同能力的 VLM，均优于此前带真实移动评测的 agentic harness，并在 GPT-6-Astra 下于 R2R-CE 达到 86.0% SR。作者还将 ATHENA 部署到 Unitree G1 做真实多房间探索。分析显示，仅评测配置变化就能让成功率波动 12 个百分点；object search 的主要瓶颈是感知而不是移动；stop verification、backtracking 等额外组件没有一致收益，支持极简设计。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLM 已经能根据视觉输入做导航决策，但已有 agentic navigation 方案往往预设固定流程，或加入 memory、stop verification、backtracking 等任务专用组件；有些还用 ground-truth path 评测。不同 VLM、不同 benchmark 配置混在一起后，很难判断收益来自 harness 还是模型本身。作者问：跨指令跟随、object search、image goal 和 multi-goal，能否用一个最小工具接口取代这些任务专用设计？",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000003"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "与把导航拆成固定模块或专用流程的做法相比，ATHENA 把任务差异压缩到自然语言描述里，只暴露感知和移动两类工具。模型自己决定何时环视、何时搜索历史帧、何时选择目标、何时用 primitive actions 微调、何时停止；harness 不维护额外记忆，也不加 stop verifier 或 backtrack 模块。这样 frontier VLM 变强时，感知和决策可以同时受益。",
+        "block_ids": [
+          "b000008",
+          "b000012",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统运行在 RGB-D 和姿态输入上，episode 有步数预算。每轮 VLM 收到任务描述、当前视觉上下文、候选目标列表、历史调用和剩余预算，然后选择一次工具调用。harness 执行该调用，并把其中实际发生的 primitive actions 计入预算，直到模型停止或预算耗尽。",
+        "block_ids": [
+          "b000024",
+          "b000028",
+          "b000030"
+        ]
+      },
+      {
+        "text": "状态包括一张由深度图增量建立的俯视 occupancy map，以及记录在地图上的 waypoint、frontier 和 object 候选。感知工具可让 agent 原地环视得到四视角，或在历史帧中检索指定物体，再把检测框投影到地图并合并相近候选。开源小模型配合 LocateAnything-3B 检测，前沿 VLM 则可直接充当检测器。",
+        "block_ids": [
+          "b000027",
+          "b000031",
+          "b000032",
+          "b000054"
+        ]
+      },
+      {
+        "text": "移动工具让模型选择目标，harness 负责路径执行。waypoint 工具把候选点转向并直线前往；frontier 工具在已观测和未知区域上 A* 规划，遇到新障碍可重规划；object 工具靠近检测目标，如果目标投影落在障碍里，则改为最近的可行走位置。必要时仍可直接连续执行 primitive actions 做精细移动。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "没有额外的导航训练或策略微调，直接复用现成 VLM 的工具调用能力。基座覆盖 Qwen3.5-9B、GPT-5.6-sol、Opus 5、Opus 5.5、GPT-6-Astra 等，开源模型检测依赖 LocateAnything-3B。评测使用 Habitat 上的 R2R-CE、RxR-CE、HM3D ObjectNav v2、HM3D-OVON、Instance-ImageNav 和 GOAT-Bench，主要跑官方或采样子集，并统一相机与动作设置。",
+        "block_ids": [
+          "b000008",
+          "b000032",
+          "b000043",
+          "b000045"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 R2R-CE 官方 val-unseen 设置下，GPT-6-Astra 配 ATHENA 达到 86.0% SR，比同模型 MIP 的 79.0% SR 高 7.0 个百分点，SPL 也从 62.9 提到 70.0。",
+        "block_ids": [
+          "b000039",
+          "b000049"
+        ],
+        "task": "指令跟随导航",
+        "benchmark": "R2R-CE",
+        "condition": "官方设置，100 个 val-unseen episodes，GPT-6-Astra，真实移动",
+        "method": "ATHENA",
+        "baseline": "MIP",
+        "metric": "SR",
+        "value": 86.0,
+        "baseline_value": 79.0,
+        "unit": "%"
+      },
+      {
+        "text": "在 HM3D-OVON 上，Qwen3.5-9B 配 ATHENA 达到 48.3% SR，而 MIP 的 Qwen3.5-9B 只有 7.7% SR，提升约 40.6 个百分点。",
+        "block_ids": [
+          "b000040",
+          "b000049"
+        ],
+        "task": "object-goal navigation",
+        "benchmark": "HM3D-OVON",
+        "condition": "官方设置，300 个 val-unseen episodes，Qwen3.5-9B，真实移动",
+        "method": "ATHENA",
+        "baseline": "MIP",
+        "metric": "SR",
+        "value": 48.3,
+        "baseline_value": 7.7,
+        "unit": "%"
+      },
+      {
+        "text": "在 Instance-ImageNav 官方设置下，GPT-6-Astra 配 ATHENA 达到 86.3% SR，高于 MIP 的 67.3%、SuperNav 的 70.9% 和 NavHarness 的 72.3%。",
+        "block_ids": [
+          "b000051",
+          "b000050"
+        ],
+        "task": "image-goal navigation",
+        "benchmark": "Instance-ImageNav",
+        "condition": "官方设置，300 个 val episodes，GPT-6-Astra，真实移动",
+        "method": "ATHENA",
+        "baseline": "MIP",
+        "metric": "SR",
+        "value": 86.3,
+        "baseline_value": 67.3,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA 或长程 Agent harness 而言，值得借用的是“模型选目标、执行器负责路径”的分层接口：空间状态维护候选目标，策略只决定看哪里、去哪里，底层 planner 执行并扣预算，出错时再回到 primitive actions 微调。这个思路适合目标多、执行误差高的导航或操作任务，但迁移前还需要在不同具身本体和任务上验证。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000071",
+          "b000078"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究具身导航中的 VLM agent harness，涉及工具调用、感知—移动决策和跨任务复用，属于 Agent 系统与具身智能的交叉重点。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000043"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制是用地图候选和预算记账把“选目标”与“怎么移动”解耦，harness 只做感知、移动和 primitive fallback。该机制可能迁移到 VLA 策略或通用 Agent 工具系统，解决动作空间过大、执行反馈不可靠和长程任务难以组合的问题。论文在导航中显示 frontier 模型更偏好移动工具、能在工具不完美时修正，支持这种分层接口有潜在借鉴价值；但在其他具身任务上仍属于未验证迁移。",
+      "block_ids": [
+        "b000028",
+        "b000034",
+        "b000071",
+        "b000078"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出，OVON 的 ground-truth perception 实验可能受到物体标注误差影响：正确检测可能被错误标注惩罚，使用同一标注的 ground truth 也会抬高导航指标。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000057"
+      ]
+    },
+    {
+      "text": "真实机器人部分正文只描述了一个 Unitree G1 找橙色垃圾桶的案例，没有报告多场景成功率、样本量或失败率，真实世界可靠性证据有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000075",
+        "b000076",
+        "b000083"
+      ]
+    },
+    {
+      "text": "结果也显示极简 harness 仍受基座模型能力限制，Qwen3.5-9B 在 R2R-CE 上只有 32.0% SR，说明无训练设计不能单独补足小模型的导航决策能力。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000026",
+        "b000039"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文未进行额外训练，正文没有训练阶段和训练数据规模可报告。"
+    },
+    "results": {
+      "status": "insufficient_parse",
+      "reason": "正文未给出真实机器人部署的量化成功率和统计样本，只能描述定性案例。"
+    }
+  },
+  "paper": {
+    "id": "2612.27944",
+    "version": 1,
+    "input_sha256": "eeb7fd93632e234d324443ea86a09bfb219dbd4b9b36e9c2d3e54c4c99e33b01"
+  },
+  "schema_version": "ohana-v61"
+}

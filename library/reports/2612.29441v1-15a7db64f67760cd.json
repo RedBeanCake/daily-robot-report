@@ -1,0 +1,222 @@
+{
+  "research_types": [
+    "latent world models",
+    "zero-shot robotic planning",
+    "multi-view manipulation",
+    "efficient architecture",
+    "test-time objective weighting"
+  ],
+  "abstract_zh": "零样本机器人规划中的潜在世界模型是一种有前景的方法，可在不做任务专属训练的情况下实现机械操作。现有方法通常依赖单个相机视角，限制了三维感知的精度和对遮挡的鲁棒性。把这些模型扩展到多视角可以提高规划精度，但会显著增加计算成本，使反复调用世界模型推理变得昂贵。本文提出多视角效率导向世界模型（MEO-WM），这是一个高效的动作条件 V-JEPA 型世界模型，用计算更轻的 predictor 架构联合预测多个相机视角的未来表示。MEO-WM 相比把 V-JEPA-AC 基线朴素扩展到三视角的方案，predictor FLOPs 降低约 6 倍，同时比原始单视角 V-JEPA-AC 少用 2 倍 predictor 计算量。在模拟和真实机器人环境中的大量实验表明，MEO-WM 在降低推理延迟的同时保持较强的规划精度和任务成功率。此外，作者引入动态视角加权（DVW），自适应调整各视角对规划目标的相对贡献，从而在不需要显式中间子目标或层级规划的情况下支持非贪心的 U 形操作轨迹。综合结果表明，MEO-WM 能够同时提升零样本机器人操作的规划精度、计算效率和任务求解能力。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在零样本机器人操作中，latent world model 通常通过多次预测候选动作后的未来表示来给动作打分，例如用 CEM 搜索动作序列。V-JEPA-AC 这类方法只接一个相机视角，遇到物体被遮挡、深度关系不清、夹爪姿态需要细判断时，目标匹配误差容易被误导。把三个相机都输入世界模型会保留更多三维线索，但 CEM 每一步要评估很多候选动作，视觉 token 数和 predictor 计算量一起上涨，规划延迟会迅速变成瓶颈。",
+        "block_ids": [
+          "b000007",
+          "b000030"
+        ]
+      },
+      {
+        "text": "另一个问题是 pick-and-place 这类 U 形任务。规划目标一般要求预测状态靠近最终目标，但正确的做法可能先靠近物体再搬动；这个中间过程会让到最终目标的 latent 距离暂时上升。单步贪心搜索因此容易偏向直接移向终点，或者在物体和终点之间来回震荡。多步 rollout 会放大预测误差并让搜索空间变大，层级世界模型又能解决一部分问题，但会增加架构和计算负担。",
+        "block_ids": [
+          "b000054"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 V-JEPA-AC 的 latent planning：冻结 V-JEPA 编码器提取视觉 token，再训练 predictor 在 latent 空间预测未来表示，规划时最小化预测状态到目标状态的距离。作者没有改成生成视频，而是把 predictor 改成“先压缩、再处理、后解压”的结构，让三个视角的视觉信息通过少量 query/state/action token 完成主要时序建模；同时在部署时不学子目标或层级策略，而是根据阶段动态调整不同相机误差在目标能量中的权重，使本来会被贪心搜索压制的非贪心动作更容易被选中。",
+        "block_ids": [
+          "b000007",
+          "b000024",
+          "b000030",
+          "b000060"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入端保留 V-JEPA-AC 的基本设置。每个视角的 256×256 RGB 图像经过冻结的 V-JEPA-2.1 ViT-L 编码器，得到 16×16 共 256 个视觉 token；夹爪末端状态和动作分别通过线性投影变成 token。对每个时间步，三视角的全部视觉 token、64 个可学习 query token、状态 token 和动作 token 会拼成一组表示。",
+        "block_ids": [
+          "b000023",
+          "b000025"
+        ]
+      },
+      {
+        "text": "预测器的关键是把重计算集中到少量 token 上。第一层 compressor 让 query、状态和动作 token 读取视觉 token，并把信息聚到 compact token 侧。中间 22 层 ViT 不再处理所有视觉 token，只处理每个时间步的 64 个 query、状态 token 和动作 token，也就是每步 66 个 token；原来的视觉 token 跳过这些层。最后 decompressor 用处理后的 compact token 更新跳过的视觉 token，输出每个视角下一时刻的 latent 表示。",
+        "block_ids": [
+          "b000024",
+          "b000025"
+        ]
+      },
+      {
+        "text": "训练时只优化 predictor，视觉编码器不动。损失包括 teacher forcing 和自回归 rollout：前者按数据轨迹一步预测下一帧 latent，和真实下一帧 latent 比较 L1 距离；后者把预测 latent 再递归输入 predictor，连走 K 步，缓解一步训练和规划展开之间的偏差。规划时分别编码当前三视角和目标三视角，用 CEM 搜索动作序列，把预测终态到目标 latent 的三视角 L1 距离相加作为能量，执行第一步后重新观测和规划。",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000030"
+        ]
+      },
+      {
+        "text": "DVW 只改变推理阶段的目标函数。原本三视角误差权重都是 1；一个轻量分类器根据当前预测结果决定继续使用均等权重，还是把 wrist view 的误差权重乘 5。当机器人需要先靠近物体时，wrist view 的误差可能下降，而外部左右视角因为离目标机器人姿态更远，误差反而上升；抬高 wrist view 权重会让这类动作在 CEM 里更有优势。抓取接近后再恢复均等权重，让规划继续朝最终目标推进。为避免权重频繁切换造成轨迹抖动，新配置会保持若干步。",
+        "block_ids": [
+          "b000060",
+          "b000025"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "为了比较架构差异，正文说明所有被评估 predictor 都使用同一冻结 V-JEPA-2.1 ViT-L 编码器和同一 DROID 训练集，只训练 predictor，共 300 epochs，并按 validation loss 选择 checkpoint。DVW 分类器也只用 DROID 训练轨迹上的动作预测正确性相关标签训练，没有针对具体模拟或真实操作任务额外打标签。",
+        "block_ids": [
+          "b000034",
+          "b000060"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在复现 DROID 三相机设置的 Sim-Evals/IsaacSim 模拟环境中，作者用 200 个随机场景评估抓取任务；每个场景跑 1 次，成功率从 V-JEPA-AC 的 13% 提升到 MEO-WM 的 61.5%。",
+        "block_ids": [
+          "b000040",
+          "b000042"
+        ],
+        "benchmark": "Sim-Evals / IsaacSim",
+        "task": "200 randomly generated simulated grasp scenes",
+        "metric": "success rate",
+        "condition": "每场景 1 episode，固定 DROID 三相机设置",
+        "baseline": "V-JEPA-AC",
+        "baseline_value": 13,
+        "method": "MEO-WM",
+        "value": 61.5,
+        "unit": "%"
+      },
+      {
+        "text": "在模拟 hidden banana 抓取任务中，目标物体被左视角遮挡；10 次试验里 V-JEPA-AC 成功率为 0%，MEO-WM 为 100%，说明多视角联合预测对部分遮挡情况有明显帮助。",
+        "block_ids": [
+          "b000040",
+          "b000042"
+        ],
+        "benchmark": "Sim-Evals / IsaacSim",
+        "task": "Grasp hidden banana",
+        "metric": "success rate",
+        "condition": "10 次试验，目标被左视角遮挡",
+        "baseline": "V-JEPA-AC",
+        "baseline_value": 0,
+        "method": "MEO-WM",
+        "value": 100,
+        "unit": "%"
+      },
+      {
+        "text": "在真实 Franka 机器人上，六边形销需要穿过只比销子宽几毫米的孔；该精确插入任务中 V-JEPA-AC 成功率为 0%，MEO-WM 为 80%。",
+        "block_ids": [
+          "b000044",
+          "b000047"
+        ],
+        "benchmark": "Real-world Franka robot arm",
+        "task": "Hexagonal peg insertion through tight hole",
+        "metric": "success rate",
+        "condition": "真实机器人，目标视图由人工完成任务后采集",
+        "baseline": "V-JEPA-AC",
+        "baseline_value": 0,
+        "method": "MEO-WM",
+        "value": 80,
+        "unit": "%"
+      },
+      {
+        "text": "在真实 grasp-and-move U 形任务中，只提供最终目标视图，不给中间子目标；V-JEPA-AC 和 MEO-WM 成功率都为 0%，加入 DVW 后 MEO-WM+DVW 达到 70%。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "benchmark": "Real-world grasp-and-move",
+        "task": "Grasp toy pineapple and move to target",
+        "metric": "success rate",
+        "condition": "真实机器人，只给最终目标视图，无显式子目标或层级规划",
+        "baseline": "V-JEPA-AC / MEO-WM",
+        "baseline_value": 0,
+        "method": "MEO-WM+DVW",
+        "value": 70,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种先压缩到 query、再解压回视觉 token 的结构，适合多视角或跨模态 latent world model 想省算力但不想丢掉每个视角空间表示的场景。迁移点在于：当下游只关心预测未来表示是否接近目标，而不是逐像素生成图像时，可以让少量全局 query 承担时序和动作条件建模，最后用轻量层把信息广播回空间 token，从而降低多视角输入带来的 token 爆炸。",
+        "block_ids": [
+          "b000024",
+          "b000025"
+        ]
+      },
+      {
+        "text": "DVW 把多视角规划从固定加权和变成阶段相关的测试期能量重加权，可能适用于其他 zero-shot planning 或 VLA 候选动作选择问题：如果多个观测通道对“接近最终目标”的指示在不同阶段方向相反，可以用轻量分类器临时放大更可信的通道，而不训练新的层级策略。这个做法更可靠的前提是，存在能区分任务阶段的低成本信号，并且重加权后的候选评估仍然很便宜。",
+        "block_ids": [
+          "b000060",
+          "b000054"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "正文把规划设置为只使用当前帧、动作序列只规划 1 步，并提到更多上下文帧没有带来明显收益。这个设置适合反复 replan 的闭环操作，但也意味着方法对长任务依赖多轮执行后的误差修正，正文没有充分报告更长动作 horizon 或跨场景的累计误差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000032"
+      ]
+    },
+    {
+      "text": "DVW 只在“均等权重”和“wrist view 乘 5”两个配置之间切换，且分类器和保持步数是在 DROID 训练轨迹上学出来的。对其他相机布局、遮挡模式或不同阶段判断，权重选择规则可能仍需调整；正文没有给出如何把这套重加权方法自动推广到新的多视角配置。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060"
+      ]
+    },
+    {
+      "text": "one-step action prediction 实验的“最佳折中”在可见正文中主要依靠趋势性描述，未给出各模型位置、旋转、夹爪 L1 误差和 predictor FLOPs 的具体数值，因此无法精确核对 MEO-WM 相对基线的量化计算节省和误差差距。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000038"
+      ]
+    },
+    {
+      "text": "真实机器人和 U 形任务的成功率来自较小任务集合，正文可见部分没有展示误差棒或统计显著性；目标视图也由人工完成任务后采集，任务布置和目标视图选择可能影响结果解释。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000044",
+        "b000046",
+        "b000061"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是动作条件 latent world model 的零样本机器人操作规划，直接涉及世界模型驱动的策略学习、多视角空间感知、生成式/潜空间预测和高效规划，属于重点关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000021"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了两个具体机制：一是 token-efficient predictor，把多视角视觉 token 通过少量 query/state/action token 做主要时序建模，再解压回视觉 token，适用于多视角 latent world model 或 VLA 中 token 爆炸和规划延迟问题；二是 DVW，在测试期动态调整不同观测通道误差权重以改变能量景观，适用于 zero-shot planning 中因阶段不同导致贪心局部最小值的问题。迁移合理性来自其直接处理了多视角表示预测和规划目标函数两个关键瓶颈，但需要类似的多通道误差结构作为前提。",
+      "block_ids": [
+        "b000024",
+        "b000025",
+        "b000060"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29441",
+    "version": 1,
+    "input_sha256": "c71d927ed645182f0b3b5105635aa428108c36f42c1e79c15891e7c7a7c0e96e"
+  },
+  "schema_version": "ohana-v61"
+}

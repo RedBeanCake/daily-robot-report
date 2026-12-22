@@ -1,0 +1,231 @@
+{
+  "research_types": [
+    "具身智能体在线监控",
+    "视觉语言模型决策接口",
+    "执行失败检测",
+    "闭环策略部署",
+    "机器人评估数据"
+  ],
+  "abstract_zh": "闭环具身智能体把大型VLM大脑和低层技能配对，必须在执行中连续回答两个在线问题：当前子任务是否完成，以及是否出现异常。每次检查都调用前沿VLM大脑要花数秒甚至数分钟，在需要快速反应的动态场景中会失败。我们提出Glancer，一个快速、policy-agnostic的4B在线判官，用一个概率化接口统一这两类检查；通过流式推理加速，在单张GPU上每次检查耗时29.0 ms（34.5 FPS）。为解决执行监控数据稀缺并支持跨具身迁移，我们构造训练语料，包含来自11个机器人和第一人称数据源的2.8M子任务完成查询、超过50K带时间标注的失败事件（比先前时间标注失败数据集大30倍以上）及匹配成功轨迹，并加入空间、因果和纯文本判断数据。离线基准上，Glancer在分布内和未见机器人、任务上显著优于前沿决策API、大型开源VLM和专用机器人奖励模型，且平均不损害通用推理，并能zero-shot迁移到真实机器人轨迹，误报大幅减少。闭环部署中，它连接缓慢高层推理和快速在线反应，在Code-as-Policy失败恢复和实时动态操作（慢速周期检查会失败）中带来显著提升，说明快速高频视觉监控对可靠闭环具身智能体不可或缺。我们将发布模型权重、失败数据集、评测套件和加速推理代码。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "具身智能体常把大VLM大脑和低层技能或VLA策略分开，但长时任务里子任务完成和出错不会按预定时间发生，必须频繁用视觉做在线判断。直接问VLM大脑延迟太高，小通用模型或决策API在机器人子任务监控上又接近随机；已有机器人监视器要么依赖任务特定规则，要么只看事后、输出文本太慢、只训单域或依赖特定策略状态。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "更难的是缺少时间对齐的失败监督：公开机器人数据很少标注失败何时发生，跨机器人迁移还需要模型既会判断完成与异常，又不因窄域微调丢掉空间、因果等通用推理能力。",
+        "block_ids": [
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把“完成检查”或“异常检查”交给大脑或现成decision model。作者改成一个4B在线judge：输入判断类型、简短任务文本和截至t的最近RGB帧，一次前向返回选项概率，agent直接用阈值触发子任务推进或异常恢复；训练上补大规模时间标注failure events和成功轨迹配对负例，并用流式推理把检查频率提到控制回路级别。",
+        "block_ids": [
+          "b000008",
+          "b000025",
+          "b000033",
+          "b000010"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "接口上，子任务完成查询用每路相机4帧、间隔0.5s的窗口，文本含总任务、历史子任务和当前子任务；异常检测查询用最近8帧、间隔0.25s，文本只有总任务。模型把问题写成A/B选项，只读选项token logits并归一化成正类概率，不生成自由文本，也不使用未来帧、动作、本体感受或策略隐状态。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000040",
+          "b000041",
+          "b000044"
+        ]
+      },
+      {
+        "text": "数据按能力混合。完成数据来自11个源，正例取子任务结束帧，负例取中点帧，使两者场景一致、只区分是否完成。异常数据来自RoboDojo公开轨迹和作者用四个VLA策略补采的RoboTwin 2.0、RoboCasa失败轨迹，保留50,817个时间标注事件并构造54,372个查询；正例取失败结束前8帧，负例优先同策略、同任务、相近时间长度的成功轨迹。另加30%空间、因果和文本判断数据，降低灾难性遗忘并支撑跨域泛化。",
+        "block_ids": [
+          "b000031",
+          "b000033",
+          "b000034",
+          "b000038"
+        ]
+      },
+      {
+        "text": "模型从Qwen3.5-4B加LoRA微调，训练时对选项概率做交叉熵，视觉输入限制在256x256像素预算。部署侧先把LoRA合并，并用融合算子、静态CUDA Graph减少kernel launch；闭环中复用重叠窗口里的视觉embedding、文本token和KV cache。最终单次独立查询52.4ms，连续流每次新增两帧时29.0ms。",
+        "block_ids": [
+          "b000040",
+          "b000045",
+          "b000048"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座为Qwen3.5-4B，用LoRA适配；主要训练数据包括2.80M子任务完成查询和54,372个异常查询，其中失败事件超过50K，来自RoboDojo以及作者采集的RoboTwin 2.0和RoboCasa轨迹，并混合30%空间、因果和文本判断数据。LIBERO和RoboCerebra被完全留作unseen评测，训练选到12,000步checkpoint。",
+        "block_ids": [
+          "b000009",
+          "b000029",
+          "b000030",
+          "b000033",
+          "b000038",
+          "b000045"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在线完成判断迁移到未见LIBERO数据源时，Glancer的balanced accuracy为95.8%，高于Qwen3.5-4B的65.8%、TypeSafe Jev 1.14的82.0%、Qwen3.8-27B的84.0%和Robometer的86.0%，说明不是简单格式适配，而是真正跨源判断能力。",
+        "block_ids": [
+          "b000062",
+          "b000067"
+        ],
+        "task": "subtask completion",
+        "benchmark": "LIBERO unseen source",
+        "metric": "balanced accuracy",
+        "method": "Glancer",
+        "value": 95.8,
+        "unit": "%",
+        "baseline": "Qwen3.5-4B / TypeSafe Jev 1.14 / Qwen3.8-27B / Robometer",
+        "baseline_value": null,
+        "condition": "held-out unseen source, BA at default threshold"
+      },
+      {
+        "text": "零样本真实机器人ARX AC-One的173条head-camera rollouts中，在阈值扫描匹配24/27 severe failures召回时，Glancer在126条无失败轨迹上的false-alarm rate为2.4%，低于最强baseline JEV-27B-VL的38.9%；固定0.95阈值仍捕获24/27 severe failures。",
+        "block_ids": [
+          "b000077",
+          "b000080",
+          "b000081"
+        ],
+        "task": "zero-shot real-robot anomaly detection",
+        "benchmark": "ARX AC-One rollouts",
+        "metric": "false-alarm rate among failure-free rollouts",
+        "method": "Glancer",
+        "value": 2.4,
+        "unit": "%",
+        "baseline": "JEV-27B-VL",
+        "baseline_value": 38.9,
+        "condition": "two-consecutive-check rule; matched at 24/27 severe failures"
+      },
+      {
+        "text": "实时RoboDyna LoadTrain连续物理闭环中，Glancer以10Hz检查达到41/50成功率，即82%；Valen-4B为38/50即76%，Qwen3.5-4B为26/50即52%，而3s/5s周期GPT-6 Astra检查均为0/50即0%，支持“高频低延迟视觉监控”这一核心主张。",
+        "block_ids": [
+          "b000089",
+          "b000090",
+          "b000091"
+        ],
+        "task": "real-time dynamic manipulation",
+        "benchmark": "RoboDyna LoadTrain",
+        "metric": "success rate",
+        "method": "Glancer",
+        "value": 82,
+        "unit": "%",
+        "baseline": "Valen-4B / Qwen3.5-4B / GPT-6 Astra periodic checking",
+        "baseline_value": null,
+        "condition": "50 unseen seeds, continuous physics, 10Hz checks"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的机制有两个：一是把在线评估或完成判断做成单前向选项概率，省去文本解析，适合作为VLA、world model或Agent harness的轻量gating/monitor；二是时间定位failure events、并用成功轨迹负例匹配构造监督的数据配方。消融也支持这一点：去掉异常数据会明显拉低未见源异常判断，去掉空间/因果数据会拖累LIBERO、RoboCerebra和WFB-LIBERO的跨域表现。",
+        "block_ids": [
+          "b000040",
+          "b000044",
+          "b000034",
+          "b000073",
+          "b000075"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出时间标注异常事件只占训练混合的2.4%，完成负例主要取子任务中点，失败监督规模和不正例边界仍可加强。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "作者指出虽然ROC优势明显，但最优阈值在不同相机和任务上仍会移动，部署时需要少量名义轨迹做轻量阈值选择。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "作者指出快速准确的告警只是必要条件，最终恢复成功率仍受VLM大脑规划或修复能力限制。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "作者指出纯RGB输入保持policy-agnostic，但无法可靠判断力控失败或被完全遮挡时的滑移等不可见异常。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "从正文证据看，真实机器人验证集中在ARX AC-One三个未见任务、173条rollouts，闭环任务也主要覆盖CaP-X、LoadTrain和LIBERO-10，广域真实部署稳定性仍需更多场景检验。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000080",
+        "b000089",
+        "b000093"
+      ]
+    },
+    {
+      "text": "Glancer在通用空间/因果基准上较4B基座提升到60.0%，但仍低于TypeSafe Jev 1.14的65.9%、JEV-27B-VL的63.8%等更大或前沿基线，说明它更适合作为专用在线monitor而非通用推理替代。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000069"
+      ]
+    },
+    {
+      "text": "低延迟评估主要使用256x256像素预算，作者在正文中分析RoboCerebra上的下降主要来自视觉token预算不足，因此细粒度场景可能需要更高分辨率或不同token预算。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000071"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理VLM/具身智能体闭环执行中的在线完成判断和失败检测，连接高层规划与低层执行，属于具身基础模型、Agent系统和策略评估的直接核心问题。",
+      "block_ids": [
+        "b000006",
+        "b000011",
+        "b000082",
+        "b000091"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "单前向选项概率接口、时间标注失败事件与匹配成功轨迹负例、流式视觉/KV缓存共同构成可迁移机制，能用于VLA gating、在线奖励模型、世界模型异常监测和Agent评估闭环。",
+      "block_ids": [
+        "b000008",
+        "b000025",
+        "b000034",
+        "b000040",
+        "b000048"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24607",
+    "version": 1,
+    "input_sha256": "ea3bd7273a96bb6f085bad3a10d0d9d98fcd6f4f02f94e1f0550527ecff3ff0e"
+  },
+  "schema_version": "ohana-v61"
+}

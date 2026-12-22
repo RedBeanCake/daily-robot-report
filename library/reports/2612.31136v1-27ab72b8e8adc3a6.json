@@ -1,0 +1,274 @@
+{
+  "research_types": [
+    "世界模型",
+    "联合嵌入预测架构",
+    "表征几何",
+    "可控仿射潜空间动力学",
+    "模型基控制"
+  ],
+  "abstract_zh": "联合嵌入预测世界模型在学习视觉表示和潜空间动力学时不需要重建观测，为规划和最优控制提供了一个紧凑空间。然而，它们是否适合控制，取决于所学坐标的几何结构以及诱导动力学的结构。本文通过 relation-Dirichlet 目标研究这些性质。对于带软性反塌缩正则的解析 VICReg 形式，作者推导了一个依赖特征值间隔的界，刻画关系所定义的低频谱子空间在联合预测训练下的稳定性。随后建立局部坐标条件和高阶导数如何影响诱导动力学曲率以及可达仿射近似误差。为处理潜空间可控性，刻画了一类在正交基变换下具有 Brunovský 实现的仿射动力学，保证 Kalman 可控性，同时保持潜空间距离和坐标条件。受控几何实验和视觉控制评估表明，训练关系和动力学参数化的选择会影响几何保真度、有限时域控制能力和闭环规划。这些发现为从所学视觉坐标进行控制开发几何感知世界模型提供了理论洞见和经验证据。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "JEPA 类世界模型不重建像素，而是在学到的视觉坐标里预测动作后的潜状态，再让规划器在这些坐标上优化。问题不只是预测误差小：坐标本身定义距离、代价和局部线性化。联合预测训练会把编码器从 relation 或 Dirichlet 目标偏好的平滑谱坐标拉走，使潜空间几何失真，进而影响基于 Euclidean 距离或二次代价的 latent planning。",
+        "block_ids": [
+          "b000006",
+          "b000014",
+          "b000018",
+          "b000021",
+          "b000030",
+          "b000035"
+        ]
+      },
+      {
+        "text": "即便坐标看起来平滑，真实状态转移在坐标映射下变成的诱导动力学仍可能很弯。如果坐标映射的局部条件数差，逆映射会放大扰动；坐标映射的二阶导数和原始过渡的二阶项会进入诱导动力学曲率，决定仿射近似在规划邻域内能有多准。这里的关键不是单独预测某个动作一步，而是局部一阶模型能否支撑多步 MPC 或 iLQR。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000041",
+          "b000043",
+          "b000044",
+          "b000048",
+          "b000049"
+        ]
+      },
+      {
+        "text": "仿射潜空间动力学便于控制，但普通 z_{t+1}=Kz_t+Bu_t+c 可能训练损失很低，控制输入却作用不到所有潜方向，不满足 Kalman rank condition。反过来，如果强行加可控结构，但改变了潜距离和坐标条件数，又会破坏前面关于表示几何、仿射误差和代价优化的分析。",
+        "block_ids": [
+          "b000046",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000056"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 VICReg 或 JEPA 用关系图约束表示、用联合损失训练动作条件预测器，并把局部线性或仿射 dynamics 交给 MPC/iLQR。作者把控制需要的条件拆开：先用 relation-Dirichlet 和解析 VICReg 刻画联合训练后的低频谱结构能偏离多少，再把坐标条件数与诱导动力学曲率、仿射近似误差连起来；最后用 Brunovský 链的正交实现参数化仿射 dynamics，让它天然满足可控性，同时正交变换不破坏潜距离和坐标条件。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000010",
+          "b000021",
+          "b000024",
+          "b000030",
+          "b000036",
+          "b000043",
+          "b000052",
+          "b000056"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统把历史 h_t 编码成潜状态 z_t=Eθ(h_t)，再学习动作条件潜状态转移，并用有限步 rollout 误差和表示损失联合训练。表示损失包含一个 relation energy，形式是带权重关系图上的成对距离平方；还叠加解析 VICReg 的方差惩罚和协方差惩罚，用来做软性反塌缩。这样坐标既要贴合关系图偏好的平滑结构，又要支持预测。",
+        "block_ids": [
+          "b000012",
+          "b000014",
+          "b000015",
+          "b000016",
+          "b000022",
+          "b000024",
+          "b000028",
+          "b000030"
+        ]
+      },
+      {
+        "text": "理论上，关系图的 Laplacian 低非常数特征子空间是精确去均值和 whitened 条件下关系能量最小化会落到的位置。联合训练不会完全落在那里，正文给出一个偏差界：平方主角度距离受 whitening 偏差、关系谱超出量、非关系损失的兼容性差和优化误差影响，并由特征值间隔和关系权重缩放。诱导动力学由坐标映射、真实转移和逆映射复合得到；坐标的局部条件数和二阶导数控制其曲率上界，曲率上界再限制邻域内最佳仿射近似误差。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000038",
+          "b000040",
+          "b000041",
+          "b000043",
+          "b000044",
+          "b000075",
+          "b000078",
+          "b000087",
+          "b000092"
+        ]
+      },
+      {
+        "text": "可控仿射模型先在正交变换后的坐标 y=Q^Tz 里写成 Brunovský 链形式：链内移位矩阵加全状态反馈得到 A_c，输入由正增益和满行秩混合矩阵组成得到 B_c。再变换回 z 空间，得到 K=Q A_c Q^T 和 B=Q B_c。这个结构对参数值都满足 Kalman 可控性，而正交 Q 保留成对距离、二次代价的特征和坐标映射奇异值。部署时仍用 latent rollout 和有限时域代价选控制序列；训练时 Q、链参数、反馈、增益和混合矩阵与 encoder、dynamics loss 一起优化。",
+        "block_ids": [
+          "b000053",
+          "b000055",
+          "b000056",
+          "b000096",
+          "b000097",
+          "b000102",
+          "b000103"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主文没有给出预训练基座，主要是从离线历史训练 visual encoder、二维 latent 和可控仿射 dynamics。受控谱实验在 9×9 网格上构造关系图，比较 affine-compatible 和 state-dependent 两种转移，训练二维嵌入和结构化仿射动力学，做 25 个独立试验。视觉控制主实验用 Planar，输入是 40×40 渲染观测、二维物理状态和动作，学习二维 latent，并比较 VICReg + Brunovský、Unconstrained Affine、Locally Affine、Residual MLP 和 PC3。闭环部分在 Planar、Balance、Swing Up、Cartpole、ThreePole 五个任务上各训练 10 个模型，每个模型评 10 个 control subtasks，使用 iLQR-based MPC。",
+        "block_ids": [
+          "b000113",
+          "b000124",
+          "b000126",
+          "b000138"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "9×9 网格可控实验中，state-dependent 动力学下关系正则增强虽然改善谱对齐，但 median held-out transition MSE 从 0.003 上升到 0.008，接近参考坐标上的最佳仿射拟合误差 0.009；affine-compatible 下 d² 可从约 1 降到 1e-5 以下，MSE 也约 1e-5，说明几何保留只有在预测兼容时才能同时成立。",
+        "block_ids": [
+          "b000113",
+          "b000115",
+          "b000116"
+        ],
+        "benchmark": "9×9 grid controlled compatibility experiment",
+        "task": "spectral alignment and held-out prediction",
+        "metric": "median held-out transition MSE (state-dependent)",
+        "value": 0.008,
+        "baseline": "λ_g=0",
+        "baseline_value": 0.003,
+        "unit": "MSE",
+        "condition": "state-dependent dynamics, w=8"
+      },
+      {
+        "text": "Planar 表示几何中，VICReg + Brunovský 的 κ95 为 1.73087±0.03115，明显低于 Unconstrained Affine 的 2.53426±0.04292 和 PC3 的 3.12028±0.03237；D_edge 为 0.25131±0.01362 对 Unconstrained Affine 的 0.26763±0.01281，O8 为 0.73892±0.01631 对 0.72280±0.01320，说明可控结构没有牺牲坐标几何，反而减少坏条件区域。",
+        "block_ids": [
+          "b000124",
+          "b000127",
+          "b000128"
+        ],
+        "benchmark": "Planar",
+        "task": "representation geometry",
+        "metric": "95th percentile condition number κ95",
+        "value": 1.73087,
+        "baseline": "Unconstrained Affine",
+        "baseline_value": 2.53426,
+        "unit": "dimensionless",
+        "condition": "15 independent trials"
+      },
+      {
+        "text": "Planar 控制权限中，VICReg + Brunovský 和 Unconstrained Affine 的 reachability 都是 1.0，但 Brunovský 在 H=20 的最小 Gramian 特征值为 0.132087±0.012752，高于 Unconstrained Affine 的 0.112383±0.022461；H=20 steering energy 为 6.77±0.20，低于 7.02±1.30，说明结构化实现带来更强的弱方向控制输入能力。",
+        "block_ids": [
+          "b000131",
+          "b000134"
+        ],
+        "benchmark": "Planar",
+        "task": "finite-horizon control authority",
+        "metric": "minimum controllability Gramian eigenvalue at H=20",
+        "value": 0.132087,
+        "baseline": "Unconstrained Affine",
+        "baseline_value": 0.112383,
+        "unit": "dimensionless/standardized",
+        "condition": "15 independent trials"
+      },
+      {
+        "text": "五个视觉控制任务的闭环 iLQR MPC 中，VICReg + Brunovský 在 ThreePole 上 goal-step percentage 为 72.7±3.41%，高于 Unconstrained Affine 的 41.34±2.75% 和 PC3 的 12.67±0.83%；Planar 上为 87.54±1.75%，高于 Unconstrained Affine 的 81.44±0.76%。",
+        "block_ids": [
+          "b000136",
+          "b000138",
+          "b000139"
+        ],
+        "benchmark": "Five visual-control tasks",
+        "task": "ThreePole closed-loop planning",
+        "metric": "episode steps spent at goal",
+        "value": 72.7,
+        "baseline": "Unconstrained Affine",
+        "baseline_value": 41.34,
+        "unit": "%",
+        "condition": "iLQR-based MPC, 10 trained models, 10 control subtasks per model"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "正交 Brunovský 实现是一个比较具体、可直接搬进 latent world model planner 的机制：它不是简单加正则让 K、B 看起来可控，而是用链式可控结构生成 K、B，再用正交 Q 变换回表示坐标。若一个 JEPA 或 VLA 式规划器使用 Euclidean latent distance 或二次 goal cost，并出现 reachable latent directions 少、Gramian 特征值小、MPC 难以纠偏的问题，在潜维度 m 和输入维度 du 允许链分解时，这种参数化可能比自由 affine 更适合作为动力学头。",
+        "block_ids": [
+          "b000053",
+          "b000056",
+          "b000102",
+          "b000134"
+        ]
+      },
+      {
+        "text": "谱稳定性界对 relation graph 设计有诊断价值。它说明关系正则带来的低频几何收益，会被预测兼容性差、whitening 偏差和优化误差稀释；当参考坐标本身不支持仿射 dynamics 时，强行增加关系权重可能让表示更“漂亮”但更不预测。若要把这种思路迁移到跨具身视觉控制或离线轨迹表示学习中，可以先估计图 Laplacian 的 eigengap、嵌入 covariance 偏差和 dynamics loss 的兼容性，再决定关系权重或是否改用非线性/局部仿射模型。",
+        "block_ids": [
+          "b000075",
+          "b000078",
+          "b000116"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出理论依赖关系图结构和坐标局部可逆、二阶可微、导数有界；谱子空间稳定本身不保证坐标在所有位置条件数良好，仿射近似界也只在行为支撑区域成立。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000154"
+      ]
+    },
+    {
+      "text": "作者指出可控性保证针对学到的仿射对，有限时域控制权限仍取决于学到的反馈、增益和 Gramian；真实物理系统还有状态与输入约束，而实验集中在可处理物理动力学的视觉控制基准。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000155"
+      ]
+    },
+    {
+      "text": "从正文可见信息看，视觉任务中关系图如何构造、其覆盖是否足够，并没有在主文中给出完整细节；因此不能仅凭正文判断该几何目标在没有显式物理状态信息时是否稳定推广。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000124",
+        "b000126"
+      ]
+    },
+    {
+      "text": "闭环实验主要覆盖 Planar 导航、倒立摆、Cartpole、ThreePole 等低维或合成控制任务，尚未提供高维机器人操作、接触丰富动态或真实执行器约束下的证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000138",
+        "b000139",
+        "b000155"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "主文给出了任务、隐变量维度和试验次数，但未报告 encoder 与 dynamics 网络的具体架构、参数量、训练数据来源的完整规模以及是否使用预训练视觉基座。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 JEPA 式视觉世界模型在 latent planning 和控制中的核心问题：所学坐标的几何、诱导 dynamics 的曲率与仿射近似、以及可控仿射潜空间模型如何支持 MPC。这与重点关注的世界模型、模型基控制和策略学习范式高度匹配。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000010",
+        "b000056"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出了两个有迁移价值的机制：一是正交 Brunovský 参数化的可控仿射 dynamics，可在保留 latent distance 和坐标条件数的同时避免 Kalman 不可控方向；二是 relation-defined low-frequency spectral subspace 的稳定性界，把 eigengap、whitening 偏差、预测兼容性差和优化误差连起来。前者可用于 latent MPC/world-model controller 的控制头设计，后者可用于诊断 JEPA/VLA 表示中关系图与预测目标的冲突。迁移前提是系统采用 latent 表示、有限时域代价和可控仿射近似，且真实状态或观测能支持关系图构造；论文自身只在网格和若干合成视觉控制任务上验证，未证明一般机器人操作。",
+      "block_ids": [
+        "b000053",
+        "b000056",
+        "b000075",
+        "b000116",
+        "b000136"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.31136",
+    "version": 1,
+    "input_sha256": "aa1a79f555b44016d938f4316540e53d8a27dd45067735727e3d2156240e5eea"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -71,6 +71,22 @@ class Reader(TestCase):
         self.cache[e.binding(META)]["brief"] = "变更"
         self.assertIsNone(e.cached(self.cache, META))
 
+    def test_radar_history_keeps_zero_and_utc_days(self):
+        merge(self.state, [
+            dict(id=PID, source="radar", observed_at="2026-12-17T02:00:00+08:00",
+                 source_day=DAY, rating=0, url="ignored"),
+            dict(id=PID, source="hot", observed_at="2026-12-17T02:00:00+08:00", position=5)])
+        e.write_json(self.path, self.state)
+        e.project(self.site, e.inputs(self.site, self.path), {})
+        folder = self.root / "external"
+        events = [r["event"] for r in e.read_json(folder / (DAY + ".json"), [])]
+        radar, = [r for r in events if r["source"] == "radar"]
+        self.assertEqual([o[1] for o in radar["observations"]], [1, 0])
+        self.assertEqual(radar["rating"], 0)
+        hot, = e.read_json(folder / "2026-12-16.json", [])
+        self.assertEqual(hot["event"]["position"], 5)
+        self.assertEqual(hot["discovered"][:10], "2026-12-15")
+
     def test_no_paid_work_for_report_or_unresolved_version(self):
         for action in ("reuse_l2", "metadata_pending", "check_version"):
             self.rows[0]["action"] = action

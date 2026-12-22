@@ -48,26 +48,47 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-18",
+        "levels": [
+          2,
+          1
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 1,
-        "observed_at": "2026-12-15T21:14:49.471896+00:00"
+        "value": 6,
+        "observed_at": "2026-12-22T08:29:52.480992+00:00"
       },
       "github_stars": {
-        "value": 3,
-        "observed_at": "2026-12-16T13:14:58.060403+00:00"
+        "value": 11,
+        "observed_at": "2026-12-21T09:25:42.322391+00:00"
       }
     },
     "code": true,
     "rank": [
       4,
       4,
+      2,
       1,
-      1,
-      11,
+      13,
       "2612.19034"
     ],
     "reason": "double_four",
@@ -300,51 +321,50 @@
   },
   {
     "id": "2612.19032",
-    "version": 1,
+    "version": 2,
     "title": "Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation",
     "content_hashes": {
       "title_sha256": "a3f8e0120066ff1654ccd3a677e3f1570d2cef304bf3972f90ebb62b26bbc031",
       "abstract_sha256": "ecc22d2fd6b5a8c1a373ace16ea9e73910ccf145c21e1c27bb7c3351e0cc9322"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-18",
     "tags": [
+      "具身基础模型",
+      "视频世界模型",
+      "机器人操作策略",
       "VLA",
-      "World Model",
-      "WAM",
-      "Agentic",
-      "RL",
-      "IL",
-      "Video Foundation Model"
+      "强化学习",
+      "合成数据生成"
     ],
     "status": "partial",
     "l1": {
       "id": "2612.19032",
       "title": "Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation",
+      "index": 3,
       "uncertain": false,
-      "exclude_reason": "",
       "inspiration": 5,
+      "exclude_reason": "",
       "relevance": 5,
-      "index": 10,
-      "inspiration_reason": "提出 Visual Thought Action (VTA) 框架，利用密集时空表征连接视频基础模型与机器人控制，通过逆动力学模型编译视觉计划为动作记忆。这种解耦语义规划与物理执行的范式，为利用大规模视频先验指导具身操作提供了重要技术路线。",
+      "inspiration_reason": "引入视觉思考（Visual Thought）将视频先验转化为密集时空表征，解耦语义规划与高频物理执行；该机制可迁移至世界模型驱动的闭环控制，利用逆动力学模型压缩视觉计划为动作记忆，显著提升策略效率。",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "用于通用机器人操作的视觉思维动作模型",
-      "topic": "具身基础模型",
-      "contribution": "提出 VTA 框架，将预训练视频先验转化为视觉思维（Visual Thought），通过逆动力学模型编译为动作记忆供 VLA 专家高频使用，实现低成本适应下的通用机器人操作。",
+      "title_zh": "grounding视频基础模型的通用机器人操作框架",
+      "topic": "世界模型",
+      "contribution": "提出VTA框架，利用视觉思考作为稠密时空表征连接视频先验与机器人操作，通过逆动力学编译视觉计划为动作记忆，实现高效闭环控制。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:54:12.650591+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-18T07:46:07.666985+00:00",
+      "announcement_date": "2026-12-18",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-18",
         "levels": [
           0,
           0
@@ -359,24 +379,31 @@
       5,
       0,
       0,
-      12,
+      14,
       "2612.19032"
     ],
     "reason": "max_score",
-    "waiting_since": "2026-12-15",
+    "waiting_since": "2026-12-18",
     "triggers": [],
-    "first_key": "b27ae16fe498241fa4981dd825ddb29991eab0118381c190fbbbc3daf9b8ae07",
-    "last_attempt": "2026-12-15",
+    "first_key": "86252cec822dada9d77e2d929828bff3e7ff677a70413a2b0da36960db4b82d1",
+    "last_attempt": "2026-12-18",
     "attempt_days": 1,
-    "input_sha256": "13e095f1f5cda3bdd4a4c092487ab05746b50889996a66a9c3b13b1855160f56",
+    "input_sha256": "90d4d3941f8cca47c1f75e69728dd1d635cf857a2f5fb6b0e4681f5390f9bece",
     "parse_hashes": {
-      "body_sha256": "bb03f3bf81a6b95d6a2432747db248c2869cd8d99f80a9f83f95bf0b2e6c4b98",
-      "paper_document_sha256": "f0a2d3ee8d3af8ca52d5626f65cef2152e1c7743b7d21f2e493fdf883f8ee5a7",
-      "markdown_sha256": "75258c8345e5ce3997fe6c9718bcd901ed88b7e948d228c5365b42a61f728c66"
+      "body_sha256": "4712bb98f22aa79c37fb3212e5e5371d442002e2a5369bdd2f4cfe20c7419ddd",
+      "paper_document_sha256": "c19090cff1ecb21e953f04f02793c98f88cfda7826044389b1874c105e518151",
+      "markdown_sha256": "1e8c23a5f73e8a0695246762bb59676797d5c4abdfc5f6066753e9cab6cd2243"
     },
-    "stage1": "complete",
-    "source_hash": "9e672ab48c2f578bc9a1dfb959026a71bf34c33eef53940c7002d2229f04dbdb",
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "c51ede1d5a2cddcb490e733c714d91ac2a57f0738b7979160f74b1d04e842cae",
     "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
     "references_valid": true,
     "reassessment_valid": true,
     "anchors": {
@@ -722,13 +749,27 @@
       "b000419": "A0.SS5.p37.1",
       "b000420": "A0.SS5.p38.1"
     },
-    "binding": "b8d38a5ace9551f2b1f19f037707c1ab5ea9ec77673f79f00fabc59eb41a7325",
-    "report": "2612.19032v1-39724858bbd03f77.md",
-    "report_sha256": "39724858bbd03f7715e12f179f6a99f5463a6f44cad1193b2b3cd93dc1e501b0",
-    "report_binding": "55bde8f1d3a5c3a76fbc065259ef0a4d1554c4016fde982279d38cd8f92990d1",
-    "stage2": "partial",
-    "second_key": "fab2430394bd8785608438e8646a9c1499d34ac6ab856823b5bc5b151fe10eb2",
-    "edit_sha256": "6394ae6dd203c5c099e4d0873ae08867adcd6528977428a5089c07e4c154703e"
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "results",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "inspiration",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [
+      "conflicting_limitations_gap"
+    ],
+    "binding": "a49f131bb0ebe302b30c04cc48ef7e4d18c0324cb70fdb34c70c8d1eca5d2ed1",
+    "report": "2612.19032v2-5f449619c637acbc.md",
+    "report_sha256": "5f449619c637acbcafa3d5d5c9f7edd796b83376536753c4da176af94b779a9a",
+    "report_binding": "4bc7cd0e07ad38bb8414523c542119c349601bea3facc234991eee719ea20e4d"
   },
   {
     "id": "2612.19001",
@@ -829,29 +870,47 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
       "hf_upvotes": {
         "value": 39,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 1,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
-        "value": 11,
-        "observed_at": "2026-12-15T21:15:32.775589+00:00"
+        "value": 24,
+        "observed_at": "2026-12-21T09:25:57.473736+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 3,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       }
     },
     "code": true,
@@ -860,7 +919,7 @@
       4,
       2,
       1,
-      14,
+      16,
       "2612.18985"
     ],
     "reason": "max_score",
@@ -1203,7 +1262,7 @@
       3,
       0,
       0,
-      15,
+      17,
       "2612.18951"
     ]
   },
@@ -1416,7 +1475,7 @@
       4,
       0,
       0,
-      19,
+      21,
       "2612.18819"
     ],
     "reason": "double_four",
@@ -1720,7 +1779,7 @@
       4,
       0,
       0,
-      22,
+      24,
       "2612.18798"
     ],
     "reason": "double_four",
@@ -1939,17 +1998,31 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 19,
-        "observed_at": "2026-12-16T13:13:07.304188+00:00"
+        "value": 22,
+        "observed_at": "2026-12-22T08:29:52.891638+00:00"
       },
       "github_stars": {
-        "value": 7,
-        "observed_at": "2026-12-15T21:15:37.864595+00:00"
+        "value": 13,
+        "observed_at": "2026-12-21T09:26:04.790565+00:00"
       }
     },
     "code": true,
@@ -1958,7 +2031,7 @@
       3,
       2,
       1,
-      25,
+      27,
       "2612.18693"
     ],
     "reason": "strong_signal",
@@ -2312,9 +2385,14 @@
     "date": "2026-12-14",
     "archive": "2026-12-16",
     "tags": [
-      "Agent 系统"
+      "具身 Agent",
+      "世界模型",
+      "VLA",
+      "自我改进",
+      "全身操作",
+      "机器人数据生成"
     ],
-    "status": "pending",
+    "status": "partial",
     "l1": {
       "id": "2612.18668",
       "title": "Thinker-RSI: A Self-Improving Agentic Harness for Humanoid Robot",
@@ -2349,20 +2427,223 @@
       }
     ],
     "heat": 0,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:06.907702+00:00"
+      }
+    },
     "code": false,
     "rank": [
       5,
       4,
       0,
       0,
-      27,
+      29,
       "2612.18668"
     ],
     "reason": "max_score",
     "waiting_since": "2026-12-16",
     "triggers": [],
-    "first_key": "f56736ca36412685b3e3f195c01cafbf9c3f917f15112ae1da2b7fc297a78beb"
+    "first_key": "f56736ca36412685b3e3f195c01cafbf9c3f917f15112ae1da2b7fc297a78beb",
+    "last_attempt": "2026-12-17",
+    "attempt_days": 1,
+    "input_sha256": "efe67dbe0197869ae5f8921a2bac8771faafb09e23fc10bf4a423360911b695c",
+    "parse_hashes": {
+      "body_sha256": "c10fe9724e5f3d7d70ee6e057bc1374496de9d2697a197ee210ca7f6a8c3a1db",
+      "paper_document_sha256": "bfb32592e91095eb94fc232622abf3599621df393e46d5f2667b3eb030bc9a32",
+      "markdown_sha256": "6f51959c7a6432058ea42875742392e7976cb1a6d99dd889fc9f796c5e5bea9d"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "91c07a232a96e6f7cf8b53b406b9f47ddfca84f36b131e77640d3aaef496f15b",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 5,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {
+      "b000001": "p1",
+      "b000002": "p1.2",
+      "b000004": "abstract1.1",
+      "b000005": "abstract1.2",
+      "b000006": "abstract1.3",
+      "b000007": "abstract1.4",
+      "b000017": "S1.p1.1",
+      "b000018": "S1.F1",
+      "b000019": "S1.p2.1",
+      "b000020": "S1.p3.1",
+      "b000021": "S1.p4.1",
+      "b000022": "S1.I1",
+      "b000025": "S2.SS1.p1.1",
+      "b000027": "S2.SS2.p1.1",
+      "b000028": "S2.SS2.p2.1",
+      "b000030": "S2.SS3.p1.1",
+      "b000031": "S2.SS3.p2.1",
+      "b000034": "S3.SS1.p1.1",
+      "b000035": "S3.SS1.p2.1",
+      "b000037": "S3.SS2.p1.1",
+      "b000038": "S3.F2",
+      "b000040": "S3.SS2.SSS0.Px1.p1.1",
+      "b000042": "S3.SS2.SSS0.Px2.p1.1",
+      "b000044": "S3.SS3.p1.1",
+      "b000045": "S3.F3",
+      "b000047": "S3.SS3.SSS1.p1.1",
+      "b000048": "S3.E1",
+      "b000049": "S3.SS3.SSS1.p1.2",
+      "b000050": "S3.E2",
+      "b000051": "S3.SS3.SSS1.p2.1",
+      "b000052": "S3.F4",
+      "b000053": "S3.SS3.SSS1.p3.1",
+      "b000055": "S3.SS3.SSS2.p1.1",
+      "b000056": "S3.F5",
+      "b000058": "S3.SS3.SSS2.Px1.p1.2",
+      "b000059": "S3.E3X",
+      "b000060": "S3.E3Xa",
+      "b000061": "S3.SS3.SSS2.Px1.p1.3",
+      "b000062": "S3.F6",
+      "b000064": "S3.SS3.SSS2.Px2.p1.1",
+      "b000066": "S3.SS4.p1.1",
+      "b000067": "S3.SS4.p2.1",
+      "b000069": "S3.SS4.SSS1.p1.1",
+      "b000070": "S3.E4",
+      "b000071": "S3.SS4.SSS1.p1.2",
+      "b000072": "S3.E5",
+      "b000073": "S3.SS4.SSS1.p2.1",
+      "b000075": "S3.SS4.SSS2.p1.1",
+      "b000076": "S3.F7",
+      "b000077": "S3.SS4.SSS2.p2.1",
+      "b000080": "S3.SS4.SSS3.Px1.p1.1",
+      "b000081": "S3.F8",
+      "b000082": "S3.SS4.SSS3.Px1.p2.1",
+      "b000084": "S3.SS4.SSS3.Px2.p1.1",
+      "b000086": "S3.SS4.SSS4.p1.1",
+      "b000087": "S3.SS4.SSS4.p2.1",
+      "b000089": "S3.SS4.SSS5.p1.2",
+      "b000090": "S3.E6X",
+      "b000091": "S3.E6Xa",
+      "b000092": "S3.SS4.SSS5.p1.3",
+      "b000094": "S3.SS4.SSS6.p1.1",
+      "b000096": "S3.SS4.SSS6.Px1.p1.1",
+      "b000098": "S3.SS4.SSS6.Px2.p1.1",
+      "b000101": "S4.SS1.p1.1",
+      "b000103": "S4.SS2.p1.1",
+      "b000105": "S4.SS2.SSS1.p1.1",
+      "b000106": "S4.SS2.SSS1.p2.1",
+      "b000107": "S4.T1.2",
+      "b000108": "S4.SS2.SSS1.p3.1",
+      "b000109": "S4.SS2.SSS1.p4.1",
+      "b000110": "S4.SS2.SSS1.p5.1",
+      "b000111": "S4.T2.2",
+      "b000112": "S4.T3.2",
+      "b000113": "S4.T4.2",
+      "b000114": "S4.SS2.SSS1.p6.1",
+      "b000115": "S4.F9",
+      "b000116": "S4.F10",
+      "b000118": "S4.SS2.SSS2.p1.1",
+      "b000119": "S4.T5.2",
+      "b000120": "S4.SS2.SSS2.p2.1",
+      "b000121": "S4.SS2.SSS2.p3.1",
+      "b000122": "S4.T6.2",
+      "b000123": "S4.SS2.SSS2.p4.1",
+      "b000124": "S4.F11",
+      "b000125": "S4.F12",
+      "b000127": "S4.SS3.p1.1",
+      "b000129": "S4.SS3.SSS1.p1.1",
+      "b000130": "S4.SS3.SSS1.p2.1",
+      "b000131": "S4.T7.2",
+      "b000132": "S4.F13",
+      "b000133": "S4.SS3.SSS1.p3.1",
+      "b000134": "S4.SS3.SSS1.p4.1",
+      "b000136": "S4.SS3.SSS2.p1.1",
+      "b000137": "S4.F14",
+      "b000138": "S4.SS3.SSS2.p2.1",
+      "b000139": "S4.SS3.SSS2.p3.1",
+      "b000140": "S4.SS3.SSS2.p4.1",
+      "b000141": "S4.SS3.SSS2.p5.1",
+      "b000142": "S4.SS3.SSS2.p6.1",
+      "b000143": "S4.T8.2",
+      "b000144": "S4.T9.2",
+      "b000145": "S4.SS3.SSS2.p7.1",
+      "b000146": "S4.SS3.SSS2.p8.1",
+      "b000149": "S4.SS4.SSS1.p1.1",
+      "b000150": "S4.SS4.SSS1.p2.1",
+      "b000151": "S4.SS4.SSS1.p3.1",
+      "b000152": "S4.T10.2",
+      "b000153": "S4.T11.2",
+      "b000154": "S4.T12.2",
+      "b000155": "S4.F15",
+      "b000156": "S4.F16",
+      "b000157": "S4.F17",
+      "b000159": "S4.SS4.SSS2.p1.1",
+      "b000160": "S4.SS4.SSS2.p2.1",
+      "b000161": "S4.T13.2",
+      "b000162": "S4.F18",
+      "b000163": "S4.SS4.SSS2.p3.1",
+      "b000164": "S4.T14.2",
+      "b000166": "S5.p1.1",
+      "b000167": "S5.p2.1",
+      "b000169": "Sx1.p1.p1.1",
+      "b000170": "Sx1.p1.p2.1",
+      "b000171": "Sx1.p2.p1.1",
+      "b000172": "Sx1.p2.p2.1",
+      "b000173": "Sx1.p3.p1.1",
+      "b000174": "Sx1.p3.p2.1",
+      "b000175": "Sx1.p4.p1.1",
+      "b000176": "Sx1.p4.p2.1",
+      "b000178": "Sx2.p1.1",
+      "b000180": "bib.bib18",
+      "b000181": "bib.bib15",
+      "b000182": "bib.bib23",
+      "b000183": "bib.bib9",
+      "b000184": "bib.bib31",
+      "b000185": "bib.bib24",
+      "b000186": "bib.bib12",
+      "b000187": "bib.bib22",
+      "b000188": "bib.bib8",
+      "b000189": "bib.bib25",
+      "b000190": "bib.bib13",
+      "b000191": "bib.bib14",
+      "b000192": "bib.bib28",
+      "b000193": "bib.bib29",
+      "b000194": "bib.bib3",
+      "b000195": "bib.bib1",
+      "b000196": "bib.bib32",
+      "b000197": "bib.bib16",
+      "b000198": "bib.bib36",
+      "b000199": "bib.bib4",
+      "b000200": "bib.bib17",
+      "b000201": "bib.bib21",
+      "b000202": "bib.bib11",
+      "b000203": "bib.bib5",
+      "b000204": "bib.bib33",
+      "b000205": "bib.bib34",
+      "b000206": "bib.bib20",
+      "b000207": "bib.bib35",
+      "b000208": "bib.bib6",
+      "b000209": "bib.bib26",
+      "b000210": "bib.bib10",
+      "b000211": "bib.bib30",
+      "b000212": "bib.bib27",
+      "b000213": "bib.bib19",
+      "b000214": "bib.bib2",
+      "b000215": "bib.bib7"
+    },
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [],
+    "binding": "7054c26a95099144dd92a38848f42de1ac0697319b4b9a8e4ebebe554075f902",
+    "report": "2612.18668v3-53aaebe5eb8b6240.md",
+    "report_sha256": "53aaebe5eb8b6240e521a4f1ef37c419b0257c5257bbbf5f5a3d4ff8210e8c42",
+    "report_binding": "e40f1d483f3fadba02ebf137612942294af4694b00be5d9fcbbaca332e7b66f0"
   },
   {
     "id": "2612.18637",
@@ -2524,7 +2805,7 @@
       4,
       0,
       0,
-      30,
+      32,
       "2612.18632"
     ],
     "reason": "double_four",
@@ -2627,50 +2908,63 @@
   },
   {
     "id": "2612.18627",
-    "version": 1,
+    "version": 2,
     "title": "Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces",
     "content_hashes": {
       "title_sha256": "1fe1fca3171d41253e2d2cff1eee859a28cd16021403faeb49711056178a52b6",
       "abstract_sha256": "9c4562fbf0d5e27ac2d66ffe7aca0b6131c9f69f99ec1df8176ec66f4c4eaeeb"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-17",
     "tags": [
-      "Robot-Use Agent",
-      "VLA",
-      "Agent Harness",
-      "IL",
-      "Benchmark",
-      "Embodied Serving System"
+      "具身基础模型",
+      "机器人使用智能体",
+      "VLM策略",
+      "闭环策略学习",
+      "低延迟推理服务"
     ],
-    "status": "partial",
+    "status": "complete",
     "l1": {
       "id": "2612.18627",
       "title": "Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces",
+      "index": 1,
+      "inspiration_reason": "提出最小完备接口(Min ARI)平衡表达力与方差，利用结构化输入和闭环自修正实现零样本迁移。该机制可为具身Agent设计低延迟、高鲁棒性的动作执行层提供借鉴，减少冗余API调用并提升控制稳定性。",
       "uncertain": false,
-      "exclude_reason": "",
-      "inspiration": 5,
+      "inspiration": 4,
       "relevance": 5,
-      "index": 9,
-      "inspiration_reason": "提出最小完备智能体-机器人接口（Min ARI）平衡表达力与方差，通过纯模拟闭环SFT在紧凑结构化输入下实现零样本泛化，为解决VLA推理延迟与泛化难题提供新范式。",
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "基于最小完备接口的实时通用机器人使用智能体",
-      "topic": "基础模型架构",
-      "contribution": "提出最小完备智能体-机器人接口以平衡偏差与方差，通过纯模拟闭环监督微调在紧凑结构化输入下实现高效推理与零样本泛化。",
+      "title_zh": "Lento 1.0: 通过最小完备接口解锁实时通用机器人使用代理",
+      "topic": "Agent系统",
+      "contribution": "提出Agent-机器人接口(ARI)的偏差-方差权衡理论，构建基于Qwen3.8-27B的Lento 1.0，通过纯仿真闭环SFT和云端加速实现0.89s低延迟及零样本泛化。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:53:52.699745+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-17",
+        "levels": [
+          2,
+          1
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
         "levels": [
           2,
           1
@@ -2680,53 +2974,67 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 57,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "value": 60,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 1,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
-        "value": 1946,
-        "observed_at": "2026-12-16T13:14:50.822597+00:00"
+        "value": 1967,
+        "observed_at": "2026-12-21T09:25:35.329908+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 9,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       }
     },
     "code": true,
     "rank": [
       5,
-      5,
+      4,
       2,
       1,
-      31,
+      33,
       "2612.18627"
     ],
     "reason": "max_score",
-    "waiting_since": "2026-12-15",
+    "waiting_since": "2026-12-17",
     "triggers": [
       "hf_upvotes",
+      "radar_curated",
+      "radar_picks",
+      "radar_rating",
       "github_stars"
     ],
-    "first_key": "4dd55a1a5d95aea582bfcb139892d8fea2f9dbf8254a9cf5499d2db4c44a0842",
-    "last_attempt": "2026-12-15",
+    "first_key": "b80d4145c8d52c64c0b042ee19660180b61425827a8ffb7203dea2b7745ebcfc",
+    "last_attempt": "2026-12-17",
     "attempt_days": 1,
-    "input_sha256": "bcdcc9acad68cd6f91629981f50d4e2d8cdd5ec2efe452e6f9499a9b71f5918a",
+    "input_sha256": "e569e68b1e404bd61301dd77910f6166a2f2e9db0095ba1f5faed2f6d2506a54",
     "parse_hashes": {
-      "body_sha256": "ef9dce20d260b817c8c234040702351739bd266e2363315a72441f8f3a0c2f77",
-      "paper_document_sha256": "b378a9d04ff912b7a765a4ccc10840a0a87205317d63dd81f2db7b23b4a6002c",
-      "markdown_sha256": "af16ccb349cededd727561c4fa7096120b06b76cde223e17e780e62016680cc5"
+      "body_sha256": "69b8d53f82305111d10a06fb6bbe2220dd71eb9178c4a9d76d24395f36d0a254",
+      "paper_document_sha256": "ca7bd86152b18e0bfe252d5a118188e123cad8b396957b5eb86ef703c2b41c5d",
+      "markdown_sha256": "cadd8238b723cd84b26cd0d752d8176f0a6ea880ed8e76016b0007f3b803323b"
     },
+    "protocol": "ohana-v61",
     "stage1": "complete",
-    "source_hash": "f790036043a42ddd35672e86bbea64b9bd9a34b890a2687238f8258688d06077",
+    "source_hash": "ecb4d50a7c77945031cd020a000bd45a0fc36d40d7b8ec36cb62214f428616c6",
     "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
     "references_valid": true,
     "reassessment_valid": true,
     "anchors": {
@@ -2967,13 +3275,12 @@
       "b000330": "S14.SS2.p1.1",
       "b000331": "S14.I1"
     },
-    "binding": "62b285b782167318ca18688000179e6d9f2ce9f13f0e86422ab0d8d76ac250f7",
-    "report": "2612.18627v1-3e3cfc76c0127df8.md",
-    "report_sha256": "3e3cfc76c0127df8d3d43e58b49402bf72021c2dc21fa90c70f32049c44b2249",
-    "report_binding": "7e6b916c433d7c27bf2538be2abcc8997a37b4f14c22af592046be57c3949624",
-    "stage2": "partial",
-    "second_key": "cc7e2bd08ef8b1b948e9fb60677f7a86da429f34519e8ece2c79b02db2afa85d",
-    "edit_sha256": "46d665d491084e5dc02eb682362f87eac694492df1261448eead580f5b79d94e"
+    "diagnostics": [],
+    "repairs": [],
+    "binding": "aa56b8908fc6a82e94c31ddb24919859c8768791862e12fbfa199dd6fdfbea11",
+    "report": "2612.18627v2-9800a0b66643bc2c.md",
+    "report_sha256": "9800a0b66643bc2caecdbf1650694211310fe884ef150a231febc14381691aa8",
+    "report_binding": "90a1fe82a74dda8ceec0830a3b3aa7440cc70530bcfa5e67869d70c66150961c"
   },
   {
     "id": "2612.18555",
@@ -3084,7 +3391,7 @@
       4,
       0,
       0,
-      33,
+      35,
       "2612.18550"
     ],
     "reason": "max_score",
@@ -3616,7 +3923,7 @@
       3,
       0,
       0,
-      34,
+      36,
       "2612.18506"
     ]
   },
@@ -3788,7 +4095,7 @@
       5,
       0,
       0,
-      37,
+      39,
       "2612.18403"
     ],
     "reason": "max_score",
@@ -4039,8 +4346,12 @@
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 5,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "value": 6,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 3,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       }
     },
     "code": false,
@@ -4049,7 +4360,7 @@
       4,
       2,
       0,
-      38,
+      40,
       "2612.18396"
     ],
     "reason": "double_four",
@@ -4239,25 +4550,39 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
         "value": 1,
-        "observed_at": "2026-12-16T13:15:00.732470+00:00"
+        "observed_at": "2026-12-21T09:25:44.781924+00:00"
       }
     },
     "code": true,
@@ -4267,7 +4592,7 @@
       2,
       2,
       1,
-      39,
+      41,
       "2612.18391"
     ]
   },
@@ -4384,7 +4709,7 @@
       5,
       0,
       0,
-      41,
+      43,
       "2612.18383"
     ],
     "reason": "max_score",
@@ -4626,15 +4951,15 @@
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "code": false,
@@ -4643,7 +4968,7 @@
       3,
       2,
       0,
-      43,
+      45,
       "2612.18343"
     ],
     "reason": "strong_signal",
@@ -4937,14 +5262,14 @@
   },
   {
     "id": "2612.18284",
-    "version": 1,
+    "version": 2,
     "title": "TERN: Training-Free, Interaction-Efficient Reasoning and Execution for Agentic Navigation",
     "content_hashes": {
       "title_sha256": "b22ac56569abb3f2307b7a87d3c133e5796083b73606e58c03719963359d357d",
       "abstract_sha256": "249c286c198b90a1ccc1c40efcad21757546225e4858cfd180c727439382683f"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-17",
     "tags": [
       "Agent系统"
     ],
@@ -4952,30 +5277,30 @@
     "l1": {
       "id": "2612.18284",
       "title": "TERN: Training-Free, Interaction-Efficient Reasoning and Execution for Agentic Navigation",
+      "index": 2,
+      "inspiration_reason": "解耦语义推理与几何执行的导航架构，通过图像空间目标选择减少工具调用和Token消耗。这种直接视觉目标映射机制可迁移至具身Agent的任务规划模块，降低长程交互的计算开销。",
       "uncertain": false,
-      "exclude_reason": "",
       "inspiration": 3,
-      "relevance": 4,
-      "index": 4,
-      "inspiration_reason": "",
+      "relevance": 3,
+      "exclude_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "TERN：免训练、交互高效的具身导航推理与执行",
+      "title_zh": "TERN: 免训练、交互高效的具身导航推理与执行",
       "topic": "Agent系统",
-      "contribution": "解耦语义推理与几何执行，通过直接视觉目标选择减少工具调用并提升导航成功率。",
+      "contribution": "引入TERN系统，将语义推理与几何执行解耦，通过多视图观察和图像空间目标选择，仅用单一VLM实现高效导航，显著降低工具调用次数和输入Token量。",
       "field_warnings": [],
-      "category": "A",
-      "decision": "core_relevant",
-      "recommended": true,
+      "category": "C",
+      "decision": "general_or_uncertain",
+      "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:53:53.046025+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-17T08:05:18.408487+00:00",
+      "announcement_date": "2026-12-17",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-17",
         "levels": [
           0,
           0
@@ -4985,14 +5310,7 @@
     "heat": 0,
     "signals": {},
     "code": false,
-    "rank": [
-      4,
-      3,
-      0,
-      0,
-      46,
-      "2612.18284"
-    ]
+    "rank": null
   },
   {
     "id": "2612.18276",
@@ -5053,7 +5371,7 @@
       5,
       0,
       0,
-      47,
+      49,
       "2612.18276"
     ],
     "reason": "max_score",
@@ -5231,7 +5549,7 @@
       4,
       0,
       0,
-      48,
+      50,
       "2612.18243"
     ],
     "reason": "max_score",
@@ -5521,7 +5839,7 @@
       4,
       0,
       0,
-      50,
+      52,
       "2612.18240"
     ],
     "reason": "double_four",
@@ -5830,52 +6148,52 @@
   },
   {
     "id": "2612.18237",
-    "version": 1,
+    "version": 2,
     "title": "SAFARI: Target-Adaptive Search over Functional Regions for Zero-Shot Object Navigation",
     "content_hashes": {
       "title_sha256": "65e9d66a6d93cb6bd1bd8230b9fd4789d6d6dccfe4792f815859408c28322a0b",
       "abstract_sha256": "56991bcdc2cdd67a055fdd03da95eaf0b0cd375fb10186ea476fb2055b998603"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-18",
     "tags": [
-      "Agent系统"
+      "传统导航"
     ],
     "status": "l1",
     "l1": {
       "id": "2612.18237",
       "title": "SAFARI: Target-Adaptive Search over Functional Regions for Zero-Shot Object Navigation",
+      "index": 4,
       "uncertain": false,
-      "exclude_reason": "",
       "inspiration": 2,
-      "relevance": 3,
-      "index": 9,
+      "exclude_reason": "",
+      "relevance": 2,
       "inspiration_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "SAFARI：面向零-shot物体导航的目标自适应搜索",
-      "topic": "Agent系统",
-      "contribution": "构建功能区域表示，利用VLM引导自适应搜索策略进行目标相关区域的重新观察。",
+      "title_zh": "面向零样本目标导航的功能区域自适应搜索",
+      "topic": "传统导航",
+      "contribution": "提出SAFARI框架，通过构建功能区域表示并利用VLM引导自适应搜索策略，优化目标导向的探索与重观察过程。",
       "field_warnings": [],
-      "category": "C",
-      "decision": "general_or_uncertain",
+      "category": "D",
+      "decision": "low_priority",
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:53:53.046025+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-18T07:46:07.666985+00:00",
+      "announcement_date": "2026-12-18",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-18",
         "levels": [
-          0,
-          0
+          2,
+          1
         ]
       },
       {
-        "date": "2026-12-16",
+        "date": "2026-12-21",
         "levels": [
           2,
           0
@@ -5886,25 +6204,25 @@
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "code": false,
     "rank": [
       2,
-      3,
-      3,
+      2,
+      2,
       2,
       0,
-      51,
+      53,
       "2612.18237"
     ]
   },
@@ -6165,17 +6483,39 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          0,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-15T21:14:48.802390+00:00"
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
+      },
+      "radar_rating": {
+        "value": 1,
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
-        "value": 44,
-        "observed_at": "2026-12-16T13:14:40.204078+00:00"
+        "value": 139,
+        "observed_at": "2026-12-21T09:25:23.809614+00:00"
       }
     },
     "code": true,
@@ -6185,7 +6525,7 @@
       3,
       3,
       1,
-      56,
+      58,
       "2612.18207"
     ]
   },
@@ -6237,17 +6577,31 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 28,
-        "observed_at": "2026-12-16T13:13:07.304188+00:00"
+        "value": 29,
+        "observed_at": "2026-12-22T08:29:52.891638+00:00"
       },
       "github_stars": {
-        "value": 1,
-        "observed_at": "2026-12-16T13:14:43.748456+00:00"
+        "value": 19,
+        "observed_at": "2026-12-21T09:25:31.100643+00:00"
       }
     },
     "code": true,
@@ -6256,7 +6610,7 @@
       4,
       2,
       1,
-      57,
+      59,
       "2612.18192"
     ],
     "reason": "double_four",
@@ -6806,7 +7160,7 @@
       4,
       0,
       0,
-      61,
+      63,
       "2612.18131"
     ],
     "reason": "max_score",
@@ -7081,56 +7435,55 @@
       3,
       0,
       0,
-      63,
+      65,
       "2612.18100"
     ]
   },
   {
     "id": "2612.18079",
-    "version": 1,
+    "version": 2,
     "title": "A Generalist via Latent Actions for Real-World Robot Manipulation",
     "content_hashes": {
       "title_sha256": "ad099becf78be0cd59692f7ce3a2e1c63d8c7965fdaa3f5f828d9bbd8825d729",
       "abstract_sha256": "97b46f3ef2c7a7e3a44ae67e985d8aa9ebcff650f1b8ff2aa61293ec093b6cfc"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-18",
     "tags": [
+      "VLA",
       "具身基础模型",
-      "视觉-语言-动作模型",
-      "视频预训练",
-      "潜动作模型",
+      "latent action 学习",
       "机器人操作",
-      "Agent 系统"
+      "视频预训练"
     ],
-    "status": "partial",
+    "status": "complete",
     "l1": {
       "id": "2612.18079",
       "title": "A Generalist via Latent Actions for Real-World Robot Manipulation",
+      "index": 5,
       "uncertain": false,
-      "exclude_reason": "",
       "inspiration": 4,
-      "relevance": 5,
-      "index": 2,
-      "inspiration_reason": "通过无监督学习从异构视频中提取任务相关且视角一致的潜在动作，可用于解决VLA模型缺乏大规模动作标注数据的问题，提升零样本泛化能力。",
+      "exclude_reason": "",
+      "relevance": 4,
+      "inspiration_reason": "提出MVP-LAM v2从异构视频中无监督提取潜在动作信号进行联合训练，该数据增强机制可迁移至其他VLA模型预训练，降低对昂贵机器人标注数据的依赖。",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "基于潜在动作的通用机器人操作模型",
+      "title_zh": "基于潜在动作的通用现实世界机器人操作模型",
       "topic": "具身基础模型",
-      "contribution": "提出GLA VLA模型，利用MVP-LAM v2从无监督异构视频提取潜在动作信号，联合训练潜在动作预测与真实机器人动作预测，显著提升零样本泛化性能。",
+      "contribution": "提出GLA模型，利用MVP-LAM v2从异构视频中提取潜在动作进行监督预训练，显著提升了零样本泛化能力并降低了对动作标签数据的依赖。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:54:05.504483+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-18T07:46:07.666985+00:00",
+      "announcement_date": "2026-12-18",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-18",
         "levels": [
           0,
           0
@@ -7138,31 +7491,36 @@
       }
     ],
     "heat": 0,
-    "signals": {},
+    "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:06.719081+00:00"
+      }
+    },
     "code": false,
     "rank": [
-      5,
+      4,
       4,
       0,
       0,
-      64,
+      66,
       "2612.18079"
     ],
-    "reason": "max_score",
-    "waiting_since": "2026-12-15",
+    "reason": "double_four",
+    "waiting_since": "2026-12-18",
     "triggers": [],
-    "first_key": "730368d2c605d13df1cb8f33a6e03c54ebc1e25dcac9ae73c5d4496bdd21bdb6",
-    "last_attempt": "2026-12-15",
+    "first_key": "6f7e30ba5c8991bcdc7552481c8a1193fdbc60939185b053ccd4ad17ee4138dd",
+    "last_attempt": "2026-12-18",
     "attempt_days": 1,
-    "input_sha256": "5f224b3396e8a04b72f79566a4067722385da0e082e5611e3d24f59dfe2dda6a",
+    "input_sha256": "814658d62fe47b3bf766c20f7f4a99e844266cccbdff9ad54a23399769315a8c",
     "parse_hashes": {
-      "body_sha256": "c17ff14a5a0d0c6e80ec32355ecc803b2af128f7b39fc43df05604a8826c64cf",
-      "paper_document_sha256": "7681193ee3dd830b51ea1cca0b637e4c517dbbd78c9b8b48e226aa7263acd5f2",
-      "markdown_sha256": "9803aaab1831175a05eeb83ab1670d16c4e77233aef4c253772134f81af81a83"
+      "body_sha256": "88d5e88c6aaf02207b570a2f4a1d05089f0f2ee31437ada674fca70b16e74e85",
+      "paper_document_sha256": "b912bc14fc40eaa03a2707394cbf73fd0c2a1435b82726d6599fb7292ff3d693",
+      "markdown_sha256": "f35234e913b8f2e9f2a6c9a694c5893790455c842dcaa7a404dcf3cdbf5bb54d"
     },
     "protocol": "ohana-v61",
-    "stage1": "partial",
-    "source_hash": "09e22b4aaadc85d18f4aebcbaaa4a37e702a7c09d936f37f0ca78eb84c35fc3c",
+    "stage1": "complete",
+    "source_hash": "e8c4a4120906c0d4282acaee0c951a7ac3cdf11af8c840111da2308dcec950e8",
     "core_incomplete": false,
     "fulltext_rt": {
       "r": 5,
@@ -7380,27 +7738,12 @@
       "b000263": "A4.SS2.SSS0.Px3.p8.1",
       "b000264": "A4.I13"
     },
-    "diagnostics": [
-      [
-        "training",
-        "missing_or_conflicting_status"
-      ],
-      [
-        "results",
-        "missing_or_conflicting_status"
-      ],
-      [
-        "inspiration",
-        "missing_or_conflicting_status"
-      ]
-    ],
-    "repairs": [
-      "conflicting_limitations_gap"
-    ],
-    "binding": "c931c94fbd483cb21288a36e33bad813be4cb4cc2e4e2168b33f2df826c61b6e",
-    "report": "2612.18079v1-240930b4eaeff994.md",
-    "report_sha256": "240930b4eaeff994619dce905483a2fabf5d199cf4d1bc1b7995d514a1e5da0a",
-    "report_binding": "f1ebe8b23c4727dead9861c4c100a1b773aa042e0e3ffb04ace30a98a1f93501"
+    "diagnostics": [],
+    "repairs": [],
+    "binding": "6f4ff2c8bf4573b869c45a241a4bb805fd2b02cec5fde286563c4fed73e5d428",
+    "report": "2612.18079v2-8af5598b0adc6898.md",
+    "report_sha256": "8af5598b0adc6898ac45ddbfa82475b1f789b598b00d12d013ffde392ade5aa2",
+    "report_binding": "7454c222f584ee2ee2d97bd97f2e569fba4a0bd321ac782cdae0278d9b51d0ba"
   },
   {
     "id": "2612.18078",
@@ -7465,7 +7808,7 @@
     "tags": [
       "生成式模型"
     ],
-    "status": "pending",
+    "status": "fetch_pending",
     "l1": {
       "id": "2612.18077",
       "title": "DiffusionPack: Offline Bin Packing with Custom Human Preferences",
@@ -7497,25 +7840,37 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          0,
+          1
+        ]
       }
     ],
     "heat": 0,
-    "signals": {},
-    "code": false,
+    "signals": {
+      "github_stars": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:11.543097+00:00"
+      }
+    },
+    "code": true,
     "rank": [
       4,
       4,
       0,
-      0,
-      66,
+      1,
+      68,
       "2612.18077"
     ],
     "reason": "double_four",
     "waiting_since": "2026-12-15",
     "triggers": [],
     "first_key": "66e006269633dd5c113a28d68eb53a4df1c0bbbba1681ab3e1171497e0cc173c",
-    "last_attempt": "2026-12-16",
-    "attempt_days": 2,
+    "last_attempt": "2026-12-22",
+    "attempt_days": 6,
     "acquisition": "not_available"
   },
   {
@@ -7581,15 +7936,15 @@
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "code": false,
@@ -7598,7 +7953,7 @@
       4,
       2,
       0,
-      67,
+      69,
       "2612.18062"
     ],
     "reason": "double_four",
@@ -7790,7 +8145,11 @@
     "signals": {
       "hf_upvotes": {
         "value": 3,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 1,
+        "observed_at": "2026-12-22T08:29:53.129319+00:00"
       }
     },
     "code": false,
@@ -7799,7 +8158,7 @@
       5,
       1,
       0,
-      68,
+      70,
       "2612.18043"
     ],
     "reason": "max_score",
@@ -8029,7 +8388,7 @@
       4,
       0,
       0,
-      69,
+      71,
       "2612.18040"
     ],
     "reason": "double_four",
@@ -8339,7 +8698,7 @@
       5,
       0,
       0,
-      71,
+      73,
       "2612.18007"
     ],
     "reason": "max_score",
@@ -8534,45 +8893,45 @@
   },
   {
     "id": "2612.17963",
-    "version": 1,
+    "version": 2,
     "title": "Man in the Middle of the Robot: Action-in-Transit Attacks on Chunked Remote Vision-Language-Action Inference",
     "content_hashes": {
       "title_sha256": "813c08ae6a8795ef34aff35039962d2ce63850562eb22adf619b837d1bb15120",
-      "abstract_sha256": "540696905a3fb5dd534fcb522fe7f1746bdd426c64e00431ffbad1d14d7799af"
+      "abstract_sha256": "86e030106cf1eb12fde22f767a5f5aabe00e6fda8f0dfe929ab39bfc2ef88f1d"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
+    "archive": "2026-12-18",
     "tags": [
-      "Agent系统"
+      "安全与鲁棒性"
     ],
     "status": "l1",
     "l1": {
       "id": "2612.17963",
       "title": "Man in the Middle of the Robot: Action-in-Transit Attacks on Chunked Remote Vision-Language-Action Inference",
+      "index": 6,
       "uncertain": false,
-      "exclude_reason": "",
       "inspiration": 2,
-      "relevance": 3,
-      "index": 1,
+      "exclude_reason": "",
+      "relevance": 2,
       "inspiration_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": "机器人中间人攻击：动作传输中的VLA推理安全评估",
-      "topic": "Agent系统",
-      "contribution": "评估了SmolVLA和$π_0$在LIBERO基准上对五种传输中攻击的鲁棒性，揭示了现有本地检测机制在延迟和校准上的局限性。",
+      "title_zh": "针对分块远程VLA推理的中途行动攻击研究",
+      "topic": "安全与鲁棒性",
+      "contribution": "评估了五种传输途中行动攻击对SmolVLA和π0的影响，分析了执行视域对延迟容忍度与内容攻击暴露面的权衡关系。",
       "field_warnings": [],
-      "category": "C",
-      "decision": "general_or_uncertain",
+      "category": "D",
+      "decision": "low_priority",
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:54:07.458184+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-18T07:46:07.666985+00:00",
+      "announcement_date": "2026-12-18",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-18",
         "levels": [
           0,
           0
@@ -8751,7 +9110,7 @@
     "tags": [
       "生成式模型"
     ],
-    "status": "pending",
+    "status": "fetch_pending",
     "l1": {
       "id": "2612.17896",
       "title": "MCL-VLA: Multiple Choice Driving with Vision-Language-Action Models",
@@ -8793,15 +9152,15 @@
       4,
       0,
       0,
-      77,
+      79,
       "2612.17896"
     ],
     "reason": "max_score",
     "waiting_since": "2026-12-15",
     "triggers": [],
     "first_key": "b08753d445aa6fe93dd4b9f3be8b5e5c82d561d6272e36261b5e393c3cc153c1",
-    "last_attempt": "2026-12-16",
-    "attempt_days": 2,
+    "last_attempt": "2026-12-22",
+    "attempt_days": 6,
     "acquisition": "not_available"
   },
   {
@@ -8965,7 +9324,7 @@
       3,
       0,
       0,
-      80,
+      82,
       "2612.17873"
     ]
   },
@@ -9023,19 +9382,14 @@
       }
     ],
     "heat": 0,
-    "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-15T21:14:48.489314+00:00"
-      }
-    },
+    "signals": {},
     "code": false,
     "rank": [
       5,
       5,
       0,
       0,
-      81,
+      83,
       "2612.17870"
     ],
     "reason": "max_score",
@@ -9327,7 +9681,7 @@
       4,
       0,
       0,
-      83,
+      85,
       "2612.17848"
     ],
     "reason": "max_score",
@@ -9519,7 +9873,7 @@
       4,
       0,
       0,
-      84,
+      86,
       "2612.17806"
     ],
     "reason": "double_four",
@@ -9804,22 +10158,40 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
+      "hf_upvotes": {
+        "value": 5,
+        "observed_at": "2026-12-22T08:29:52.281047+00:00"
+      },
       "github_stars": {
-        "value": 6,
-        "observed_at": "2026-12-15T21:15:38.450660+00:00"
+        "value": 9,
+        "observed_at": "2026-12-21T09:26:05.491297+00:00"
       }
     },
     "code": true,
     "rank": [
       4,
       4,
+      2,
       1,
-      1,
-      87,
+      89,
       "2612.17766"
     ],
     "reason": "double_four",
@@ -10220,7 +10592,7 @@
       4,
       0,
       0,
-      90,
+      92,
       "2612.17748"
     ],
     "reason": "max_score",
@@ -10472,19 +10844,14 @@
       }
     ],
     "heat": 0,
-    "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-15T21:14:48.273372+00:00"
-      }
-    },
+    "signals": {},
     "code": false,
     "rank": [
       5,
       5,
       0,
       0,
-      91,
+      93,
       "2612.17745"
     ],
     "reason": "max_score",
@@ -10753,7 +11120,11 @@
     "signals": {
       "github_stars": {
         "value": 0,
-        "observed_at": "2026-12-16T13:14:16.229440+00:00"
+        "observed_at": "2026-12-22T08:30:53.544645+00:00"
+      },
+      "github_stars_delta_7d": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:53.544645+00:00"
       }
     },
     "code": true,
@@ -10761,48 +11132,45 @@
   },
   {
     "id": "2612.17736",
-    "version": 1,
+    "version": 2,
     "title": "How To Integrate Control Barrier Functions into Reinforcement Learning for Safe Robot Navigation: A Comparative Study",
     "content_hashes": {
       "title_sha256": "7c7cb83c52956b7d6b342f6317989931fcbc1fa20dadb329215f8ad716c11476",
       "abstract_sha256": "9ce96267c5fd9200d610c3eb7fc0ecec4fe7291c55ac911239810ad28297129c"
     },
     "date": "2026-12-14",
-    "archive": "2026-12-14",
-    "tags": [],
+    "archive": "2026-12-18",
+    "tags": [
+      "传统控制"
+    ],
     "status": "l1",
     "l1": {
       "id": "2612.17736",
       "title": "How To Integrate Control Barrier Functions into Reinforcement Learning for Safe Robot Navigation: A Comparative Study",
+      "index": 7,
       "uncertain": false,
+      "inspiration": 2,
       "exclude_reason": "",
-      "inspiration": 3,
       "relevance": 2,
-      "index": 1,
-      "inspiration_reason": "对比多种CBF与RL集成策略（奖励惩罚、环境过滤、策略过滤），为具身Agent的安全约束注入提供工程实践参考，平衡任务与安全目标。",
+      "inspiration_reason": "",
       "uncertainty_reason": "",
       "excluded": false,
-      "title_zh": null,
-      "topic": null,
-      "contribution": null,
-      "field_warnings": [
-        {
-          "field": "contribution",
-          "reason": "missing"
-        }
-      ],
-      "category": "C",
-      "decision": "general_or_uncertain",
+      "title_zh": "控制障碍函数与强化学习在机器人导航中的集成比较",
+      "topic": "传统控制",
+      "contribution": "对比研究了CBF与RL集成的多种策略，分析了目标到达与安全约束冲突下的性能权衡及滤波器依赖性。",
+      "field_warnings": [],
+      "category": "D",
+      "decision": "low_priority",
       "recommended": false,
       "model": "qwen3.7-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-14T16:54:13.225063+00:00",
-      "announcement_date": "2026-12-14",
+      "screened_at": "2026-12-18T07:46:07.666985+00:00",
+      "announcement_date": "2026-12-18",
       "status": "success"
     },
     "history": [
       {
-        "date": "2026-12-15",
+        "date": "2026-12-18",
         "levels": [
           0,
           0
@@ -10874,7 +11242,7 @@
       4,
       0,
       0,
-      94,
+      96,
       "2612.17733"
     ],
     "reason": "max_score",
@@ -11130,7 +11498,7 @@
       3,
       0,
       0,
-      96,
+      98,
       "2612.17692"
     ]
   },
@@ -11193,7 +11561,7 @@
       4,
       0,
       0,
-      97,
+      99,
       "2612.17691"
     ],
     "reason": "double_four",
@@ -11536,11 +11904,23 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          1,
+          1
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
+    "heat": 1,
+    "signals": {
+      "github_stars": {
+        "value": 2,
+        "observed_at": "2026-12-22T08:30:12.847489+00:00"
+      }
+    },
+    "code": true,
     "rank": null
   },
   {
@@ -11751,29 +12131,47 @@
           2,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
     "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 45,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "value": 46,
+        "observed_at": "2026-12-22T08:30:06.621614+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 1,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
-        "value": 4,
-        "observed_at": "2026-12-15T21:15:35.114213+00:00"
+        "value": 5,
+        "observed_at": "2026-12-21T09:26:01.495038+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 6,
+        "observed_at": "2026-12-22T08:30:06.621614+00:00"
       }
     },
     "code": true,
@@ -11783,7 +12181,7 @@
       3,
       3,
       1,
-      103,
+      105,
       "2612.17541"
     ]
   },
@@ -11836,13 +12234,27 @@
           1,
           1
         ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          0,
+          0
+        ]
+      },
+      {
+        "date": "2026-12-21",
+        "levels": [
+          1,
+          1
+        ]
       }
     ],
     "heat": 1,
     "signals": {
       "github_stars": {
         "value": 5,
-        "observed_at": "2026-12-16T13:15:01.431324+00:00"
+        "observed_at": "2026-12-21T09:25:45.448295+00:00"
       }
     },
     "code": true,
@@ -11851,7 +12263,7 @@
       4,
       1,
       1,
-      104,
+      106,
       "2612.17522"
     ],
     "reason": "max_score",

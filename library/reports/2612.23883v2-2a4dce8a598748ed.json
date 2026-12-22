@@ -1,0 +1,265 @@
+{
+  "research_types": [
+    "视觉强化学习",
+    "分布偏移泛化",
+    "表征解耦",
+    "后训练鲁棒化",
+    "视觉运动策略"
+  ],
+  "abstract_zh": "视觉强化学习在自动驾驶、机器人运动和机器人操作等现实问题中很有前景，但仍高度容易受到训练和部署之间视觉分布偏移的影响。现有方法通过 Q 一致性正则化、掩码和辅助目标提升鲁棒性，但大多数方法遵循耦合表征学习范式，即在同一个训练框架内联合优化面向控制和面向鲁棒性的表征学习。我们认为这种耦合结构会在控制学习和鲁棒性学习之间引入有害干扰，损害原始环境中的控制性能，并限制视觉偏移下的泛化。为解决这个问题，我们提出 Separate Then Align Representations（STAR），将视觉强化学习泛化重新表述为解耦表征学习问题。具体来说，我们先在弱增广下通过在线强化学习学习一个与控制相关的参考表征，然后执行一个离线后表征对齐阶段，将强增广输入映射回该参考表征。在涵盖 DMControl 和 Robosuite 的 RL-ViGen benchmark 上，实验表明 STAR 在视觉分布偏移下实现了较强泛化，同时相比先前耦合方法更好地保留了原始环境中的性能。我们的项目页面见 https://mark-98.github.io/star-project-page/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "视觉强化学习直接从图像学控制策略，但在训练和部署之间一旦背景、光照、材质、纹理或相机噪声变化，策略性能就会明显下降。现有方法常在同一个在线训练过程中加入强增广、Q 一致性、掩码或辅助目标，让控制相关表征和鲁棒性相关表征互相影响。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000017"
+        ]
+      },
+      {
+        "text": "论文关心这种耦合是否会反过来伤害控制学习：强扰动目标可能压掉操作任务中细微的几何结构、对象关系和接触相关线索，造成表征漂移、TD 残差上升，并让原始环境控制性能变差。",
+        "block_ids": [
+          "b000008",
+          "b000034",
+          "b000035"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是在线强化学习中边训练策略边做鲁棒表征对齐，但目标表征本身还在变。STAR 改成分两步：第一步只用弱增广在线强化学习学到并冻结一个控制相关参考表征，第二步离线把强扰动观测恢复到这个固定表征。",
+        "block_ids": [
+          "b000007",
+          "b000010",
+          "b000035",
+          "b000038"
+        ]
+      },
+      {
+        "text": "这样鲁棒化不再是在线训练里的附加目标，而是固定目标的表征恢复问题；它因此可以接在已经训练好的视觉强化学习策略或扩散策略后面，不重训 actor、critic 或动作生成模块。",
+        "block_ids": [
+          "b000010",
+          "b000103",
+          "b000107",
+          "b000114"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Stage 1 以 DrQ/SAC 为在线强化学习骨干，在原始环境中用随机平移等弱增广训练 actor 和 critic；同时加入一个小前向动力学损失，从当前表征和动作预测下一时刻表征，让冻结前的参考表征保留动作条件转移信息。训练结束后冻结控制编码器和控制器。",
+        "block_ids": [
+          "b000019",
+          "b000025",
+          "b000037",
+          "b000041",
+          "b000042",
+          "b000045",
+          "b000047",
+          "b000050"
+        ]
+      },
+      {
+        "text": "Stage 2 只使用在线阶段收集的回放缓冲区，不再和环境交互。对同一观测，弱视图经过冻结控制编码器得到停止梯度的参考表征；强视图经过从控制编码器初始化的鲁棒编码器和轻量对齐模块得到对齐表征。训练目标是缩小两者差异，强扰动用随机叠加外部图像并采样不同混合比例。",
+        "block_ids": [
+          "b000038",
+          "b000053",
+          "b000054",
+          "b000056",
+          "b000057",
+          "b000058",
+          "b000059"
+        ]
+      },
+      {
+        "text": "推理时用鲁棒通路替换原来的控制编码器，把对齐后的表征直接喂给冻结 actor 和 critic。对于 Diffusion Policy，动作生成网络固定，只把同一套离线表征对齐目标用在视觉编码部分。",
+        "block_ids": [
+          "b000060",
+          "b000062",
+          "b000103",
+          "b000105",
+          "b000107"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "在线实验在 RL-ViGen 的 DMControl 和 Robosuite 环境上按 DrQ-style SAC 训练；Robosuite 操作任务使用 500K 在线交互预算，结果按 4 个种子报告 episodic return。离线阶段只依赖 replay buffer；扩散策略实验先在 PickPlaceCan 和 NutAssemblySquare 上用专家演示训练 Diffusion Policy，再套用同一 PRA 目标评测成功率。",
+        "block_ids": [
+          "b000069",
+          "b000071",
+          "b000072",
+          "b000073",
+          "b000083",
+          "b000085",
+          "b000095",
+          "b000108"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 DMC-GB 四项任务的 Original 平均设置下，STAR 的 episodic return 为 857.5，高于 DrQ 的 826.8。",
+        "benchmark": "RL-ViGen DMC-GB",
+        "task": "Walker/Cheetah/Finger/Cartpole average",
+        "metric": "mean episodic return",
+        "condition": "Original",
+        "method": "STAR",
+        "value": 857.5,
+        "baseline": "DrQ",
+        "baseline_value": 826.8,
+        "unit": "return",
+        "block_ids": [
+          "b000083"
+        ]
+      },
+      {
+        "text": "在 DMC-GB 的视觉偏移平均设置下，STAR 的 episodic return 为 795.7，高于 SimGRL 的 709.1。",
+        "benchmark": "RL-ViGen DMC-GB",
+        "task": "Walker/Cheetah/Finger/Cartpole shifted average",
+        "metric": "mean episodic return",
+        "condition": "Shifted avg",
+        "method": "STAR",
+        "value": 795.7,
+        "baseline": "SimGRL",
+        "baseline_value": 709.1,
+        "unit": "return",
+        "block_ids": [
+          "b000083"
+        ]
+      },
+      {
+        "text": "在 Robosuite Door 和 TwoArmPegInHole 的视觉偏移平均设置下，STAR 的 episodic return 为 380.5，高于 SECANT 的 257.0。",
+        "benchmark": "RL-ViGen Robosuite",
+        "task": "Door/TwoArmPegInHole shifted average",
+        "metric": "mean episodic return",
+        "condition": "Shifted avg",
+        "method": "STAR",
+        "value": 380.5,
+        "baseline": "SECANT",
+        "baseline_value": 257.0,
+        "unit": "return",
+        "block_ids": [
+          "b000095"
+        ]
+      },
+      {
+        "text": "在 Robosuite NutAssemblySquare 的 Hard 视觉偏移下，DP + PRA 的成功率为 67.3%，高于 DP 的 15.3%。",
+        "benchmark": "Robosuite NutAssemblySquare",
+        "task": "NutAssemblySquare",
+        "metric": "success rate",
+        "condition": "Hard",
+        "method": "DP + PRA",
+        "value": 67.3,
+        "baseline": "DP",
+        "baseline_value": 15.3,
+        "unit": "%",
+        "block_ids": [
+          "b000108"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种先冻结控制接口、再只修视觉前端的思路，适合已部署但外观偏移频繁的 VLA 或视觉运动策略：如果动作模块期望的视觉 latent 接口相对稳定，可以用离线回放数据训练鲁棒感知通路，把不同摄像头、纹理或背景输入映射回原策略可消费的表征，而不必重训动作头。",
+        "block_ids": [
+          "b000010",
+          "b000062",
+          "b000103",
+          "b000107",
+          "b000114"
+        ]
+      },
+      {
+        "text": "用同一观测的弱视图作为固定目标、强视图作为输入做表征恢复，这个机制也可能迁移到世界模型或策略评估中，用于把不同渲染风格和输入条件投回统一状态表征；但需要确认弱视图参考本身没有遗漏关键控制线索。",
+        "block_ids": [
+          "b000053",
+          "b000056",
+          "b000058",
+          "b000118"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出 Stage 2 的效果依赖 Stage 1 学出的控制相关参考表征，如果参考表征本身质量不足，离线对齐会继承这个问题。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    },
+    {
+      "text": "作者指出在 Diffusion Policy 这类模仿策略上，提升视觉鲁棒性可能会让原始环境性能略微下降。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116",
+        "b000108"
+      ]
+    },
+    {
+      "text": "作者指出当前实验主要使用随机叠加作为强扰动，并不覆盖所有视觉偏移；虽然可以替换其他增广，但论文没有系统验证所有真实场景扰动。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    },
+    {
+      "text": "从分析角度看，实验主要在仿真 benchmark 上完成，包括 DMControl、Robosuite 和 Diffusion Policy 仿真任务，没有直接验证真实机器人部署或大规模 VLA 模型上的效果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000071",
+        "b000114"
+      ]
+    },
+    {
+      "text": "Stage 2 用整体 latent 的均方误差恢复参考表征，可能无法优先保护对动作值最关键的特征子空间；作者在讨论中也提到 control-aware alignment 是后续方向。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057",
+        "b000118"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心问题是视觉强化学习和视觉模仿策略在外观分布偏移下的表征泛化，直接涉及策略学习、视觉运动控制和 benchmark 评估；实验覆盖 DMControl 和 Robosuite 操作任务，与具身智能和机器人策略学习有明确联系。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000010",
+        "b000063",
+        "b000071",
+        "b000072",
+        "b000073"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了固定控制参考表征、再用强扰动观测做离线表征恢复的机制，并验证了它可以在不重训控制器或动作模块的情况下提升 DrQ 和 Diffusion Policy 的鲁棒性。该机制可能迁移到预训练 VLA 或视觉运动策略的部署鲁棒化：当动作模块与视觉编码器的 latent 接口相对稳定时，可只训练感知端修复外观偏移，降低在线交互和下游重训成本。",
+      "block_ids": [
+        "b000010",
+        "b000052",
+        "b000053",
+        "b000056",
+        "b000062",
+        "b000103",
+        "b000107",
+        "b000114"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.23883",
+    "version": 2,
+    "input_sha256": "58a84681de2cb61c6cc18f064f48e095f0778a176395092edf4f4401007c3a27"
+  },
+  "schema_version": "ohana-v61"
+}

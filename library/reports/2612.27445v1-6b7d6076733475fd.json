@@ -1,0 +1,232 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA",
+    "世界动作模型",
+    "生成式机器人策略",
+    "测试时策略优化",
+    "流匹配动作生成",
+    "机器人操作策略"
+  ],
+  "abstract_zh": "通用机器人策略经常生成跟随训练场景所学动作分布的动作，即使当前观测已经不同。作者注意到：这类策略其实已经在 text-to-vision attention 中定位了与动作相关的视觉区域，但生成的动作仍然对这些区域的条件化不足。为了让动作落到这些区域上，作者提出 ContrastFlow，这是一种测试时方法，不需要额外训练，也不需要辅助模型。ContrastFlow 屏蔽被关注的视觉 token，从策略本身得到负参考，并在 flow 积分过程中放大带这些 token 和不带这些 token 时速度预测之间的差异。论文表明，ContrastFlow 在 LIBERO-PRO 的 out-of-distribution 测试和 RoboLab-120 模拟任务上显著提升 VLA 模型 pi_{0.5} 和 world action model Cosmos3。在四个细粒度真实操作任务中，该方法提升跨越三种架构的五个模型（pi_{0.5}、MolmoAct2、Anchor-Align、Cosmos3-Edge 和 Qwen-GR00T），且推理开销很小。详细分析显示，ContrastFlow 使动作规划向目标移动，并把方差降低约一半。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "通用机器人策略在场景布局改变时容易按训练动作模板执行，即使当前观测已经变化，仍可能把动作指向旧位置。",
+        "block_ids": [
+          "b000006",
+          "b000013"
+        ]
+      },
+      {
+        "text": "作者发现这类策略的 text-to-vision attention 已经跟上了当前目标，但动作生成对这些视觉证据仍然条件不足。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "常规 CFG 需要无条件预测，机器人策略通常没有这条分支。作者直接用同一个冻结模型产生负参考：把最关注的视觉 token 抹掉后再跑一次速度预测。",
+        "block_ids": [
+          "b000009",
+          "b000025"
+        ]
+      },
+      {
+        "text": "然后把原预测与抹掉后的预测之差按强度加回速度，使流积分更偏向当前视觉区域，不需要重训练或额外检测器。",
+        "block_ids": [
+          "b000028",
+          "b000008"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理时，视觉语言塔把图像和指令编成 token，动作专家从噪声动作块预测速度并逐步积分成动作 chunk。ContrastFlow 在每个 replanning step 读取指定层的指令到视觉 attention，平均多头和指令 token，得到关注分数。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000031"
+        ]
+      },
+      {
+        "text": "分数经 attention sink 过滤：去掉固定位置的高分点，并用邻域均值替换孤立尖峰。排名靠前的视觉 token 被屏蔽，同一模型分别得到原观测速度 v 和负参考速度 v_minus。两者之差表示这些区域对当前速度的贡献。",
+        "block_ids": [
+          "b000026",
+          "b000034",
+          "b000027"
+        ]
+      },
+      {
+        "text": "最终用 v+omega(v-v_minus) 代替原速度继续积分；omega=0 回到基座策略。真实机器人上可复用上一帧 attention 做 mask，把两次预测放进同一批推理，降低延迟。",
+        "block_ids": [
+          "b000028",
+          "b000029",
+          "b000070",
+          "b000079"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "ContrastFlow 不新增训练。模拟评测使用已有权重，pi_{0.5}-DROID 在 RoboLab-120 上 zero-shot 每任务 10 episodes，常用 rho=15%，omega=1 或 2；Cosmos3 使用原采样器。真机用 xArm7，四个任务统一 omega=1、rho=10%，但训练数据采集细节正文未展开。",
+        "block_ids": [
+          "b000040",
+          "b000070"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboLab-120 zero-shot 模拟评测中，pi_{0.5} 的 overall 成功率由 base policy 的 27.1% 提升到 ContrastFlow 的 33.7%。",
+        "block_ids": [
+          "b000023",
+          "b000042"
+        ],
+        "benchmark": "RoboLab-120",
+        "task": "overall",
+        "metric": "success rate",
+        "method": "ContrastFlow (pi_{0.5})",
+        "baseline": "pi_{0.5} base policy",
+        "value": 33.7,
+        "baseline_value": 27.1,
+        "unit": "%",
+        "condition": "zero-shot simulation, 10 episodes per task"
+      },
+      {
+        "text": "在 LIBERO-PRO 的 position-swap suites 中，pi_{0.5} overall 成功率由 26.9% 提升到 33.1%，并在 Spatial、Object、Goal、Long 四类套件均高于 base。",
+        "block_ids": [
+          "b000023",
+          "b000043"
+        ],
+        "benchmark": "LIBERO-PRO",
+        "task": "position-swap suites overall",
+        "metric": "success rate",
+        "method": "ContrastFlow (pi_{0.5})",
+        "baseline": "pi_{0.5} base policy",
+        "value": 33.1,
+        "baseline_value": 26.9,
+        "unit": "%",
+        "condition": "out-of-distribution position-swap test"
+      },
+      {
+        "text": "在真机 Cable Insertion 的目标位移 OOD 条件下，pi_{0.5} 成功率由 0% 提高到 70%，说明动作开始跟随当前物体位置而不是演示位置。",
+        "block_ids": [
+          "b000067",
+          "b000072"
+        ],
+        "benchmark": "real-world manipulation",
+        "task": "Cable Insertion",
+        "metric": "success rate",
+        "method": "ContrastFlow (pi_{0.5})",
+        "baseline": "pi_{0.5} base policy",
+        "value": 70,
+        "baseline_value": 0,
+        "unit": "%",
+        "condition": "target shift placements"
+      },
+      {
+        "text": "在真机 Adapter Relocation 上，Qwen-GR00T overall 成功率由 0.0% 提升到 43.3%，表明同一测试时引导可跨到 VLM+DiT 策略。",
+        "block_ids": [
+          "b000076",
+          "b000078"
+        ],
+        "benchmark": "real-world manipulation",
+        "task": "Adapter Relocation",
+        "metric": "success rate",
+        "method": "ContrastFlow (Qwen-GR00T)",
+        "baseline": "Qwen-GR00T",
+        "value": 43.3,
+        "baseline_value": 0.0,
+        "unit": "%",
+        "condition": "overall real-world success"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种用自身 attention 构造负参考、再引导 flow 的机制，可借给任何条件化不足的 VLA/WAM 动作生成，前提是其内部 attention 能稳定定位证据 token。",
+        "block_ids": [
+          "b000008",
+          "b000025",
+          "b000028"
+        ]
+      },
+      {
+        "text": "文中把成功率差异拆成 bias 和 variance 的做法，也可用于评估 action chunk 生成是否从错误目标移到正确目标，而不是只看轨迹样本量。",
+        "block_ids": [
+          "b000062",
+          "b000064"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "实验集中在 RoboLab-120、LIBERO-PRO 和四个真机任务，长程复杂任务与大规模部署证据不足。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000011",
+        "b000069",
+        "b000071"
+      ]
+    },
+    {
+      "text": "正文只说推理开销小，没有给具体延迟数字；效率主张依赖图 7，定量证据不完整。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000079",
+        "b000080"
+      ]
+    },
+    {
+      "text": "方法依赖 attention 能反映证据，如果目标被遮挡或注意力落到干扰物，屏蔽区域可能失效；omega/rho 仍需按任务或 benchmark 调。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000031",
+        "b000040",
+        "b000046"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文未给出真实机器人策略的数据采集规模、训练阶段和权重来源细节，仅说明 ContrastFlow 测试时不需要额外训练。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "核心问题是 VLA/WAM 通用机器人策略的动作条件化与测试时分布偏移，直接落在具身基础模型、世界动作模型和策略学习范围内。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000008",
+        "b000014"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出用同一冻结策略的 text-to-vision attention 屏蔽高关注视觉 token，形成无额外训练的负参考，并在 flow integration 中放大速度差。该机制可迁移到 VLA、WAM、视频-动作联合生成等条件化不足的流模型策略学习：只要模型内部 attention 能提供动作相关证据，就可能通过负参考增强当前观测对动作分布的控制，并减少错误目标和轨迹方差。",
+      "block_ids": [
+        "b000008",
+        "b000009",
+        "b000025",
+        "b000027",
+        "b000062"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27445",
+    "version": 1,
+    "input_sha256": "2670e27e9014295949eba95e50ee7929a4f4d3ac500a906ff84fff17375044b8"
+  },
+  "schema_version": "ohana-v61"
+}

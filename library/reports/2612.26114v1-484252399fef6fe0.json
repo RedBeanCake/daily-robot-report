@@ -1,0 +1,245 @@
+{
+  "research_types": [
+    "real-to-sim",
+    "sim-to-real",
+    "数字孪生",
+    "柔性物体仿真",
+    "具身智能体评测"
+  ],
+  "abstract_zh": "视觉上可信的 real-to-sim 回放并不保证控制器能在真实硬件上存活。对于具身智能体，数字孪生只有在服务于“用真实数据重建仿真，再用于仿真到真实”的闭环时才有价值：让智能体在真实的硬件缺陷下练习，部署到机器人，并利用真实日志继续修正孪生。我们提出 Narcissus，一个面向任意视频、任意机器人的开源 real-to-sim 框架，用于 sim-to-real 智能体进化。从普通机器人视频和已知机器人几何出发（若有则加入关节或深度日志），Narcissus 将快速物理仿真与离线路径追踪相机光学解耦，在一个无需人工焊点的摩擦求解器中统一刚体与弹性毛绒、线缆和薄板，并将可配置的硬件压力测试套件和自主恢复机制与真实反馈校准配对。跨多种桌面、双臂、移动和类人机器人，Narcissus 能构建逼真孪生：盲测视觉语言评判器对真实帧与渲染帧的判断接近随机；未经修改的 π0.5 策略可零样本运行；带 harness 的编码智能体能通过基座模型单独无法通过的物理与视觉检查。在我们的双臂 YAM 工作台上，由失败驱动的规则进化在不更新权重的情况下在仿真中完成整盘拼图；仅在单个实体拼版上校准一次后，冻结控制器无需修改即可迁移到五个未见拼版，零安全停机、零人工复位，而零样本和 one-shot real-to-sim 基线在硬件上失败。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "具身操控里的 real-to-sim 重建常常停在“能回放”这一步：视频或 3D 资产看起来接近真实，但孪生并不一定能承载策略训练、并行评估和硬件迁移。难处主要有三个：标称孪生容易忽略执行器延迟、重力下垂、夹爪偏置、规划停摆和相机曝光抖动；照片级渲染如果嵌入每个仿真步，会拖慢 agent 的失败分支和并行搜索；不同本体以及毛绒、线缆、薄片等柔性对象又常被不同工具各自处理，难以形成统一、可执行、可从真实日志继续纠错的仿真底座。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000009",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是用机器人视频、已知模型和日志生成 digital cousin 或轨迹导出，然后做视觉仿真或一次性迁移。Narcissus 的改法是把“建孪生”拆成一个带验证门的闭环：先用 harness 完成度量对齐、资产清理和相机注册；执行侧用 MuJoCo 快速物理做 rollout、失败分支和压力测试，视觉侧用离线路径追踪与真实相机光学拟合做审计；再把常见硬件缺陷写成可注入的扰动套件，并用真实日志回放不断修正孪生、guard 和 recovery。作者主张这样才能支撑 sim-to-real agent evolution；从实验设计看，关键贡献更像 harness 与反馈校准机制，而不是某个基座模型单独生成高质量仿真。",
+        "block_ids": [
+          "b000007",
+          "b000009",
+          "b000011",
+          "b000017",
+          "b000018",
+          "b000026",
+          "b000034",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入通常是单目或多目 RGB 视频和已知机器人连杆几何；公开数据集场景配合关节日志，实验室 YAM 场景可在建孪生阶段使用深度快照和电机日志。流程先估计相机参数与桌面支撑面，把机器人模型对齐到真实臂轮廓，再整理 CAD、碰撞体、关节和材质，使资产尺度、支撑关系和静止状态可用，避免直接采用生成式 3D 资产中常见的破面、尺度错位和粗糙碰撞壳。",
+        "block_ids": [
+          "b000018",
+          "b000022",
+          "b000024"
+        ]
+      },
+      {
+        "text": "物理侧把刚体与柔性对象放进同一个 MuJoCo 摩擦接触求解：弹性毛绒用简化变形笼驱动表面网格，线缆用胶囊链，纸张等薄片加入弯曲刚度与气动效应，并通过开爪、掉件和自重下坠上限等自动检查，防止抓取靠人工焊点或过度软塌来作弊。执行侧使用 CPU 或 GPU-batched MuJoCo 与实时 OpenGL，供策略 rollout、并行评估、失败状态分支和压力测试；视觉侧离线使用 Cycles 或 RTX 路径追踪，并从真实画面拟合镜头模糊、阴影抬升、高光、色散、传感器噪声和运动模糊，再用于盲测审计。",
+        "block_ids": [
+          "b000018",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000030"
+        ]
+      },
+      {
+        "text": "硬件迁移侧将真实事故显式化：把关节延迟、相机漂移、重力下垂、急停、夹爪偏置、控制总线停摆等写成可配置扰动，并搭配共享 runtime guard 和自主恢复控制器，使同一套策略可以在受压孪生中练习后直接上机。真机执行时同步记录命令与实测关节角、夹爪开度和相机帧；回放轨迹后把残差归因到几何偏移、执行器误差或传感/时序扰动，再更新孪生参数、压力套件或 guard。新任务在碰硬件前还要通过离线运动学预检，避免关节限位、外壳碰撞、释放姿态或相机可见性导致失败。",
+        "block_ids": [
+          "b000034",
+          "b000036",
+          "b000039",
+          "b000041"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "报告没有训练新的策略权重；π0.5 是现成 checkpoint，在新建的双臂 YAM 杯堆叠孪生中做零样本闭环评估。跨本体实验覆盖 24 个机器人平台的公开视频、机器人模型和关节日志，公开重建不使用深度；YAM 实体迁移在构建孪生时可选深度和电机日志，但部署端只用 RGB。仿真中的编码 agent 从失败日志加入规则，不更新模型权重；实体实验先在 Cat 布局用硬件日志校准孪生、控制器、guard 和 recovery，然后冻结系统再做新布局评测。",
+        "block_ids": [
+          "b000044",
+          "b000048",
+          "b000050",
+          "b000052",
+          "b000038",
+          "b000041"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "实体部署：双臂 YAM 35 格 Cat 布局、纯 RGB、零人工复位、相同安全限制下，Narcissus 冻结后一次运行完成 35/35；Zero-Shot、RoboSimStudio 和 Real2Worlds2Real 各三次尝试均失败，成功试次为 0/3，且未放置目标格。",
+        "block_ids": [
+          "b000050",
+          "b000052",
+          "b000069",
+          "b000071"
+        ],
+        "benchmark": "Physical bimanual YAM Cat deployment",
+        "task": "35-tile mosaic assembly",
+        "metric": "completed target tiles",
+        "method": "Narcissus",
+        "baseline": "Zero-Shot / RoboSimStudio / Real2Worlds2Real",
+        "value": 35,
+        "baseline_value": 0,
+        "unit": "tiles",
+        "condition": "post-freeze Cat; RGB-only; zero human resets; identical safety limits"
+      },
+      {
+        "text": "多布局迁移：只在 Cat 上校准一次并冻结整个系统后，连续运行 Cat 与五个未见字符布局，共完成 134/134 个目标格，且零逐布局调参、零安全停机、零人工复位。",
+        "block_ids": [
+          "b000054",
+          "b000074",
+          "b000075",
+          "b000076"
+        ],
+        "benchmark": "Post-freeze physical YAM multi-layout transfer",
+        "task": "Cat plus five unseen layouts",
+        "metric": "completed target cells",
+        "method": "Narcissus",
+        "baseline": null,
+        "value": 134,
+        "baseline_value": null,
+        "unit": "target cells",
+        "condition": "frozen after Cat calibration; RGB-only; zero per-layout tuning"
+      },
+      {
+        "text": "Harness 消融：对同一 YAM 输入和同一 GPT-6.2 Astra，带 Narcissus harness 的重建桌面 PSNR 为 22.2 dB，裸智能体为 16.4 dB；带 harness 还通过 5/5 就绪检查。",
+        "block_ids": [
+          "b000046",
+          "b000078",
+          "b000080"
+        ],
+        "benchmark": "Fresh-session harness ablation",
+        "task": "YAM twin construction quality",
+        "metric": "tabletop PSNR",
+        "method": "GPT-6.2 Astra with Narcissus harness",
+        "baseline": "bare GPT-6.2 Astra",
+        "value": 22.2,
+        "baseline_value": 16.4,
+        "unit": "dB",
+        "condition": "identical video, joint logs, robot meshes; no prior calibration"
+      },
+      {
+        "text": "仿真规则进化：在模拟 YAM 的 120 块 NVIDIA Eye 拼盘中，编码 agent 仅从失败日志加入五条规则、不更新权重，完成量从 51 块提升到 120/120 块。",
+        "block_ids": [
+          "b000050",
+          "b000054",
+          "b000063"
+        ],
+        "benchmark": "Simulated YAM NVIDIA Eye assembly",
+        "task": "120-tile assembly",
+        "metric": "completed tiles",
+        "method": "failure-driven rule evolution in Narcissus simulation",
+        "baseline": "pre-rule simulated completion",
+        "value": 120,
+        "baseline_value": 51,
+        "unit": "tiles",
+        "condition": "fixed weights; RGB-D simulation with pure-RGB version also reported to complete"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对具身 agent 系统较有借用价值的是把孪生拆成两个时间尺度：动作评估、失败分支和压力测试留在确定性快速物理里，视觉逼真只用于离线审计和训练数据检查。这样可以在不跑像素级视频生成的情况下做长时程搜索，同时保留可用于视觉验收的逼真渲染。",
+        "block_ids": [
+          "b000018",
+          "b000038",
+          "b000087"
+        ]
+      },
+      {
+        "text": "另一个可能迁移的机制是把真实失败写成可注入的硬件扰动和残差归因循环。对 VLA 或策略学习来说，这类套件可用于 sim-to-real 评测、在线回归测试和测试时适配，尤其适合部署端只有 RGB、但控制端能拿到 joint telemetry 的工作台；统一刚柔接触也能为毛绒、线缆、纸张等长尾对象提供轻量仿真底座。",
+        "block_ids": [
+          "b000034",
+          "b000036",
+          "b000041",
+          "b000026"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，自动重建仍受上游追踪和深度估计精度限制。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000093"
+      ]
+    },
+    {
+      "text": "实体端到端迁移证据主要集中在双臂 YAM 的拼图任务，公开跨平台结果更多是孪生构建、回放和定性评估；因此对更广策略学习、不同物体和不同工作站的通用性支撑还较有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000044",
+        "b000048",
+        "b000050",
+        "b000052",
+        "b000054"
+      ]
+    },
+    {
+      "text": "视觉真实性主要依赖单帧盲测 VLM 判断和少量桌面指标，虽能说明渲染与真机接近，但不能充分证明长时程视频、光照分布或传感器退化都已被覆盖。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000046",
+        "b000054",
+        "b000056"
+      ]
+    },
+    {
+      "text": "柔性接触通过自动检查、开爪/掉件验证和定性回放支撑，缺少跨材料、跨操作任务的量化物理 benchmark，因此对复杂长尾柔性对象的鲁棒性仍需谨慎。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000026",
+        "b000027",
+        "b000061"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接面向具身操控中的 real-to-sim 数字孪生、sim-to-real 迁移、agent evolution 和策略评估，与世界模型/神经仿真器、机器人数据生成与评估、具身智能体评测高度相关；但它不是新的 VLA 策略或视频世界模型本身，而是支撑这些方向的执行式仿真基础设施。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000011",
+        "b000018",
+        "b000044"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的快速物理与离线光学解耦、统一刚柔摩擦接触、可配置硬件扰动套件和真实日志残差校准循环，都是具体可借用的机制。它们可迁移到 VLA 或 coding agent 的测试环境、策略回归评估、Sim-to-Real 校准以及长尾柔性物体数据生成；迁移逻辑成立，因为具身 agent 往往需要确定性、可并行、可失败分支的仿真，而视觉世界模型本身可能过慢或无法暴露接触力。",
+      "block_ids": [
+        "b000018",
+        "b000026",
+        "b000034",
+        "b000036",
+        "b000041",
+        "b000087"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.26114",
+    "version": 1,
+    "input_sha256": "2b54e3e850b42c5298dd026a8086be5d2e9d964d3b750be343a3d9ed214a6bdd"
+  },
+  "schema_version": "ohana-v61"
+}

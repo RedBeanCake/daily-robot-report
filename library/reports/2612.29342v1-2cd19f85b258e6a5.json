@@ -1,0 +1,232 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "潜空间 flow-matching",
+    "机器人操作策略",
+    "逆动力学动作解码",
+    "异步闭环控制",
+    "长时记忆与语言改写鲁棒性"
+  ],
+  "abstract_zh": "机器人使用智能体（RUAs）在任务间泛化较广，但推理速度慢；世界动作模型（WAM）更适合快速、领域内执行。然而近期 WAM 依赖数十亿参数的预训练视频或视觉语言骨干，带来很重推理延迟，阻碍消费级 GPU 上的高频闭环控制。为了寻找 WAM 的效率下限，作者提出 SwiftWAM 及其低延迟异步变体 SwiftWAM-Async，这是一种完全从零训练的最小潜空间 flow-matching WAM，使用冻结紧凑视觉特征。每一步中，SwiftWAM 以单次滚动去噪推进密集近端和稀疏远端时间槽，只把近端计划交给不看语言的逆动力学模型（IDM），并原生支持特征归一化和整段 episode 记忆。在 RoboTwin 2.0 C2R 上，SwiftWAM 在 clean、2D augmented、同轨迹 3D re-rendered 协议中超过匹配的从零训练基线，达到 78.7% 平均，并超过若干数十亿参数预训练模型（包括在相同 3D re-rendered 数据上微调的 pi_0.5）。在 LIBERO 家族中，0.85B SwiftWAM 在没有改写增强的自然语言改写测试上达到 80.7%，超过所有标准训练的预训练模型，并在视觉扰动、重新布局和改写套件上追平或超过 12.4B Fast-WAM；SwiftWAM-Async 在 LIBERO-Para 达到 97.1%。使用整段历史后，55M-WM 的 SwiftWAM 在 MIKASA-Robo-VLA hidden-cue 任务达到 66.4%，优于记忆增强 MME-VLA 基线（21.0%）。在单张 RTX 4090 上，0.63B SwiftWAM-Async 以 15–30 Hz 闭环运行，顺畅完成长时操作任务。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "现有 WAM 要同时预测未来视觉状态和机器人动作，但常建立在数十亿参数的预训练视频或视觉语言骨干上，推理显存和延迟太高，难以在单张消费级 GPU 上做高频闭环；若改用长动作块来隐藏延迟，又会降低对扰动的反应，并把错误带进后续动作。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "如果完全从零训练，还需要回答两个具体问题：任务条件信息究竟藏在哪些未来时间跨度里，WAM 可以压缩到多小；以及怎么同时兼顾语言改写、外观偏移和长时记忆。",
+        "block_ids": [
+          "b000011",
+          "b000046"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把系统拆成一个小世界模型计划器加一个不看语言的执行头：语言条件 WM 在冻结紧凑视觉特征里滚动预测未来视觉计划，Flow-IDM 只根据近端计划、当前手腕图像和本体状态出动作，语言不直接进入动作头。",
+        "block_ids": [
+          "b000008",
+          "b000023",
+          "b000038"
+        ]
+      },
+      {
+        "text": "具体改动是用密集近端加稀疏远端槽替代昂贵的多帧视频生成：近端保留可执行轨迹，远端只预测携带任务信息的目标帧；每个决策步做一次滚动去噪，并用异步缓存把世界模型移出控制关键路径。",
+        "block_ids": [
+          "b000008",
+          "b000026",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入先用冻结 DINOv2-S 或 DINOv3-S 编成主视角和手腕视角的 16x16 latent grid，语言由冻结 Flan-T5-Large 编码后通过 cross-attention 注入 WM。标准任务只看最近 H=4 帧主视角，SwiftWAM-Hist 换成空间池化的整段 episode 历史。未来槽由密集近端 +1 到 +8 和稀疏远端组成：LIBERO 用 +16/+24/+32，RoboTwin 2.0 因为轨迹更长再加到 +48/+64。",
+        "block_ids": [
+          "b000025",
+          "b000026"
+        ]
+      },
+      {
+        "text": "WM 是随机初始化 DiT，用 flow matching 学习从噪声到未来 latent 的速度场。训练时给近端和远端不同噪声等级，近端更干净、远端更噪，损失按未来跨度加权；推理时维护一个按绝对未来时刻索引的缓存，每步向前推进，近端从缓存重新注入少量噪声，远端大多从近噪声刷新，再用一次带 CFG 的 Euler 步得到视觉计划。",
+        "block_ids": [
+          "b000027",
+          "b000030",
+          "b000032",
+          "b000034"
+        ]
+      },
+      {
+        "text": "Flow-IDM 单独训练，输入最近主视角特征、8 帧近端未来计划、当前手腕特征和本体状态，输出跨这 8 个未来视觉帧的 16 步低层动作块；它不读语言也不读远端槽。SwiftWAM-Async 让 IDM 先根据上一轮缓存近端计划和新观测出动作，当前 WM 更新在后台进行，从而把世界模型延迟藏在动作执行里。",
+        "block_ids": [
+          "b000038",
+          "b000040",
+          "b000051"
+        ]
+      },
+      {
+        "text": "远端槽位置不是拍脑袋设定，而是训练前用 MLP 探测未来/过去帧与任务条件之间的条件互信息：任务信息在较远未来才饱和，就用远端目标；如果未来-过去不对称变成负值，就说明更依赖历史记忆，于是启用整段历史。",
+        "block_ids": [
+          "b000044",
+          "b000046"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型完全从零训练，不使用视频或 VLM 预训练。WM 分两阶段：先用主视角历史和语言条件训练，再联合加入当前手腕条件，并在 RoboTwin 上补上 t+0 特征归一化槽微调；IDM 在冻结视觉特征上独立训练。主要数据包括 RoboTwin 2.0 C2R 50 任务共 1 万段、LIBERO 标准/Plus/PRO/Para 等套件、MIKASA-Robo-VLA 14 任务，以及真实 COBOT MAGIC 上分别 45、500、261 段演示的三类任务。",
+        "block_ids": [
+          "b000008",
+          "b000049",
+          "b000054",
+          "b000070"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 C2R 的同轨迹 3D re-rendered 协议下，SwiftWAM 在 50 个 Easy/Hard 任务上的平均成功率达到 78.73%，高于参数规模对齐后的从零训练基线 LiLa-WAM-X（72.64%），也明显高于用相同 3D 数据微调的约 3B pi_0.5（63.83%）。",
+        "block_ids": [
+          "b000059"
+        ],
+        "benchmark": "RoboTwin 2.0 C2R",
+        "task": "双臂桌面操作",
+        "metric": "平均成功率",
+        "condition": "3D re-rendered，同轨迹，50 任务 Easy+Hard",
+        "method": "SwiftWAM",
+        "baseline": "LiLa-WAM-X",
+        "value": 78.73,
+        "baseline_value": 72.64,
+        "unit": "%"
+      },
+      {
+        "text": "在 LIBERO-Para 的自然语言改写测试中，不做任何改写增强时，0.85B SwiftWAM 标准训练模型达到 80.7%，高于表中所有标准训练预训练模型，其中最高者为 ResWAM（78.7%）。",
+        "block_ids": [
+          "b000062"
+        ],
+        "benchmark": "LIBERO-Para",
+        "task": "语言改写操作",
+        "metric": "成功率",
+        "condition": "标准训练，无改写增强",
+        "method": "SwiftWAM 0.85B",
+        "baseline": "ResWAM",
+        "value": 80.7,
+        "baseline_value": 78.7,
+        "unit": "%"
+      },
+      {
+        "text": "在 MIKASA-Robo-VLA 的 hidden-cue 任务上，55M WM 的 SwiftWAM-Hist 使用整段历史后达到 66.4%，显著高于复现的记忆增强基线 MME-VLA（21.0%），说明整段历史加远端缓存能支撑部分可观测记忆。",
+        "block_ids": [
+          "b000066"
+        ],
+        "benchmark": "MIKASA-Robo-VLA",
+        "task": "hidden-cue 长时记忆操作",
+        "metric": "GAR-Hid 成功率",
+        "condition": "DINOv3-S，整段 episode 历史",
+        "method": "SwiftWAM-Hist 55M WM",
+        "baseline": "MME-VLA",
+        "value": 66.4,
+        "baseline_value": 21.0,
+        "unit": "%"
+      },
+      {
+        "text": "在单张 RTX 4090 上，0.63B SwiftWAM-Async 经 TensorRT FP8 后端到端请求延迟降到 7.5 ms，对应原生 30 Hz 单步执行；真实双臂实验中，传送带叠块、静态递卡递瓜子、动态手位偏移和双手清理分别得到 60.0%、93.3%、62.5%、85.7% 的受控成功率。",
+        "block_ids": [
+          "b000069",
+          "b000070"
+        ],
+        "benchmark": "COBOT MAGIC real-robot deployment",
+        "task": "真实双臂长时操作",
+        "metric": "端到端请求延迟",
+        "condition": "TensorRT FP8，单张 RTX 4090，0.63B SwiftWAM-Async",
+        "method": "SwiftWAM-Async 0.63B",
+        "baseline": null,
+        "value": 7.5,
+        "baseline_value": null,
+        "unit": "ms"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套“用信息探测挑远端槽、近端稠密执行、每步只做 1-NFE”的做法，可能适合延迟敏感的 WAM 或 VLA 动作规划：先把容量花在真正携带任务条件的未来帧上，而不是平均生成所有未来视频；迁移前提是近端视觉计划和本体状态已经足够反演出动作。",
+        "block_ids": [
+          "b000026",
+          "b000034",
+          "b000046"
+        ]
+      },
+      {
+        "text": "把语言只留在世界模型、执行头不看语言的 IDM 瓶颈，对改写鲁棒性的启发更具体：文本扰动先体现在视觉计划中，动作头只服从计划；这给测试 VLA 信息瓶颈和计划条件执行提供了一个可直接对照的机制。",
+        "block_ids": [
+          "b000062",
+          "b000089"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自己指出，在 LIBERO 最大模型规模处，远端槽收益趋于饱和；这说明它的容量节省效果依赖模型规模、数据增强和任务改写难度，并不是无条件放大。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000085"
+      ]
+    },
+    {
+      "text": "正文没有专门局限章节；真实机器人只覆盖 COBOT MAGIC 上三个任务、共 69 次受控试验，未充分报告跨本体、强动态扰动、长时间漂移和失败恢复。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000071"
+      ]
+    },
+    {
+      "text": "论文提到世界模型不需要动作标签、未来可扩展到大视频，但正文没有用大规模无动作视频预训练来证明；异步推理也依赖上一轮近端计划，突变场景中可能出现一帧滞后，安全边界没有量化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000008",
+        "b000051",
+        "b000098"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究世界动作模型、机器人操作策略、动作生成与高频闭环执行，属于具身智能和世界模型交叉的核心方向。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000014",
+        "b000054"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "它提出的具体机制可迁移性较强：从冻结视觉特征训练小 WM、用信息探测选择稀疏远端目标、用 1-NFE 滚动缓存降低延迟、用 language-blind IDM 做改写鲁棒执行，这些都能直接用于改进 VLA/WAM 的推理效率、动作计划压缩和跨文本扰动执行。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000026",
+        "b000034",
+        "b000046",
+        "b000089"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29342",
+    "version": 1,
+    "input_sha256": "df8839329f1684d20daed5776ba481b0a532eb6bc6da5f01d9685f882c9eb841"
+  },
+  "schema_version": "ohana-v61"
+}

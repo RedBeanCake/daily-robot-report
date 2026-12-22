@@ -1,6 +1,6 @@
 # 论文初筛与实验
 
-正式日报显式使用 `qwen3.7-flash`、每批 10 篇、关闭思考、单次请求超时上限 90 秒及 8 分推荐阈值。全局请求数和时间预算仍按候选数量动态计算。每篇输入发送 `index`、`title` 和 `abstract`。编号从 1 开始，每次拆批后重新分配。模型返回 `{"papers": [{"index": 1, "score": 9, "reason": "中文理由", "title_zh": "中文标题"}]}`。达到推荐阈值时必须填写中文标题。每批必须覆盖所有输入编号，真实 arXiv ID、英文标题和公告日期均从本地输入取得。
+正式日报显式使用 `qwen3.8-flash`、每批 10 篇、关闭思考、单次请求超时上限 90 秒及 8 分推荐阈值。全局请求数和时间预算仍按候选数量动态计算。每篇输入发送 `index`、`title` 和 `abstract`。编号从 1 开始，每次拆批后重新分配。模型返回 `{"papers": [{"index": 1, "score": 9, "reason": "中文理由", "title_zh": "中文标题"}]}`。达到推荐阈值时必须填写中文标题。每批必须覆盖所有输入编号，真实 arXiv ID、英文标题和公告日期均从本地输入取得。
 
 `filter_papers(papers, client, config)` 接受含 `id`、`title`、`abstract` 及 `announcement_date` 的论文列表和 OpenAI 兼容客户端，返回可序列化的运行对象。`load_candidates(path)` 读取采集存档的 `papers`，保留新公告、交叉公告及官方列表补采记录，过滤修订公告，并按基础 ID 去重。实验与正式日报共用排序和版本选择：按公告日、基础 ID、版本号降序排列，每个基础 ID 选第一条。实验独立于正式交付状态。
 
@@ -11,7 +11,7 @@
 ```sh
 python -m paper_filter \
   --input data/arxiv/2026-12-08.json \
-  --model qwen3.7-flash --batch-size 10 \
+  --model qwen3.8-flash --batch-size 10 \
   --recommendation-threshold 8 --max-retries 2 \
   --output /tmp/filter-test.json
 ```
@@ -27,11 +27,11 @@ pilot_dir=$(mktemp -d /tmp/paper-filter-pilot.XXXXXX)
 git show 2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000:data/arxiv/2026-12-08.json > "$pilot_dir/input.json"
 
 python -m paper_filter --input "$pilot_dir/input.json" --limit 40 \
-  --model qwen3.7-flash --batch-size 40 --max-api-requests 8 --max-runtime-seconds 300 \
+  --model qwen3.8-flash --batch-size 40 --max-api-requests 8 --max-runtime-seconds 300 \
   --output "$pilot_dir/batch-40.json"
 
 python -m paper_filter --input "$pilot_dir/input.json" --limit 40 \
-  --model qwen3.7-flash --batch-size 10 --max-api-requests 8 --max-runtime-seconds 300 \
+  --model qwen3.8-flash --batch-size 10 --max-api-requests 8 --max-runtime-seconds 300 \
   --output "$pilot_dir/batch-10.json"
 
 echo "$pilot_dir"
@@ -76,7 +76,7 @@ git diff --check
 
 | 参数 | 默认值或可选值 |
 | --- | --- |
-| `model` | `qwen3.7-flash` |
+| `model` | `qwen3.8-flash` |
 | `batch_size` | `10` |
 | `archive_date` | `2026-12-08` |
 | `archive_ref` | 固定提交 `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000`。也接受 `refs/heads/分支名` 或 `refs/tags/标签名` |
@@ -116,7 +116,7 @@ A、B 类推荐，仍保留原有不确定性标记。D 类区分硬性排除和
 | --- | --- |
 | `archive_date` | `2026-12-08` |
 | `archive_ref` | `2c54f2eb3c0c57fd8f0669fb5d8330e3a873e000` |
-| `model` | `qwen3.7-flash` |
+| `model` | `qwen3.8-flash` |
 | `batch_size` | `10` |
 | `enable_thinking` | `false` |
 | `temperature`、`thinking_budget` | 留空 |

@@ -1,6 +1,7 @@
 """Real announcement archive, simulated providers, full text and models. No network."""
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
 from pathlib import Path
 import shutil
@@ -45,7 +46,7 @@ class BackfillTests(TestCase):
         self.client.with_options = lambda **kw: self.client
         self.addCleanup(daily.archive_day.cache_clear)
         self.enterContext(patch.object(daily, "ARCHIVE", self.archive))
-        self.enterContext(patch.dict("os.environ", DASHSCOPE_API_KEY=SECRET, L1_INPUT_CNY="1", L1_OUTPUT_CNY="2",
+        self.enterContext(patch.dict("os.environ", DASHSCOPE_API_KEY=SECRET,
                                      L2_LIMIT="100", DAILY_CNY="30", LIBRARY_PERSIST="false"))
         self.enterContext(patch.object(daily, "model_client", return_value=self.client))
         self.collect = self.enterContext(patch.object(daily, "collect", side_effect=AssertionError))
@@ -54,7 +55,7 @@ class BackfillTests(TestCase):
 
     @staticmethod
     def respond(**params):
-        if params["model"] == "qwen3.7-flash":
+        if not params.get("stream") and "待处理数据：\n" in params["messages"][0]["content"]:
             papers = json.loads(params["messages"][0]["content"].split("待处理数据：\n")[-1])
             result = [dict(index=p["index"], title_zh="合成测试", relevance=4, inspiration=3,
                            topic="世界模型", contribution="模拟方法", inspiration_reason="模拟机制",
@@ -102,6 +103,12 @@ class BackfillTests(TestCase):
         self.assertEqual(Counter(r["max_completion_tokens"] for r in self.client.requests),
                          {daily.SCREEN_CAP: 20, 32768: 10})
         self.assertEqual(self.lib.run["l1"]["paid_requests_attempted"], 10)
+        ratings = [r for r in self.client.requests if not r.get("stream")]
+        self.assertEqual(len(ratings), 10)
+        self.assertTrue(all(r["model"] == "qwen3.8-flash" and r["extra_body"]["enable_thinking"] is False
+                            for r in ratings))
+        self.assertEqual({r["l1"]["model"] for r in self.lib.rows.values()}, {"qwen3.8-flash"})
+        self.assertEqual(Decimal(self.lib.run["l1"]["cost_charged_or_reserved_cny"]), Decimal("0.0099"))
         self.assertEqual(self.lib.run["l2"]["paid_requests_attempted"], 20)
         self.lib = Library(self.lib.root, TODAY)
         self.execute()
@@ -110,7 +117,7 @@ class BackfillTests(TestCase):
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.delivery.read_bytes(), delivery)
         self.assertEqual(signals.read_text(), "daily cache untouched")
-        for name in ("index.html", "library.css", "library.js", "reader.webp"):
+        for name in ("index.html", "library.css", "library.js", "reader.webp", "avatar.png"):
             shutil.copy(name, self.root / name)
         (self.root / "archive").mkdir()
         (self.root / "archive/old.html").write_text("old")

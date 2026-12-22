@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "世界模型",
+    "分层规划",
+    "模型预测控制加速",
+    "策略学习",
+    "机器人操作与导航"
+  ],
+  "abstract_zh": "两级 H-JEPA（Zhang et al., 2026）在每一层学习独立的潜空间，并通过自顶向下的梯度式 MPC 进行规划。然而，在两个层级都做迭代梯度搜索很慢（在 H200 GPU 上，Push-T s42 每个任务约 25 秒，其中 68% 花在 level-2 搜索），并且可能利用世界模型误差。据作者所知（文献核查至 2026 年 10 月），此前的层级化 amortization 只在共享潜空间模型上替换上层 subgoal 生成，而保留低层梯度搜索，并且还没有人在 H-JEPA 上测试过低层 action decoder 或双层级 amortization。我们用两个 residual MLP 对冻结的两级 H-JEPA 模型的两层都进行 amortization，这些网络只在世界模型的 training split 上离线训练，不与环境交互：（1）上层 proposal network（约 10.1 M 参数）把起点/终点的 level-2 latent 和 horizon 映射为 32 个 macro-action plan，并与经过 shift 的 warm-start plan 一起用规划器精确的 level-2 cost 打分（0 次梯度步）；（2）下层 action decoder（约 9.5 M 参数）把 level-1/2 latent、subgoal 和 macro-action 映射为 16 个 primitive-action plan，用精确的 level-1 cost 打分。两者都通过 relaxed winner-take-all 在规划器 cost 上训练，并加入 imitation，在包含 cache 构建的情况下，每个模型需要 1.1–2.5 h（单张 H200 GPU）。初步结果（12 个重新训练的世界模型中，已有 6 个在闭环中评估；预注册分析见 v2）：在 300 个成对官方 episode（Push-T、FourRoom、Cube、AntMaze）上，Proposal+Decoder 达到 73.0% 的 pooled success，而发布的梯度规划器为 52.7%（+20.3 pp，95% CI [+13.6, +26.7]），Decoder 为 56.7%（+16.3 pp [+9.7, +22.7]）。在 400 个额外 Push-T 任务（seeds 42, 43）上，该方法达到 54.8%，对比 41.8%（+13.0 pp [+7.0, +18.9]），在 Push-T、FourRoom、AntMaze 和 Cube 上分别快 17.7×、16.3×、15.1× 和 2.9×。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "两级 H-JEPA 的发布规划器每 10 个环境步做一次嵌套梯度 MPC：level 2 先优化 macro-action 序列，level 1 再优化 primitive-action 序列。主要瓶颈有两个：两个层级都要跑几十次 AdamW 更新，推理非常慢（Push-T 上约 25 秒/任务，68% 时间在上层搜索）；多步迭代优化又可能利用冻结世界模型的分布外误差，使低成本计划偏离合理动作。",
+        "block_ids": [
+          "b000007",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是在分层世界模型上只替换高层 subgoal 生成，低层仍然用梯度搜索。本文改为把上下两层都换成“生成候选—按冻结世界模型原生 cost 选优”：上层给出多条 macro plan，下层给出多条 primitive plan，推理时基本不做梯度 MPC。",
+        "block_ids": [
+          "b000025",
+          "b000042"
+        ]
+      },
+      {
+        "text": "作者主张这种双层级 amortization 能同时降低端到端延迟并减少搜索对世界模型误差的利用；当前版本是初步结果，完整预注册检验留待后续。",
+        "block_ids": [
+          "b000010",
+          "b000012",
+          "b000014"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "上层 proposal network 是一个 4-block 残差 MLP。输入包括当前 level-2 latent、目标 level-2 latent、二者差值和 horizon one-hot；各向量先 LayerNorm 再拼接。网络输出 32 条 macro-action 序列，并用 sigmoid 投到规划器的 level-2 动作范围。部署时再把上一步胜出的 macro 序列整体前移一位，作为第 33 个 warm-start 候选。所有候选交给冻结 level-2 predictor 和原始 level-2 cost 并行打分，取最低成本的一条，把第一个预测状态作为 subgoal、第一个 macro 传给下层。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000047",
+          "b000052",
+          "b000053",
+          "b000056"
+        ]
+      },
+      {
+        "text": "下层 action decoder 用同样的残差 MLP 结构，输入当前 level-1/level-2 状态、高层 subgoal、subgoal 与当前 level-2 状态的差，以及按 level-2 action prior 归一化的 macro。它输出 16 条 primitive-action 计划，再用原始 level-1 cost 打分：先通过 level-1 predictor rollout，再用 level-2 encoder 编码终态比对 subgoal，并按环境加入 macro matching penalty。最低成本计划直接执行，不跑梯度。当 level-2 horizon 降到 1 时，仍保留 10 步 level-1 梯度搜索处理终端直接规划。",
+        "block_ids": [
+          "b000067",
+          "b000069",
+          "b000071",
+          "b000072",
+          "b000073",
+          "b000074",
+          "b000085"
+        ]
+      },
+      {
+        "text": "两个网络都在世界模型的 training split 上离线训练，不与环境交互。训练损失直接调用冻结世界模型的 rollout cost：采用 relaxed winner-take-all，把成本低的头和其余头的平均成本加权，避免非胜头完全失去梯度；同时加入 min-over-head imitation，上层模仿数据集中的 macro，下层模仿 primitive action。下层训练时替换一半条件 macro：一部分取自 action prior，一部分是对数据 macro 的扰动，使 decoder 学会跟随任意高层指令，而不是只复现数据集配对动作。",
+        "block_ids": [
+          "b000011",
+          "b000058",
+          "b000063",
+          "b000065",
+          "b000076",
+          "b000079",
+          "b000081"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验先按官方配置重训 12 个两级 H-JEPA 世界模型（Push-T、FourRoom、OGBench Cube single pickup、Visual AntMaze × seeds 42/43/44）。随后为每个冻结世界模型训练约 10.1M 参数的上层 proposal 和约 9.5M 参数的下层 decoder；先构建 level-1 embedding cache，再用 AdamW 训练 30,000 步。每个世界模型的 amortizer 训练（含 cache）在单张 H200 上约需 1.1–2.5 小时。",
+        "block_ids": [
+          "b000011",
+          "b000054",
+          "b000066",
+          "b000089",
+          "b000093",
+          "b000094"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在已闭环评估的 6 个世界模型、每模型 50 个官方任务共 300 个成对任务上，Proposal+Decoder 的成功率为 73.0%，发布梯度规划器为 52.7%，提升 +20.3 pp，Newcombe 成对 95% CI 为 [+13.6, +26.7]；结果仍标注为 preliminary。",
+        "block_ids": [
+          "b000092",
+          "b000111"
+        ],
+        "method": "Proposal+Decoder",
+        "baseline": "GD released",
+        "value": 73.0,
+        "baseline_value": 52.7,
+        "unit": "%",
+        "metric": "closed-loop success rate",
+        "benchmark": "two-level H-JEPA official tasks",
+        "task": "Push-T / FourRoom / Cube single pickup / Visual AntMaze",
+        "condition": "6 of 12 retrained models; 300 paired episodes; descriptive Newcombe CI"
+      },
+      {
+        "text": "在 400 个额外 Push-T validation tasks（seeds 42/43 各 200 个）上，Proposal+Decoder 的成功率为 54.8%，发布梯度规划器为 41.8%，提升 +13.0 pp，95% CI 为 [+7.0, +18.9]。",
+        "block_ids": [
+          "b000098",
+          "b000113"
+        ],
+        "method": "Proposal+Decoder",
+        "baseline": "GD released",
+        "value": 54.8,
+        "baseline_value": 41.8,
+        "unit": "%",
+        "metric": "closed-loop success rate",
+        "benchmark": "extra Push-T validation tasks",
+        "task": "Push-T seeds 42 and 43",
+        "condition": "200 extra validation tasks per model; task seeds 1003-1006"
+      },
+      {
+        "text": "在 seed-42、每环境前 10 个官方任务、单张 H200 顺序计时下，Proposal+Decoder 相对发布梯度规划器在 Push-T 上加速 17.7×（总时间 14.3 秒对 252.7 秒），在 FourRoom 上为 16.3×，Visual AntMaze 上为 15.1×，Cube 上为 2.9×。",
+        "block_ids": [
+          "b000099",
+          "b000116"
+        ],
+        "method": "Proposal+Decoder",
+        "baseline": "GD released",
+        "value": 17.7,
+        "baseline_value": null,
+        "unit": "×",
+        "metric": "10-task wall-clock speedup",
+        "benchmark": "H-JEPA official tasks",
+        "task": "Push-T seed-42, first 10 official tasks",
+        "condition": "Single H200 GPU; sequential timing; other speedups: FourRoom 16.3x, Visual AntMaze 15.1x, Cube 2.9x"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的机制是“多头 proposal + 原生世界模型 cost 选优”：把测试时优化改成一次前向生成候选，再用冻结模型的原始 cost 打分。对 VLA 或分层世界模型动作规划中在线算力受限、又不想完全信任纯策略网络输出的场景，这种接口可能有用；前提是候选打分足够可靠，且多头能覆盖足够的计划空间。",
+        "block_ids": [
+          "b000042",
+          "b000056",
+          "b000074"
+        ]
+      },
+      {
+        "text": "另一个机制是 lower decoder 的 macro replacement：训练时把条件 macro 替换成 action prior 抽样或扰动后的数据 macro，迫使低层动作跟随任意高层 latent command，而不是只会模仿数据集配对。这对分层策略或世界模型中跨层条件不一致、高层指令与低层执行脱节的问题有借鉴意义；迁移时需要相应的动作接口和 cost 定义。",
+        "block_ids": [
+          "b000079",
+          "b000081",
+          "b000117"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "当前 v1 只完成 6/12 个重训世界模型的闭环评估，主结果标注为 preliminary，预注册 Holm 校正检验和全 12 模型分析尚未给出。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000014",
+        "b000105",
+        "b000118"
+      ]
+    },
+    {
+      "text": "网络和损失权重没有按环境分别调参；架构、头数、WTA/BC 权重、优化器设置沿用早期 Push-T 实验配置，直接用于 FourRoom、Cube 和 AntMaze。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119"
+      ]
+    },
+    {
+      "text": "从结果分布看，收益主要来自上层 proposal；仅替换低层 decoder 的配置在很多环境没有稳定超过 GD。Cube 由于 episode 短且初始 horizon 小，剩余的 level-1 梯度搜索和环境开销占比高，双层级加速优势较弱。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000111",
+        "b000116"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "论文未给出各环境 training split 的具体 episode 数、样本规模或数据分布细节，只说明在世界模型 training split 上离线训练。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究分层 latent world model 中的动作规划、测试时优化成本和模型误差利用问题，处于世界模型、策略规划和具身控制的交叉核心。",
+      "block_ids": [
+        "b000005",
+        "b000006",
+        "b000010",
+        "b000042"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出两个具体机制：用多头 proposal/action decoder 替代层级 MPC 推理，并用冻结世界模型的原生 rollout cost 进行 relaxed WTA 训练；低层 decoder 还通过 macro replacement 学习跟随任意高层 latent command。这些机制可能迁移到分层 VLA、WAM 或世界模型 MPC 的推理加速与跨层动作接口训练中，因为同样面对在线优化慢、低层无法稳定跟随高层潜变量指令的问题。迁移价值仍需进一步验证。",
+      "block_ids": [
+        "b000042",
+        "b000056",
+        "b000074",
+        "b000079",
+        "b000081"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27272",
+    "version": 1,
+    "input_sha256": "4f7450b04cf9d4902f91ea225695d9db032df34798c5c18f840ba6b4509e6006"
+  },
+  "schema_version": "ohana-v61"
+}

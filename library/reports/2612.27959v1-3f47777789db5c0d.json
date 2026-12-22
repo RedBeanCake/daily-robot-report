@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "语言条件机器人规划",
+    "LLM-in-the-loop 搜索",
+    "MCTS",
+    "显式可行性验证",
+    "隐式偏好优化",
+    "长时域操作任务"
+  ],
+  "abstract_zh": "基于语言的任务说明是在以人为中心环境中指挥机器人的直观方式，但一些指令能直接映射为可验证目标条件，另一些包含难以程序化形式化的隐含偏好，需要昂贵外部判断。前者称显式要求，决定可行性；后者称隐含偏好，决定计划质量。近期工作已用 LM 做规划和偏好推理，但很少显式区分两者，且规划仍因判断昂贵而困难。本文提出 LEXIS（Language-guided EXplicit-Implicit Search），一个 anytime MCTS 规划器：返回的每个计划都通过显式要求验证，同时继续搜索更高质量方案。LEXIS 用 LM 生成的计划骨架作为先验引导探索；为限制昂贵评估，主要在回溯点稀疏查询偏好评估器，用反馈排序候选并引导搜索。作者以 Claude Opus 5.5 作为 LM，在直觉式 grocery packing 和创意式 block building 两个长时域操作领域评估 LEXIS，并表明它在任务成功与 LM 成本上优于基线；消融显示隐式评价器可优化难以形式化的质量，并在没有固定组合规则下权衡多个因素。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人语言任务里同时存在两类规范：一类是稳定、可执行、目标达成等显式要求，程序化 oracle 能逐动作和完整计划检查；另一类是用户没写但人类会推断的隐式偏好，如重物不压轻物、摆放是否美观，这些难以写成封闭公式，通常需要昂贵外部评价。",
+        "block_ids": [
+          "b000005",
+          "b000025",
+          "b000027"
+        ]
+      },
+      {
+        "text": "已有 LM 规划器通常把隐式评分只用于终态计划选择，或者在每次动作失败时频繁询问 LM；前者导致搜索进不到高质量区域，后者造成很高调用成本，且很少显式区分可验证约束与不可形式化偏好。",
+        "block_ids": [
+          "b000008",
+          "b000016"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "相比让 LM 先输出完整计划再事后排序，作者把显式验证直接嵌入搜索主干，把 LM 当作高成本的先验和评价器：只在 commit/un-commit 等关键搜索节点请求新骨架或评分，并让节点值决定何时调用。",
+        "block_ids": [
+          "b000009",
+          "b000031",
+          "b000045",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "LEXIS 用 MCTS 搜索，每个动作先过显式 oracle；不可行动作被剪掉，完整计划再验证目标。节点值合并目标进度、隐式质量估计和失败惩罚；有效计划与失败动作被封闭，迫使搜索继续寻找更好方案，所以能在预算内 anytime 返回当前最好结果。",
+        "block_ids": [
+          "b000034",
+          "b000035"
+        ]
+      },
+      {
+        "text": "长时域里根节点会移动：当 UCT 会进入最佳孩子时 commit 往下走；当当前根价值低于路径已知最好价值时 un-commit 回到仍保持该价值的节点。若之后要开新分支，就把已找到计划交给 LM，请求从当前状态再生成新骨架。骨架动作失败时，只重采同一离散动作附近的连续参数做局部修复，成功则沿用后续步骤。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000044",
+          "b000045"
+        ]
+      },
+      {
+        "text": "隐式 oracle 只在开头和 query round 批量调用：开头预测骨架分数，后来给完整有效计划打分。两次调用之间，GP surrogate 以已评分计划为 anchors，按连续参数相似度估计新计划分数；最后 T_rate 预算里把所有未评分有效计划都打分，返回最高分计划。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000049"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "本文没有报告端到端策略训练，Claude Opus 5.5 作为现成 LM 同时负责骨架提议、反馈和隐式评分。实验在 ManiSkill3 模拟的 grocery packing 和 block building 中进行，状态是 N 个物体位姿，动作只有 PickPlace，目标分别是全部入箱或全部入搭建区。GP surrogate 离线拟合早期搜索轨迹中、与评测任务不相交的 plans，正文未给数量；在线再用新 anchors 更新。除 iPack 外 grocery 方法共享缓存骨架且初始 LM 调用不计成本；LEXIS 每轮请求 3 套新骨架，block 起始 10 套、每轮再请求 10 套。除 BloxNet 跑完外，比较方法用相同运动规划器、动作和 900 s 预算。",
+        "block_ids": [
+          "b000057",
+          "b000058",
+          "b000048"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 grocery packing 的两种问题规模下，LEXIS 在 900 s 规划预算内找到有效计划/解决问题的数量多于基线规划器。",
+        "block_ids": [
+          "b000062",
+          "b000058",
+          "b000054"
+        ],
+        "benchmark": null,
+        "task": "grocery packing",
+        "condition": "5 和 10 个物品；除 iPack 外各方法从同一批缓存 LM skeletons 开始，初始 LM 调用不计入成本；相同运动规划器、动作和 900 s 预算。",
+        "metric": "找到有效计划/解决的问题数量",
+        "unit": null,
+        "value": null,
+        "baseline": "Skeleton-Rollout、iPack、Anytime STaLM、Anytime-DFS、Anytime-MHA",
+        "baseline_value": null
+      },
+      {
+        "text": "在 block building 中，由同一个 Claude Opus 5.5 作为隐式 oracle 在共享成功上评分时，LEXIS 的搭建质量与 BloxNet 相当，但 LM 调用次数和成本只占较小部分。",
+        "block_ids": [
+          "b000062",
+          "b000058",
+          "b000054"
+        ],
+        "benchmark": null,
+        "task": "block building",
+        "condition": "七个任务总计，评分在 LEXIS 与 BloxNet 共同成功的任务上比较；BloxNet 跑到完成，LEXIS 受预算约束。",
+        "metric": "LM 调用次数/成本以及搭建质量（正文未给具体数值）",
+        "unit": null,
+        "value": null,
+        "baseline": "BloxNet",
+        "baseline_value": null
+      },
+      {
+        "text": "在 LEXIS 成功搭建的 block building 任务中，6 个里有 3 个最终返回的搭建来自搜索中途新提出的骨架。",
+        "block_ids": [
+          "b000068"
+        ],
+        "benchmark": null,
+        "task": "block building",
+        "condition": "Lexis 成功搭建的任务。",
+        "metric": "任务数",
+        "unit": "个",
+        "value": 3,
+        "baseline": null,
+        "baseline_value": null
+      },
+      {
+        "text": "在 grocery packing 共享成功上，LEXIS 与把 LM 评分换成 iPack survey score 的 LEXIS-C 相比，差异最集中在最高物品超出箱沿的高度；该因素也是 LM 给出的评分理由中最常出现的名目，而评分提示没有给出固定加权公式。",
+        "block_ids": [
+          "b000070",
+          "b000071"
+        ],
+        "benchmark": null,
+        "task": "grocery packing",
+        "condition": "比较 LEXIS 与 LEXIS-C，并考察未预先告知的 held-out aspects；rating prompt 有 scale/examples/no rule。",
+        "metric": "最高物品超出箱沿的高度（mm，正文未给具体数值）",
+        "unit": null,
+        "value": null,
+        "baseline": "LEXIS-C",
+        "baseline_value": null
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把低成本显式验证器和高成本隐式评价器分开、根据搜索停滞信号触发评价、用 surrogate 插值分数，这些机制适合 agent/机器人长任务中昂贵 reward model 或 VLM judge 调度。另一个可借鉴点是骨架先验加局部连续修复，在离散技能/步骤相对稳定的操作任务里减少逐步大模型纠错。",
+        "block_ids": [
+          "b000025",
+          "b000027",
+          "b000044",
+          "b000048"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文研究语言条件机器人操作规划中的显式可行性约束与隐式偏好优化，并引入 LM-in-the-loop 搜索，直接属于具身智能规划与策略评估相关方向。",
+      "block_ids": [
+        "b000005",
+        "b000020",
+        "b000029",
+        "b000057"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其 commit/un-commit 触发 LLM 评分、GP surrogate 插值隐式分数、骨架先验加局部连续修复等机制，可能用于解决 agent 或机器人长任务中昂贵评价器调用与高质量搜索的问题。",
+      "block_ids": [
+        "b000035",
+        "b000044",
+        "b000045",
+        "b000047",
+        "b000048"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者说明 O_imp 昂贵，且对未验证计划只能粗略预测，完整有效计划评分更可靠；因此早期搜索质量估计会受噪声影响。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000027",
+        "b000048"
+      ]
+    },
+    {
+      "text": "grocery 的初始 LM 调用不计入成本，多数方法共享缓存骨架；成本比较主要反映搜索中 query/rating，不等于从零生成完整计划的总成本。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000058"
+      ]
+    },
+    {
+      "text": "可见实验均在 ManiSkill3 模拟中，未报告真实机器人执行、传感器噪声或跨具身迁移。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "insufficient_evidence",
+      "reason": "正文未报告 GP surrogate 离线拟合数据的任务数或轨迹数量。"
+    },
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "正文可见部分未列出主实验图的完整数值，很多优势只给趋势表述。"
+    }
+  },
+  "paper": {
+    "id": "2612.27959",
+    "version": 1,
+    "input_sha256": "74b012493dce869a382609fdf7c00f2cf6cc8aa234d03ce6f6dcb5cd0fdf36dd"
+  },
+  "schema_version": "ohana-v61"
+}

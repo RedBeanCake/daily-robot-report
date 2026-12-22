@@ -308,23 +308,31 @@
       "实时推理加速"
     ],
     "heat": 2,
-    "code": false,
+    "code": true,
     "signals": {
       "hf_upvotes": {
         "value": 24,
-        "observed_at": "2026-12-16T13:13:07.922086+00:00"
+        "observed_at": "2026-12-22T08:29:53.593093+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
+      },
+      "github_stars": {
+        "value": 30,
+        "observed_at": "2026-12-22T08:30:18.834645+00:00"
+      },
+      "github_stars_delta_7d": {
+        "value": 5,
+        "observed_at": "2026-12-22T08:30:18.834645+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:29:53.593093+00:00"
       }
     },
     "status": "complete",
@@ -397,20 +405,20 @@
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 77,
-        "observed_at": "2026-12-16T13:13:07.510675+00:00"
+        "value": 79,
+        "observed_at": "2026-12-22T08:30:06.585501+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 15,
+        "observed_at": "2026-12-22T08:30:06.585501+00:00"
       }
     },
     "status": "complete",
@@ -657,20 +665,16 @@
       "智能体程序合成",
       "Sim-to-Real 迁移"
     ],
-    "heat": 2,
+    "heat": 1,
     "code": false,
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "status": "partial",
@@ -734,13 +738,9 @@
     "heat": 1,
     "code": true,
     "signals": {
-      "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-15T21:14:47.682832+00:00"
-      },
       "github_stars": {
         "value": 2,
-        "observed_at": "2026-12-15T21:15:35.631320+00:00"
+        "observed_at": "2026-12-21T09:26:02.163535+00:00"
       }
     },
     "status": "l1",
@@ -1384,43 +1384,22 @@
   },
   {
     "id": "2612.16356",
-    "version": 1,
+    "version": 2,
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-18",
     "title": "Unified-RUA: Unifying Multimodal Reasoning and Continuous Trajectory Generation in a Robot-Use Agent",
     "tags": [
-      "VLA",
-      "Agent 系统",
-      "具身基础模型",
-      "生成式动作表示",
-      "多模态推理"
+      "具身基础模型"
     ],
-    "heat": 2,
+    "heat": 0,
     "code": false,
-    "signals": {
-      "radar_curated": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      },
-      "radar_picks": {
-        "value": true,
-        "observed_at": "2026-12-13T07:39:43.465173+00:00"
-      },
-      "radar_rating": {
-        "value": 0,
-        "observed_at": "2026-12-13T07:39:43.236497+00:00"
-      }
-    },
-    "status": "complete",
-    "report": "2612.16356v1-d41a29ac7257de8c.md",
-    "stage1": "complete",
-    "stage2": "edited",
-    "reason": "max_score",
-    "r": 5,
-    "t": 5,
+    "signals": {},
+    "status": "l1",
+    "r": 4,
+    "t": 3,
     "category": "A",
-    "topic": "Agent系统",
-    "title_zh": "Unified-RUA：在操控机器人的智能体中统一多模态推理与连续轨迹生成"
+    "topic": "具身基础模型",
+    "title_zh": "统一多模态推理与连续轨迹生成的机器人使用智能体"
   },
   {
     "id": "2612.16334",
@@ -1942,13 +1921,17 @@
     "heat": 1,
     "code": false,
     "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:06.494566+00:00"
+      },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "status": "complete",
@@ -2029,20 +2012,22 @@
   },
   {
     "id": "2612.15907",
-    "version": 1,
+    "version": 2,
     "date": "2026-12-11",
-    "archive": "2026-12-11",
+    "archive": "2026-12-18",
     "title": "Prompt2Fly: An LLM and Vision-Language Behavior Tree Framework for Autonomous Aerial Transportation",
-    "tags": [],
+    "tags": [
+      "Agent系统"
+    ],
     "heat": 0,
     "code": false,
     "signals": {},
     "status": "l1",
-    "r": null,
-    "t": null,
+    "r": 2,
+    "t": 2,
     "category": "D",
-    "topic": null,
-    "title_zh": null
+    "topic": "Agent系统",
+    "title_zh": "基于LLM和VLM行为树的自主空中运输框架"
   },
   {
     "id": "2612.15903",
@@ -2073,11 +2058,11 @@
     "signals": {
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       }
     },
     "status": "l1",
@@ -2168,16 +2153,20 @@
     "code": false,
     "signals": {
       "hf_upvotes": {
-        "value": 12,
-        "observed_at": "2026-12-16T13:13:07.922086+00:00"
+        "value": 13,
+        "observed_at": "2026-12-22T08:29:53.593093+00:00"
       },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 1,
+        "observed_at": "2026-12-22T08:29:53.593093+00:00"
       }
     },
     "status": "l1",
@@ -2271,21 +2260,33 @@
     "heat": 2,
     "code": true,
     "signals": {
+      "hf_upvotes": {
+        "value": 0,
+        "observed_at": "2026-12-21T08:26:20.718897+00:00"
+      },
       "radar_curated": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "radar_picks": {
         "value": true,
-        "observed_at": "2026-12-16T13:13:06.922288+00:00"
+        "observed_at": "2026-12-22T08:29:51.486528+00:00"
       },
       "radar_rating": {
         "value": 0,
-        "observed_at": "2026-12-16T13:13:06.640382+00:00"
+        "observed_at": "2026-12-22T08:29:51.400031+00:00"
       },
       "github_stars": {
         "value": 2,
-        "observed_at": "2026-12-16T13:13:57.408178+00:00"
+        "observed_at": "2026-12-22T08:30:34.547261+00:00"
+      },
+      "github_stars_delta_7d": {
+        "value": 0,
+        "observed_at": "2026-12-22T08:30:34.547261+00:00"
+      },
+      "hf_upvotes_delta_7d": {
+        "value": 0,
+        "observed_at": "2026-12-21T08:26:20.718897+00:00"
       }
     },
     "status": "partial",

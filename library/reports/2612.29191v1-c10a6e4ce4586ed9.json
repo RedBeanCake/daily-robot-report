@@ -1,0 +1,202 @@
+{
+  "research_types": [
+    "世界模型",
+    "视频生成",
+    "机器人规划",
+    "扩散模型",
+    "视觉表征"
+  ],
+  "abstract_zh": "Feature-space world models 预测 planner 可与 goal image 比较的 image features，但不生成视频；video diffusion world models 生成视频，但每次预测需要数十次 denoising steps，对需要比较数千候选动作的 planner 来说太多了。我们证明同一个网络可以同时作为 feature-space world model（用于 planning）和 video world model（用于 generation）。首先，我们提出 DualWM，一个 video diffusion world model，它在第一次 denoising step 中仅根据过去 frames 和候选 actions 预测视觉基础模型 DINOv2 的 features。这些 features 捕捉场景的内容和布局，而不是精确外观，因此 planner 只需一次 denoising step 后就可以直接和 goal image 比较预测，而无需生成视频。其次，我们表明 DualWM 比三个 feature-space world models 规划更准确。在 held-out DROID episodes 上，它把 planned motion 的误差从最佳基线的 4.3 cm 降到 2.6 cm，并且在 closed-loop 中更常到达目标，这一结果同时出现在 simulation 和 real robot 上。第三，我们表明生成视频时把 predicted features 反馈回网络，也能让同一个网络比只训练视频生成的同一模型生成更好的视频，在 wrist camera 上尤其明显。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "现有世界模型常分成两类：feature-space world model 预测 image features，方便 planner 与 goal image 比较，但不能生成视频；video diffusion world model 能生成视频，但每个预测需要数十次去噪，无法评估数千候选动作。作者要解决如何让同一个网络同时承担低成本 planning 预测与视频生成。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者注意到 action-conditioned video diffusion 的第一次去噪从纯噪声开始，输出只依赖 context 和 actions，已是一步预测。于是给网络加 head，在第一步预测 future 的 DINOv2 features，planner 直接用该 feature 与 goal image 比较，video generation 仍用同一权重。",
+        "block_ids": [
+          "b000008",
+          "b000025",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "基座是 Ctrl-World/SVD 式视频世界模型，按 chunk 用 history frames 和 actions 生成 latent video。它不适合规划，因为一个候选 chunk 需约百次网络调用，且 latent 不够语义化。DualWM 让 head 在每个去噪调用中预测 clean future 的 DINOv2 patch features；第一次调用从 σmax 噪声和零反馈开始，得到的 DINO forecast 可直接与 goal image 的 DINO features 比较。",
+        "block_ids": [
+          "b000030",
+          "b000032",
+          "b000035",
+          "b000047"
+        ]
+      },
+      {
+        "text": "针对 UNet，head 读取四个 decoder blocks 的 feature pyramid；固定外相机的多数静态区域用 copy gate 复制历史帧特征，wrist camera 关闭 gate。为多 chunk 前瞻，context 拆成 pixel history 和 DINO history，训练时随机把 pixel context 置零，使网络学会只凭动作和已有 DINO features 继续 forecast。",
+        "block_ids": [
+          "b000041",
+          "b000045",
+          "b000050",
+          "b000052"
+        ]
+      },
+      {
+        "text": "规划时，CEM 为每个候选动作做 DINO-space rollout，只比较末 chunk forecast 与 goal features 的 cosine distance，不生成视频。生成视频时同一权重仍跑完整去噪，但把 head 估计只在中间噪声带内反馈，并用 forecast 初始化的 running average，避免早期噪声和后期细节被粗糙估计污染。",
+        "block_ids": [
+          "b000056",
+          "b000058",
+          "b000061"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座来自 SVD 上的 Ctrl-World 式模型；数据是 DROID 72.3k training episodes、5 Hz。所有 DROID 模型从同一 Base 的 80k steps checkpoint 继续训练 38k steps，加入 DINO head、DINO history 和 pixel-context dropout，使用 EMA 权重评估；单外相机版单独训练。",
+        "block_ids": [
+          "b000030",
+          "b000065"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "DROID held-out offline cloth 集，一外相机 DualWM 的 planned action error 2.6 cm，最佳基线 JEPA-WM 4.3 cm；三相机 1.5 cm。",
+        "block_ids": [
+          "b000067",
+          "b000074"
+        ],
+        "benchmark": "DROID cloth set",
+        "task": "offline goal reaching",
+        "metric": "action error E",
+        "method": "DualWM (one exterior camera)",
+        "value": 2.6,
+        "baseline": "JEPA-WM",
+        "baseline_value": 4.3,
+        "unit": "cm",
+        "condition": "held-out windows, open-loop plan"
+      },
+      {
+        "text": "REALM/RoboLab closed-loop reach，DualWM（三相机）16/20 到达 goal pose，三个基线最多 3/20；REALM reach median closest 4.3 cm，基线至少 18.0 cm。",
+        "block_ids": [
+          "b000078",
+          "b000083"
+        ],
+        "benchmark": "REALM and RoboLab",
+        "task": "closed-loop planning",
+        "metric": "reach success",
+        "method": "DualWM (three views)",
+        "value": 16,
+        "baseline": "three published feature-space world models",
+        "baseline_value": 3,
+        "unit": "tests out of 20",
+        "condition": "episodes 0-4, one plan executed then replan up to 20"
+      },
+      {
+        "text": "真实 Franka 五任务，DualWM 合并两相机设置完成 5/30 次运行，基线合并 1/60；71 个子目标中 46 个距 subgoal 小于 5 cm，基线最多 20/38。",
+        "block_ids": [
+          "b000078",
+          "b000085"
+        ],
+        "benchmark": "real robot",
+        "task": "closed-loop image subgoal reaching",
+        "metric": "completed runs",
+        "method": "DualWM (both camera settings)",
+        "value": 5,
+        "baseline": "baselines together",
+        "baseline_value": 1,
+        "unit": "completed runs",
+        "condition": "five tasks, 90 runs pooled"
+      },
+      {
+        "text": "DROID 256 held-out windows 的 8s rollouts，wrist FVD 从 Base 94.9 降到 DualWM 83.3；反馈调度是视频优于 Base 的关键。",
+        "block_ids": [
+          "b000087",
+          "b000095"
+        ],
+        "benchmark": "DROID held-out video rollouts",
+        "task": "video generation",
+        "metric": "FVD",
+        "method": "DualWM (damped band feedback)",
+        "value": 83.3,
+        "baseline": "Base",
+        "baseline_value": 94.9,
+        "unit": null,
+        "condition": "256 held-out windows, wrist camera, ten chunks"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "第一去噪调用作为语义世界模型，这个机制可迁移到大视频 world model 或 VLA planner：候选动作评分只走一步高噪声推理，完整生成只用于最终 rollout 或人工检查，从而降低 planning cost。",
+        "block_ids": [
+          "b000047",
+          "b000050"
+        ]
+      },
+      {
+        "text": "中间噪声带 damped feedback 可参考用于自回归视频世界模型：粗糙布局表示只在结构形成阶段反馈，细节阶段关闭，减少误差累积。",
+        "block_ids": [
+          "b000009",
+          "b000061"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，规划仍需要同场景 goal image，多数测试只是让机械臂靠近该图像展示的姿态，而非验证开放任务理解或长期目标达成。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "离线基线对比是系统级差异：DualWM 使用更大 backbone、七帧上下文、绝对末端位姿和三相机，虽然作者在 controls 中拆分 backbone、head 和训练目标，但和 DINO-WM/JEPA-WM/V-JEPA 2-AC 的直接对比仍包含输入和算力差异。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000072",
+        "b000099"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究动作条件视频世界模型、机器人 goal-conditioned planning、DINOv2 特征预测和扩散采样，属于世界模型、具身基础模型和生成式策略的交叉核心问题。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000025",
+        "b000062",
+        "b000063"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制是把 video diffusion 的第一次高噪声去噪调用变成可比较的 DINOv2 forecast，并用无像素 DINO rollout 支持 CEM planning。这个思路可迁移到视频 world model 驱动的策略搜索或 VLA：planner 先用一步推理评估候选动作，只在最终生成或检查时执行完整视频去噪。迁移合理性在于第一调用只依赖 context/actions，且 DINO features 与 goal image 的语义距离更适配 planning，论文在 DROID offline、closed-loop 和 video generation 中给出了直接支持。",
+      "block_ids": [
+        "b000008",
+        "b000047",
+        "b000050",
+        "b000067",
+        "b000097"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29191",
+    "version": 1,
+    "input_sha256": "7afff26d4e281398fb72e05367856785f15c04217d871b0ddace27c01c639791"
+  },
+  "schema_version": "ohana-v61"
+}

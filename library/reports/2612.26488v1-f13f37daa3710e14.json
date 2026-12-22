@@ -1,0 +1,226 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "具身操作策略",
+    "表征压缩",
+    "实时闭环控制",
+    "策略评估"
+  ],
+  "abstract_zh": "世界动作模型（WAM）通过联合建模未来观测和动作来改进机器人动作生成，使策略能够预判动作后果并更稳健地行动。然而，像素空间的 WAM 需要合成未来帧，带来很高的推理延迟，妨碍实时控制。近期的 latent-space WAM 在预训练视觉基础模型的特征空间中进行预测，从而避开像素级合成，但它们的密集场景表示保留了大量与任务无关的信息，并且由于 token 数量很大，处理起来仍然昂贵。为了解决这些限制，我们提出 CoLa-WAM，它学习一个紧凑的 latent 空间，在保留任务感知信息的同时进行未来预测和动作生成。CoLa-WAM 使用 DINOv3 提取对象中心特征，使用 Depth Anything 3 提取几何特征，然后用语言指令和机器人状态条件化的注意力将它们聚合为紧凑 latent。历史特征也会融合进当前 latent，以捕获观测之间的时间依赖。一个 Mixture-of-Transformers 从这些紧凑 latent 联合预测未来 latent 和 action chunk。受益于紧凑 latent 预测，CoLa-WAM 在单张 RTX 4090D GPU 上以约 60 Hz 生成一个 action chunk，无需训练后蒸馏或量化即可实现实时闭环推理。此外，CoLa-WAM 在 LIBERO 和 LIBERO-Plus 基准上均达到 state-of-the-art 表现，并在真实世界评估中显著优于强基线。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "常规 VLA 把当前视觉和语言直接映射到动作，较少显式建模动作改变场景的过程；WAM 联合预测未来观测和动作，能预判动作后果，但像素空间 WAM 需要先合成未来图像，单次动作生成延迟很高，难以满足实时闭环控制。",
+        "block_ids": [
+          "b000008"
+        ]
+      },
+      {
+        "text": "latent-space WAM 把预测搬到预训练视觉基础模型的特征空间，不再逐像素生成未来帧，但保留了整幅场景的密集特征，token 数量大，且包含大量与当前操作无关的信息，未来动态预测和动作生成仍然昂贵。",
+        "block_ids": [
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是 latent-space WAM：在预训练视觉 encoder 的特征空间预测未来，避免像素合成。作者进一步把未来预测和动作生成都移到压缩后的紧凑 latent 上，先用语言指令和机器人状态筛选对象与几何线索，再在少量视觉 token 上预测未来变化并生成 action chunk，以解决密集 latent 仍然太贵、无法实时闭环的问题。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000025"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型先把语言指令、当前机器人状态和多视角历史图像交给冻结的 DINOv3 与 Depth Anything 3，分别得到对象中心和几何特征。这些密集 patch 特征随后被压缩成少量视觉 token：粗粒度平均池化保留场景布局，由指令和状态调制的注意力筛出与操作相关的对象区域；较早帧的特征通过时间嵌入和门控注意力并入当前 token，形成固定长度的视觉上下文。",
+        "block_ids": [
+          "b000028",
+          "b000034",
+          "b000038",
+          "b000045"
+        ]
+      },
+      {
+        "text": "压缩 token 不是被解码回图像，而是供 Mixture-of-Transformers 联合预测未来观测变化和连续 action chunk。对象流、几何流和动作流共享视觉上下文：动作 token 可以读取对象、几何和机器人状态，视觉上下文则不与带噪未来 token 混合。这样，世界预测和动作生成会在同一套紧凑 latent 上耦合，推理时只需反复去噪动作。",
+        "block_ids": [
+          "b000050",
+          "b000056",
+          "b000061"
+        ]
+      },
+      {
+        "text": "训练时压缩模块和 Transformer 一起优化，损失包括动作生成、未来 latent 预测、特征重建以及夹爪开合事件对应的区域监督，帮助注意力落到真正要操作的对象上。部署时先生成并缓存视觉上下文的 key/value，动作专家基于缓存去噪完整 chunk，未来预测和重建分支不参与在线推理；执行 chunk 的前半段后再重新规划。",
+        "block_ids": [
+          "b000062",
+          "b000063",
+          "b000065"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "仿真策略在 LIBERO 的 Spatial、Object、Goal、Long 四套任务上训练，每套 10 个任务，官方演示为每个任务 500 条。真机策略使用双臂机器人 3 个任务共 150 条演示，每任务 50 条。训练时冻结视觉编码器和语言编码器，联合优化压缩模块、重建解码器和 Mixture-of-Transformers；损失包括动作 chunk 生成、未来 latent 变化预测、特征重建和夹爪事件区域监督。在线规划时先形成固定长度的视觉上下文并缓存，再让动作专家去噪生成 16 步 chunk，执行前 8 步后重新观测。",
+        "block_ids": [
+          "b000069",
+          "b000070",
+          "b000062",
+          "b000063",
+          "b000088"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 四套任务、每任务 50 个官方初始状态的单一 seed 评测中，CoLa-WAM-B 的 16 步 action chunk 平均成功率为 98.8%，高于 LaWAM 的 98.6%。",
+        "block_ids": [
+          "b000067",
+          "b000070",
+          "b000072"
+        ],
+        "benchmark": "LIBERO",
+        "condition": "四个任务套件，每任务 50 个官方初始状态，单一评测 seed",
+        "method": "CoLa-WAM-B",
+        "baseline": "LaWAM",
+        "metric": "成功率",
+        "value": 98.8,
+        "baseline_value": 98.6,
+        "unit": "%",
+        "task": "Spatial/Object/Goal/Long 平均"
+      },
+      {
+        "text": "在单张 RTX 4090D 上，CoLa-WAM-B 生成一个 action chunk 的延迟为 16.5 ms，低于同参数规模 JEPA-WAM 的 76 ms。",
+        "block_ids": [
+          "b000012",
+          "b000067",
+          "b000075"
+        ],
+        "benchmark": "LIBERO",
+        "condition": "单张 RTX 4090D，每个 action chunk 的推理延迟",
+        "method": "CoLa-WAM-B",
+        "baseline": "JEPA-WAM",
+        "metric": "推理延迟",
+        "value": 16.5,
+        "baseline_value": 76.0,
+        "unit": "ms",
+        "task": "单个 action chunk"
+      },
+      {
+        "text": "在直接用 LIBERO 训练模型、不做调参的 LIBERO-Plus 零样本评测中，CoLa-WAM 对 10030 个扰动变体的平均成功率为 87.4%，高于 pi0.5 + JEPA objective 的 86.3%。",
+        "block_ids": [
+          "b000069",
+          "b000070",
+          "b000073",
+          "b000074"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "condition": "零样本，不使用 LIBERO 训练模型再微调",
+        "method": "CoLa-WAM",
+        "baseline": "pi0.5 + JEPA objective",
+        "metric": "成功率",
+        "value": 87.4,
+        "baseline_value": 86.3,
+        "unit": "%",
+        "task": "七类扰动平均"
+      },
+      {
+        "text": "在双臂真机 stack bowls 任务的 20 次评测中，CoLa-WAM 成功率为 80.0%，高于 pi0.5 的 60.0%。",
+        "block_ids": [
+          "b000087",
+          "b000088",
+          "b000089"
+        ],
+        "benchmark": "Real robot",
+        "condition": "同一训练数据，每方法每任务 20 次评测",
+        "method": "CoLa-WAM",
+        "baseline": "pi0.5",
+        "metric": "成功率",
+        "value": 80.0,
+        "baseline_value": 60.0,
+        "unit": "%",
+        "task": "stack bowls"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "任务感知压缩把密集对象和几何特征筛成与指令、机器人状态相关的少量 token，这个思路可迁移到需要低延迟世界建模的具身策略：当不需要完整未来图像时，只预测操作相关物体的未来特征变化，能显著减少 token 数量和动态预测开销。",
+        "block_ids": [
+          "b000010",
+          "b000046",
+          "b000075"
+        ]
+      },
+      {
+        "text": "Mixture-of-Transformers 的视觉上下文缓存和动作专家复用机制，可借鉴给在线 VLA 或扩散策略：把一次 replan 中不随去噪步骤变化的视觉 key/value 提前算好，只反复运行动作去噪，从而解耦视觉编码和动作生成开销。",
+        "block_ids": [
+          "b000056",
+          "b000065"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明 CoLa-WAM 尚未在跨 embodiment 的大规模数据上预训练，单模型还不能跨机器人形态泛化，也还不能可靠建模细粒度可变形对象。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000092"
+      ]
+    },
+    {
+      "text": "真机实验只有 3 个任务、每个方法每任务 20 次成功计数，且没有报告跨任务平均、置信区间或更多初始状态分布，实际部署稳定性还需要更多证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000088",
+        "b000089"
+      ]
+    },
+    {
+      "text": "约 60 Hz 和 16.5 ms 延迟是按 action chunk 在单张 RTX 4090D 上报告，机器人端通信、控制栈和在线视觉编码开销可能影响完整闭环延迟。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000012",
+        "b000075",
+        "b000088"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "insufficient_evidence",
+      "reason": "正文未报告完整优化器、学习率、训练步数和真机数据预处理细节。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是面向机器人操作的 world action model，直接涉及具身基础模型、世界模型、策略学习和实时闭环控制等重点方向。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出了具体的紧凑任务感知 latent 压缩和 MoT 视觉上下文缓存机制，可迁移到低延迟 VLA、世界模型条件动作生成和在线策略推理。",
+      "block_ids": [
+        "b000011",
+        "b000046",
+        "b000056",
+        "b000065"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.26488",
+    "version": 1,
+    "input_sha256": "37479159f5361008a8faaa8f7faacaceb31a4f06acbecd1d8aff19de5e45c025"
+  },
+  "schema_version": "ohana-v61"
+}

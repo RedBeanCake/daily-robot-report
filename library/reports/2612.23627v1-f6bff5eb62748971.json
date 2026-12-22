@@ -1,0 +1,255 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "测试时策略导向",
+    "进程评估模型",
+    "反事实数据构造",
+    "机器人操作策略"
+  ],
+  "abstract_zh": "尽管生成式机器人策略在操作任务上表现较强，但测试时仍容易受到细微采样偏差影响，这些偏差会累积并导致任务失败。测试时导向无需重训，而是在仿真器或世界模型中推演候选动作，并用进度模型对预测未来打分。然而，我们识别出一个根本的粒度错配：现有多数进度模型估计全局轨迹推进，却难以区分从同一历史分叉的局部候选 rollout。为弥合这一缺口，我们提出 Robotics Progress Ranking Model（RoboPRM），一个架构无关的统一框架，将全局进度估计与细粒度局部候选排序结合。RoboPRM 的关键是让训练与测试行为对齐；因此我们从中间示范状态分叉，并在多个尺度上扰动动作，合成由仿真器子目标结果标注的反事实 rollout。我们在视觉语言模型和轻量视频潜变量 Q-Former 上验证 RoboPRM。RoboPRM 在 LIBERO 上将局部排序准确率较最佳现有进度模型提高 15.7 点，并作为即插即用打分器，在 LIBERO、LIBERO-Plus 和 RoboTwin 2.0 上将多种策略的闭环成功率最多提高 7.2 点。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 和 WAM 在操作任务上能直接生成候选动作，但单个动作 chunk 里的细微偏差会让抓取、放置不稳定并累积失败；test-time steering 想在不重训的情况下，用多个候选和 progress model 挑出更可靠的动作。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "难点在于现有 progress model 的训练粒度是整条轨迹的时间进度，而 steering 要在同一当前观测、同一短前瞻的候选之间排序；全局 VOC 高不代表能分辨这些局部候选，已有偏好数据又常来自不同 episode 或特定策略失败轨迹。",
+        "block_ids": [
+          "b000011",
+          "b000026",
+          "b000041"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把问题概括为知道走了多远不等于知道下一步怎么走；最接近的做法是保留 simulator/world model rollout 和 best-of-N，只替换打分器。",
+        "block_ids": [
+          "b000010",
+          "b000008"
+        ]
+      },
+      {
+        "text": "RoboPRM 从专家演示的中间仿真状态分叉，扰动动作并继续执行打标，构造与测试时同构的候选组；训练时同时预测全局进度和组内局部排序，使打分器既能估计阶段进度，也能分辨候选间的细微好坏。",
+        "block_ids": [
+          "b000012",
+          "b000031",
+          "b000044"
+        ]
+      },
+      {
+        "text": "由于反事实来自演示而非目标策略，一个 scorer 可给 π0、π0.5、X-VLA 等不同动作表示的策略使用。",
+        "block_ids": [
+          "b000012",
+          "b000055",
+          "b000059"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "部署时，策略采 K 个动作 chunk，仿真器从同一当前观测推演固定前瞻窗口；RoboPRM 读取历史帧、指令和候选 rollout，输出局部排序分，执行最高分候选的前 E 个动作。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000055"
+        ]
+      },
+      {
+        "text": "训练数据先按专家演示和仿真器子目标谓词分段，在抓取、搬运、放置、关节接触等事件附近保存状态；从同一状态把专家动作在末端位置、夹爪时机、运动幅度上做扰动，得到一组共享历史、只在未来 H 步不同的反事实 rollout。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000034"
+        ]
+      },
+      {
+        "text": "每个 rollout 继续执行到可判定子目标，记录成败和完成步数，按结果与时间差生成组内偏好；成功演示还提供时间归一化进度，总损失把全局进度回归和局部 pairwise ranking 合在一起。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000044",
+          "b000050"
+        ]
+      },
+      {
+        "text": "实现上，VLM 变体在 Qwen3-VL 帧序列后插入 progress 和 ranking query，用注意力可见范围区分两者，LoRA 微调语言部分；轻量 Q-Former 变体用 V-JEPA 2.1 和 MiniLM 的冻结特征，两组 query 分别编码历史与候选 rollout，历史特征每个决策步计算一次并共享给 K 个候选。",
+        "block_ids": [
+          "b000052",
+          "b000053",
+          "b000054"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "RoboPRM 按 benchmark 分别训练：用 in-domain 专家演示和仿真反事实 rollout，不加入目标策略轨迹；LIBERO 覆盖 40 个 task 的 1,501 组、19,237 条 rollout，RoboTwin 2.0 clean 覆盖 3,780 组、49,805 条 rollout；默认采用 Q-Former 变体，输入采 4 帧历史、8 帧 rollout，以控制闭环推理开销。",
+        "block_ids": [
+          "b000059",
+          "b000060",
+          "b000054"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 留出反事实候选组上测局部排序准确率，RoboPRM 达 90.7%，较最佳现有进度模型 Robometer 的 75.0% 提高 15.7 个百分点。",
+        "benchmark": "LIBERO",
+        "task": "held-out 反事实候选排序",
+        "metric": "pairwise accuracy",
+        "method": "RoboPRM",
+        "baseline": "Robometer",
+        "value": 90.7,
+        "baseline_value": 75.0,
+        "unit": "百分点",
+        "condition": "偏好对来自留出演示反事实；VOC 另测",
+        "block_ids": [
+          "b000064"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Long 闭环控制中，π0 加 K=8 仿真候选和 RoboPRM 排序后成功率为 92.8%，高于未导向的 86.4%，也高于 Robometer 的 89.0%。",
+        "benchmark": "LIBERO-Long",
+        "task": "π0",
+        "metric": "closed-loop success rate",
+        "method": "+ RoboPRM",
+        "baseline": "π0",
+        "value": 92.8,
+        "baseline_value": 86.4,
+        "unit": "%",
+        "condition": "K=8 simulator，3 seeds 平均",
+        "block_ids": [
+          "b000065",
+          "b000068"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Plus Long 的相机、光照、背景、机器人初始状态等扰动下，π0 加 RoboPRM 总体成功率从 66.0% 升到 73.2%，Robometer 为 68.1%。",
+        "benchmark": "LIBERO-Plus Long",
+        "task": "π0 overall",
+        "metric": "closed-loop success rate",
+        "method": "+ RoboPRM",
+        "baseline": "π0",
+        "value": 73.2,
+        "baseline_value": 66.0,
+        "unit": "%",
+        "condition": "OOD perturbations，K=8 simulator",
+        "block_ids": [
+          "b000065",
+          "b000071"
+        ]
+      },
+      {
+        "text": "在 RoboTwin 2.0 clean 双臂任务上，π0.5 加 RoboPRM 的成功率为 78.1%，高于未导向的 71.7% 和 Robometer-FT 的 73.9%。",
+        "benchmark": "RoboTwin 2.0 clean",
+        "task": "π0.5",
+        "metric": "closed-loop success rate",
+        "method": "+ RoboPRM",
+        "baseline": "π0.5",
+        "value": 78.1,
+        "baseline_value": 71.7,
+        "unit": "%",
+        "condition": "K=8 simulator，3 seeds 平均",
+        "block_ids": [
+          "b000066",
+          "b000071"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种反事实分支监督可迁移到任何测试时 best-of-N 选择：只要能通过模拟器、程序检查器或可验证中间状态从同一决策点生成候选轨迹，过程评估器就不应只打全局分数，而应学习候选组内的相对排序。",
+        "block_ids": [
+          "b000030",
+          "b000038",
+          "b000050"
+        ]
+      },
+      {
+        "text": "轻量 Q-Former scorer 的冻结编码、分组 query、历史特征复用思路，可能对 Agent 工具调用或 WAM 自想象候选的在线打分有用，前提是有可靠状态或可验证结果来构造组内监督。",
+        "block_ids": [
+          "b000054",
+          "b000018",
+          "b000072"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "世界模型生成的 imagined rollout 并不总能反映动作在真实仿真结果中的细微差异，Motus 自身想象候选只带来很小提升。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000018",
+        "b000072"
+      ]
+    },
+    {
+      "text": "候选数 K 增大后闭环成功率会趋平，且随机种子方差上升，作者将部分原因归为更大候选池引入更多次优 rollout。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000076"
+      ]
+    },
+    {
+      "text": "反事实数据依赖仿真器中的子目标谓词、事件检测和可保存状态；若任务缺少这类中间验证信号，构造过程可能难以直接复用。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000031"
+      ]
+    },
+    {
+      "text": "实验主要证明离线局部排序和仿真内闭环选择；真实机器人只验证了成功/失败视频对的排序迁移，未展示完整闭环实机操作。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077"
+      ]
+    },
+    {
+      "text": "RoboPRM 按 benchmark 训练，并用固定扰动类型和幅度合成数据，可能未覆盖某些目标策略特有的失败模式。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000011",
+        "b000059",
+        "b000031"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接研究 VLA/WAM 的 test-time steering、progress model、simulator/world model rollout scoring 和机器人操作闭环成功率，属于具身基础模型、世界模型驱动策略学习与评估的核心方向。",
+      "block_ids": [
+        "b000007",
+        "b000008",
+        "b000012",
+        "b000059"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出反事实分支生成与组内偏好排序监督，把过程模型从全局进度回归对齐到测试时候选选择；该机制可迁移到 Agent 多候选执行、工具调用规划、WAM 想象轨迹评估等需要在同一状态比较多条未来路径的问题，前提是有可验证的候选结果或可靠模拟环境。",
+      "block_ids": [
+        "b000012",
+        "b000030",
+        "b000038",
+        "b000050"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.23627",
+    "version": 1,
+    "input_sha256": "a89fcf7662b4f050cb724dc282598463e749847cadd647bb0a703c1dbca8c253"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "具身智能",
+    "目标条件强化学习",
+    "全身机器人操作策略",
+    "Agent 系统",
+    "sim-to-real transfer"
+  ],
+  "abstract_zh": "学习 humanoid loco-manipulation 通常依赖 task-specific motion references 和 imitation-based training。收集或生成这些 references 成本很高，而且泛化到多样的起点和目标配置时，可能需要超出已有演示的策略。从多样的中间任务状态初始化强化学习，提供了一种在仿真中探索替代策略的途径。作者假设，当在高自由度机器人上学习 contact-rich 技能时，多样 resets 的收益取决于策略接管时机器人能够维持的中间交互范围。ResetBot 是一种 agentic 方法，用于在没有 task-specific motion references 的情况下学习 goal-conditioned whole-body skills。其核心是 agentic reset synthesis：使用 coding agent 在任务操作包络内生成并验证 forceful resets。每个 reset 会恢复 actuator targets 和低层控制器历史，以及 robot 和 scene 的物理状态，从而保留维持负载接触所需的预紧。从这些状态出发，policy 使用 frozen behavior foundation model 作为 balance prior，在 Cartesian space 中探索。作者用 shared reward 训练多种 humanoid loco-manipulation 任务，与 baselines 比较并评估 ResetBot，研究其 learning dynamics，并在 physical humanoid 上评估 learned policy 的 sim-to-real transfer。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向 humanoid loco-manipulation 的目标条件技能学习。常见做法用 task-specific motion references 提供全身协调的稠密监督，但新任务需要重新采集、retarget 或生成参考动作，成本高；更关键的是，不同 start-goal 配置可能需要不同接触顺序和身体姿态，参考动作未必覆盖这些替代策略。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "如果直接用随机状态或几何上多样的状态初始化，问题会变成：这些状态只是看起来覆盖了机器人和物体的配置，但策略一接管，机器人可能已经失去承力接触、抓持预紧或平衡裕度。作者据此把问题收敛为：对高自由度 humanoid，多样 resets 的价值取决于它是否保留了机器人继续维持 load-bearing contact 的能力。",
+        "block_ids": [
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近原有做法的是 motion-guided RL 或混合模仿：先给策略演示参考动作，再在参考附近学习。ResetBot 把监督对象从动作轨迹改成可练习的初始状态，用 coding agent 生成并验证 forceful resets，而不是生成完整 motion reference。",
+        "block_ids": [
+          "b000003",
+          "b000011",
+          "b000021"
+        ]
+      },
+      {
+        "text": "每个 reset 同时保存机器人和场景的物理状态、执行器目标以及低层控制器的近期历史，让策略一开始就面对仍在用力的接触状态。探索时不直接让 actor 输出所有关节动作，而是用 frozen behavior foundation model 把五个 body link 的 Cartesian targets 转成关节命令，作为 balance prior。",
+        "block_ids": [
+          "b000021",
+          "b000024",
+          "b000038"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "环境被建成 goal-conditioned MDP，但状态不只是机器人和场景的物理配置，还包含低层控制器的内部状态。部署时状态里有关节角和速度、基座坐标系中的重力方向、腕部前向运动学位置、基座和物体位姿及其线速度角速度的估计；reset 还要恢复关节目标值和最近一段测量、动作历史。这样策略接管时，仿真不是从静止姿态重新计算接触力，而是延续原来的执行器预紧。",
+        "block_ids": [
+          "b000018",
+          "b000019",
+          "b000024"
+        ]
+      },
+      {
+        "text": "Reset bank 由 coding agent 在仿真沙盒中合成。给定任务说明和机器人、场景资产，agent 写 reset programs，直接构造承重姿态，或从短模拟交互中采样。为保证覆盖任务操作包络，作者按被跟踪身体在世界坐标中的位置划分 voxel，要求每个目标区域至少有 Nmin 个通过验证的 reset。候选状态要在零 link-velocity command 下执行一个 policy interval，确认不违反物理限制；通过后，再给该物理状态配上当前场景里可达成的目标物体位姿。覆盖不够的区域会返回给 agent 修订生成程序。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "Forceful reset 与 ordinary kinematic reset 的区别在于保留接触负载所需的 effort。对 PD 控制而言，关节力矩取决于关节目标和当前关节角的偏差；如果双手抓箱子时把目标直接设成当前静止关节角，夹持预紧消失，箱子可能从掌心滑落。作者恢复目标关节偏移，使手掌保持向内压力，仿真再启动时摩擦仍能支撑物体重量。",
+        "block_ids": [
+          "b000022",
+          "b000024",
+          "b000026",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "策略动作是五个 link 的六维速度：pelvis、双 wrist、双 ankle，共 30 维。actor 根据状态和目标采样这些 Cartesian velocities，积分得到目标位置和姿态；frozen ScaleBFM-M 把这些目标转成关节位置命令，再交给低层 PD。PPO 用非对称 actor-critic 训练，actor 只看状态和目标，critic 可用仿真特权信息估计 return。episode 从 reset bank 中用 success-guided sampling 采 reset-goal pair，奖励统一强调到达并保持目标物体位姿、手掌接近物体、命令平滑和失败惩罚，不规定具体接触轨迹。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000044",
+          "b000045",
+          "b000046",
+          "b000049",
+          "b000050",
+          "b000052",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Policy 以 10 Hz 运行，frozen ScaleBFM-M tracker 以 50 Hz 执行；PPO 在仿真中最多使用 32 张 NVIDIA H200 GPU，每张 GPU 32768 个并行环境，每次 update 每个环境收集 32 个 policy decisions，gamma 0.99、GAE lambda 0.95。作者训练了五个任务，包括 two-humanoid cooperative carry，每个变体训练一个 policy，并共用同一个 goal-conditioned reward；训练数据不是人类演示集，而是由 coding agent 生成、验证和覆盖检查的 reset bank。",
+        "block_ids": [
+          "b000058",
+          "b000059",
+          "b000060",
+          "b000061"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 box placement 的仿真训练中，6.3 billion transitions 时 ResetBot 使用 Astra 的成功率为 97.8%，MGRL 为 4.9%，HMI 为 3.5%。",
+        "block_ids": [
+          "b000062"
+        ],
+        "task": "box placement",
+        "metric": "success rate",
+        "method": "ResetBot Astra",
+        "baseline": "MGRL",
+        "value": 97.8,
+        "baseline_value": 4.9,
+        "unit": "%",
+        "benchmark": "simulation training distribution",
+        "condition": "单 seed；HMI 同实验为 3.5%"
+      },
+      {
+        "text": "在 shelf transfer 任务中，ResetBot 使用 Astra 的成功率为 98.1%，HMI 为 8.5%。",
+        "block_ids": [
+          "b000062"
+        ],
+        "task": "shelf transfer",
+        "metric": "success rate",
+        "method": "ResetBot Astra",
+        "baseline": "HMI",
+        "value": 98.1,
+        "baseline_value": 8.5,
+        "unit": "%",
+        "benchmark": "simulation training distribution",
+        "condition": "单 seed"
+      },
+      {
+        "text": "在 ladder placement 任务中，ResetBot 使用 Astra 的成功率为 99.4%，HMI 为 32.3%。",
+        "block_ids": [
+          "b000062"
+        ],
+        "task": "ladder placement",
+        "metric": "success rate",
+        "method": "ResetBot Astra",
+        "baseline": "HMI",
+        "value": 99.4,
+        "baseline_value": 32.3,
+        "unit": "%",
+        "benchmark": "simulation training distribution",
+        "condition": "单 seed"
+      },
+      {
+        "text": "在 Unitree G1 上，作者评估从地面拾起箱子并放到桌面目标位姿；26 次试验成功 17 次，成功率 65.4%，成功包括从桌子两侧放置。",
+        "block_ids": [
+          "b000072"
+        ],
+        "task": "floor-to-table box placement",
+        "metric": "success rate",
+        "method": "ResetBot",
+        "baseline": "未报告同协议实机基线",
+        "value": 65.4,
+        "baseline_value": null,
+        "unit": "%",
+        "benchmark": "physical Unitree G1",
+        "condition": "26 次试验；多数失败发生在拾取抓持或搬运中失去摩擦支撑"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "比较具体、可借用的是 forceful reset handoff：在多阶段操作任务中，与其昂贵地生成完整 motion reference，不如让 agent 构造带低层控制状态的中间初始状态，保留执行器预紧和接触负载。这个机制可能迁移到需要大量 start-goal 组合的机器人技能 RL、离线技能数据生成，或世界模型/仿真器中的课程初始化，但前提是仿真器能恢复目标关节状态和 controller history，并能验证这些状态在策略接管时是否物理可维持。",
+        "block_ids": [
+          "b000021",
+          "b000024",
+          "b000030",
+          "b000033"
+        ]
+      },
+      {
+        "text": "另一个机制是 frozen BFM 作为 balance prior。对高自由度全身策略，直接探索关节空间很难稳定地产生 reach 或 step；把高层动作压到少量 body-link 的 Cartesian velocities，再让预训练 tracker 转成关节命令，可能适合 WAM/VLA 类机器人策略中需要稳定全身运动、同时仍要发现接触顺序的任务。这里迁移逻辑是缩小 action manifold 并借用已有全身平衡先验，而不是该论文已在这些场景中验证。",
+        "block_ids": [
+          "b000034",
+          "b000039",
+          "b000021"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是 humanoid loco-manipulation 的 goal-conditioned whole-body policy learning，同时结合 Agent 生成初始化、行为基础模型先验和 sim-to-real transfer，直接落在具身基础模型、策略学习和 Agent 系统的重点方向。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000021"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "可借鉴的是两个具体机制：coding agent 生成并验证 forceful reset bank，使 RL 从仍能维持负载接触的状态开始；frozen BFM 把高层 Cartesian commands 转化为全身关节命令，作为平衡先验。这些机制可能用于多阶段操作技能的数据初始化、目标条件策略训练和 contact-rich sim-to-real，但证据主要来自仿真训练分布和单个实机任务，迁移仍需验证。",
+      "block_ids": [
+        "b000021",
+        "b000030",
+        "b000033",
+        "b000039",
+        "b000072"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者把可靠 sim-to-real transfer 列为主要限制：怀疑 ScaleBFM-M tracker 在实体负载下的响应与仿真不同，策略可能学到补偿仿真跟踪误差的动作，而这些补偿在硬件上可能使抓持失稳。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000075"
+      ]
+    },
+    {
+      "text": "仿真主结果每个条件只有一个 seed，且报告的是训练分布内 16 秒内到达目标区域的成功率，未给出跨 seed 方差或独立测试分布，因此数值更像趋势性证据，而不是鲁棒性基准。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000058",
+        "b000062"
+      ]
+    },
+    {
+      "text": "实机只报告一个 floor-to-table box placement 任务，26 次试验缺少同协议对照方法，且失败模式包含手-箱摩擦不足导致物体倾斜超出仿真观测范围，说明 contact-domain gap 仍可能主导迁移效果。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000072",
+        "b000075"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.31359",
+    "version": 1,
+    "input_sha256": "43b3a0becf2235bf464f1ad82406eb8b6de6f69690340640f92f2a20ea6581e2"
+  },
+  "schema_version": "ohana-v61"
+}

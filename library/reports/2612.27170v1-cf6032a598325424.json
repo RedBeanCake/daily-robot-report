@@ -1,0 +1,186 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "机器人操作策略",
+    "生成式动作建模",
+    "推理加速",
+    "策略学习"
+  ],
+  "abstract_zh": "近期世界动作模型（WAM）的进展减少了推理时未来想象所花费的时间。然而，许多方法仍保留迭代式动作去噪，这正成为 WAM 推理效率的主要瓶颈。仅将动作去噪减少到一步，可能显著降低任务成功率。我们提出 L1FT（基于 $L_1$ 的一步微调），一种简单微调方案，将预训练 WAM 从迭代式动作去噪转为一次预测。L1FT 只使用对示范动作 chunk 的 $L_1$ 损失来监督一步去噪动作。它保留架构、任务条件和非动作训练目标，不依赖教师蒸馏或额外 critic 模型。我们在 FastWAM、ImageWAM 和 FasterWAM 上评估 L1FT，这些模型中多步动作去噪主导推理时间。在 LIBERO 和 RoboTwin 2.0 上，L1FT 用一步动作预测匹配或超过三个模型原始多步成功率。在 RoboTwin 2.0 上，相对于原生一步去噪，对 FastWAM、ImageWAM、FasterWAM 的成功率分别提升 22.2、57.4 和 24.6 个百分点，并相对原始多步策略实现 3.3~4.3 倍加速。硬件加速后，（不含 I/O）加速比进一步达到 15.6~24.4 倍。FastWAM 的真实动态抓取结果也支持 L1FT 能用一步预测替代迭代式动作去噪并保持任务成功。项目页面：https://haodong2000.github.io/L1FT。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "世界动作模型（WAM）用视觉世界建模来指导下一步动作 chunk 预测。FastWAM、ImageWAM、FasterWAM 已降低未来想象开销，但动作头仍多步去噪，分别占推理时间的 84%、71%、78%。如果直接改成一步去噪，RoboTwin 2.0 平均成功率会从 91.20%、93.45%、92.38% 掉到 69.10%、36.16%、67.93%。问题是：能否在不动架构、不用教师蒸馏或 critic 的情况下，让预训练 WAM 一步预测动作并保持多步成功率。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000045"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法借视觉生成里的少步蒸馏：用教师目标、分布指导或 consistency 约束训练快速采样器。作者把动作 chunk 维度小这一差异当作切入点，直接拿示范动作监督预训练模型原生一步去噪输出，只用 L1 损失；保留原架构、任务条件和非动作目标。这样绕开教师生成与额外模型，把少步动作预测变成回归示范动作，L1 也抑制多模态动作下大误差的支配。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000025",
+          "b000035"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "微调从已预训练 FastWAM、ImageWAM、FasterWAM 权重开始。模型仍接收当前观察和任务指令，从 Gaussian action noise 一次性生成 H 个动作，得到动作 chunk 后执行。训练时不再用多步去噪目标，而是把这个一步输出与示范 chunk 对齐；部署也用同一步采样器，只是按各模型原设置执行若干步后重新规划。",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000030",
+          "b000047"
+        ]
+      },
+      {
+        "text": "动作损失是 chunk 内坐标上的平均 L1：对每一步动作各维取绝对误差再平均。作者用 L1 而不是 L2，是因为同一场景可能有不同但成功的动作；L2 梯度随误差线性增大，会让异常偏差主导，L1 梯度对非零误差恒定，更适合作为监督。总损失保留原有非动作目标及其权重，只替换动作目标；世界模型和动作模型一起微调，文本编码器与 VAE 冻结。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000037",
+          "b000038",
+          "b000039"
+        ]
+      },
+      {
+        "text": "论文还固定动作噪声：每个 WAM 只采样一次 Gaussian noise，微调和推理都用同一噪声，并跨样本共享、不优化。这样输入中的随机性不再与回归目标无关，模型更容易稳定学会条件到示范动作的映射。推理侧再配合 CUDA Graphs、选择性编译和条件预计算来降低启动与编码开销；优化前后数值精度不变，同输入输出动作 chunk bitwise 一致。",
+        "block_ids": [
+          "b000051",
+          "b000041",
+          "b000076"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是三个 benchmark 上预训练的 FastWAM、ImageWAM、FasterWAM checkpoint；微调复用同分布示范，LIBERO 1693 条、RoboTwin 2.0 27500 条，测试协议不变。用 AdamW BF16，lr 1e-5，LIBERO batch 128、RoboTwin batch 1024，默认 1 epoch。FastWAM/FasterWAM 保留权重 1.0 的视频 flow matching，ImageWAM 保留权重 0.5 的图像 flow matching，动作权重 1.0。真实实验用 FastWAM 传送带抓取 checkpoint 微调，只训练黄杯。",
+        "block_ids": [
+          "b000046",
+          "b000056"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 的 Clean 与 Random 平均上，FastWAM 经 L1FT 后一步预测平均成功率 91.30%，高于原生一步去噪的 69.10%，也略高于原始十步的 91.20%；native eager P50 端到端延迟为 131.35 ms，原始十步为 562.31 ms。",
+        "benchmark": "RoboTwin 2.0",
+        "task": "FastWAM 双臂操作",
+        "metric": "平均成功率",
+        "method": "FastWAM + L1FT",
+        "baseline": "FastWAM native one-step",
+        "value": 91.3,
+        "baseline_value": 69.1,
+        "unit": "%",
+        "condition": "50 tasks，Clean 与 Random 平均；同时报告原始十步 91.20% 和 P50 延迟 131.35 ms vs 562.31 ms",
+        "block_ids": [
+          "b000052",
+          "b000059"
+        ]
+      },
+      {
+        "text": "在 LIBERO 四个 suite 上，ImageWAM 经 L1FT 后平均成功率 98.50%，高于原始十步的 97.50%，原生一步去噪为 96.20%；单 chunk P50 native eager 延迟 99.04 ms，低于原始十步的 311.68 ms。",
+        "benchmark": "LIBERO",
+        "task": "ImageWAM 单臂操作",
+        "metric": "平均成功率",
+        "method": "ImageWAM + L1FT",
+        "baseline": "ImageWAM original ten-step",
+        "value": 98.5,
+        "baseline_value": 97.5,
+        "unit": "%",
+        "condition": "Spatial、Object、Goal、Long 四组平均；同时报告 native one-step 96.20% 和 P50 延迟 99.04 ms vs 311.68 ms",
+        "block_ids": [
+          "b000053"
+        ]
+      },
+      {
+        "text": "在 Unitree G1 传送带动态抓杯（3.0 cm/s，每色 20 次）中，FastWAM L1FT 黄杯 16/20、橙杯 14/20、蓝杯 14/20；原始十步分别为 15/20、12/20、8/20，原生一步为 7/20、5/20、4/20，P50 延迟 131.74 ms，原始十步 565.04 ms。",
+        "benchmark": "Real-world dynamic grasping",
+        "task": "移动传送带抓杯",
+        "metric": "黄杯成功率",
+        "method": "FastWAM + L1FT",
+        "baseline": "FastWAM original ten-step",
+        "value": 80,
+        "baseline_value": 75,
+        "unit": "%",
+        "condition": "黄杯 16/20；橙杯 14/20 vs 原始 12/20；蓝杯 14/20 vs 原始 8/20",
+        "block_ids": [
+          "b000054",
+          "b000062"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的机制是：在动作维度较低且有示范 target 时，先直接用 L1 监督原生一步采样，再固定 action noise，而不是上教师蒸馏或 critic。对 diffusion/VLA/flow action head 的实时推理、机器人动作 chunk 加速或 WAM action head 的少步采样有参考价值；尤其适用于同一观察可有多个可行动作、希望减少采样器开销但保留预训练条件的场景。",
+        "block_ids": [
+          "b000010",
+          "b000035",
+          "b000051"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文明确聚焦已训练任务上的短视野 next-action-chunk 预测提速，不覆盖长视野规划或不熟悉任务。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079"
+      ]
+    },
+    {
+      "text": "真实世界只做了 FastWAM 传送带动态抓取，每种颜色 20 次，且只训练黄杯；橙杯和蓝杯只作为有限零样本证据，不能代表更广泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000054",
+        "b000055",
+        "b000056"
+      ]
+    },
+    {
+      "text": "方法依赖同任务示范动作和固定动作噪声；论文没有报告当示范不足、动作多模态更复杂或跨任务迁移时是否仍稳定。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000010",
+        "b000051"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "研究问题直接针对 WAM 推理中动作去噪延迟，属于世界动作模型、机器人策略生成和生成式动作表示中的核心效率瓶颈。",
+      "block_ids": [
+        "b000006",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出用 L1 直接监督预训练 WAM 的原生一步动作输出，并固定 action noise 作为后训练配方；该机制可迁移到 diffusion/VLA/flow action head 的少步采样，以减少多步去噪延迟。迁移逻辑在于动作 chunk 维度低于图像视频，示范动作可作为回归目标，L1 也能缓解多模态动作下的大误差主导问题。",
+      "block_ids": [
+        "b000010",
+        "b000027",
+        "b000035",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.27170",
+    "version": 1,
+    "input_sha256": "783ce06fc532c874724bdfebdbbde21ab225257a80d8280ef02e9137e131caa6"
+  },
+  "schema_version": "ohana-v61"
+}

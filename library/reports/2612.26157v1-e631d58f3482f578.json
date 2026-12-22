@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "LLM Agent 规划",
+    "多机器人协同",
+    "行为树验证",
+    "机器人运行时重规划",
+    "仿真与真机评估"
+  ],
+  "abstract_zh": "异构机器人团队需要尊重能力、依赖和资源，同时适应失败的策略。本文提出 LLM2RBTP，使用大型语言模型（LLM）编写完整的同步行为树（BT）森林。静态验证检查 grounding、因果、同步和资源；有界合约模拟检查可执行性。拒绝会触发预算内的纠错，而不进行确定性 repair。续算从测得的失败状态开始，并追求合约定义的目标。原子提交在 mission gate 下检查 mission、revision、state 和 artifact identity；拒绝会在剩余调用预算内刷新上下文。作者在 50 个 Isaac Sim 任务上比较六种方法，每个任务十个配置，并进行 40 次硬件试验，覆盖热成像检查、干预、阻碍和无异常监控。标称仿真完成率为 90.0%，故障合约成功率为 80.0%，硬件成功率为 85.0%。验证、提交和物理成功仍是不同的 endpoint。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "在异构机器人队伍中，高层任务策略既要匹配每个机器人的能力、依赖、有限资源占用，又要在执行故障后继续推进。只靠 LLM 生成行为树，常见问题是产物可能引用不存在的技能、资源获取/释放混乱、跨机器人等待死锁，或者运行时替换计划时用了已经过期的现场状态。",
+        "block_ids": [
+          "b000003",
+          "b000007",
+          "b000008",
+          "b000011",
+          "b000012",
+          "b000015",
+          "b000018"
+        ]
+      },
+      {
+        "text": "作者关注的不是底层步态、抓取控制或传感器硬件，而是怎样把跨机器人动作序列、同步约束和故障合约做成可检查、可提交、可续算的策略包，并在部署时防止“计划通过但上下文已变”的错配。",
+        "block_ids": [
+          "b000009",
+          "b000037",
+          "b000061"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用 LLM 生成或局部修补行为树，再分派给机器人。这里仍让 LLM 一次写完全队同步 BT 森林，但把“能不能执行”交给确定性检查：先查 grounding、因果、同步、资源和结构，再做有界合约模拟；只有通过和独立复核的森林才允许进入后续提交。",
+        "block_ids": [
+          "b000003",
+          "b000007",
+          "b000008",
+          "b000022",
+          "b000025",
+          "b000031",
+          "b000035"
+        ]
+      },
+      {
+        "text": "故障发生后不从零重放已完成动作，而是从 measured failure state 和固定合约目标出发生成续算森林；提交前把 mission、revision、state 和 artifact identity 绑定起来校验，失败则刷新上下文重试，从而避免把旧状态下生成的计划装到已经变化的现场。",
+        "block_ids": [
+          "b000008",
+          "b000042",
+          "b000047",
+          "b000050",
+          "b000053"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "系统用带类型的场景描述机器人、有限容量资源、能力库、初始/目标谓词和故障合约。每个 capability 有前置条件、effects、资源占用、时长和超时；LLM 不能重写故障合约。LLM 一次返回一个 mission 和每台机器人一棵完整 BT，用 WaitFor、资源 acquire/release 表达跨机器人依赖，检查器不自动重写模型产物。",
+        "block_ids": [
+          "b000016",
+          "b000018",
+          "b000020",
+          "b000022",
+          "b000023"
+        ]
+      },
+      {
+        "text": "生成后先做静态检查，覆盖 schema、IDs、provenance、能力 grounding、目标/前置条件是否有支持、同步是否无环、资源是否先取后用且不泄漏。随后做有界符号模拟：按机器人顺序 tick，每台每 tick 最多推进一个 symbolic action，Wait timers 持久化，precondition 不满足则失败，release/abort 更新所有权；在 B=200 ticks 内所有 root 成功、goal 成立、资源释放才算接受。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000029"
+        ]
+      },
+      {
+        "text": "失败只返回诊断，LLM 在 C=3 的调用预算内重新生成森林，标称候选还要独立 re-parse、re-check、re-simulate 后才 dispatch。运行时故障则先 fence dispatch、halt 并 acknowledge outstanding actions，再从 measured state 和合约目标生成完整 continuation。提交前在同一个 mission gate 下重读 mission、revision、state hash 和 artifact hash，一致才原子发布 executor、revision+1 和首次 dispatch；不一致就丢弃候选、刷新上下文，在剩余预算内重试。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000035",
+          "b000042",
+          "b000045",
+          "b000047",
+          "b000050",
+          "b000051",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有训练端到端机器人策略或 BT 生成模型；主要使用固定 typed schema、capability/resource/fault contracts，以及 LLM 作为规划器。标称规划和故障续算都有 C=3 调用预算，包含失败请求、纠错和 API/传输重试；真机和仿真沿用同一套合约检查流程。",
+        "block_ids": [
+          "b000018",
+          "b000035",
+          "b000061",
+          "b000063",
+          "b000078"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Isaac Sim 的 36 个标称任务和十个配置中，LLM2RBTP 初始接受率为 77.8%（280/360），经最多两次纠错后接受率为 94.4%（340/360），最终完成率为 90.0%（324/360）；18/360 出现误报，其中 4/360 触发不必要重规划。",
+        "block_ids": [
+          "b000081"
+        ],
+        "benchmark": "Isaac Sim",
+        "task": "标称多机器人任务",
+        "metric": "完成率",
+        "value": 90.0,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "36 个标称任务 × 10 配置；最多 C=3 次 LLM 调用"
+      },
+      {
+        "text": "在 10 个强制故障任务 ×10 配置中，故障合约成功率为 80.0%（80/100）。其中 64/80 走恢复，9/10 在 FAIL04 隔离成功，FAIL10 有 7/10 按合约得到替代检查或合理拒绝；20 次未成功分别来自漏检、既有 BT 失败、替换未验证、续算未提交或提交后失败。",
+        "block_ids": [
+          "b000083"
+        ],
+        "benchmark": "Isaac Sim",
+        "task": "故障合约",
+        "metric": "成功率",
+        "value": 80.0,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "10 个 FAIL 任务 × 10 配置；故障注入后允许替换与续算"
+      },
+      {
+        "text": "在 40 次真机试验中，LLM2RBTP 达到 34/40 所需结局（85.0%）。两类阻碍共触发 20 次续算，得到 19 次验证通过、18 次提交、16 次完成，分别占请求的 80.0% 和已提交候选的 88.9%；四条件下热检测为 29/30，两类阻碍均为 10/10 检出。",
+        "block_ids": [
+          "b000095",
+          "b000096"
+        ],
+        "benchmark": "Hardware",
+        "task": "热成像检查、干预、阻碍和无异常监控",
+        "metric": "所需结局达成率",
+        "value": 85.0,
+        "unit": "%",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "40 次真机试验；B2-Z1 与 Husky A300-Franka FR3 平台"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "它的“生成-检查-提交”不依赖模型自我反思，而是用 typed capability/resource/fault contracts 把 LLM 产物压进可执行空间，再用静态检查和有界符号模拟拦截无 grounding、死锁、资源冲突和过期计划。这个机制适合做 LLM Agent 工具编排或机器人任务规划：只要动作可以被抽象成前置条件、effects、资源占用和跨 Agent 等待，就能在部署前做确定性准入。",
+        "block_ids": [
+          "b000008",
+          "b000018",
+          "b000025",
+          "b000029",
+          "b000031"
+        ]
+      },
+      {
+        "text": "更值得借用的是 state-bound commit：continuation 绑定 mission、revision、state hash 和 artifact hash，提交前在同一个 mission gate 下重读校验。这可以迁移到具身 Agent 的 replanning、tool dispatch 或 world-model rollout，用来防止“规划时状态 A、提交时状态 B”的错配；前提是动作和状态能规范化序列化，并能区分已完成 effects 与仍占用中的资源。",
+        "block_ids": [
+          "b000042",
+          "b000045",
+          "b000047",
+          "b000050",
+          "b000053",
+          "b000056"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，accepted 只表示通过静态检查和有界模拟，不表示感知正确、无碰撞、物理安全或所有调度都成立；结构检查也可能误拒可执行森林。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000031",
+        "b000105",
+        "b000106"
+      ]
+    },
+    {
+      "text": "论文也承认重生成成本较高，且真机只覆盖四个条件，generalization 有限；紧凑森林或拒绝本身不能证明方法优于基线。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000106"
+      ]
+    },
+    {
+      "text": "从评估规模看，真机只有 40 次，Wilson 区间假设二项独立，且论文说明重复 setup 的相关性未被排除；因此硬件成功率更适合说明可行，而不是稳健外推。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000076",
+        "b000095"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "本文没有报告训练学习策略或微调模型，主要使用固定合约、能力库和 LLM 生成流程。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题是 LLM 生成的多机器人行为树如何在能力、资源、依赖和故障合约下完成可执行规划与运行时适配，直接对应 Agent 任务规划、具身机器人策略、仿真评估和 Sim-to-Real 这一关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000037",
+        "b000061",
+        "b000063"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出的机制是：LLM 写完整 BT 森林，确定性静态/有界符号检查决定准入，故障续算用 state-bound atomic commit 绑定 mission、revision、state 和 artifact identity 后才 dispatch。这个机制可以迁移到 LLM Agent 工具调用编排或机器人任务规划中的“验证式计划执行”，因为这两类问题都需要把模型生成的动作序列转化为带前置条件、effects、资源和状态版本控制的可靠调度。",
+      "block_ids": [
+        "b000008",
+        "b000025",
+        "b000029",
+        "b000042",
+        "b000047",
+        "b000050",
+        "b000053"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.26157",
+    "version": 1,
+    "input_sha256": "313aa7ff0a5706e471d3bb4f6e2f99ee40ed9b292953f4d592a06b5f6e7a7989"
+  },
+  "schema_version": "ohana-v61"
+}

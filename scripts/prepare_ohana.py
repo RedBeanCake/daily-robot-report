@@ -114,7 +114,7 @@ def prepare(root, output):
             raise ValueError("Invalid archive date")
         return value
 
-    for name in ("index.html", "history.html", "library.js", "library.css", "reader.webp",
+    for name in ("index.html", "history.html", "library.js", "library.css", "reader.webp", "avatar.png",
                  "library/index.json", "data/legacy-filters.json"):
         copy(name)
     history = source("history.html").read_text(encoding="utf-8")
@@ -195,15 +195,23 @@ def prepare(root, output):
         changed = False
         for row in rows:
             report = row.get("report")
-            if not report or row.get("protocol") or row.get("fulltext_rt"):
+            if not report:
                 continue
-            body = (output / "library/reports" / report).read_bytes()
-            prefix = f"{row.get('id')}v{row.get('version')}-"
-            if report == prefix + sha256(body).hexdigest()[:16] + ".md":
-                scores = historical_rating(body.decode())
-                if scores:
-                    row["fulltext_rt"] = scores
+            if row.get("id") and row.get("version"):
+                body = (output / "library/reports" / report).read_bytes()
+                prefix = f"{row['id']}v{row['version']}-"
+                if not body.strip() or report != prefix + sha256(body).hexdigest()[:16] + ".md":
+                    for field in ("report", "fulltext_rt", "protocol"):
+                        row.pop(field, None)
+                    row["status"] = "report_invalid"
                     changed = True
+                    continue
+            if not row.get("id") or not row.get("version") or row.get("protocol") or row.get("fulltext_rt"):
+                continue
+            scores = historical_rating(body.decode())
+            if scores:
+                row["fulltext_rt"] = scores
+                changed = True
         if changed:
             write(index, rows)
 
@@ -224,7 +232,15 @@ def prepare(root, output):
                 external = Path("library/external")
                 (stage / external).mkdir(parents=True)
                 shutil.copyfile(output / index, stage / index)
-                project(stage, rows, cache)
+                discovery = read("data/external/discovery.json")
+                # Allow-list public fields. Never export diagnostics or provider responses.
+                checks = {day(k): fields(v, ("at", "radar", "hot", "hf"))
+                          for k, v in discovery.get("source_checks", {}).items()}
+                for day_key, snapshot in discovery.get("hot_snapshots", {}).items():
+                    check = checks.setdefault(day(day_key), {})
+                    check.setdefault("hot", snapshot.get("status"))
+                    check["hotAt"] = snapshot.get("collected_at")
+                project(stage, rows, cache, checks=checks)
                 (stage / external).replace(output / external)
                 (stage / index).replace(output / index)
         except Exception as error:

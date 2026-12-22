@@ -1,0 +1,267 @@
+{
+  "research_types": [
+    "vision-language-action",
+    "机器人操作",
+    "动作条件化未来预测",
+    "灵巧操作",
+    "双臂协调"
+  ],
+  "abstract_zh": "近期 vision-language-action（VLA）模型利用未来预测来增强机器人操作。然而，许多现有方法从视觉语言表示预测未来观测，使动作与所导致的环境变化之间的关系仍然较为间接。我们提出 EffectVLA，一个通过动作条件化的效应预测来接地动作表示的框架。EffectVLA 不直接预测未来观测，而是从动作专家的内部表示预测动作在潜层视觉空间中造成的变化，从而显式连接动作生成与其可观测后果。这一辅助目标在推理时不增加计算开销。我们进一步通过结构化双手动作表示和成对动作精修，将 EffectVLA 扩展到高维灵巧操作。在 LIBERO、LIBERO-Plus 和 DexJoCo 上的实验展示了有竞争力的性能，并在多种泛化和灵巧操作设置中取得改进。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "语言条件下的操作策略通常用示教数据让 VLA 预测动作，但这只要求动作像专家，不要求内部动作表示编码该动作会造成的环境变化；已有未来预测多用视觉语言表示预测未来观测，动作与环境变化的关系仍较间接。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000018"
+        ]
+      },
+      {
+        "text": "双臂高维灵巧操作若把两只手压成一个大动作向量，难保留预训练动作接口，也容易丢失左右手同时刻的协调关系。",
+        "block_ids": [
+          "b000010",
+          "b000065",
+          "b000071"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把预测目标从未来绝对特征改为动作前后 DINOv2 空间特征差，并只把这个差值监督给动作专家中间表示；再加错配动作排序，迫使预测依赖具体动作。推理时丢掉该头。",
+        "block_ids": [
+          "b000009",
+          "b000037",
+          "b000043",
+          "b000046",
+          "b000055",
+          "b000056",
+          "b000060"
+        ]
+      },
+      {
+        "text": "双臂则把每只手单独成 token、加手身份嵌入，仍走预训练投影；再用 PAR 对同物理时刻两手的隐状态和初步速度预测成对残差修正。",
+        "block_ids": [
+          "b000010",
+          "b000067",
+          "b000069",
+          "b000071",
+          "b000076",
+          "b000080"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "策略基座是 PaliGemma + Gemma 动作专家，用 conditional flow matching 生成 H 步动作块：对示教动作加噪，学习把噪声速度场积分回动作。",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000030",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "视觉效应目标由冻结 DINOv2 ViT-B/14 提取当前和动作后图像的空间特征，池化成 8x8 token，取差作为 ΔZ。轻量效应预测头输入动作专家第 k 块动作 token 隐状态，输出预测 ΔZ；损失结合欧氏距离和余弦方向。",
+        "block_ids": [
+          "b000038",
+          "b000041",
+          "b000043",
+          "b000046",
+          "b000048",
+          "b000051"
+        ]
+      },
+      {
+        "text": "训练时另用低噪动作输入 tau_e 取 0 到 0.25，以保留动作信息；策略上下文 stop-gradient，使辅助梯度只更新动作专家和效应预测头。错配监督把同场景正动作与另一示教负动作喂入同一模型，要求正效应距离比负距离小一个 margin。",
+        "block_ids": [
+          "b000086",
+          "b000089",
+          "b000091",
+          "b000092",
+          "b000056",
+          "b000060",
+          "b000096"
+        ]
+      },
+      {
+        "text": "双臂把 22 维单手动作补零到 32 维，按右左交替，并加 hand identity；共享输出先得到两手的初步速度，PAR 拼接两手 LayerNorm 后的隐状态和速度，用共享 MLP 预测残差，最后去掉 padding 恢复 44 维。PAR 在采样阶段保留，效应预测头和 DINOv2 只在训练用。",
+        "block_ids": [
+          "b000065",
+          "b000067",
+          "b000069",
+          "b000072",
+          "b000074",
+          "b000076",
+          "b000078",
+          "b000080",
+          "b000082",
+          "b000083",
+          "b000099",
+          "b000100"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练目标为 flow-matching 主损失加效应损失和排序损失，权重 lambda_e/lambda_r；双臂 PAR 通过原 flow-matching 优化。论文未报告具体演示数据规模和预训练阶段细节。",
+        "block_ids": [
+          "b000096",
+          "b000098"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 四套 40 任务、每任务 50 回合的仿真评估中，EffectVLA 平均成功率 97.8%，高于最强基线 VLA-JEPA 的 97.2%。",
+        "block_ids": [
+          "b000113",
+          "b000114"
+        ],
+        "method": "EffectVLA",
+        "baseline": "VLA-JEPA",
+        "metric": "success rate",
+        "value": 97.8,
+        "baseline_value": 97.2,
+        "unit": "%",
+        "benchmark": "LIBERO",
+        "task": "四套任务平均",
+        "condition": "40 tasks, 50 episodes per task"
+      },
+      {
+        "text": "在 LIBERO-Plus 零样本迁移中，EffectVLA 从 LIBERO 训练后不加适配，在七类扰动上平均成功率 86.6%，高于 pi0.5 的 84.2%。",
+        "block_ids": [
+          "b000119",
+          "b000120"
+        ],
+        "method": "EffectVLA",
+        "baseline": "pi0.5",
+        "metric": "success rate",
+        "value": 86.6,
+        "baseline_value": 84.2,
+        "unit": "%",
+        "benchmark": "LIBERO-Plus",
+        "task": "zero-shot transfer average",
+        "condition": "trained on LIBERO, evaluated on seven perturbation categories"
+      },
+      {
+        "text": "在 DexJoCo 双臂任务的 rand-full 设置下，EffectVLA 五个双臂任务平均成功率 34.3%，高于 pi0.5 的 31.9%。",
+        "block_ids": [
+          "b000122",
+          "b000124",
+          "b000125"
+        ],
+        "method": "EffectVLA",
+        "baseline": "pi0.5",
+        "metric": "success rate",
+        "value": 34.3,
+        "baseline_value": 31.9,
+        "unit": "%",
+        "benchmark": "DexJoCo",
+        "task": "bimanual tasks average",
+        "condition": "rand-full"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "动作专家中间表示监督“动作导致的 DINOv2 特征变化”是一个轻量训练信号，适合 VLA 潜空间世界模型做动作接地；若目标是让动作 token 携带可观测后果，可用类似 delta latent 和错配排序，而不增加推理开销。",
+        "block_ids": [
+          "b000009",
+          "b000043",
+          "b000046",
+          "b000060"
+        ]
+      },
+      {
+        "text": "PAR 的“保留预训练动作头、同物理时刻拼接双手再预测残差”可迁移到多手、多操作端或分组关节的协同动作建模；前提是有预训练 per-hand projection，且需要额外约束处理物理接触。",
+        "block_ids": [
+          "b000071",
+          "b000080",
+          "b000128"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出现有效应目标由观测转移得到，可能包含相机运动、遮挡或无关场景动态，不一定完全由示教动作造成，细粒度接触动态捕捉仍是挑战。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000128"
+      ]
+    },
+    {
+      "text": "作者指出 PAR 学到跨手交互，但没有显式施加物理协调或接触约束，仍需更结构化的双手依赖表示。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000128"
+      ]
+    },
+    {
+      "text": "作者指出当前主要在仿真验证，扩展到更多环境、具身和真实操作任务是未来工作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000128"
+      ]
+    },
+    {
+      "text": "可见实验均为 LIBERO、LIBERO-Plus 和 DexJoCo 仿真基准，未给出真机部署成功率，因此对 sim-to-real 的实际收益还不能判断。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000103",
+        "b000110"
+      ]
+    },
+    {
+      "text": "正文主要报告最终性能，未给出足够消融来区分 LIBERO、LIBERO-Plus 和 DexJoCo 的提升分别来自效应预测、排序目标还是双臂 PAR；双臂结果也不能直接归因于 PAR。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000113",
+        "b000116",
+        "b000119",
+        "b000122"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "训练部分给出了基座、联合目标和梯度隔离，但未报告演示数据规模、训练或微调数据来源及具体阶段配置。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 VLA 中动作表示与动作导致视觉变化的关系，并涉及动作条件化潜空间预测和高维双臂操作策略，属于重点关注方向。",
+      "block_ids": [
+        "b000004",
+        "b000008",
+        "b000037",
+        "b000065"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "动作专家中间状态用动作前后 DINOv2 特征差监督，并用错配动作排序强化动作敏感性；推理时移除预测头。该机制可为 VLA 或潜空间世界模型提供无推理开销的动作接地辅助损失；PAR 残差也可迁移到多手或分组动作协调。迁移需依赖观测效应可见，且当前没有真机证据。",
+      "block_ids": [
+        "b000046",
+        "b000056",
+        "b000060",
+        "b000071",
+        "b000080",
+        "b000128"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25986",
+    "version": 1,
+    "input_sha256": "f5852987645d589d115d7376be7b76b7b174a8efeb92848fa8a85c30e89b1a2b"
+  },
+  "schema_version": "ohana-v61"
+}

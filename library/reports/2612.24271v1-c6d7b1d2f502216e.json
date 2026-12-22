@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "World-Action Models",
+    "机器人操作策略",
+    "表征对齐",
+    "世界模型",
+    "鲁棒性评估"
+  ],
+  "abstract_zh": "World-Action Models（WAMs）把预训练视频生成器适配到机器人操作，但像素级未来预测会把动作引起的视觉变化与和动作无关的场景外观耦合在一起，使控制在视觉分布偏移下变得脆弱。将策略与未来静态表征（如语义特征或几何特征）对齐，可以提供另一种监督来源，但这些表征仍可能保留无关背景信息。我们提出 DRAWAM，通过 Dynamic Representation Alignment 将物理动态与视觉外观解耦。DRAWAM 使用可学习的 action queries 预测由预训练 Unified Latent Action Model（UniLAM）提供的 latent action targets。UniLAM 把语义和几何变化整合到单一 latent action space 中用于对齐，为策略提供全面且鲁棒的动态引导。实验表明，DRAWAM 在标准 LIBERO benchmark 上取得较强的 in-distribution 性能，并在 LIBERO-Plus 和真实机器人部署上展现鲁棒的 zero-shot OOD generalization。具体而言，DRAWAM 在 LIBERO-Plus 上达到 83.7% 的平均成功率，较 Fast-WAM-Joint 基线提升 9.7 个百分点。代码将发布。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "WAMs 常把预训练视频生成器预测的未来画面作为中间监督，再驱动动作生成。问题在于未来像素同时包含动作造成的物体位移和光照、背景等无关变化；视觉分布一偏移，动作流容易把外观扰动误当成动态线索。",
+        "block_ids": [
+          "b000006"
+        ]
+      },
+      {
+        "text": "作者进一步指出，即便改为对齐未来语义或几何特征，目标仍是某一刻的状态，可能保留无关背景。DRAWAM 因此把监督改成“观察到观察的过渡”，用 latent action 聚焦场景如何变化。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 Fast-WAM 用未来视频 latent 或静态 DINO/DA3 特征对齐。DRAWAM 把监督对象换成统一的动态过渡：在 Action DiT 动作 token 前加可学习查询，预测 32 维 latent transition；target 由先训好的 UniLAM 提供，UniLAM 将 DINOv3 语义变化和 DA3 几何变化压入同一 latent code。这样动作流不再被未来画面渲染牵住，而是学习动态瓶颈。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000012",
+          "b000029",
+          "b000035"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "策略侧基于 Fast-WAM：输入当前观察和语言指令，Action DiT 用 flow matching 去噪动作，Video DiT 预测视觉 latent。DRAWAM 在动作 token 前放可学习查询，按相机和采样间隔分配；LIBERO 配置中 32 步 action chunk、Δ=4、双相机，共 16 个目标。查询只看当前帧视觉 token，并与动作 token 双向交互，最后经线性头输出 transition 预测。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000028",
+          "b000029"
+        ]
+      },
+      {
+        "text": "目标侧先训 UniLAM。DINOv3 和 DA3 抽语义、几何 patch 特征，一个 QFormer 式查询聚合两帧两模态，得到 32 维变分 latent。两个解码器必须用同一个 latent 重建未来语义和未来几何特征，再加辅助头预测末端执行器状态变化。UniLAM 冻结后，posterior mean 成为对齐 target，用 cosine loss 监督查询。",
+        "block_ids": [
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000032"
+        ]
+      },
+      {
+        "text": "总 loss 是 flow matching 加 alignment loss。推理有两类：DRAWAM-uncond 只去噪动作，DRAWAM 联合去噪视觉 latent 和动作；推理都不需要 UniLAM 或未来观察。",
+        "block_ids": [
+          "b000032",
+          "b000044",
+          "b000045",
+          "b000061"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座为 Wan2.2-5B VideoDiT，策略在 Fast-WAM 框架上训练。LIBERO 用标准 40 任务、2000 条专家演示，8 张 H100、有效 batch 64；真实机器人每任务采 80 条标准轨迹。UniLAM 用 DINOv3/DA3 编码的相邻帧观察对预训练后冻结。",
+        "block_ids": [
+          "b000050",
+          "b000061",
+          "b000055",
+          "b000028",
+          "b000035"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在标准 LIBERO 四个 suite、每任务 50 次 rollout 的 ID 评估中，DRAWAM 平均成功率 98.7%，高于 Fast-WAM-Joint 98.0%，LIBERO-Long 为 98.6% 对 95.6%（均为 %）。",
+        "benchmark": "LIBERO",
+        "task": "标准 LIBERO 四个任务 suite",
+        "metric": "average success rate",
+        "method": "DRAWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 98.7,
+        "baseline_value": 98.0,
+        "unit": "%",
+        "condition": "每任务 50 次 rollout，四个 suite 平均",
+        "block_ids": [
+          "b000050",
+          "b000063",
+          "b000064"
+        ]
+      },
+      {
+        "text": "在 LIBERO-Plus zero-shot OOD 评估中，DRAWAM 平均成功率 83.7%，高于 Fast-WAM-Joint 74.0%；DRAWAM-uncond 为 79.8%，高于 Fast-WAM 71.8%（均为 %）。",
+        "benchmark": "LIBERO-Plus",
+        "task": "标准 LIBERO 数据训练后的零样本 OOD 泛化",
+        "metric": "average success rate",
+        "method": "DRAWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 83.7,
+        "baseline_value": 74.0,
+        "unit": "%",
+        "condition": "未在 LIBERO-Plus 扰动数据上微调，两个随机种子平均",
+        "block_ids": [
+          "b000051",
+          "b000065",
+          "b000066"
+        ]
+      },
+      {
+        "text": "UR5 两项抓放任务下，蓝/紫光使 Fast-WAM-Joint 从 85.0% 降到 45.0% 和 32.5%，DRAWAM 为 82.5% 和 70.0%；三种光照平均 81.7% 对 54.2%（均为 %）。",
+        "benchmark": "real-world UR5 manipulation",
+        "task": "香蕉到绿盒、橙子到白盒",
+        "metric": "success rate",
+        "method": "DRAWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 81.7,
+        "baseline_value": 54.2,
+        "unit": "%",
+        "condition": "正常白灯与蓝、紫 LED 光照三种条件平均，两任务平均",
+        "block_ids": [
+          "b000055",
+          "b000071",
+          "b000073"
+        ]
+      },
+      {
+        "text": "换未见条纹桌布时，Fast-WAM-Joint 为 32.5% 和 37.5%，DRAWAM 为 75.0% 和 77.5%；三种条件平均 81.7% 对 51.7%（均为 %）。",
+        "benchmark": "real-world UR5 manipulation",
+        "task": "香蕉到绿盒、橙子到白盒",
+        "metric": "success rate",
+        "method": "DRAWAM",
+        "baseline": "Fast-WAM-Joint",
+        "value": 81.7,
+        "baseline_value": 51.7,
+        "unit": "%",
+        "condition": "正常蓝色桌面与两种未见条纹桌布三种条件平均，两任务平均",
+        "block_ids": [
+          "b000055",
+          "b000071",
+          "b000074"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "用前后观察差的压缩 latent 代替未来状态预测，可迁移到 VLA/世界模型中，作为策略辅助监督，帮助在视频生成先验强但外观干扰大的场景里隔离动作相关变化。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000032"
+        ]
+      },
+      {
+        "text": "多模态 transition 先在 teacher 里融合、再给 policy 单一目标，可用于多模态动作表示设计，避免下游同时优化多个 latent target；前提是有可靠特征和观察对。",
+        "block_ids": [
+          "b000035",
+          "b000038",
+          "b000080"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "主要研究问题是 World-Action Models 在视觉分布偏移下的鲁棒策略学习，直接涉及具身基础模型、世界模型辅助监督和机器人操作策略。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000010"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制是可学习查询预测统一的 semantic/geometric latent transition，以动态过渡目标替代未来状态特征。该机制可能迁移到 VLA、世界模型驱动策略、动作条件视频生成中需要隔离动作相关变化和背景外观的问题。",
+      "block_ids": [
+        "b000029",
+        "b000035",
+        "b000038",
+        "b000080"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "真实实验只覆盖 UR5 上的两个简单抓放任务、两种光照和两种纹理，每种 20 次 rollout；对长时程操作、多物体场景和其他机器人本体没有给出证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000073",
+        "b000074"
+      ]
+    },
+    {
+      "text": "RoboTwin clean-to-random 中 DRAWAM 提升有限，FastWAM + DRAWAM random 成功率仅 3.6%，说明该机制能改善鲁棒性但不等于解决复杂域随机化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000068",
+        "b000069"
+      ]
+    },
+    {
+      "text": "方法依赖 DINOv3/DA3 和 UniLAM 的目标质量；若 teacher 编码器在特定场景失效，正文未分析对齐目标会如何退化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000035",
+        "b000036"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.24271",
+    "version": 1,
+    "input_sha256": "be7a09e90a61d2f4d2913b240297731a497e65f1b72fb793aac02399c66ac8bc"
+  },
+  "schema_version": "ohana-v61"
+}

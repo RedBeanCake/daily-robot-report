@@ -1,0 +1,248 @@
+{
+  "research_types": [
+    "人形机器人运动跟踪",
+    "本体感知世界模型",
+    "执行器系统辨识",
+    "策略离线适配",
+    "Sim-to-real 硬件退化诊断"
+  ],
+  "abstract_zh": "基于世界模型的人形全身动作跟踪策略如今可在单张 GPU 上训练，但它们的动力学模型依赖特权仿真状态，无法在机载侧用于诊断延迟、硬件磨损或未建模负载。我们提出 ShadowMimic，将一个本体感知全身运动跟踪策略与一个冻结的本体感知动力学预测器配对，后者在两个时间尺度上重复使用：在线延迟补偿，以及从短时机上日志中盲辨识执行器特性，无需动作捕捉、力矩传感器或仿真 rollout。利用辨识得到的执行器特性进行离线策略适配后，我们研究哪些动力学误差对闭环控制真正重要。在两个对比鲜明的仿真受控对象上，结构化物理代理模型尽管单步预测误差更高，闭环完成率仍高于学习到的残差 MLP。在六个族外仿真受控对象上，适配能在执行器和惯性不匹配时恢复与 oracle 之间完成率差距的大部分（但 stance slip 恢复有限），而在低地面摩擦下没有可检测的恢复。仅用 1 个队列位条件化训练期世界模型，即可恢复大部分同时条件化世界模型与 critic 的收益，且不增加 actor 输入。在背负未建模胸部负载的物理 Unitree G1 上，从无关舞蹈日志中做盲辨识，使一份适配后的策略能够在带载踢腿中避免安全停止，同时保留空载执行能力；并在腿部增益严重衰减的交替配对试验中降低关节跟踪误差。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "基于世界模型的人形全身动作跟踪可在单卡训练，但动力学模型常依赖仿真里的特权状态。硬件部署后，指令与实测电机响应可能不一致；模型难以在机器人机载侧解释偏差，也难以区分瞬时延迟造成的误差与执行器老化、附加质量造成的持续失配。",
+        "block_ids": [
+          "b000007",
+          "b000009"
+        ]
+      },
+      {
+        "text": "在线补偿和策略微调都依赖预测响应与实测响应之差，但需要解决三个耦合问题：哪种动力学代理对闭环控制有用、低阶执行器空间适配能否跨物理族、以及离线适配如何在混入名义环境时不损伤原本跟踪。",
+        "block_ids": [
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是用特权世界模型做模型基强化学习，或依赖动捕、力矩传感器、仿真交互来在线辨识执行器。作者把关键一步改为训练一个只依赖本体观测、与特权训练模型分离的冻结影子预测器：它同时用于 50 Hz 在线延迟补偿和短日志盲执行器辨识，再把辨识出的低阶执行器曲线用于离线微调。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000011"
+        ]
+      },
+      {
+        "text": "适配时优先使用结构化低阶物理代理，而不是单步拟合误差最低的神经网络残差；同时给训练期世界模型和 critic 增加一个离散队列标签，区分适配域和名义域，但部署 actor 仍不接收这个额外输入。",
+        "block_ids": [
+          "b000011",
+          "b000046",
+          "b000057"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "策略输出先变成关节目标，再与当前关节角相减，得到相对 PD 弹簧形变，使在线补偿和离线辨识在同一物理量上。机上 actor 只用 44 维本体感知观测，包括 IMU 角速度、投影重力、关节偏移和筛选后的关节速度；根位置、全局速度和关键体状态只在训练时供世界模型与 critic 使用。",
+        "block_ids": [
+          "b000015",
+          "b000018",
+          "b000020",
+          "b000021"
+        ]
+      },
+      {
+        "text": "第一阶段训练一个不依赖动作参考的世界模型和残差 actor：世界模型用四模式足底接触组合预测状态增量，策略在 16 步想象轨迹上优化，critic 额外读取关节、限位、关键体和根状态等跟踪误差，给姿态误差提供更直接的梯度。第二阶段冻结第一阶段策略，用名义仿真扰动数据校准小型本体预测器，再用轻量循环网络根据预测残差输出有界偏转修正，处理 50 Hz 控制环中的延迟。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000030",
+          "b000032",
+          "b000037"
+        ]
+      },
+      {
+        "text": "第三阶段复用同一冻结预测器，但只从短时机上日志辨识每关节 7 类执行器参数和整数延迟，不依赖力矩传感器或仿真交互。辨识结果带 ±8% 扰动注入仿真，只做 500 次策略微调；同时混入 30% 名义环境，并给世界模型和 critic 加训练期队列位，以保住空载跟踪能力。",
+        "block_ids": [
+          "b000040",
+          "b000045",
+          "b000046"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主要训练对象是 Unitree G1 的 21 个受控关节，动作数据为 1200 条 AMASS，按受试者切分为 train600、val300 和 test300，另在第二套自定义 21 关节人形上复训。第一阶段联合训练 actor、世界模型和 critic；第二阶段的冻结影子预测器用名义仿真扰动数据校准；第三阶段从 val300 取 64 条日志共 76.8 秒做盲辨识，再做 500 次 Real-to-Sim 微调。",
+        "block_ids": [
+          "b000032",
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000049"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 AMASS test300 的零特权协议下，ShadowMimic 6k 的 tracking return R 为 0.868，高于 BlinkMimic 的 0.812；完成率 95.4% 与 BlinkMimic 的 95.8% 接近，joint-limit violation rate 为 0.27。",
+        "block_ids": [
+          "b000051",
+          "b000053"
+        ],
+        "baseline": "BlinkMimic",
+        "baseline_value": 0.812,
+        "benchmark": "AMASS test300",
+        "condition": "零特权协议，6k 训练，三种子",
+        "method": "ShadowMimic 6k",
+        "metric": "tracking return R",
+        "task": "whole-body motion tracking",
+        "unit": null,
+        "value": 0.868
+      },
+      {
+        "text": "在 test300 注入 40 ms 执行延迟时，Stage I+II 的完成率为 92.7±0.6%，高于 Stage I 单独使用的 88.9%，也高于 delay-matched Blink+Delay 的 81.1%。",
+        "block_ids": [
+          "b000052"
+        ],
+        "baseline": "delay-matched Blink+Delay",
+        "baseline_value": 81.1,
+        "benchmark": "AMASS test300 + 40 ms delay",
+        "condition": "三种子",
+        "method": "ShadowMimic Stage I+II",
+        "metric": "completion rate SR",
+        "task": "delayed humanoid motion tracking",
+        "unit": "%",
+        "value": 92.7
+      },
+      {
+        "text": "在六个族外受控对象中，严重力矩延迟 plant 的 Stage I 完成率只有 26.1%，通用 actuator DR 为 44.0%；F0-ID 达到 94.2%，与 Oracle 的 94.1% 基本相当。",
+        "block_ids": [
+          "b000062",
+          "b000064",
+          "b000067"
+        ],
+        "baseline": "Oracle",
+        "baseline_value": 94.1,
+        "benchmark": "OOF Torque Lag Severe",
+        "condition": "test300，out-of-family plant",
+        "method": "F0-ID",
+        "metric": "completion rate SR",
+        "task": "out-of-family hardware mismatch",
+        "unit": "%",
+        "value": 94.2
+      },
+      {
+        "text": "物理 Unitree G1 背负 4.5 kg 前胸负载时，只用无关舞蹈日志盲辨识并加入 Mix-30% 与 1-bit 队列条件的策略，4/4 次带载踢腿成功且无安全停止；Stage I 为 3/4，纯 F0 低阶模型为 2/4，同一 checkpoint 空载仍有 5/5 次成功。",
+        "block_ids": [
+          "b000075",
+          "b000076",
+          "b000078"
+        ],
+        "baseline": "Stage I zero-shot",
+        "baseline_value": 3,
+        "benchmark": "physical Unitree G1, 4.5 kg chest payload",
+        "condition": "F0 + Mix-30% + 1-bit，舞蹈日志盲辨识",
+        "method": "ShadowMimic Stage III adapted policy",
+        "metric": "loaded kick success",
+        "task": "physical roundhouse kicks under payload",
+        "unit": "/4",
+        "value": 4
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "一个值得迁移的机制是把冻结低维本体预测器同时用于在线残差补偿和离线参数辨识。对于需要机载自我校准的策略，只要延迟、增益衰减或负载仍主要表现为关节响应偏移，短时日志就能转成微调用的物理执行器模型，而不需要动捕、力矩传感器或仿真交互。",
+        "block_ids": [
+          "b000009",
+          "b000032",
+          "b000040",
+          "b000045"
+        ]
+      },
+      {
+        "text": "另一个是 1-bit 队列条件只进世界模型和 critic、不进 actor。在混合不同执行器或负载域做适配时，这个设计可以避免模型把两个域的动力学平均掉，又保持部署策略输入简单；对混合数据微调、跨硬件策略适配和需要保留名义性能的场景可能有用。",
+        "block_ids": [
+          "b000046",
+          "b000069",
+          "b000071"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：执行器空间辨识在躯干负载下只能部分恢复 stance slip，低地面摩擦条件下没有可检测的完成度或滑动改善，说明把失配投影到关节响应无法覆盖接触约束变化。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000066",
+        "b000080"
+      ]
+    },
+    {
+      "text": "作者自述：H=16 开环代理筛选在执行器磨损下能改善模型排序，但在惯性负载结构失配下仍不可靠，不能作为通用选择规则。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000058",
+        "b000080"
+      ]
+    },
+    {
+      "text": "作者自述：实机负载测试因带载行走触发停止，只保留静止踢腿且重复次数有限；Stage III 适配是离线过程，约需 20 分钟。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000076",
+        "b000080"
+      ]
+    },
+    {
+      "text": "从全文看，核心证据主要来自 Unitree G1 全身跟踪和受控增益退化实验；第二套自定义人形只说明可部署性，缺少跨具身、跨任务规模的闭环泛化证据。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000049",
+        "b000074"
+      ]
+    },
+    {
+      "text": "部分关键消融为单种子，混域 1-bit 队列结论依赖有限的 AMASS test300 与六个族外受控对象，尚未覆盖更宽的任务分布和硬件组合。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000051",
+        "b000062",
+        "b000069"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文的核心问题是把世界模型式人形跟踪策略的离线特权动力学改造成可机载复用的本体感知预测器，并用于延迟补偿、执行器辨识和策略适配；这直接落在人形 embodied policy、世界模型、策略学习和 Sim-to-real 适配的交叉方向。",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000011",
+        "b000040"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出两个可迁移机制：单一冻结本体感知预测器同时支撑在线补偿与 rollout-free 执行器辨识；训练期 1-bit cohort conditioning 只作用于世界模型和 critic 而不污染 actor。它们可迁移到具身策略的机载自我校准、混合域世界模型微调和硬件退化适配；合理性来自文中 76.8 秒短日志辨识、六个族外受控对象恢复 oracle 差距大部分、以及混域消融中世界模型单独条件化带来主要收益。",
+      "block_ids": [
+        "b000009",
+        "b000040",
+        "b000046",
+        "b000059"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29589",
+    "version": 1,
+    "input_sha256": "a2d99b8b5526909a1fa9f00419d1f955eb4bc0accec3bbab097190d9cbfec62d"
+  },
+  "schema_version": "ohana-v61"
+}

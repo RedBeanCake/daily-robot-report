@@ -1,0 +1,232 @@
+{
+  "research_types": [
+    "具身操作策略",
+    "Agent 自主进化",
+    "weight-space programming",
+    "视觉运动策略",
+    "LIBERO",
+    "真实机器人实验"
+  ],
+  "abstract_zh": "开发可靠的机器人操作策略需要人工投入来收集演示、重置场景并诊断部署失败。ManiCycle 在任务和工作站配置完成后自主运行这一循环。一个编程 agent 开发任务程序和重置程序，收集经过验证的演示，训练初始视觉运动策略。它利用 rollout 证据，选择是用有针对性的演示微调，还是直接编辑权重，然后在闭环试验中评估所得策略。在 17 个 LIBERO 任务的留出起始状态上，初始 ACT（R1）的成功率从 64.52% 上升到一轮 ManiCycle 更新（R2）后的 79.57%，再到两轮（R3）后的 84.68%；相比之下，使用随机起点演示的 ACT 为 74.19%。在真实硬件上，权重编辑使杯子递接成功率从 15.4% 提升到 76.9%，使碗放置从 69.2% 提升到 84.6%。对于投币任务，使用 20 个演示时成功率从 0% 提升到 38.5%，使用 40 个演示时从 53.8% 提升到 92.3%，使用 60 个演示时从 92.3% 提升到 100%。网站为 https://manicycle.github.io/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文要解决的是机器人操作策略从采数、训练到部署改进整条流程仍高度依赖人工的问题。作者想让人类配置好任务和工作站后，研究 agent 自己写操作与 reset 程序、收集合格演示、训练 ACT 策略、观察失败 rollout，并决定下一步是补数据还是改策略。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "已有方法要么还需要人在硬件现场指导、评估或 reset，要么在仿真里重建失败状态来收集纠正数据，因此改进效果会受到仿真与真实接触差异影响。另一些失败并不适合靠大量新演示解决，比如策略反复在同一类动作上输出错误。",
+        "block_ids": [
+          "b000008",
+          "b000017",
+          "b000026",
+          "b000049"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 coding agent 生成操作程序、收集演示并训练局部策略，随后用 DAgger 式纠正数据继续改进。ManiCycle 的关键改动是把失败归因分成两条更新路径：如果失败显示某个起点或状态缺监督，就补采通过验证的演示；如果失败显示策略本身存在可复现的动作输出错误，就直接编辑 ACT 权重，并先用录好的观测检查编辑后果，再上闭环测试。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000043",
+          "b000045",
+          "b000048",
+          "b000052"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "配置阶段，agent 用工作站观测和物体尺寸建数字孪生，生成任务程序与 reset 程序，在仿真中检查碰撞和布局扰动，再到硬件上逐段调试。物体位姿来自 FoundationPose 的 RGB-D 跟踪，程序据此生成物体相对目标；只有任务完成且记录合格的轨迹才进入演示集。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000034",
+          "b000035"
+        ]
+      },
+      {
+        "text": "策略训练使用 ACT，输入 RGB 图像和本体状态，预测一段绝对关节和夹爪目标，并以带掩码的 L1 动作重建损失优化；不同任务的动作维度分别为 16、8 或 6。部署时 runtime 会检查 checkpoint 是否复现训练侧动作，再执行策略并记录起点、命令和结果。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000040"
+        ]
+      },
+      {
+        "text": "失败后，agent 将失败轨迹与邻近成功轨迹比较，定位第一个可见偏差：若某个起点缺示范，就按 DAgger 思路从失败关联状态重采或让教师接管，生成通过筛选的纠正演示，从父 checkpoint 微调；若是可复现动作输出错误，则改用 weight-space programming。",
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "权重编辑只动动作头相关行和偏置，利用固定 decoder 特征下线性变化预测动作差异，先加载到录好的输入序列上验证，再在配对起点上做闭环评估。候选通过净成功变化和开发集预设标准进入下一代；最终测试使用冻结 checkpoint 的 held-out starts 或硬件 trial。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000052",
+          "b000054",
+          "b000055",
+          "b000056"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主策略基座是 ACT。初始训练数据是 agent 在真实工作站采集并通过任务谓词和记录检查的轨迹。LIBERO 用于多任务闭环评测，硬件实验在 dual xArm 和 LeRobot SO-101 上进行，投币任务明确给出了 20、40、60 个演示的不同训练规模。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000038",
+          "b000040",
+          "b000061",
+          "b000076",
+          "b000079",
+          "b000080"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 17 个 LIBERO 任务、372 个 held-out test starts 上，初始 ACT R1 成功率 64.52%，一轮 ManiCycle 更新为 79.57%，两轮后为 84.68%；使用随机起点扩数据的 ACT 为 74.19%。",
+        "benchmark": "LIBERO",
+        "task": "17 个任务上的闭环操作",
+        "metric": "success rate",
+        "method": "ManiCycle R3",
+        "value": 84.68,
+        "baseline": "ACT with random-start demonstrations",
+        "baseline_value": 74.19,
+        "unit": "%",
+        "condition": "held-out test starts",
+        "block_ids": [
+          "b000041",
+          "b000063",
+          "b000064",
+          "b000067"
+        ]
+      },
+      {
+        "text": "在 dual xArm 双臂杯子递接上，13 个配对起点中直接权重编辑把成功率从 15.4% 提升到 76.9%。",
+        "benchmark": "dual xArm hardware",
+        "task": "bimanual cup handover",
+        "metric": "success rate",
+        "method": "weight-edited ACT",
+        "value": 76.9,
+        "baseline": "parent ACT policy",
+        "baseline_value": 15.4,
+        "unit": "%",
+        "condition": "13 paired starts",
+        "block_ids": [
+          "b000077"
+        ]
+      },
+      {
+        "text": "在 LeRobot SO-101 投币任务上，使用 40 个演示训练初始 ACT 后，13 次试验中插入成功率从 53.8% 提升到 92.3%。",
+        "benchmark": "LeRobot SO-101 hardware",
+        "task": "coin pickup and insertion",
+        "metric": "insertion success rate",
+        "method": "weight-edited ACT",
+        "value": 92.3,
+        "baseline": "ACT trained with 40 demonstrations",
+        "baseline_value": 53.8,
+        "unit": "%",
+        "condition": "40 demonstrations, 13 trials",
+        "block_ids": [
+          "b000079",
+          "b000081"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "权重编辑机制可用于 VLA 或 ACT 类策略的部署后纠错：当失败表现为动作头输出方向性错误，且有录制输入可回测时，修改少量动作头权重可能比补采集演示更快，适合小样本、重复失败和测试时自适应场景。",
+        "block_ids": [
+          "b000049",
+          "b000050",
+          "b000052"
+        ]
+      },
+      {
+        "text": "用失败与成功 rollout 的差异来决定走补数据还是改权重，并用配对起点净变化选择 checkpoint，这种证据分层可用于机器人 Agent harness 的自动策略更新与评估，但前提是任务 verifier 可靠、起点能复现或配对。",
+        "block_ids": [
+          "b000043",
+          "b000045",
+          "b000048",
+          "b000054",
+          "b000056"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "系统仍依赖预先配置的任务说明、成功谓词、reset 检查和数字孪生；对开放式长任务或未明确定义完成条件的任务，这些环节本身需要额外工程。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000009",
+        "b000030",
+        "b000040"
+      ]
+    },
+    {
+      "text": "权重编辑主要处理可复现的动作输出错误；如果失败来自感知误差、动力学改变、程序接口或执行链路，正文未给出自动修复方案。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000043",
+        "b000049"
+      ]
+    },
+    {
+      "text": "硬件评估规模较小，多数任务或条件只有 13 个配对起点或试验，因此结果更支持机制有效，不能直接外推到宽泛机器人任务族。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000079",
+        "b000081"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理具身操作策略的自主采数、训练、部署失败诊断与策略更新，涉及 Agent 系统、策略学习、数据评估和真实机器人闭环改进，属于重点关注方向中的核心问题。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000010"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出用 rollout 证据在补演示和 ACT 权重编辑之间选择，并用录观测预测编辑效果、在配对起点上评估净变化；该机制可迁移到 VLA 或视觉运动策略的测试时纠错与小样本自适应，因为动作头可定位、可回测时能减少人工数据采集，但迁移需要可靠任务 verifier 和可复现状态，正文已在 ACT 上给出硬件初步支持。",
+      "block_ids": [
+        "b000043",
+        "b000048",
+        "b000050",
+        "b000052",
+        "b000054"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.30834",
+    "version": 1,
+    "input_sha256": "a12843913de9614e911073c4d6cee40fbca7284ea49de013e13936b2e8bf49d5"
+  },
+  "schema_version": "ohana-v61"
+}

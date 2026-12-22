@@ -1,0 +1,255 @@
+{
+  "research_types": [
+    "VLA",
+    "具身基础模型",
+    "latent action 学习",
+    "机器人操作",
+    "视频预训练"
+  ],
+  "abstract_zh": "为了协助人类并代替他们完成任务，机器人必须能够在多样化的真实环境中可靠地操作。尽管 vision-language-action（VLA）模型在迈向通用机器人操作方面取得了令人期待的结果，但它们需要大规模带动作标签的数据，而这类数据仍然昂贵。我们提出 GLA，一个在 14.1k 小时异构视频上使用 latent action supervision 预训练的 VLA 模型。为此，我们开发了 MVP-LAM v2，它是 MVP-LAM 的扩展，能够从异构视频中提取有效的训练信号。MVP-LAM v2 以无监督方式学习任务相关且视角一致的 latent action，并用于联合训练 GLA 的 latent action prediction 和 robot action prediction。大量实验表明，GLA 取得了强劲的任务特定性能，并在 out-of-distribution 条件下提升了泛化能力。尤其值得注意的是，GLA 在训练期间未见过的任务和场景中零样本评估时，无需任务特定微调，也优于先前提出的 generalist models。我们发现，来自 MVP-LAM v2 的有效 latent action supervision，以及超出机器人演示的大规模预训练，是 GLA 强泛化性能的关键。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "VLA 模型要成为能跨场景使用的通用操作策略，通常需要大规模带关节或末端位姿标签的机器人演示；这些演示依赖遥操作、专用设备和人工整理，采集成本高。人类视频虽然多样且易得，但没有统一动作标签，若用手部追踪或运动重定向补标签，又会绑定具体本体，难以直接扩展到异构视频。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000017"
+        ]
+      },
+      {
+        "text": "已有 latent action 方法能从视频变化中学出离散动作表示，但在异构视频里容易把相机移动、背景变化等无关内容编码进去；同时直接让 VLM 拟合机器人连续动作，可能破坏其预训练视觉语言能力。本文要解决的是怎样从异构视频中稳定抽出动作相关、跨视角一致的监督，并让 VLA 利用这种监督提高真实操作泛化。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000019",
+          "b000020",
+          "b000046"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的路线是 MVP-LAM/UniVLA 类方法用无监督 latent action 替代动作标签，再用它预训练 VLA；本文保留这一思路，但把 latent action 学习改造成 MVP-LAM v2，并把它接到 GLA 的联合训练里。",
+        "block_ids": [
+          "b000009",
+          "b000019",
+          "b000046"
+        ]
+      },
+      {
+        "text": "具体改动是：用 view-summarizing 结构把多视角变化中的共享动作部分和视角残差分开，再让 VLM 预测这些离散 latent action，action expert 只负责有标签机器人数据的连续动作 flow matching。这样，人类视频也能提供统一运动监督，机器人数据负责可执行控制。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000046",
+          "b000048",
+          "b000063"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "MVP-LAM v2 先以冻结 DINOv2 提取视频帧特征。第一阶段对每个视角学习一个 task-irrelevant latent action ξ：编码相邻帧变化并条件于任务语言，用 VQ 离散化，再让解码器重建下一帧。第二阶段冻结这一 codebook 和查询，编码器另产生 view-specific latent z_v；随后通过 self-attention 和一个 learnable query 把不同视角的 z_v 汇总成共享 z_t，并用当前帧、z_t 和 ξ_v 重建所有视角。这样共享 z_t 要解释跨视角一致的变化，视角残差则由 ξ_v 吸收。",
+        "block_ids": [
+          "b000022",
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000039",
+          "b000040"
+        ]
+      },
+      {
+        "text": "GLA 使用 Qwen3.5-4B 作为 VLM，输入多视角图像、语言指令和 robot state，输出隐藏特征。预训练时，VLM 的词表加入 latent action token，学习自回归预测由 frozen MVP-LAM v2 生成的 4 个离散 token，每个 token 从 16 个 code 中选择。这个 loss 应用于机器人和人类视频，让没有动作标签的视频也参与动作相关监督。",
+        "block_ids": [
+          "b000044",
+          "b000045",
+          "b000056",
+          "b000057",
+          "b000058",
+          "b000059",
+          "b000060",
+          "b000063"
+        ]
+      },
+      {
+        "text": "连续动作由 flow-matching DiT action expert 生成。机器人动作统一放进 60 维向量，不同本体占用不同维度槽位，用 mask 标出有效维度；状态向量类似为 66 维。模型一次预测 16 步 action chunk，训练时在机器人数据上用 masked MSE 拟合噪声到动作的速度场。推理时从随机噪声开始，用 4 个 Euler step 积分出动作。整体训练目标是 latent action 预测损失和 robot action flow matching 损失共同优化。",
+        "block_ids": [
+          "b000045",
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052",
+          "b000053",
+          "b000054",
+          "b000062",
+          "b000063"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "GLA 的基座是 Qwen3.5-4B VLM 与 flow-matching DiT action expert。预训练和 MVP-LAM v2 使用 14.1k 小时异构机器人和人类视频，正文称约为 MVP-LAM 所用 312k trajectories 的 10 倍。机器人数据用 URDF 和运动学模型统一成 delta end-effector pose 与 absolute joint positions，并写入共享状态/动作空间。由于机器人标注语言较少，正文说明用 Qwen3.8-27B 生成原子动作描述和祈使式指令，作为预训练语言输入。",
+        "block_ids": [
+          "b000044",
+          "b000048",
+          "b000065",
+          "b000066",
+          "b000067"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-Plus 的 OOD 泛化评测中，GLA 的任务成功率为 92.9%，高于 MolmoAct2 的 88.5%。",
+        "block_ids": [
+          "b000041",
+          "b000075",
+          "b000077"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "metric": "任务成功率",
+        "task": "OOD generalization",
+        "condition": "在标准 LIBERO 训练集微调后直接评测，不做 benchmark 特定微调",
+        "value": 92.9,
+        "unit": "%",
+        "baseline": "MolmoAct2",
+        "baseline_value": 88.5
+      },
+      {
+        "text": "在 RoboLab-120 零样本评测中，GLA 成功率为 29.2%，高于 π0.5 的 28.0%。",
+        "block_ids": [
+          "b000041",
+          "b000075",
+          "b000077"
+        ],
+        "benchmark": "RoboLab-120",
+        "metric": "任务成功率",
+        "task": "zero-shot generalization",
+        "condition": "不做任务特定微调",
+        "value": 29.2,
+        "unit": "%",
+        "baseline": "π0.5",
+        "baseline_value": 28.0
+      },
+      {
+        "text": "在真实机器人 held-out zero-shot 评测中，GLA 经过约 300 小时 AI Worker 多任务 post-training 后，在四个未微调任务上平均 task progress 为 80%，作者报告高于所比较的 generalist policies。",
+        "block_ids": [
+          "b000094",
+          "b000095",
+          "b000096",
+          "b000097",
+          "b000098",
+          "b000099",
+          "b000101"
+        ],
+        "benchmark": "real-world held-out tasks",
+        "metric": "task progress",
+        "task": "zero-shot manipulation",
+        "condition": "四个 held-out 任务、无任务特定微调",
+        "value": 80,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "MVP-LAM v2 的 view-summarizing 层可迁移到多相机视频的世界模型或机器人动作学习：先让每个视角保留自己的残差 latent，再聚合成共享动作 latent，并用多视角重建约束它。这样能在缺少精确动作标签时得到更稳的运动相关表示。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "GLA 把 VLM 的 latent action 预测和 DiT 的连续动作预测解耦，适合 VLA 在标签稀缺场景 scaling：用 latent action teacher 给无标签视频生成 token 监督，只让 action expert 消化带标签机器人数据；前提是 latent action 能过滤视角噪声并保留控制相关变化。",
+        "block_ids": [
+          "b000040",
+          "b000046",
+          "b000062",
+          "b000105"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：GLA 的效果依赖 latent action 质量；若 latent action 没有保留动作相关信息，继续扩展 VLA 训练未必提升。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    },
+    {
+      "text": "作者还提到，尽管重标注增加了语言多样性，GLA 在非英语指令等未覆盖语言上仍表现不佳。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    },
+    {
+      "text": "从正文结果看，RoboLab-120 零样本成功率仅 29.2%，真实 zero-shot 平均 task progress 80% 也依赖约 300 小时 post-training；这说明相对泛化有提升，但绝对鲁棒性仍需更多验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000041",
+        "b000077",
+        "b000101"
+      ]
+    },
+    {
+      "text": "MVP-LAM v2 第二阶段依赖每个 episode 有多个同步视角来构造共享 z_t；如果只有无多相机的人类视频，这一跨视角一致性目标不能直接使用，可能限制其数据覆盖。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000022",
+        "b000034"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是 VLA 模型从异构视频学习机器人操作，涉及 latent action、视频预训练、动作预测与真实世界泛化，直接命中具身基础模型和策略学习重点方向。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000010",
+        "b000011",
+        "b000046"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体可借鉴机制包括 MVP-LAM v2 的多视角共享 latent action 分离和重建，以及 VLM 预测 latent token、DiT 预测连续动作的解耦训练。前者可用于多相机视频动作表征和 world model 中的动作条件建模；后者可在动作标签稀缺时扩大 VLA 预训练规模。迁移逻辑清晰，但其他领域的迁移尚未被本文验证。",
+      "block_ids": [
+        "b000034",
+        "b000035",
+        "b000036",
+        "b000037",
+        "b000046",
+        "b000062",
+        "b000105"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.18079",
+    "version": 2,
+    "input_sha256": "814658d62fe47b3bf766c20f7f4a99e844266cccbdff9ad54a23399769315a8c"
+  },
+  "schema_version": "ohana-v61"
+}

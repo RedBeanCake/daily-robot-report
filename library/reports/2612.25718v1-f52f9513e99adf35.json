@@ -1,0 +1,206 @@
+{
+  "research_types": [
+    "LLM Agent",
+    "机器人形态设计",
+    "工具调用与搜索",
+    "Benchmark",
+    "具身设计优化"
+  ],
+  "abstract_zh": "在存在硬有效性约束和昂贵评估的情况下，设计高性能对象仍然困难。基于 LLM 的方法常常在低层设计编辑上消耗大量 token，而专用优化器通常需要离线数据收集和模型训练。我们提出 DesignAgent，一种模型无关的 agentic 搜索框架，将策略推理与低层设计操作分离。在每次迭代中，LLM 提出可检验的设计假设，并选择带有显式参数的高层搜索动作，同时 grammar-aware 工具生成、验证和评估候选设计。我们将 DesignAgent 实例化到 RoboGrammar 中的机器人形态设计，并引入 DesignArena，一个在共享 grammar、controller、terrain 和评估预算下比较方法的受控 benchmark。在 Flat terrain 上，使用 Claude Opus 4.8 和最佳开源权重模型的最佳 DesignAgent 运行分别达到 reward 6.12 和 6.07，而最强基线 GLSO 为 5.70，且无需离线数据收集或模型预训练。DesignAgent 的运行速度比 GLSO（包括其离线 setup）快约 18 倍，并且每次 simulation 使用的 LLM tokens 比 RoboMorph 风格的 re-prompting loop 少约 17 倍。一个学习到的经验门控相比未加门控的变体最多将 reward 提升 0.56，并且仅用十分之一的 simulation budget 就达到全预算性能的 99.0%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "机器人形态设计要在严格语法约束下生成可编译、可仿真的机器人，而每次 MPC 仿真都很贵。原有方法大多固定提出、校验、仿真循环：LLM 逐候选写设计并修语法，消耗大量 token；GLSO 这类优化器则需要先收集数据、训练潜空间。困难是评估预算有限时，怎样让少量 LLM 推理决定搜索方向，同时把机械、重复、必须保证合法的步骤交给精确工具。",
+        "block_ids": [
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是让 LLM 或优化器直接提出候选。这里改成“LLM 只做策略推理，工具做设计和校验”：每轮模型根据历史给出可检验假设并选择新建、微调或组合等高层动作，工具据此批量生成合法候选、修复非法规则序列、去重并送入仿真；一次决策可展开成多次有效评估，避免把 token 花在低层语法修补上。",
+        "block_ids": [
+          "b000013",
+          "b000014",
+          "b000030",
+          "b000040"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每个设计被编码成 RoboGrammar 规则序列。系统维护一个归档，记录已仿真过的规则计数特征、结构统计和 reward；每轮把任务、头部设计、近期假设和结果、剩余预算压缩成文本摘要交给冻结 LLM。LLM 输出一个可检验假设和一个高层动作：新建、微调或组合，并给出参数；参数先由工具验证，避免直接浪费评估次数。",
+        "block_ids": [
+          "b000032",
+          "b000036",
+          "b000038",
+          "b000041"
+        ]
+      },
+      {
+        "text": "工具层按动作决定候选。新建来自 LLM 提议的规则序列，允许非法，随后经语法可行性算子修复或丢弃。微调在某个精英设计附近做两类约束保持的局部修改：截断后重新生长后缀，或在某一步强制选择另一条合法规则再补全；组合则保留父设计前缀，接入另一精英在当前状态下仍合法的后续规则。三种编辑都从归档附近取样，再去除已评估重复项，因此一个决策可展开为多个合法候选。",
+        "block_ids": [
+          "b000052",
+          "b000056",
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000062"
+        ]
+      },
+      {
+        "text": "搜索框架还会用设计频率向量度量相近性，根据归档停滞决定何时从局部改进转向新建或组合，避免过度微调。可选经验门控从早期运行的评估日志离线训练一个地形条件集成价值模型，预测候选 reward 均值和不确定性；先多生成候选，用乐观分数筛选，再仿真不超过预算上限的前几个。主论文中的标准 DesignAgent 不依赖该门控，RoboGrammar 实例中 feasibility 只保证语法合法，仿真失败仍消耗预算。",
+        "block_ids": [
+          "b000043",
+          "b000050",
+          "b000066",
+          "b000070",
+          "b000072",
+          "b000077",
+          "b000024"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "方法本身不训练 LLM，使用冻结 backbones，如 Claude Opus 4.8 和 Gemma-4-31B 等；主比较无需离线数据收集或 VAE pretraining。可选经验门控会在搜索前用之前完成运行的评估日志训练集成模型，并冻结。DesignArena 固定 grammar、controller、terrain、seed 和 500 次评估预算。",
+        "block_ids": [
+          "b000030",
+          "b000089",
+          "b000091",
+          "b000084"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 DesignArena 的 Flat 地形上，Claude Opus 4.8 驱动的 DesignAgent 最佳 reward 为 6.12，最佳开源权重模型为 6.07，均高于最强基线 GLSO 的 5.70。",
+        "benchmark": "DesignArena Flat",
+        "metric": "reward",
+        "method": "DesignAgent with Claude Opus 4.8",
+        "value": 6.12,
+        "baseline": "GLSO",
+        "baseline_value": 5.7,
+        "unit": "reward",
+        "condition": "500 次评估预算；Claude Opus 4.8 或最佳开源权重模型",
+        "block_ids": [
+          "b000003",
+          "b000015"
+        ]
+      },
+      {
+        "text": "同样在 Flat、500 次评估预算和 seed 0 下，Gemma-4-31B 的 DesignAgent 每次仿真约用 93 个 LLM tokens，而 RoboMorph 风格重提示循环约用 1590 个。",
+        "benchmark": "DesignArena Flat",
+        "metric": "tokens per simulation",
+        "method": "DesignAgent with Gemma-4-31B",
+        "value": 93,
+        "baseline": "RoboMorph-style re-prompting loop",
+        "baseline_value": 1590,
+        "unit": "tokens/simulation",
+        "condition": "seed 0，500 次评估预算",
+        "block_ids": [
+          "b000089",
+          "b000090"
+        ]
+      },
+      {
+        "text": "在 Flat 比较中，GLSO 的总运行时间约 36.1 小时且包含离线 setup，Gemma-4-31B 的 DesignAgent 约 2.0 小时。",
+        "benchmark": "DesignArena Flat",
+        "metric": "time",
+        "method": "DesignAgent with Gemma-4-31B",
+        "value": 2,
+        "baseline": "GLSO",
+        "baseline_value": 36.1,
+        "unit": "h",
+        "condition": "约 18 倍更快；包含 GLSO 离线 setup",
+        "block_ids": [
+          "b000089",
+          "b000090"
+        ]
+      },
+      {
+        "text": "加入经验门控后，在 Flat、seed 0、50 次评估时 reward 为 6.01，比未加门控的 5.45 高 0.56，并用十分之一预算达到全预算 6.07 的 99.0%。",
+        "benchmark": "DesignArena Flat",
+        "metric": "reward",
+        "method": "DesignAgent with experience gate",
+        "value": 6.01,
+        "baseline": "DesignAgent without gate",
+        "baseline_value": 5.45,
+        "unit": "reward",
+        "condition": "Gemma-4-31B，seed 0，50 次评估",
+        "block_ids": [
+          "b000091"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借鉴的是“LLM 做假设和调度，工具做展开和校验”的分工。对昂贵评估下的 agent search、神经仿真器优化或策略筛选，可以记录假设-动作-结果日志，让模型在线选择局部改进、重组或重启，并用离线拟合的价值门控把预算留给高分候选。该迁移需要在有可靠可行化工具和评估器时重新验证。",
+        "block_ids": [
+          "b000030",
+          "b000066",
+          "b000072"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "该工作属于 Agent 系统与具身设计优化的交叉，核心是 LLM 工具调用、反馈驱动搜索和昂贵评估预算下的策略编排；研究对象是机器人形态设计而非运动控制，因此直接匹配重点关注方向。",
+      "block_ids": [
+        "b000014",
+        "b000030",
+        "b000023"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出可迁移机制：把 LLM 从逐候选文本生成中解耦，只输出假设和类型化高层动作，由确定性 grammar-aware 工具展开候选、修复约束和去重，并用归档日志与价值门控分配昂贵评估预算。迁移到世界模型评估、VLA 数据筛选或策略评测时，可帮助 agent 在昂贵评估下提出可检验假设、选择局部优化或重组、避免把 token 浪费在非法候选上；具体收益需在目标场景中重新验证。",
+      "block_ids": [
+        "b000030",
+        "b000062",
+        "b000072"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "论文自述不同 LLM backbone 在十二个地形上没有统一最强模型，表现随 terrain 变化，因此需要按地形选择模型。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000088",
+        "b000099"
+      ]
+    },
+    {
+      "text": "可行性算子只检查语法合法，合法设计仍可能在仿真中失败并被记为 -2；这会把预算消耗在可仿真性不足的设计上。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000024",
+        "b000085"
+      ]
+    },
+    {
+      "text": "主效率和比较结论集中在 Flat、seed 0 的 500 次评估配置，跨地形、不同预算和不同 backbone 的稳定性还需更多验证；经验门控依赖历史运行日志，冷启动场景下收益不一定可直接复现。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000089",
+        "b000091"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.25718",
+    "version": 1,
+    "input_sha256": "547b113eda30c070bd024d4e410813477e73582f68f7624a3e321d179e9ccfe5"
+  },
+  "schema_version": "ohana-v61"
+}

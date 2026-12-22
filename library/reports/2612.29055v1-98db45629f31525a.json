@@ -1,0 +1,228 @@
+{
+  "research_types": [
+    "人形机器人运动追踪",
+    "世界模型",
+    "跨具身预训练",
+    "真实机器人少样本适配",
+    "可微策略优化"
+  ],
+  "abstract_zh": "在仿真中训练的人形运动追踪器，由于动力学差异，可能丢失真实硬件上的精度。我们提出 URA（Universal Real-World Adaptation），利用几分钟真实经验改进已有追踪器，而不反复调参仿真器。我们的关键想法是把跨人形本体获得的动力学知识保留为可复用的适配先验。URA 建立在一个无特权输入的 World–Action–Value (WAV) transformer 之上，该模型在 61 个人形本体上预训练，从本体感觉历史和机器人物理描述符推断动力学。有限的真实 rollout 校准其世界模型，可微想象 rollout 改进其自身 actor 以及独立训练的追踪器，包括 GEAR-SONIC 和 ScaleBFM。在一台健康和一台老化 Unitree-G1 上，5–10 分钟 rollout 在全部 12 个设置中将 held-out 动作的全局跟踪误差降低 5–21%。即便只在一段步行上校准，也能改进其他动作，表明物理经验可以惠及更广的动作库。一个困难舞蹈专家也受益：4 分钟 rollout 将全局跟踪误差降低 69%，在不必返回物理仿真器的情况下弥补了剩余部署差距。在仿真中，URA 恢复失败的空翻技能，适应未见过的本体，并优于单机器人世界模型。这些结果共同表明，通用和专家人形追踪器都可以用数据高效的方式在真实世界改进。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "仿真里训练的人形运动追踪器上到真实硬件后，会因为装配、负载、磨损等差异导致动力学不匹配而掉精度。作者想要用几分钟真实交互改进目标机器人上的已有 tracker，同时不破坏它原本能做的动作库。",
+        "block_ids": [
+          "b000007"
+        ]
+      },
+      {
+        "text": "已有方法常依赖仿真器特权状态，或只把世界模型给单一机器人使用，难以直接搬到真机，也较难改进其它独立训练的 tracker。因此需要验证跨本体预训练出来的动力学先验能否在少量真实 rollout 下校准，并把收益泛化到没拿来校准的动作。",
+        "block_ids": [
+          "b000008",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是预训练一个世界模型，再用想象 rollout 更新策略。URA 改的是预训练后不把 world–value 模型丢掉，而是把它留在机器人上，作为可复用的适配先验。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "它只使用本体感觉历史和机器人物理描述符，不访问 privileged simulator inputs；几分钟真实 rollout 先校准 world model，再通过可微想象 rollout 更新自身 actor，或直接改进外部 tracker。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000046"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "作者先把不同机器人的 actuated joints 映射到 31 个 canonical joint slots，缺少的关节 masked zero。控制器输入包括每个 slot 的 joint positions/velocities、root angular velocity、projected gravity、上一步动作，以及未来 reference window；policy 输出 PD joint target。",
+        "block_ids": [
+          "b000022"
+        ]
+      },
+      {
+        "text": "World、Action、Value 三种角色放在同一个 token sequence 里，但各自有 role-specific weights。context 编码形态 tokens 和 50-step proprioceptive history；world model 读 base state 和 state query；action 读 reference 和 action query。部署 actor 只看 recent history，不访问 world-model branch。",
+        "block_ids": [
+          "b000026",
+          "b000028",
+          "b000032"
+        ]
+      },
+      {
+        "text": "机器人规格被做成无量纲 physical descriptor，编码成 slot-level 和 global morphology tokens；摩擦、负载、关节偏置和磨损不直接输入，而是由 history 在线推断。预训练时用多步状态预测和辅助 system identification 训练 world model，再用 32-step imagined rollouts 反传更新 policy/value。",
+        "block_ids": [
+          "b000024",
+          "b000032",
+          "b000036",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "部署后，URA 先拿真实 logged transitions 校准 world-model role，再用想象 rollout 更新 policy/critic；已知本体时冻结 context，避免小 buffer 上漂移。外部 tracker 只要输出可微 PD joint targets，就能通过统一 action interface 接入，并用 behavior-cloning anchor 保住 held-out 动作。",
+        "block_ids": [
+          "b000046",
+          "b000048"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "URA 基于 61 个 humanoid designs 和约 8,000 robot-hours retargeted in-house motion，在 64 RTX 4090 上预训练 30k updates；训练时对每个机器人的 nominal spec 和 hidden dynamics 做扰动，以覆盖更大范围的动力学差异。",
+        "block_ids": [
+          "b000034",
+          "b000044",
+          "b000055"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在一台健康和一台老化 Unitree G1 上，对 GEAR-SONIC 和 ScaleBFM 使用约 5–10 分钟真实 rollout 适配后，12 个 held-out 设置的全局跟踪误差均下降 5–21%，老化机器人上收益更大。",
+        "block_ids": [
+          "b000070",
+          "b000053"
+        ],
+        "benchmark": "real-world Unitree G1",
+        "task": "held-out motion tracking",
+        "metric": "global tracking error reduction",
+        "method": "URA adapts GEAR-SONIC / ScaleBFM",
+        "baseline": "before adaptation",
+        "value": null,
+        "baseline_value": null,
+        "unit": "%",
+        "condition": "2 robots × 2 trackers × 3 adaptation data sources"
+      },
+      {
+        "text": "在仿真里给 G1 加入磨损关节后，ScaleBFM 用 URA 的 world–value 模型适配约 10 分钟目标 rollout，held-out HumanTracker success 从 70.7% 提升到 83.6%。",
+        "block_ids": [
+          "b000075"
+        ],
+        "benchmark": "HumanTracker (simulation, worn joints)",
+        "task": "held-out motion success",
+        "metric": "success",
+        "method": "URA-calibrated ScaleBFM",
+        "baseline": "ScaleBFM before adaptation",
+        "value": 83.6,
+        "baseline_value": 70.7,
+        "unit": "%",
+        "condition": "about 10 min target rollouts"
+      },
+      {
+        "text": "同种磨损关节设置下，SONIC 经 URA 适配约 10 分钟目标 rollout 后，held-out HumanTracker success 从 72.5% 提升到 86.8%。",
+        "block_ids": [
+          "b000075"
+        ],
+        "benchmark": "HumanTracker (simulation, worn joints)",
+        "task": "held-out motion success",
+        "metric": "success",
+        "method": "URA-calibrated SONIC",
+        "baseline": "SONIC before adaptation",
+        "value": 86.8,
+        "baseline_value": 72.5,
+        "unit": "%",
+        "condition": "about 10 min target rollouts"
+      },
+      {
+        "text": "在老化 Unitree G1 上，一个仿真训练的困难舞蹈专家只用该舞蹈的 4 分钟 rollout 做适配，全局跟踪误差降低 69%，且没有返回物理仿真器重新训练。",
+        "block_ids": [
+          "b000070"
+        ],
+        "benchmark": "hard dance specialist on aged Unitree G1",
+        "task": "specialist motion tracking",
+        "metric": "global tracking error reduction",
+        "method": "URA adapts dance specialist",
+        "baseline": null,
+        "value": 69,
+        "baseline_value": null,
+        "unit": "%",
+        "condition": "4 min rollouts from the same dance, not held-out"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 cross-embodiment 预训练得到的 world–value prior 留在机器人上，作为测试时适配引擎，这个机制可能迁移到需要少真实数据改进已有 VLA、WAM 或操作策略的场景；只要外部 policy 有可微动作接口，就不必每次重训仿真器，也不要求 privileged state。",
+        "block_ids": [
+          "b000010",
+          "b000048"
+        ]
+      },
+      {
+        "text": "role-specific one-sequence 加上物理描述符的写法，也值得借给多本体具身基础模型：用形态 tokens 和长本体感觉历史吸收未建模误差，同时让部署 policy 保持轻量。",
+        "block_ids": [
+          "b000028",
+          "b000032"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确说空翻例子是定性展示，没有报告 success rate。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000052"
+      ]
+    },
+    {
+      "text": "作者指出 Table 2 中 URA 能看到全局位置而外部 tracker 不能，因此 G-MPJPE 不适合跨策略直接比较。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065"
+      ]
+    },
+    {
+      "text": "舞蹈专家的 69% 误差下降是在同一段困难舞蹈上适配和评测，不属于 held-out motion。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000053"
+      ]
+    },
+    {
+      "text": "从正文可见，实机主实验主要围绕两台 Unitree G1；跨本体更充分的数字证据多在仿真中，真实机器人上的统计规模较有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000068",
+        "b000078"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究人形机器人中的世界模型、策略改进和真实少样本适配，属于具身基础模型、世界模型和策略学习的核心方向。",
+      "block_ids": [
+        "b000009",
+        "b000049",
+        "b000091"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "URA 实际提出了跨本体 pretrain 后保留 world–value model、用真实 rollout 校准、再通过可微想象 rollout 改进外部 tracker 的机制。该机制对机器人操作的测试时自适应、多本体策略校准和少真实数据改进已有 policy 有清晰迁移可能，但目前验证集中在 humanoid motion tracking。",
+      "block_ids": [
+        "b000010",
+        "b000046",
+        "b000048"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29055",
+    "version": 1,
+    "input_sha256": "4ef129098572c52fc438b4c818152a0b6ef8bed5290c9f5d5a21d9f6448a38cc"
+  },
+  "schema_version": "ohana-v61"
+}

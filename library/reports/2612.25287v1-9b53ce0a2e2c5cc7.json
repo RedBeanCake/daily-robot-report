@@ -1,0 +1,245 @@
+{
+  "research_types": [
+    "具身智能",
+    "机器人操作",
+    "Agent 系统",
+    "VLA/WAM 评测",
+    "实时仿真",
+    "策略评估"
+  ],
+  "abstract_zh": "由基础模型驱动的机器人使用 agent 已成为通用机器人操作的一种有前景范式，它把强推理和规划能力引入物理任务。然而，其显著的推理延迟会威胁在动态环境中的可靠部署，因为这些环境会在有限时间窗口内持续变化。现有操作基准要么在推理期间冻结仿真，要么用事后近似延迟，无法刻画连续闭环交互，因而掩盖了决策延迟如何主导执行。为了填补这一空白，作者引入 Robot-Use Agent Benchmark（RUABench），包含覆盖家庭、物流和实验室场景的 73 个动态任务配置，四种把单臂或双臂与夹爪或灵巧手配对的机器人形态，以及五类核心操作能力。在从离线执行到实时节奏的四种渐进时间模式里，RUABench 将物理仿真时间绑定到墙钟推理延迟，使动作时机成为任务成功的直接判据。为维持准确的实时仿真，作者引入带严格时间监控的统一非阻塞接口的系统运行时优化。评测代表性 robot-use agents 和端到端策略显示，实时性能急剧下降，不同范式在泛化和响应性之间呈现互补权衡。诊断分析进一步表明，虽然更深的推理在时间较宽松时带来显著收益，但在实时截止下它相对低 effort 推理的优势会迅速收窄，因为同步回合式执行使大部分在线时间阻塞在推理上。项目页面为 https://ruabench.github.io/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "通用机器人操作 agent 真正难的不是想对一次动作，而是在物体移动、化学或热过程持续变化、目标中途更新时，还能来得及执行。现有操作评测大多让模型推理时暂停仿真，或者只给端到端 policy 做事后延迟回放，因此测不出多花一秒推理会不会错过动作窗口。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000023"
+        ]
+      },
+      {
+        "text": "即便换成实时仿真，工程上还要避免仿真卡顿和相机延迟污染分数，同时让秒级规划的 agent 与 20 Hz 控制 policy 在同一环境中公平比较。这不只是任务集合的问题，也需要一套能持续推进物理、统一接口、可验证计时的评测系统。",
+        "block_ids": [
+          "b000009",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近原有做法是静态或 agentic benchmark 在推理时暂停物理，少量动态工作再用延迟回放近似成本。作者没有继续把延迟当作可回放噪声，而是在仿真中持续推进时间，让 wall-clock 推理直接消耗动作窗口，并用四种 rho 把任务从离线逐步压到实时。",
+        "block_ids": [
+          "b000010",
+          "b000023",
+          "b000056",
+          "b000058"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "基准包含 73 个动态配置，按目标选择、精确执行、运动预测、反应控制、长程规划五类能力组织，覆盖家庭、物流和实验室场景。任务分为原子、组合、跨具身和专用双臂或灵巧手配置，对象包括传送带、液体、酸蚀、滴定等连续变化过程。一个动作窗口在帧捕获延迟 A 和推理延迟 tau 下，会按剩余窗口 W' = max(0, W - rho(A + tau)) 被实时推进吃光。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000047",
+          "b000048",
+          "b000053",
+          "b000058"
+        ]
+      },
+      {
+        "text": "评测设置四种时间模式：Offline 暂停物理；Online-Slow、Online-Medium、Online-Real-Time 分别让仿真以 1/8、1/4、1 的实时因子推进。物理以 200 Hz 持续更新，相机和控制命令每 50 ms 更新。系统同时监控 clock lag 和 frame age，超过阈值就标记为仿真计时故障，而不是把它算成策略错误。",
+        "block_ids": [
+          "b000060",
+          "b000063",
+          "b000072",
+          "b000073",
+          "b000075"
+        ]
+      },
+      {
+        "text": "为支持单 GPU 并发，运行时把物理、渲染和 cuRobo motion planning 拆到不同队列：物理保持 200 Hz，相机和规划按 20 Hz 工作；再把规划切成小块、批量同步状态、只在必要接触上启用完整碰撞。对外则用一个非阻塞 bridge，让 agent 和 VLA/WAM policy 只读取 RGB-D、相机参数、关节状态和指令，内部物理量和目标更新只给 evaluator 看。Agent 通过统一的 agentic harness 调用观察、3D 定位、运动、夹爪或灵巧手控制和等待等工具，episode 从预置稳定场景开始，成功由 evaluator 根据物理状态打分。",
+        "block_ids": [
+          "b000078",
+          "b000080",
+          "b000083",
+          "b000084",
+          "b000085"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "六款 robot-use agents 以官方 API 零样本运行，使用相同 prompt 和 RPent harness，默认 low reasoning effort，因速率限制 Claude Opus 5.5 每个配置只测一个代表性布局。端到端方面，pi0.5 和 GR00T N1.7 按 embodiment 在 Franka Panda、ARX5 和带 Sharpa Wave W01 的 Franka Research 3 示教上微调，FastWAM 在两种夹爪平台训练和评测；组合任务与双臂灵巧手等未覆盖配置被留出。正文未给出示教条数和训练步数等细节。",
+        "block_ids": [
+          "b000090",
+          "b000091",
+          "b000092"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 73 个配置上，GPT-6.2 Astra 的平均子任务得分从 Offline 的 23.45 降到 Online-Real-Time 的 8.03，成功率从 9.77% 降到 1.46%，六款 agent 得分整体下降 56.3% 到 72.9%。",
+        "block_ids": [
+          "b000088",
+          "b000096",
+          "b000097"
+        ],
+        "benchmark": "RUABench",
+        "task": "73 个动态配置，四种时间模式",
+        "metric": "平均子任务得分",
+        "method": "GPT-6.2 Astra",
+        "value": 8.03,
+        "unit": "分",
+        "baseline": "Offline",
+        "baseline_value": 23.45,
+        "condition": "Online-Real-Time"
+      },
+      {
+        "text": "四种时间模式平均下，pi0.5 在双臂夹爪上达到 6.76% 成功率、21.57 平均子任务得分，高于 GPT-6.2 Astra 的 1.94% 成功率、8.45 平均子任务得分。",
+        "block_ids": [
+          "b000095",
+          "b000099"
+        ],
+        "benchmark": "RUABench",
+        "task": "双臂夹爪配置",
+        "metric": "成功率",
+        "method": "pi0.5",
+        "value": 6.76,
+        "unit": "%",
+        "baseline": "GPT-6.2 Astra",
+        "baseline_value": 1.94,
+        "condition": "四种时间模式平均"
+      },
+      {
+        "text": "在 Online-Real-Time 下，GPT-6.2 Astra 的单臂夹爪 42 个配置、15 个布局共 630 个 episode 全部通过计时门，中位 RTF 为 1.0002，峰值 clock lag 为 244 ms。",
+        "block_ids": [
+          "b000075",
+          "b000104"
+        ],
+        "benchmark": "RUABench",
+        "task": "单臂夹爪，42 配置 × 15 布局",
+        "metric": "median RTF",
+        "method": "GPT-6.2 Astra",
+        "value": 1.0002,
+        "unit": "RTF",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "Online-Real-Time，每 GPU 一个环境"
+      },
+      {
+        "text": "对 GPT-6.2 Astra 而言，xhigh reasoning 相比 low reasoning 在 Offline 让平均子任务得分从 23.45 提到 38.82，但到了 Online-Real-Time 只从 8.03 提到 8.37，增益收窄到 0.34 分。",
+        "block_ids": [
+          "b000118",
+          "b000119"
+        ],
+        "benchmark": "RUABench",
+        "task": "73 个配置，四种时间模式",
+        "metric": "平均子任务得分",
+        "method": "GPT-6.2 Astra xhigh reasoning",
+        "value": 8.37,
+        "unit": "分",
+        "baseline": "GPT-6.2 Astra low reasoning",
+        "baseline_value": 8.03,
+        "condition": "Online-Real-Time"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把动作窗口按 rho 与墙钟推理延迟绑定的做法，适合迁移到 VLA、WAM 或 agent 的实时闭环评测：尤其当系统同时有秒级规划、20 Hz 控制块和异步观测时，可以判断测试时推理预算到底是在帮助任务还是在错过窗口。",
+        "block_ids": [
+          "b000058",
+          "b000119"
+        ]
+      },
+      {
+        "text": "step-level clock lag 和 frame age 监控，以及把 evaluator 特权状态与 agent/policy 可部署观测隔离的非阻塞接口，也适合用于世界模型或数字孪生闭环评估，用来排除仿真卡顿和图像延迟造成的虚假失败。",
+        "block_ids": [
+          "b000073",
+          "b000083"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者把主要评估放在仿真中，指出物理硬件部署和分层双系统控制器仍是未来工作，因此实时结论还未直接验证到真实机器人延迟。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000127"
+      ]
+    },
+    {
+      "text": "Claude Opus 5.5 因 API 速率限制每个配置只测一个代表性布局，其他 agent 使用 15 个布局，横向比较时采样覆盖并不完全一致。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000092"
+      ]
+    },
+    {
+      "text": "端到端 policy 的结果受训练覆盖限制，双臂灵巧手和组合任务等被留出，因此这些配置上的差异更多反映示教数据覆盖，而不是不同架构的同等能力。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000091",
+        "b000111"
+      ]
+    },
+    {
+      "text": "正文只说明按 embodiment 微调并采用示教数据，未给出示教条数、训练步数或关键超参数，难以判断 policy 性能对这些变量的敏感度。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000091"
+      ]
+    },
+    {
+      "text": "低 reasoning effort 的 agent 在 Offline 也无法完成长程任务，说明延迟只是瓶颈之一，多阶段状态跟踪、中途错误恢复和可复用组合技能仍未解决。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文描述了策略微调平台和留出任务，但缺少示教数据规模、训练步数、优化器等可复现实验关键细节。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向具身 agent、VLA/WAM、机器人操作策略和实时闭环评测，研究问题与机器人基础模型部署中的时序可靠性高度匹配。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000010",
+        "b000017",
+        "b000018",
+        "b000087"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出墙钟时间耦合、逐步计时门、非阻塞桥接和并发实时仿真机制，这些对评估异步推理 agent、VLA/WAM 和 world-model 闭环控制具有具体借鉴价值，但迁移到真实硬件仍需验证。",
+      "block_ids": [
+        "b000056",
+        "b000072",
+        "b000073",
+        "b000083"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.25287",
+    "version": 1,
+    "input_sha256": "c78ac7217bb45b38243399c058e35b78b53c2691e28631eb6b24ddfae37533a9"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -205,7 +205,7 @@ class PaperFilterTests(unittest.TestCase):
         for options, expected in cases:
             with self.subTest(options=options):
                 completion = response([evaluation(1)])
-                completion.model = "qwen3.7-flash-snapshot"
+                completion.model = "qwen3.8-flash-snapshot"
                 self.create.return_value = completion
                 config = FilterConfig(**options)
                 run = filter_papers(self.papers[:1], self.client, config)
@@ -217,7 +217,7 @@ class PaperFilterTests(unittest.TestCase):
                 else:
                     self.assertEqual(self.create.call_args.kwargs["extra_body"], expected)
                     self.assertEqual(run["api_parameters"]["extra_body"], expected)
-                self.assertEqual(run["response_models"], {"qwen3.7-flash-snapshot": 1})
+                self.assertEqual(run["response_models"], {"qwen3.8-flash-snapshot": 1})
 
     def test_invalid_inference_configuration_is_rejected(self):
         cases = [

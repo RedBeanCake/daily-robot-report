@@ -332,13 +332,19 @@ class Library:
                 continue
             first = digest([key(row), row["content_hashes"], SINGLE if self.single else FIRST])
             changed = row.get("first_key") != first
-            # Preserve paid reports from before the main-text-only projection.
+            # Preserve paid reports from supported older prompts; do not rescore or
+            # re-analyze an already delivered version for a wording-only update.
             if changed and row.get("report"):
-                prior = dict(SINGLE if self.single else FIRST)
-                prior["prompt_sha256"] = (
-                    "03d6006099a0adee60195330cd107e87ac9b429796e4eb5e8b375dcf814c712a" if self.single else
-                    "1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca")
-                if row.get("first_key") == digest([key(row), row["content_hashes"], prior]) and report_valid(self, row):
+                config = SINGLE if self.single else FIRST
+                prior_hashes = (
+                    ("03d6006099a0adee60195330cd107e87ac9b429796e4eb5e8b375dcf814c712a",
+                     "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903")
+                    if self.single else
+                    ("1551614eaa06d8bec0d16de2342eff3689e833a197ca8a6e829520ef631641ca",)
+                )
+                prior_keys = {digest([key(row), row["content_hashes"], dict(config, prompt_sha256=h)])
+                              for h in prior_hashes}
+                if row.get("first_key") in prior_keys and report_valid(self, row):
                     continue
             if not changed and row.get("source_hash"):
                 source = valid_source(self, row)

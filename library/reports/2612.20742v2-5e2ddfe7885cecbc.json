@@ -1,0 +1,200 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人操作策略",
+    "层级控制",
+    "flow matching",
+    "具身 Agent",
+    "VLABench"
+  ],
+  "abstract_zh": "操作需要两种不同能力：知道对象是什么、指令在要求什么，以及以闭环方式精确移动夹爪。视觉语言动作模型从一张端到端微调的大网络里同时获得这两者，agentic 系统则让 frontier 语言模型在整个任务过程中都留在回路里。本文把两者拆开。一个 frontier 视觉语言模型先用很短的训练示例库做提示，每个 episode 只完成一次知识工作：从第一张图像和指令写出一份带类型的计划，其中每个子任务只命名步骤类型、对象和目的地，从不写坐标。由 Depth Anything 3、SAM 3、LLMDet 和 CoTracker3 组装起来的感知部分，把每个名字绑到一个三维位置。一个 flow-matching 控制器 Control DiT 完成动作工作，它基于冻结的 C-RADIOv4 图像特征和 SigLIP 2 文本特征预测末端执行器位姿而非关节角，这可能让同一个控制器从其他机器人的示教中学习。它一次只执行一个子任务，并且从不接触原始指令，而机器人状态上的规则决定每个子任务何时结束。控制器以外没有任何东西被训练或微调：测试路径上的已训练参数约 0.3B，并且是在单 GPU 上训练的；旁边约 4.1B 的编码器和感知模型都以发布版本冻结使用。因为大模型只调用一次，规划成本约为每 episode 0.015 美元，也不会拖住 10 Hz 控制回路。在 VLABench 全部 2,460 个测试 episodes 上，系统成功率为 70.3%，是新 state of the art，比此前已发表最好成绩高 7.8 个百分点（相对提升 12.5%），而这是用约 0.3B 训练参数达到的；它在五个 track 中有三个最高，在 cross-category 上差距最大。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "操作任务同时要求知道对象是什么、指令要什么，还要以较高频率闭环移动夹爪。常见 VLA 方案把这些都放进一个端到端微调的大模型，另一类 agentic 方案则让 frontier 模型在整个任务里不断规划、执行和修正，于是大模型的延迟和费用会跟着任务时长增长。",
+        "block_ids": [
+          "b000005"
+        ]
+      },
+      {
+        "text": "在 VLABench 这类知识密集型操控评测中，模型还需要处理跨类别、常识和语义指令。若知识与动作耦合，换新物体或新说法往往要重训策略；若语言模型一直处在控制回路里，又会拖慢 10 Hz 级的动作执行。",
+        "block_ids": [
+          "b000006",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的原有做法是一个大 VLA 同时输出动作，或让 frontier 模型每步都在回路里。作者把这两件事拆开：每集只让 planner 做一次知识工作，从首帧图像和指令写出带类型的计划；每个子任务只有步骤类型、对象名和目的地名，不写坐标。感知再把名字绑到三维位置，Control DiT 一次只接一个子任务。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "这样设计的核心不是再训一个大模型，而是把可学习范围缩小到动作控制器；深度、分割、检测、跟踪和图像文本编码器都用现成模型，并且用夹爪位姿而非关节角输出动作。",
+        "block_ids": [
+          "b000007",
+          "b000038",
+          "b000018"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每个 episode 只调用一次 planner：它从首帧图像和指令输出对象名、图像点和步骤列表，但不输出坐标。Depth Anything 3、SAM 3、LLMDet 和 CoTracker3 等现成模型负责把名字绑到三维位置，被拿起的物体由跟踪结果更新。",
+        "block_ids": [
+          "b000026",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "高层步骤会展开成控制器的子任务，例如 pick 变成 grasp 和 hold，take_out 会变成容器外 hold；结束条件主要看夹爪状态、手部位移、与目标距离和倾角，press 类才用 learned head。Control DiT 每次只接一个子任务，输入图像 patch、文本短语、两个位置、本体状态和短期历史。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000035"
+        ]
+      },
+      {
+        "text": "控制器先由 C-RADIOv4 和 SigLIP 2 提取特征，再经过 perception aligner、action aligner 和 flow-matching DiT，输出 16 个 10 Hz 夹爪位姿并执行前 8 个；位姿再交给 IK。训练时用模拟器标签并把位置加噪声，测试时位置来自感知模型；除控制器外不微调大模型或感知模型。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000042"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Control DiT 在 VLABench 发布演示和扩展、约 8,000 个生成失败恢复扰动数据、自造 Franka 数据，以及 RoboCasa365、MimicGen、ManiSkill、LIBERO、robomimic 上训练。数据按子任务切成对象槽、目的地槽和结束标签；位置带 log-normal 误差且 15% 隐藏，让控制器适应测试时感知误差。planner、感知模型和两个编码器都冻结，仅用单卡 L40 约 65 小时得到测试检查点。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000042"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 VLABench 全部 2,460 个测试 episodes、每集一次 rollout 的设置下，RageVLA 2.0 成功 1,730 集，成功率为 70.3%，比此前已发表最好成绩 62.5% 高 7.8 个百分点。",
+        "benchmark": "VLABench",
+        "task": "全量测试（五个 track，每集一次 rollout）",
+        "metric": "成功率",
+        "unit": "%",
+        "value": 70.3,
+        "baseline": "Gnomon4D",
+        "baseline_value": 62.5,
+        "condition": "2,460 个测试 episodes，one rollout per episode",
+        "block_ids": [
+          "b000052",
+          "b000054"
+        ]
+      },
+      {
+        "text": "在 cross-category、common sense、semantic instruction 和 unseen texture 四个泛化 track 上，平均成功率为 68.3%，高于次好的 Gnomon4D 57.2%。",
+        "benchmark": "VLABench",
+        "task": "四个泛化 track 平均",
+        "metric": "平均成功率",
+        "unit": "%",
+        "value": 68.3,
+        "baseline": "Gnomon4D",
+        "baseline_value": 57.2,
+        "condition": "cross-category、common sense、semantic instruction、unseen texture",
+        "block_ids": [
+          "b000054"
+        ]
+      },
+      {
+        "text": "从 in-distribution 到 cross-category，RageVLA 2.0 的成功率只下降 9.3 个百分点；论文列出其他系统从 in-distribution 到 cross-category 的下降范围为 19.8 到 55.0 个百分点。",
+        "benchmark": "VLABench",
+        "task": "in-distribution 到 cross-category 的稳定性",
+        "metric": "成功率下降",
+        "unit": "百分点",
+        "value": 9.3,
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "T1 到 T2；其他系统下降为 19.8 到 55.0 个百分点",
+        "block_ids": [
+          "b000054"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对具身 Agent 和 VLA 来说，一个可借用的机制是“只规划一次、不传坐标”的子任务接口：大模型负责语义拆解，感知模型负责把名字落到物体位置，低层策略只按可验证的短任务执行。这个思路适合长程操作、跨类别物体和需要控制推理延迟的场景，前提是任务能被拆成对象、目的地和状态可读的步骤。",
+        "block_ids": [
+          "b000007",
+          "b000021",
+          "b000070"
+        ]
+      },
+      {
+        "text": "另一个机制是控制器只预测夹爪位姿并让位姿交给 IK，而不是直接输出关节角。若目标是跨机器人学习或减少动作头对语言模型的依赖，这种表示可能有用：位姿更贴近任务几何，也更容易配合不同机械臂，但需要可靠位置和 IK 支撑。",
+        "block_ids": [
+          "b000038",
+          "b000071"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出 planner 是托管模型，不确定且可能被限流；prompt 编码了 VLABench 的任务约定和训练示例；感知依赖固定标定相机；子任务结束规则可能误触发或永不触发；全部结果来自仿真。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000073",
+        "b000074"
+      ]
+    },
+    {
+      "text": "与已发表 VLABench 结果的对比没有完全对齐输入、协议和评测次数，作者也承认 cached plans、固定相机和 prompt 规则可能影响跨类别与常识赛道；论文只报告一次全量评测，重复性证据较弱。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000049"
+      ]
+    },
+    {
+      "text": "失败分析显示，insert flower 和 select chemistry tube 等薄弱任务主要卡在薄物体定位和抓取精度上，更好的 plan 未必能解决；planner 换成 Qwen4-35B-A3B 后成功率降到 59.0%，说明整体表现仍对高层对象选择和指向点敏感。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000064",
+        "b000067"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接处理 VLA 和机器人操作中的核心矛盾：语言/视觉知识、闭环动作执行和延迟成本如何分工。它属于具身操作、层级策略、flow-matching 控制器和 VLABench 评测等重点方向。",
+      "block_ids": [
+        "b000002",
+        "b000005",
+        "b000006"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出两个具体机制：其一是 coordinate-free 的 typed subtask interface，让 frontier 模型只做一次语义规划，感知和控制器负责落地；其二是只训练约 0.3B 的 flow-matching 控制器，并以末端位姿而非关节角输出动作。它们可迁移到 VLA 策略学习、具身 Agent 的规划—执行解耦和跨机器人动作头设计中，因为重点科研问题正是怎样保留大模型知识同时不让它在低层控制回路里反复消耗。这里的跨具身泛化仍是待验证可能性，不是论文已证明结论。",
+      "block_ids": [
+        "b000007",
+        "b000038",
+        "b000070",
+        "b000071"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.20742",
+    "version": 2,
+    "input_sha256": "23641500e389cbc0028a478397713f24599dd09097e6d029e2afc952912155c3"
+  },
+  "schema_version": "ohana-v61"
+}

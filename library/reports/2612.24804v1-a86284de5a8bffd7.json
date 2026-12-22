@@ -1,0 +1,215 @@
+{
+  "research_types": [
+    "跨具身机器人操作",
+    "策略学习",
+    "in-context 学习",
+    "系统辨识",
+    "生成式动作模型"
+  ],
+  "abstract_zh": "来自不同机器人的示教为学习跨具身操作策略提供了互补的任务知识。然而，这些知识与具身相关的观测和动力学特性相互纠缠，导致即便使用统一动作表示，策略也难以跨系统迁移。我们提出 INSIDE（基于系统辨识的上下文学习以适配具身），这是一种受系统辨识启发的方法，从机器人交互中推断系统信息。以测得运动作为共同参照，INSIDE 将指令—响应关系和运动—图像关系编码为互补的动力学上下文和观测上下文。这些上下文对一个共享生成式策略进行条件化，使动作生成能够考虑系统特定的观测和动力学特性。我们构建了一个跨具身仿真基准，覆盖五类机器人具身及多样的观测与动力学配置。在混合具身评测中，INSIDE 三种训练种子的平均成功率为 52.0%，高于所评估最强基线的 40.0%。在三个真实双臂平台上，相比使用相同示教数据的混合训练，它将平均成功率从 42.6% 提升到 60.7%。进一步实验表明，该方法能迁移到未见配置和任务—具身组合，并实现跨任务上下文复用。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "跨具身示教虽然能共享任务知识，但统一动作接口仍无法消除两类差异：相机与本体外观导致同一运动在不同图像里不一样，控制器增益、延迟和动作平滑导致同一请求得到不同实际运动。作者关心的问题是，如何从交互日志中把这种系统差异识别出来，并让策略在生成动作时使用它。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000007"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "相比直接混合数据或加机器人 ID，INSIDE 把短交互记录编码成观测上下文和动力学上下文，再作为 in-context 条件接入生成式动作专家，让动作预测同时考虑系统如何看和如何响应。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000043"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入是一段同配置交互记录。观测分支采样头部相机帧，用冻结 VGGT 得到图像与视角 token；随后用相邻帧的末端状态变化构造 query，通过 cross-attention 读取成对视觉 token，压缩为 15 个观测 token，表达相机几何和外观差异。",
+        "block_ids": [
+          "b000029",
+          "b000031",
+          "b000033",
+          "b000034"
+        ]
+      },
+      {
+        "text": "动力学分支对动作—状态序列先计算请求理想执行后的名义下一状态，再与实测下一状态作差得到响应残差。它把状态、请求、残差和时间间隔送入两层 temporal Transformer 与 resampler，得到 8 个动力学 token，表达控制器延迟、增益和动作平滑等响应特性。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000041"
+        ]
+      },
+      {
+        "text": "策略使用 Qwen3-VL-2B 编码图像和指令，再用 flow-based action expert 预测动作块。最佳接口把观测和动力学 token 都拼到动作专家的 conditioning memory，让 cross-attention 在速度预测时直接读取系统上下文。部署时只编码一条目标配置记录并缓存上下文，模型权重不变。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000064"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练以动作流匹配为主，辅以跨轨迹响应预测和配置监督：同一配置的独立记录被约束为相似上下文。仿真基准扩展自 RoboTwin 2.0，包含 UR5、ARX X5、Franka Panda、Piper、ALOHA AgileX 五类双臂具身和多样观测、动力学配置；主实验 M1000 每类任务—具身约 100 条示教，使用 20k 更新和 3 个种子。",
+        "block_ids": [
+          "b000048",
+          "b000051",
+          "b000054",
+          "b000058",
+          "b000069",
+          "b000071",
+          "b000073"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "扩展 RoboTwin 2.0 的 M1000 混合具身评测中，INSIDE 的 Action Cross-Attention 三种子平均成功率 52.0%，高于最强基线 Generic-History 的 40.0%。",
+        "block_ids": [
+          "b000009",
+          "b000046",
+          "b000074"
+        ],
+        "benchmark": "RoboTwin 2.0 扩展仿真基准",
+        "task": "M1000 mixed-embodiment",
+        "metric": "success rate",
+        "method": "INSIDE Action Cross-Attention",
+        "value": 52.0,
+        "baseline": "Generic-History",
+        "baseline_value": 40.0,
+        "unit": "%"
+      },
+      {
+        "text": "UR5 can-transfer 测试中，同等总数据量 M500 的 INSIDE 成功率 56.7%，高于只用 UR5 的 S500 训练 28.9%，说明其他具身数据更可被利用。",
+        "block_ids": [
+          "b000076",
+          "b000080"
+        ],
+        "benchmark": "RoboTwin 2.0 UR5 can-transfer test",
+        "task": "UR5 can-transfer",
+        "metric": "success rate",
+        "method": "INSIDE mixed-embodiment M500",
+        "value": 56.7,
+        "baseline": "INSIDE UR5-only S500",
+        "baseline_value": 28.9,
+        "unit": "%"
+      },
+      {
+        "text": "真实三双臂平台上，使用相同 150 条示教时 INSIDE 平均成功率 60.7%，高于 Pooled 的 42.6%。",
+        "block_ids": [
+          "b000103",
+          "b000104",
+          "b000106"
+        ],
+        "benchmark": "真实双臂机器人平台",
+        "task": "Snack Packing, Drawstring Tightening, Cup Stacking",
+        "metric": "mean success rate",
+        "method": "INSIDE",
+        "value": 60.7,
+        "baseline": "Pooled",
+        "baseline_value": 42.6,
+        "unit": "%"
+      },
+      {
+        "text": "在超出训练范围的 unseen dynamics configurations 迁移中，INSIDE 成功率 18.1%，Pooled 为 5.9%。",
+        "block_ids": [
+          "b000085",
+          "b000088"
+        ],
+        "benchmark": "frozen policy transfer to unseen configurations",
+        "task": "dynamics extrapolation",
+        "metric": "success rate",
+        "method": "INSIDE",
+        "value": 18.1,
+        "baseline": "Pooled",
+        "baseline_value": 5.9,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "交互记录双上下文可用于 sim-to-real 或机器人 fleet 的快速适配：只需少量日志推断观测几何与控制响应，就能冻结策略做 rollout 重规划。它也可能迁移到世界模型或 agent memory 中，作为可复用的系统状态编码。",
+        "block_ids": [
+          "b000008",
+          "b000030",
+          "b000036",
+          "b000064",
+          "b000096"
+        ]
+      },
+      {
+        "text": "跨轨迹响应预测和配置一致性约束让上下文不完全绑死在单条示教上，这种思路可借鉴到潜空间世界模型里，用短历史预测执行残差，再条件化后续控制或规划。",
+        "block_ids": [
+          "b000054",
+          "b000058"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者承认对完全未见过具身的 zero-shot 仍然困难，因为任务知识仍与具身特性纠缠。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000110"
+      ]
+    },
+    {
+      "text": "零样本到未训练 UR5 成功率为 0.0%，少样本也仅提升到 12.8% 和 23.9%，说明泛化到全新具身还需更多目标信息或更强解耦表征。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000092"
+      ]
+    },
+    {
+      "text": "真实世界结果只用一个训练种子和每个任务—具身组合 30 次试验，统计规模较小。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000094",
+        "b000103"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "主要问题直接落在跨具身机器人操作策略、VLA 条件化动作生成和异构数据迁移上。",
+      "block_ids": [
+        "b000005",
+        "b000009",
+        "b000069"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文具体提出了从交互记录中提取 observation tokens 和 dynamics tokens，并通过 action expert cross-attention 注入机制。该机制可能迁移到 sim-to-real 机器人适配、机器人 fleet 快速重规划和世界模型中的潜系统辨识，因为它显式处理统一动作接口仍遗留的相机几何与控制响应差异；实验也支持其对未见配置和真实机器人迁移有作用，但对全新具身的验证仍有限。",
+      "block_ids": [
+        "b000030",
+        "b000036",
+        "b000044",
+        "b000054",
+        "b000088",
+        "b000106"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24804",
+    "version": 1,
+    "input_sha256": "00628c2b399aff8dda138fe9d97255d3656e9a533e57e4d6c185cbfc3c9d0b67"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -14,8 +14,8 @@ class PublicSiteTests(TestCase):
         self.root = Path(temp.name)
         self.site = self.root / "_site"
         self.run = "20261209T141712-" + "a" * 32 + ".json"
-        self.report = "2612.12345v1-0123456789abcdef.md"
-        for name in ("index.html", "library.js", "library.css", "reader.webp", "archive/old.html"):
+        self.report = "2612.12345v1-" + sha256(b"public report").hexdigest()[:16] + ".md"
+        for name in ("index.html", "library.js", "library.css", "reader.webp", "avatar.png", "archive/old.html"):
             self.put(name, "public")
         self.put("history.html", "[old](archive/old.html)")
         self.put("data/legacy-filters.json", {"2026-12-09": [self.run]})
@@ -43,7 +43,8 @@ class PublicSiteTests(TestCase):
         prepare(self.root, self.site)
         files = {p.relative_to(self.site).as_posix(): p.read_text()
                  for p in self.site.rglob("*") if p.is_file()}
-        self.assertEqual(len(files), 14)
+        self.assertEqual(len(files), 15)
+        self.assertIn("avatar.png", files)
         self.assertNotIn("PRIVATE", "".join(files.values()))
         self.assertEqual(files["library/reports/" + self.report], "public report")
         self.assertEqual(json.loads(files["library/records/2026-12-08.json"])[0]["l1"],
@@ -51,6 +52,21 @@ class PublicSiteTests(TestCase):
         self.assertEqual(json.loads(files["data/paper-filter/" + self.run])["papers"][0]["score"], 8)
         self.assertIn("abstract", files["data/arxiv/2026-12-10.json"])
         self.assertIn("PRIVATE", (self.root / "data/paper-filter" / self.run).read_text())
+
+    def test_wrong_version_and_corrupt_reports_do_not_count(self):
+        row = dict(id="2612.12345", version=2, report=self.report, archive="2026-12-10",
+                   protocol="v61", fulltext_rt={"r": 5})
+        self.put("library/days/2026-12-08.json", [row])
+        prepare(self.root, self.site)
+        out = json.loads((self.site / "library/days/2026-12-08.json").read_text())[0]
+        self.assertNotIn("report", out)
+        self.assertNotIn("fulltext_rt", out)
+        self.assertEqual(out["status"], "report_invalid")
+        self.assertTrue((self.root / "library/reports" / self.report).exists())
+        self.put("library/days/2026-12-08.json", [dict(row, version=1)])
+        self.put("library/reports/" + self.report, "tampered")
+        prepare(self.root, self.root / "other")
+        self.assertNotIn("report", json.loads((self.root / "other/library/days/2026-12-08.json").read_text())[0])
 
     def test_refuses_unsafe_report_path(self):
         self.put("library/days/2026-12-08.json", [{"report": "../../private.md"}])
@@ -89,6 +105,7 @@ class PublicSiteTests(TestCase):
         self.assertFalse((self.site / "library/editions").exists())
 
     def test_edition_rejects_unbound_reports(self):
+        self.put("library/reports/" + self.report, "wrong body")
         self.put("library/editions/2026-12-09.json", [{"summary": {
             "id": "2612.12345", "version": 1, "date": "2026-12-09", "report": self.report}}])
         with self.assertRaisesRegex(ValueError, "edition report"):
@@ -177,13 +194,17 @@ class PublicSiteTests(TestCase):
         state = dict(schema_version=SCHEMA, papers={})
         merge(state, [dict(id=pid, source="hf", position=15, source_day="2026-12-14",
                            observed_at="2026-12-15T00:00:00Z")])
+        merge(state, [dict(id=pid, source="radar", source_day="2026-12-14", url="https://embodied-ai-radar.com/",
+                           observed_at="2026-12-16T00:00:00Z")])
         state["papers"][pid]["metadata"] = metadata(dict(id=pid, title="Title", version=1, abstract="Text"))
         self.put("data/external/discovery.json", state)
         self.put("data/external/ledger.json", {"secret": "PRIVATE"})
         self.put("data/external/briefs.json", {"hidden": "PRIVATE"})
         prepare(self.root, self.site)
         folder = self.site / "library/external"
-        self.assertTrue(json.loads((folder/"2026-12-15.json").read_text())[0]["discoveryOnly"])
+        first = json.loads((folder/"2026-12-15.json").read_text())[0]
+        self.assertTrue(first["discoveryOnly"])
+        self.assertEqual(first["observedSources"], ["hf"])
         self.assertEqual(json.loads((folder/"2026-12-14.json").read_text())[0]["event"]["position"], 15)
         self.assertFalse((self.site/"data/external").exists())
         self.assertNotIn("PRIVATE", "".join(p.read_text() for p in folder.glob("*")))
@@ -199,7 +220,7 @@ class PublicSiteTests(TestCase):
     def test_external_partial_writes_never_published(self):
         from unittest.mock import patch
         self.put("data/external/discovery.json", {})
-        def broken(stage, *args):
+        def broken(stage, *args, **kwargs):
             (stage/"library/external/bad.json").write_text("PRIVATE")
             (stage/"library/index.json").write_text("broken")
             raise ValueError("PRIVATE")

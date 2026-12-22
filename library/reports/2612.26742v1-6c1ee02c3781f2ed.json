@@ -1,0 +1,229 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "Agent 系统",
+    "VLA",
+    "依赖记忆操作",
+    "跨 episode 经验复用",
+    "执行监督",
+    "策略评估"
+  ],
+  "abstract_zh": "机器人操作往往需要从过去的观测中获取信息来指导当前动作。我们提出一种会自我进化的 harness，把 GPT-6 Astra 与 official RoboMME GroundSG vision-language-action model (VLA) 结合起来，处理依赖记忆的操作任务。Astra 基于任务历史推理子目标，并把子目标的执行交给 VLA。为了在执行自主性和监督之间取得平衡，Astra 会分配执行预算，规定下一次复查前最多执行多少控制步；它会选择机器人状态监视器，以便更早触发复查；当需要纠正控制时，它也会直接干预。Harness 从子任务时长先验开始，跨 episode 积累并修订经验，在不更新 VLA 权重的情况下逐步影响监督决策。在覆盖全部 16 个 RoboMME 任务的 800 个评估 episode 中，该 harness 达到 97.1% success，其中 54.9% 的控制步是在没有额外 Astra 复查的情况下执行的。这些结果表明，高任务成功率可以和较低监督频率并存，凸显了由经验引导的高层推理与低层机器人控制协同的潜力。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "RoboMME 这类依赖记忆的操作任务，既要从前置演示、中间帧和计数关系中判断当前该做什么，又要把这个判断交给低层控制器执行。直接让 Astra 频繁输出动作，推理贵且慢；只让它规划子目标，又会在执行失败或历史解释错时缺乏及时干预。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000011"
+        ]
+      },
+      {
+        "text": "另一个问题是，Astra 事先不了解 GroundSG VLA 在哪些子任务上稳定、哪里容易失败，因此很难决定什么时候放手、什么时候复查。",
+        "block_ids": [
+          "b000009",
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是高层模型规划子目标、低层 VLA 执行；作者把 Astra 的角色扩展到执行监督：让 VLA 自主跑一段控制步，由经验决定这段有多长，并用状态监视器提前召回 Astra。这样既减少逐块复查开销，又保留纠错和跨 episode 改进能力。",
+        "block_ids": [
+          "b000007",
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行时，harness 把任务指令、前后 RGB、机器人状态和 VLA 预测动作摘要送给 Astra；Astra 可查询历史帧和笔记，选择子目标。子目标是模板加语义属性和图像坐标，例如指出抓木塞近端的位置，再按 GroundSG 的标注格式交给 VLA。Astra 也能直接给末端位姿和夹爪指令接管执行。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000025",
+          "b000026",
+          "b000028",
+          "b000030"
+        ]
+      },
+      {
+        "text": "为了少复查，Astra 给一段执行预算，按实际控制步数扣减；GroundSG 每次最多释放 16 步。预算到期前，若夹爪状态变化、位移过大或末端不动，监视器会触发复查。复查时 Astra 比较观测和子目标，可延长、换子目标、逐块授权或直接干预；VLA 始终基于最新观测重新预测动作。",
+        "block_ids": [
+          "b000032",
+          "b000035",
+          "b000033",
+          "b000037"
+        ]
+      },
+      {
+        "text": "跨 episode 的经验库存放带条件、证据帧和推荐条目的记忆，初始预算来自演示中子任务时长的下四分位数。每次任务结束后，Astra 在同一会话中回看执行轨迹和结果，新增或修订条目，旧版本保留；经验只在 episode 之间更新，不改 VLA 权重。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000046"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "没有重新训练 Astra 或 GroundSG。实验使用 official RoboMME GroundSG checkpoint 和 GPT-6 Astra；经验库从 GroundSG 训练演示的子任务时长分布初始化。测试每个任务 50 个 episode，前 5 个可按成功或失败更新经验，后 45 个只在失败后更新，单 episode 内经验固定。",
+        "block_ids": [
+          "b000045",
+          "b000046"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboMME official test split 全部 16 任务、每任务 50 个 episode 的 800 次评估中，harness 总体成功率为 97.1%，每个任务均不低于 90%；文中称比 direct Astra 高 5.0 个百分点，比 three-tier Astra 高 18.0 个百分点。",
+        "block_ids": [
+          "b000056"
+        ],
+        "benchmark": "RoboMME official test split",
+        "task": "all 16 tasks",
+        "metric": "overall success rate",
+        "value": 97.1,
+        "unit": "%",
+        "condition": "800 episodes, 50 episodes per task, fixed VLA weights",
+        "baseline": "published direct Astra and three-tier Astra references",
+        "baseline_value": null
+      },
+      {
+        "text": "在同一 800 episode 执行统计中，自动 VLA continuation 占已执行控制步的 54.93%，说明多数控制步无需 Astra 再复查。",
+        "block_ids": [
+          "b000061",
+          "b000062"
+        ],
+        "benchmark": "RoboMME full evaluation",
+        "task": "overall execution mode distribution",
+        "metric": "share of executed control steps attributed to automatic VLA continuation",
+        "value": 54.93,
+        "unit": "%",
+        "condition": "all 800 episodes",
+        "baseline": null,
+        "baseline_value": null
+      },
+      {
+        "text": "在 StopCube 的 10 个匹配 seed 对照中，关闭经验更新后，per-chunk review 的 successful episodes 平均完成时间为 512.0 s，delegation 为 285.6 s；delegation 成功率 9/10，低于 per-chunk 的 10/10。",
+        "block_ids": [
+          "b000066",
+          "b000067"
+        ],
+        "benchmark": "RoboMME StopCube matched seeds",
+        "task": "StopCube",
+        "metric": "mean completion time of successful episodes",
+        "value": 285.6,
+        "unit": "s",
+        "condition": "10 matched seeds, experience updates disabled; successful episodes",
+        "baseline": "per-chunk review",
+        "baseline_value": 512.0
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套 execution budget 加 state monitors 的调度方式，可借给长程 VLA 部署或 tool-using agent：当低层策略可靠但高层模型昂贵时，用 episode 经验学习哪些阶段可以放权，哪些接触或计数阶段必须盯紧。",
+        "block_ids": [
+          "b000032",
+          "b000037",
+          "b000063"
+        ]
+      },
+      {
+        "text": "可修订经验库也提示一种不改权重的持续适应路线：把失败轨迹、适用条件和证据帧结构化保存，后续作为检索上下文来修正监督策略。",
+        "block_ids": [
+          "b000039",
+          "b000041"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出按需历史查询只采样帧，可能漏掉短暂事件或较晚的目标交换，导致子目标选择错误。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000088"
+      ]
+    },
+    {
+      "text": "作者指出经验库没有明确容量限制，错误建议可能在修订前影响后续决策，条目过多也会带来冗余、冲突和上下文压力。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000089"
+      ]
+    },
+    {
+      "text": "作者指出每个 Astra 决策仍需远程推理，复查暂停会带来延迟。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000090"
+      ]
+    },
+    {
+      "text": "从匹配 StopCube 对照看，减少复查显著降低时间和 token，但 10 个 seed 中 delegation 少成功 1 个；这说明放权收益在特定任务上可能以少量监督不足为代价。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066"
+      ]
+    },
+    {
+      "text": "主要结果来自单一 RoboMME test split 和固定 GroundSG checkpoint；正文没有展示跨不同 VLA、不同具身平台或不同数据分布下的泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000045",
+        "b000056"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文没有报告新的模型训练阶段，训练相关证据主要是 GroundSG 官方 checkpoint、演示时长先验和经验库更新协议。"
+    },
+    "results": {
+      "status": "insufficient_parse",
+      "reason": "Figure 3 的逐任务柱状图画面不可见，无法用图像中未以文本出现的数值补充结果。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身 Agent 系统、VLA、依赖记忆操作、任务历史、监督协调和跨 episode 经验复用，落在重点科研方向的核心问题上。",
+      "block_ids": [
+        "b000003",
+        "b000010",
+        "b000018",
+        "b000019",
+        "b000020"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "它提出的执行预算、状态监视器和可修订经验库，对高层模型监督低层 VLA、降低测试时推理开销、处理失败恢复有具体借鉴价值；迁移逻辑清晰，但验证范围主要是 RoboMME 上的固定 GroundSG checkpoint。",
+      "block_ids": [
+        "b000032",
+        "b000033",
+        "b000039",
+        "b000066",
+        "b000045"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.26742",
+    "version": 1,
+    "input_sha256": "bd0a06a265fc0fa8b5c299aa3b44329e78156499cb9fce58dab3ecd26da49826"
+  },
+  "schema_version": "ohana-v61"
+}

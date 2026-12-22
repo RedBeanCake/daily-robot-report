@@ -1,0 +1,221 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "视觉语言动作模型",
+    "流匹配",
+    "动作专家生成",
+    "机器人操作策略",
+    "高效推理",
+    "确定性动作回归"
+  ],
+  "abstract_zh": "世界动作模型（WAM）和视觉语言动作模型（VLA）中的流匹配动作专家通常通过迭代去噪生成动作块。直接预测能否在保持控制性能的同时减少计算量？作者提出 DirectAct，一种确定性方法，保留条件 backbone 和动作专家的架构。方法把投影后的动作 content embeddings 设为零，并使用机器人演示直接监督完整动作块。DirectAct 只需要一次前向传播，不需要噪声采样、速度积分或 teacher distillation。作者在两个 Mixture-of-Transformers（MoT）模型上比较动作生成方法：Fast-WAM 和基于 π_0.5 的 π-style VLA。每个设置内匹配训练数据和预算，并保留 Fast-WAM 的 video prediction objective。在 Fast-WAM/RoboTwin 上，传统 flow matching 的一步积分和 MeanFlow 都比十步 baseline 低超过 12 个百分点的 mean success rate，而 DirectAct 的差距不到 0.25 个百分点。在 π-style VLA/LIBERO 上，DirectAct 只比最佳方法低 0.5 个百分点。对于 Fast-WAM，DirectAct 和十步 flow matching 在四个真实世界 Franka 任务上达到相似的 mean success rate。在 RoboTwin 上，DirectAct 也在训练早期比十步 baseline 达到更高的 closed-loop success rate。在受控的多路线测试中，当每个场景只有一条演示路线时，DirectAct 达到与十步 flow matching 相当或更高的 closed-loop success rate。相对十步 flow matching，DirectAct 将 action expert 加速 7.74 到 9.47 倍，将完整 policy 加速 1.19 到 1.98 倍，同时每次训练更新的成本相近。在两种架构中，直接预测在不进行迭代去噪的情况下兼具较强控制性能和高效学习、推理。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "WAM 和 VLA 常用 flow matching action expert 从随机噪声逐步积分生成 action chunk，每次重新规划都要多次调用 expert，即使条件特征被缓存仍会增加控制延迟。作者追问去掉迭代去噪、只跑一次 expert 是否能保住闭环控制；同时操作任务常有不同有效路线，确定性回归会不会在同一观测下把路线取折中。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000012"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 ten-step FlowMatching：把动作沿噪声到数据的路径建模，推理时积分速度。DirectAct 改动很小：保留 backbone 和 action expert，只把投影后的 action content embeddings 固定为零，时间输入固定为 t=0，并把预测目标从速度换成演示里的整个 action chunk。这样训练目标对齐单步推理，不采样噪声、不解速度、不蒸馏 teacher。",
+        "block_ids": [
+          "b000010",
+          "b000033",
+          "b000035",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "两类模型都采用 MoT：条件 backbone 把视觉观测和语言指令编码一次，action expert 用缓存的 K/V 接收条件特征。Fast-WAM 的 expert 通过 shared attention 使用 video features，π-style VLA 则 attend 图像和文本前缀；Fast-WAM 继续保留 video prediction loss。每个 chunk 预测 H 个动作，机器人执行前 K 个后换新观测再 replan。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000015"
+        ]
+      },
+      {
+        "text": "DirectAct 不再输入 Gaussian noise。它把 action tokens 的 content embeddings 设为零，仅靠 position encoding 区分 chunk 内时序；时间模块固定 t=0；expert 直接输出完整 action chunk。训练时用 Huber loss 直接匹配示范动作，推理只需要一次 expert forward。作者还用 MeanFlow 和 Endpoint FM 作单步对照：前者学区间平均速度，后者只在 t=1 噪声端点预测速度，可看成以噪声为条件的 residual regression。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000036",
+          "b000051",
+          "b000041",
+          "b000046"
+        ]
+      },
+      {
+        "text": "部署时，FlowMatching baseline 从噪声出发做 Euler steps，默认 N=10；DirectAct、MeanFlow、Endpoint FM 均为 N=1。比较时每个 setting 内固定训练数据、共享组件初始化、训练预算，以及 H 和 K，因此差异主要来自 action generation 方式。Fast-WAM/RoboTwin、π-style VLA/LIBERO 和四个真机任务分别用于验证跨架构和真实控制表现。",
+        "block_ids": [
+          "b000032",
+          "b000025",
+          "b000059",
+          "b000055"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座模型初始化用通用预训练权重，没有使用机器人 policy 预训练权重。Fast-WAM/RoboTwin 使用 RoboTwin 2.0 预处理 demo，共 27,225 条训练轨迹，覆盖 Clean 和 Randomized 两个域；π-style VLA/LIBERO 在四个 suite 的 1,712 条 demo 上联合训练。真机用 Franka，1,000 条演示包括 bracket flipping 200、cylinder insertion 200、basket loading 400、block stacking 200，输入 main/wrist cameras、proprioception 和 language，预测 8-D action。",
+        "block_ids": [
+          "b000057",
+          "b000058",
+          "b000059"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Fast-WAM/RoboTwin 上，DirectAct 一次前向的 Clean 和 Randomized 平均闭环成功率为 91.03%，十步 FlowMatching 为 91.26%，差距 0.23 个百分点。",
+        "block_ids": [
+          "b000052",
+          "b000065"
+        ],
+        "method": "DirectAct",
+        "baseline": "FlowMatching",
+        "benchmark": "RoboTwin",
+        "task": "Fast-WAM/RoboTwin",
+        "metric": "mean success rate",
+        "value": 91.03,
+        "baseline_value": 91.26,
+        "unit": "%",
+        "condition": "Clean 和 Randomized 两个域平均，N=1 对 N=10"
+      },
+      {
+        "text": "在 π-style VLA/LIBERO 上，DirectAct 平均成功率 94.15%，高于十步 FlowMatching 的 93.48%，只比 MeanFlow 的 94.65% 低 0.50 个百分点。",
+        "block_ids": [
+          "b000053",
+          "b000067"
+        ],
+        "method": "DirectAct",
+        "baseline": "MeanFlow",
+        "benchmark": "LIBERO",
+        "task": "π-style VLA/LIBERO",
+        "metric": "mean success rate",
+        "value": 94.15,
+        "baseline_value": 94.65,
+        "unit": "%",
+        "condition": "四个 suite 平均，N=1 对 N=10"
+      },
+      {
+        "text": "在四个真实 Franka 任务上，DirectAct 平均成功率 88.5%，十步 FlowMatching 平均成功率 89.5%；每个任务各 50 次 trial。",
+        "block_ids": [
+          "b000090",
+          "b000092"
+        ],
+        "method": "DirectAct",
+        "baseline": "FlowMatching",
+        "benchmark": "Real-world Franka tasks",
+        "task": "bracket flipping、cylinder insertion、basket loading、block stacking",
+        "metric": "mean success rate",
+        "value": 88.5,
+        "baseline_value": 89.5,
+        "unit": "%",
+        "condition": "Fast-WAM，四个任务各 50 次 trial 平均"
+      },
+      {
+        "text": "相对十步 FlowMatching，DirectAct 把 action expert 加速 7.74 到 9.47 倍，把完整 policy 加速 1.19 到 1.98 倍，同时每次训练更新耗时仍接近十步基线。",
+        "block_ids": [
+          "b000091",
+          "b000096",
+          "b000097"
+        ],
+        "method": "DirectAct",
+        "baseline": "FlowMatching",
+        "benchmark": null,
+        "task": "Fast-WAM/RoboTwin、π-style VLA/LIBERO、Fast-WAM/real-world",
+        "metric": "inference speedup",
+        "value": null,
+        "baseline_value": null,
+        "unit": null,
+        "condition": "不同硬件和设置下的 action expert 与完整 policy 延迟对比"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 action expert 的时间条件固定为 t=0、content embeddings 置零并直接回归整个 action chunk，是一个容易接入现有 VLA/WAM 的低延迟变体；当任务更看重单次 replanning 延迟或在线控制时，可以先用它替换 flow matching head，再保留原 backbone。",
+        "block_ids": [
+          "b000033",
+          "b000035",
+          "b000097"
+        ]
+      },
+      {
+        "text": "多路线实验提示，确定性动作头可能把同一观测下的两条专家路线平均成无效折中，尤其同一场景同时演示多条路线时更明显；若要借鉴，应把路线选择交给更高层变量、场景条件或 planner，动作 expert 只执行选中的模式。",
+        "block_ids": [
+          "b000079",
+          "b000101"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述评估范围限于两个 MoT 架构、两个仿真 benchmark 和四个真机任务，大规模预训练、跨 embodiment 和长程任务迁移仍未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "作者指出动作 expert 仍保留 flow matching 架构，针对单步预测专门简化专家可能进一步降低推理成本。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "从可见证据看，DirectAct 在 LIBERO 上低于 MeanFlow，且多路线场景中同一场景同时演示两条路线时成功率下降明显，说明确定性直接预测对数据路线分布敏感，不一定能替代多模态生成。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000067",
+        "b000079"
+      ]
+    },
+    {
+      "text": "完整 policy 的加速只有 1.19 到 1.98 倍，说明 backbone conditioning 成本仍占不小比例；论文对推理效率的验证主要是 action expert，而不是端到端策略的普遍瓶颈。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000097"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 WAM 和 VLA 中 action expert 的动作生成范式，以及如何在保持闭环控制性能的同时降低推理计算，属于具身基础模型、世界模型和策略学习中的核心问题。",
+      "block_ids": [
+        "b000008",
+        "b000022",
+        "b000104"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了把 action content embeddings 置零、固定时间输入为 t=0、直接监督完整 action chunk 的单步 action expert 训练方式。该机制可能迁移到需要低延迟 replanning 的 VLA/WAM action head，也可为多路线操作数据的设计提供线索。其合理性在于作者保持了 backbone 和 expert 架构，并在两类 MoT 模型上验证了接近十步 flow matching 的控制性能；但跨大规模预训练和复杂多模态动作场景仍待检验。",
+      "block_ids": [
+        "b000033",
+        "b000037",
+        "b000097",
+        "b000103"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29037",
+    "version": 1,
+    "input_sha256": "2505e9041ce5f505f98ea6b552d17abe1b0387733e96e45a0a31860ed419e50d"
+  },
+  "schema_version": "ohana-v61"
+}

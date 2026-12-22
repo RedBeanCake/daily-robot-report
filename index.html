@@ -12,7 +12,7 @@
 <body>
 <header>
   <div class="brand">
-    <button id="brandMark" aria-label="更换本机品牌头像" title="选择本机头像">✦</button>
+    <button id="brandMark" class="default-avatar" aria-label="更换本机品牌头像" title="选择本机头像"><img src="avatar.png" alt=""></button>
     <input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
     <a href="./"><strong>Ohana Research</strong><small>PERSONAL RESEARCH LIBRARY</small></a>
   </div>
@@ -26,21 +26,23 @@
       <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
       <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
     </section>
-    <section><h3>论文库 / LIBRARY</h3>
+    <section><h3>论文来源 <small>精讲（全部）</small></h3>
       <nav id="sources">
         <button data-source="all"><i data-icon="layers"></i>全部来源<span></span></button>
         <button data-source="arxiv"><i data-icon="arxiv"></i>arXiv 具身科研<span></span></button>
         <button data-source="fresh"><i data-icon="layers"></i>外部新增<span></span></button>
         <button data-source="hf"><i data-icon="smile"></i>Hugging Face<span></span></button>
         <button data-source="hot"><i data-icon="circle"></i>alphaXiv Hot<span></span></button>
-        <button data-source="radar"><i data-icon="arxiv"></i>Embodied AI Radar<span></span></button>
+        <button data-source="radar"><i data-icon="arxiv"></i>Radar 精选<span></span></button>
       </nav>
+      <small id="sourceNote"></small>
       <small id="pendingExternal" hidden></small>
     </section>
     <section><h3>分析层级</h3>
       <nav id="levels">
         <button data-level="l2"><i data-icon="book"></i>全文论文（L2）<span></span></button>
         <button data-level="l1"><i data-icon="list"></i>相关论文（L1）<span></span></button>
+        <button data-level="brief"><i data-icon="book"></i>仅中文速览<span></span></button>
         <button data-level="all"><i data-icon="layers"></i>全部论文<span></span></button>
       </nav>
     </section>

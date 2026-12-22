@@ -1,0 +1,234 @@
+{
+  "research_types": [
+    "VLA推理加速",
+    "计算图分区",
+    "依赖分析",
+    "调度与流水线",
+    "具身基础模型部署"
+  ],
+  "abstract_zh": "基于扩散的视觉-语言-动作（VLA）模型在迭代动作生成过程中需要大量计算和数据搬运，影响实时机器人控制。由于可复用边界取决于模型特定的注意力与条件机制，很难识别这些迭代之间可复用的计算。本文提出 VLA-DPS，一种依赖引导的分区与调度框架，在不近似原始计算的前提下加速 VLA 推理。VLA-DPS 从带标注的输入出发，在捕获的数据流图中传播依赖，提取可复用子图和原子子图，从而最小化冗余并增强流水线灵活性。其运行时管理边界张量、重叠子图执行，同时保持原始中间结果和输出不变。在 LIBERO 和 DROID 上评测时，VLA-DPS 对 GR00T-N1.6、GR00T-N1.7 和 π_0.5 的平均摊销推理加速分别为 1.82 倍、1.73 倍和 1.45 倍。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "扩散或流匹配 VLA 在生成动作块时，需要先用 VLM 编码视觉观测和语言指令，再让 action expert 反复执行多个去噪步；同一个请求内很多条件、投影和 timestep 相关计算会被重复执行，跨请求时 VLM 与专家也常串行，造成延迟和显存搬运压力。不同模型的注意力结构、条件注入和机器人状态预处理方式不同，哪些中间张量能在请求内复用、能按调度表提前算、必须随动作序列动态变化，不能只靠模块边界或数值相似判断。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000008",
+          "b000031",
+          "b000056"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是缓存视觉 token、跳过层或去噪步、裁剪 token，或把感知与动作生成异步重叠；这些方法通常依赖数值相似、固定模块边界或近似执行。作者改成：把一个去噪步导出成数据流图，按输入的生命周期标成请求固定、调度固定、动态三类，再把依赖传播到每个操作和张量，自动切出可复用子图、边界张量和真正动态子图。运行时让固定部分预计算或缓存，只反复执行动作相关路径，同时把原中间结果接回原消费者，从而在不近似计算的情况下提升调度灵活性。",
+        "block_ids": [
+          "b000007",
+          "b000009",
+          "b000011",
+          "b000030",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "VLA-DPS 先导出一次去噪步的 tensor-only 数据流图，并把输入分成 r_i、s_k 和 x_{i,k}：r_i 是本次请求内固定的上下文，例如 VLM 表示、机器人状态或 embodiment 信息；s_k 是调度器 timestep、噪声水平等已知输入；x_{i,k} 是随去噪过程演化的噪声动作。每个 op 继承输入标签的并集，只要含动态依赖就保持动态，因此只依赖请求上下文、只依赖调度表、或混合 R+S 但不依赖动作序列的节点会被区分出来。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000033",
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038"
+        ]
+      },
+      {
+        "text": "分区只看通往最终输出路径上的有效节点，把直接喂给动态 op 的中间值选为边界张量。这样可复用区域不必是完整 layer 或 module，例如 AdaLN 分支里由 timestep 生成 scale 和 shift 的部分可以整体移出动态循环，形成 schedule table；而 LN 和依赖动作 hidden state 的调制仍留在动态图。图被拆成 G_R、G_S、G_R+S 和 G_D：G_S 在加载时对全部 K 个 timestep 算一次，G_R 每观测算一次，G_R+S 可在观测上下文就绪后按未来 step 提前算，只有 G_D 每个去噪步都执行。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000046",
+          "b000049",
+          "b000053",
+          "b000054"
+        ]
+      },
+      {
+        "text": "运行时把每类子图交给独立 worker，并管理边界张量的生成顺序、数据就绪、所有权和寿命；通过多进程重叠执行，也可以因资源竞争退回串行。跨请求时，新观测的 VLM 准备能和上一观测的动作专家轨迹重叠；同一轨迹内，后续 step 的固定计算也能和当前动态 step 重叠。为了保持无损，边界 manifest 记录原中间值身份、参数顺序、请求和 timestep 索引，并保留算子、参数、数值精度、solver recurrence 和更新顺序；在相同权重、观测、初始噪声和调度表下，中间值与最终动作应和原实现一致。",
+        "block_ids": [
+          "b000051",
+          "b000052",
+          "b000053",
+          "b000055",
+          "b000056",
+          "b000067"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "本文不训练新的 VLA 模型，而是基于已微调的推理 checkpoint 做系统级加速。评测使用 GR00T-N1.6、GR00T-N1.7 和 π_0.5，保留各模型针对 LIBERO 或 DROID 的观测处理、归一化统计和 embodiment 配置；数据分别来自 LIBERO 模拟操作任务和 DROID 真实机器人操作数据。推理配置为单张 NVIDIA RTX 4090、批大小 1、平均 100 个观测；实现通过 PyTorch export 和 FX 捕获图，并用 CUDA MPS 与 IPC 支持子图并发。",
+        "block_ids": [
+          "b000058",
+          "b000061",
+          "b000062",
+          "b000063",
+          "b000064",
+          "b000067"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 和 DROID 按模型平均的评测中，VLA-DPS 相对 PyTorch eager baseline 对 GR00T-N1.6 达到 1.82× amortized inference speedup。",
+        "block_ids": [
+          "b000003",
+          "b000011",
+          "b000072"
+        ],
+        "benchmark": "LIBERO 与 DROID（按模型平均）",
+        "condition": "GR00T-N1.6",
+        "task": "VLA 动作块推理",
+        "metric": "amortized inference speedup",
+        "method": "VLA-DPS",
+        "baseline": "PyTorch eager baseline",
+        "value": 1.82,
+        "unit": "×"
+      },
+      {
+        "text": "在 LIBERO 和 DROID 按模型平均的评测中，VLA-DPS 相对 PyTorch eager baseline 对 π_0.5 达到 1.45× amortized inference speedup，作者认为增益较 GR00T 小是因为 π_0.5 已实现原生 prefix reuse。",
+        "block_ids": [
+          "b000003",
+          "b000011",
+          "b000072"
+        ],
+        "benchmark": "LIBERO 与 DROID（按模型平均）",
+        "condition": "π_0.5",
+        "task": "VLA 动作块推理",
+        "metric": "amortized inference speedup",
+        "method": "VLA-DPS",
+        "baseline": "PyTorch eager baseline",
+        "value": 1.45,
+        "unit": "×"
+      },
+      {
+        "text": "在 π_0.5-LIBERO 的 10 步去噪轨迹上，VLA-DPS 相对 baseline 的 action RMSE 为 0；六个配置各 100 次请求中，中间噪声动作序列和最终动作序列最大绝对差为 0。",
+        "block_ids": [
+          "b000092",
+          "b000093"
+        ],
+        "benchmark": "LIBERO 与 DROID（六配置各 100 请求）",
+        "condition": "数值无损检查",
+        "task": "VLA 去噪输出对齐",
+        "metric": "RMSE 或最大绝对差",
+        "method": "VLA-DPS",
+        "baseline": "原始推理",
+        "value": 0,
+        "unit": "unitless"
+      },
+      {
+        "text": "在 GR00T-N1.6 的 action expert 上，VLA-DPS 通过依赖引导复用消除了 24.5% 的原始操作，将总计算降至 391.7 GFLOPs。",
+        "block_ids": [
+          "b000088",
+          "b000089"
+        ],
+        "benchmark": "GR00T-N1.6 action expert 计算分解",
+        "condition": "partition 后的专家图",
+        "task": "VLA action expert 计算量",
+        "metric": "消除的原始操作比例",
+        "method": "VLA-DPS",
+        "baseline": "naive execution",
+        "value": 24.5,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "其“输入生命周期标注加图分区”的机制，可能迁移到其他迭代生成系统，尤其是动作条件视频生成、世界模型或基于 flow matching 的策略专家：如果文本/视觉条件、scheduler timestep 的 scale/shift、embodiment 投影不依赖当前 latent，就可以像 G_S/G_R 那样预计算成边界表；只有真正依赖动作或视频 latent 的路径留在每步执行。迁移前提包括能稳定捕获数据流图、允许子图 worker 管理边界张量，且不把这种复用当成数值近似。",
+        "block_ids": [
+          "b000030",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000046",
+          "b000051"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述：流水线重叠会加剧 GPU 资源竞争，可能拉长各组件自身的延迟，进而增加从观测到动作的端到端等待时间。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000101"
+      ]
+    },
+    {
+      "text": "作者自述：论文没有评测任务成功率，也没有做真实机器人部署验证；数值无损并不自动保证闭环控制效果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102"
+      ]
+    },
+    {
+      "text": "作者自述：方法收益依赖目标硬件和模型结构，扩展到更大 VLM、世界模型或边缘设备仍待验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000103"
+      ]
+    },
+    {
+      "text": "从可见实验看，主要证据集中在单卡 RTX 4090、batch-size 1、100 个观测的推理延迟与数值一致性，缺少更广泛硬件、低算力平台和长轨迹闭环控制的直接支撑。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000067",
+        "b000092",
+        "b000102"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究扩散/流匹配 VLA 模型的推理效率，目标是降低实时机器人控制中的动作生成延迟，属于具身基础模型部署和策略推理机制的明确方向。",
+      "block_ids": [
+        "b000003",
+        "b000005",
+        "b000011"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的输入生命周期标注、依赖传播、边界张量导出和无损子图调度，是具体机制；它可能用于动作条件视频生成、世界模型或其他迭代 flow/diffusion 推理系统中固定条件计算的复用，迁移逻辑清晰但尚未在这些系统中验证。",
+      "block_ids": [
+        "b000030",
+        "b000035",
+        "b000036",
+        "b000037",
+        "b000046",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "本文不训练新模型，而是对已微调 checkpoint 做推理期分区与调度，训练设置实际对应部署与评测配置。"
+    }
+  },
+  "paper": {
+    "id": "2612.28082",
+    "version": 1,
+    "input_sha256": "0b7fc64c1acf818b2bf9c738862f0b9eb52c45053d97b11a5e62a2d54560c937"
+  },
+  "schema_version": "ohana-v61"
+}

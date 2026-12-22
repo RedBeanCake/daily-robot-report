@@ -1,0 +1,251 @@
+{
+  "research_types": [
+    "世界动作模型",
+    "通用机器人策略",
+    "动作条件视频生成",
+    "策略训练配方研究",
+    "具身基础模型"
+  ],
+  "abstract_zh": "世界动作模型（WAMs）联合预测未来视频和动作，通常构建在预训练的语音条件视频模型之上，以得到通用机器人策略。由于 WAM 训练昂贵，许多设计选择仍缺少充分研究，新模型常常沿用先前工作的选择。我们开展了大规模 WAM 研究，训练 200 多个策略，并在 LIBERO 系列套件、RoboDojo、RoboLab 和 MolmoSpaces 四个 benchmark 上运行超过 300 万次闭环试验。我们首先拆解定义 WAM 的三个组件：视频预训练、联合视频损失、以及动作对预测未来的条件化。结果表明：第一，去掉视频损失几乎不影响 LIBERO，但在 DROID 上训练时使 RoboLab 成功率从 38% 降至 3%。第二，视频预训练在低数据量且视觉扰动很强时最重要，但随着数据规模扩大，其相对于其他组件的重要性下降。第三，对未来观测的条件化对泛化最重要。我们还发现，耦合视频和动作的架构选择几乎不影响成功率，但会影响计算成本；而观测历史和冻结视觉-语言模型特征显著改善成功率。视觉表征也重要：视频编码器中的强空间压缩会掩盖更大 backbone 的优势，而语义目标即使没有视频预训练也能产生强 WAM。结合这些发现，我们的 1.3B WAM 仅用 DROID 训练，在 RoboLab 上达到 49.9%，在 MolmoSpaces 上达到 53.6%，在两项上排名第一，并优于依赖机器人中期训练的更大策略，训练计算量比次优模型少 15 倍。在 RoboDojo 上，同一配方在未经过机器人预训练的策略中排名第一。我们希望这些发现和配方帮助社区构建强而高效的 WAM。关键词：世界动作模型；通用策略；机器人操作。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "WAM 把视频模型改成机器人策略时，通常同时带着一串继承来的选择：是否用视频预训练权重、要不要保留视频损失、动作是否读取预测未来、视频和动作怎么耦合、用什么视觉表征、给多长历史。因为训练这些模型很贵，很多论文只改一点点再直接和别的模型比，导致不清楚成功率和计算开销到底来自哪个设计轴。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000018"
+        ]
+      },
+      {
+        "text": "作者想在一个统一协议下回答：这些选择各自影响多大；在 LIBERO、RoboDojo、DROID 这三种数据规模和迁移条件下，结论是否仍然成立。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000038"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近原有做法的是受控消融：先固定一个参考模型，再一次只改一个设计轴。论文把 WAM 拆成世界建模三要素、视频-动作耦合、冻结 VLM 条件、DiT/VAE 压缩、视觉预测目标和观测历史，分别看下游成功率和训练/服务成本。",
+        "block_ids": [
+          "b000038",
+          "b000056",
+          "b000009"
+        ]
+      },
+      {
+        "text": "他们不是重新发明主干，而是把 Wan 视频模型、动作头和可选 VLM 放进同一训练流程，在模拟低数据、双臂仿真和真实 DROID 上分别验证，再组成一个不依赖机器人中期预训练的配方 WAMology-1。",
+        "block_ids": [
+          "b000010",
+          "b000038",
+          "b000124"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "参考模型用 Wan 2.1 1.3B 这类潜空间视频 DiT：相机帧先由因果 VAE 编成干净上下文 latent，再对视频 latent 和动作 chunk 做 flow matching；训练目标是视频损失加动作损失，推理时从噪声积分出未来 latent 和动作，不要求解码回像素。",
+        "block_ids": [
+          "b000028",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "对照围绕共享数据与优化协议展开。世界建模部分比较随机初始化、去掉视频损失、去掉未来条件等；耦合部分把动作作为额外 latent 帧、插入 token、追加 token 或交给 action expert，并记录每样本训练 FLOPs 和 H100 延迟。",
+        "block_ids": [
+          "b000059",
+          "b000061",
+          "b000062",
+          "b000077",
+          "b000078",
+          "b000084",
+          "b000085"
+        ]
+      },
+      {
+        "text": "模型还可在视频流旁边接入冻结 RynnBrain VLM 特征，通过零初始化 cross-attention 注入；未来目标可从 Wan VAE latent 换成 DINOv2 patch features、V-JEPA2 或点轨迹；时序上把首帧和过去 8 帧间隔 1 s 压成三个干净上下文 latent，形成稀疏历史。",
+        "block_ids": [
+          "b000087",
+          "b000090",
+          "b000106",
+          "b000108",
+          "b000117",
+          "b000118"
+        ]
+      },
+      {
+        "text": "最终 WAMology-1 组合这些选择：Wan 2.1 的 8× 空间 VAE、冻结 VLM、三 latent 稀疏历史、未来 stride 3，并用 MoT 或 Action Image 耦合；主实验用 MoT，且只在目标数据集上训练。",
+        "block_ids": [
+          "b000124",
+          "b000038"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座主要是 Wan 2.1 1.3B 与 Wan 2.2 5B，搭配冻结 RynnBrain 1.1 2B。训练数据分三类：LIBERO 四个模拟套件、RoboDojo 3,500 条双臂仿真示教、DROID 过滤后的真实机器人示教；三个数据源从约 1.7k 到 57.8k 条示教不等。主结果通常用 DROID 60k、RoboDojo 20k、LIBERO 5k checkpoint 的 EMA 权重，DROID 模型不做机器人中期预训练。",
+        "block_ids": [
+          "b000038",
+          "b000040",
+          "b000041",
+          "b000051",
+          "b000052",
+          "b000063",
+          "b000124"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "只用 DROID 训练的 1.3B WAMology-1 在 RoboLab-120 zero-shot 上达到 49.9%，高于 Praxis-1 的 46.2%。",
+        "benchmark": "RoboLab-120",
+        "task": "DROID zero-shot real-to-sim manipulation",
+        "metric": "success rate",
+        "method": "WAMology-1",
+        "baseline": "Praxis-1",
+        "value": 49.9,
+        "baseline_value": 46.2,
+        "unit": "%",
+        "condition": "open-weight, no RoboLab training data",
+        "block_ids": [
+          "b000124",
+          "b000128"
+        ]
+      },
+      {
+        "text": "同一 DROID 训练配方在 MolmoSpaces 9 任务均值上达到 53.6%，高于 ZoeInside-VLA 的 49.5%。",
+        "benchmark": "MolmoSpaces",
+        "task": "DROID zero-shot scene manipulation",
+        "metric": "success rate",
+        "method": "WAMology-1",
+        "baseline": "ZoeInside-VLA",
+        "value": 53.6,
+        "baseline_value": 49.5,
+        "unit": "%",
+        "condition": "9-task mean",
+        "block_ids": [
+          "b000129"
+        ]
+      },
+      {
+        "text": "在真实 Franka 的 8 个任务、每任务 20 个初值下，WAMology-1 带历史的平均成功率达到 80.0%，高于 DreamZero 的 71.3%。",
+        "benchmark": "Real-robot Franka tasks",
+        "task": "zero-shot manipulation on 8 tasks",
+        "metric": "average success rate",
+        "method": "WAMology-1 (MoT with history)",
+        "baseline": "DreamZero",
+        "value": 80.0,
+        "baseline_value": 71.3,
+        "unit": "%",
+        "condition": "same 20 initial conditions per task",
+        "block_ids": [
+          "b000136",
+          "b000137",
+          "b000140"
+        ]
+      },
+      {
+        "text": "按论文估计的机器人阶段训练计算量，WAMology-1 用 2.5 ZFLOPs 得到更高 RoboLab-120 成功率，约为 Praxis-1 的 38 ZFLOPs 的十五分之一。",
+        "benchmark": "RoboLab-120",
+        "task": "DROID-trained WAM",
+        "metric": "robot-stage training compute",
+        "method": "WAMology-1",
+        "baseline": "Praxis-1",
+        "value": 2.5,
+        "baseline_value": 38,
+        "unit": "ZFLOPs",
+        "condition": "estimated as 6NT backbone FLOPs",
+        "block_ids": [
+          "b000131"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "论文中“未来预测目标可以不必是像素 VAE latent”的线索适合迁移到动作条件视频生成和世界模型：在缺少视频预训练或需要跨视觉域时，用冻结 DINOv2 patch features 作为预测目标，可能迫使模型学习更可迁移的物体和机器人几何，而不是纹理与光照。",
+        "block_ids": [
+          "b000106",
+          "b000108",
+          "b000110",
+          "b000111"
+        ]
+      },
+      {
+        "text": "稀疏观测历史的具体做法可迁移到需要闭环纠错的具身 agent：不保留长视频 token，只把首帧和每 1 s 的过去帧压入少量 context latent，用来判断抓取失败和物体遮挡；前提是接受序列 token 和训练 FLOPs 上升。",
+        "block_ids": [
+          "b000117",
+          "b000118",
+          "b000120",
+          "b000121"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文自述单变量对照能隔离每个设计轴，但没有系统研究这些轴之间的交互；实验集中在 Wan 1.3B/5B 和单数据集训练，最大约 350 小时机器人数据，是否适用于 Wan 14B 或多具身 mid-training 尚未回答。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000146"
+      ]
+    },
+    {
+      "text": "真实机器人只评测 8 个任务、每任务 20 个初值，且只有 3 个 WAM 变体；外部基线大多取自原论文或 leaderboard，训练 checkpoint、推理步数和 serving 配置未必完全统一，因此跨模型排名和计算量比较受估计方式影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000048",
+        "b000053",
+        "b000111",
+        "b000131"
+      ]
+    },
+    {
+      "text": "DINOv2 target 的优势主要出现在 5B from-scratch DROID 设置；1.3B DROID 上 seed variance 较大，RoboLab-120 没有清晰差距，因此不能把这一结论直接外推到所有规模。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000111"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心是 world action models 的设计原则和通用机器人策略配方，直接落在具身基础模型、世界模型、动作条件视频生成和策略学习这几个重点方向。",
+      "block_ids": [
+        "b000001",
+        "b000003",
+        "b000006",
+        "b000030"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际给出的可迁移机制包括：在共享协议下分离视频预训练、视频损失、未来条件、耦合架构、视觉目标和观测历史；冻结 VLM 以零初始化 cross-attention 注入视频主干；DINOv2 patch features 可作为未来预测目标；稀疏历史用少量 context latent 支持闭环纠错。这些结果对构建高效 WAM、选择世界模型表征和改进动作条件生成策略有明确参考价值，但迁移仍需验证到不同具身、数据规模和评测协议。",
+      "block_ids": [
+        "b000059",
+        "b000083",
+        "b000093",
+        "b000110",
+        "b000111",
+        "b000120",
+        "b000124"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.29375",
+    "version": 1,
+    "input_sha256": "16fbad149de716f62264800a39e573faa758736c903e1b19ef862cacb0028b2c"
+  },
+  "schema_version": "ohana-v61"
+}

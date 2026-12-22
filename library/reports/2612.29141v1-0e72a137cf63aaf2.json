@@ -1,0 +1,264 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "机器人操作策略",
+    "推理加速",
+    "Diffusion/Flow Matching"
+  ],
+  "abstract_zh": "World-action models（WAMs）从视频生成先验中生成机器人动作，但迭代去噪会延迟对每个新观测的响应。在动作执行期间预先计算可以缩短这一延迟，然而预测的视频和动作可能与真正到达的观测不一致。我们提出 Spec-WAM，一个无需训练的投机推理框架，由预训练 WAM 对提前草拟的视频和动作状态进行验证。跨控制决策，同一个预训练 WAM 在机器人执行当前动作块时草拟下一段视频—动作轨迹；当真实观测到来时，通过验证的草拟结果会被复用，未通过的则回退到并行运行的恢复过程。在每个决策内部，Spec-WAM 外推模型给出的干净动作估计，来草拟后续去噪状态，并在一次批处理查询中验证它们，因此每次串行调用可以推进多个去噪步。在带有未见指令的 RoboTwin 2.0 上，Spec-WAM 在三个 WAM 上保持原生推理的任务成功率；使用 Next Forcing 时，它在 147 ms 的平均反馈到动作延迟下达到 93.2% 成功率，约为 Faster-WAM 的一半，后者需要重新训练模型以减少未来视频生成。在真实 Franka-FR3 机械臂上，Spec-WAM 将 OpenWAM 的平均延迟降低 1.78×。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "对于从视频生成先验构建的 WAM，机器人在执行当前动作块后提交新观测，下一动作块仍要串行完成视频和动作去噪；因此反馈到动作的响应延迟较高，限制控制频率和对场景变化的处理速度。",
+        "block_ids": [
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "为了隐藏推理延迟，系统可以在执行当前动作时预计算下一决策，但预计算使用预测反馈，生成的视频和动作可能和真实观测不一致；若直接提交会造成错误动作，所以难点是提前计算的同时保证可安全复用。",
+        "block_ids": [
+          "b000003",
+          "b000008"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是让预训练模型少生成未来视频，或训练轻量 drafter 来减少步数；Spec-WAM 不重训模型，而是让同一个预训练 WAM 同时作为草稿机和验证器，把提前计算限制在可被真实观测验证的候选上。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000020"
+        ]
+      },
+      {
+        "text": "它把 WAM 推理的两个顺序轴同时利用起来：执行轴在动作块运行期间自回归草拟下一段视频—动作轨迹，去噪轴则用已有模型输出外推后续动作去噪状态，再在一次批查询中验证。",
+        "block_ids": [
+          "b000009"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "在每个决策 t，模型输入历史 H_t 中的相机观测和已执行动作，输出视频潜变量 z_i 和归一化动作块状态 x_i，最终动作块 u_t 由去噪后的 x_i 给出。Spec-WAM 让第二个模型副本在机器人执行 u_t 时，从预测反馈对应的 H_{t+1} 近似开始自回归草拟下一段视频—动作轨迹，并保存视频状态、动作状态、模型输出和假设动作；真实反馈到达后，再按观测和历史构建 H_{t+1}。",
+        "block_ids": [
+          "b000026",
+          "b000049",
+          "b000052",
+          "b000053"
+        ]
+      },
+      {
+        "text": "验证不是只看动作，而是把草拟轨迹重新放到预训练模型查询里：对保存的状态在真实条件下计算模型 Euler 更新，得到候选数值误差和条件变化共同造成的残差。视频门控只在一最接近探针噪声的保存状态上比较残差 RMS 与保存更新 RMS，通过则接受整段草拟视频。随后由视频—动作依赖决定动作如何产生：联合模型可继续检查动作前缀，视频条件模型可直接复用草拟动作。被拒绝或未就绪时，恢复过程在真实观测下重新生成下一块；双 GPU 时草稿与恢复并行，单 GPU 时先验证再恢复。",
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000060",
+          "b000061",
+          "b000071",
+          "b000073",
+          "b000075",
+          "b000053",
+          "b000095"
+        ]
+      },
+      {
+        "text": "在去噪轴内部，动作 solver 原本每个步都依赖上一步的模型速度。Spec-WAM 利用最近两个已评估状态估计 clean action chunk，线性外推到未来噪声水平，再反推出候选速度，沿已知噪声网格走若干步而不调用模型。所有候选状态随后在一次批处理查询中统一验证；接受最长前缀，直到累积相对误差超过阈值乘以候选路径长度，然后从最后接受状态继续 solver。这样一次串行调用可推进多个去噪步，Next Forcing 的串行动作模型调用从 51 次降到约 4.02 次，OpenWAM-α 从 4 次降到 1 次批查询。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000047",
+          "b000067",
+          "b000068",
+          "b000044",
+          "b000012"
+        ]
+      },
+      {
+        "text": "框架按模型耦合方式做适配。LingBot-VA 和 Next Forcing 先生成视频再生成动作，因此草稿视频一旦通过验证，动作可以按草稿中的视频条件直接返回；若再做动作检查，会增加一次串行过程。OpenWAM-α 是联合视频—动作扩散，一次查询同时输入两个流并返回两个速度，视频验证和动作前缀验证可共享批查询，恢复时也按原联合 schedule 重新生成两流。全程不训练新模型，只改变计算何时发生、哪些候选可以提交。",
+        "block_ids": [
+          "b000010",
+          "b000072",
+          "b000073",
+          "b000074",
+          "b000075",
+          "b000013"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "Spec-WAM 本身不增加训练；主实验直接使用预训练 LingBot-VA、Next Forcing 和 OpenWAM-α，在 RoboTwin 2.0 的 50 个任务、每任务 100 条未见指令 episode 上测 clean/randomized 成功率与反馈到动作延迟，并在 LIBERO-Plus 七类分布扰动下评 OpenWAM-α。物理部署则另用 64 条演示微调 OpenWAM-α 完成纸箱抓取，输入外部和腕部相机，在 Franka FR3 上以 15 Hz 运行。",
+        "block_ids": [
+          "b000012",
+          "b000082",
+          "b000070",
+          "b000100"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 未见指令、双 H100 GPU 设置下，Next Forcing 加 Spec-WAM 的平均反馈到动作延迟为 146.68 ms，clean/randomized 平均成功率为 93.23%；对比需重训的 Faster-WAM，其延迟为 290.82 ms、成功率为 92.52%。",
+        "block_ids": [
+          "b000054",
+          "b000012"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "未见指令机器人操作任务",
+        "metric": "mean feedback-to-action latency",
+        "method": "Next Forcing + Spec-WAM",
+        "baseline": "Faster-WAM",
+        "value": 146.68,
+        "baseline_value": 290.82,
+        "unit": "ms",
+        "condition": "双 H100 GPU；成功率取 clean 与 randomized 平均，Spec-WAM 为 93.23%，Faster-WAM 为 92.52%"
+      },
+      {
+        "text": "在 RoboTwin 2.0 未见指令、双 GPU 设置下，OpenWAM-α 加 Spec-WAM 的平均反馈到动作延迟为 224.00 ms，平均成功率 94.01%；原生 OpenWAM-α 为 286.13 ms、93.73%。",
+        "block_ids": [
+          "b000054",
+          "b000012"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "未见指令机器人操作任务",
+        "metric": "mean feedback-to-action latency",
+        "method": "OpenWAM-α + Spec-WAM",
+        "baseline": "OpenWAM-α native inference",
+        "value": 224.0,
+        "baseline_value": 286.13,
+        "unit": "ms",
+        "condition": "双 GPU；成功率取 clean 与 randomized 平均，Spec-WAM 为 94.01%，原生为 93.73%"
+      },
+      {
+        "text": "在 LIBERO-Plus 七类分布扰动下，OpenWAM-α 加 Spec-WAM 的平均反馈到动作延迟为 220.40 ms，平均成功率 70.8%；原生 OpenWAM-α 为 284.70 ms、70.4%，七类分项均未比原生低超过 1.3 pp。",
+        "block_ids": [
+          "b000070",
+          "b000084"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "task": "分布扰动下的机器人操作",
+        "metric": "mean feedback-to-action latency",
+        "method": "OpenWAM-α + Spec-WAM",
+        "baseline": "OpenWAM-α native inference",
+        "value": 220.4,
+        "baseline_value": 284.7,
+        "unit": "ms",
+        "condition": "七类分布扰动平均成功率：Spec-WAM 70.8%，原生 70.4%"
+      },
+      {
+        "text": "在 Franka FR3 纸箱抓取、单 RTX 4090、编译加速度缓存和直接动作复用下，OpenWAM-α 加 Spec-WAM 的平均反馈到动作延迟为 254.65 ms；原生 OpenWAM-α 为 452.24 ms，降低 1.78×，成功率被作者描述为相当。",
+        "block_ids": [
+          "b000100",
+          "b000099"
+        ],
+        "benchmark": "真实机器人",
+        "task": "Franka FR3 纸箱抓取",
+        "metric": "mean feedback-to-action latency",
+        "method": "OpenWAM-α + Spec-WAM",
+        "baseline": "OpenWAM-α native inference",
+        "value": 254.65,
+        "baseline_value": 452.24,
+        "unit": "ms",
+        "condition": "单 RTX 4090；六次配对试验中每次加速在 1.75× 到 1.82× 之间，成功率相当"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对于 VLA 或 WAM 的实时控制部署，这个“执行窗口预计算 + 真实观测门控”可以直接借用到动作块长度大于推理时间的场景：只要每个草拟候选都能用一次完整模型查询验证，就能在不重训 policy 的情况下压低反馈到动作延迟；双 GPU 或单 GPU fallback 的取舍取决于任务是否能接受偶尔恢复。",
+        "block_ids": [
+          "b000009",
+          "b000053",
+          "b000056",
+          "b000095"
+        ]
+      },
+      {
+        "text": "用模型自身 clean estimate 外推候选去噪状态，再以残差比例选择可接受前缀，是一种可迁移的 diffusion/flow policy 并行采样机制；它能和 cache、compile、CUDA Graphs 叠用，适合需要进一步压缩动作 solver 串行调用但又不愿训练轻量 drafter 的系统。",
+        "block_ids": [
+          "b000038",
+          "b000047",
+          "b000097"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文核心问题是 WAM 或视频—动作策略推理中的反馈到动作延迟与成功率权衡，直接对应具身基础模型、世界模型驱动策略和机器人操作部署；但它主要解决推理效率而非提出新的策略学习范式，因此给 4。",
+      "block_ids": [
+        "b000007",
+        "b000009",
+        "b000013"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出训练无关的双轴投机推理：执行窗口自回归草拟、真实观测残差门控、以及利用 clean estimate 外推去噪状态并批量验证。这些机制可迁移到 VLA、diffusion policy 或 world-action 推理的在线部署，用于降低串行 denoising 延迟；迁移合理性在于它们同样面对“先计算后观测、但不能直接提交预测”的时序控制瓶颈。",
+      "block_ids": [
+        "b000009",
+        "b000038",
+        "b000047",
+        "b000057"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者明确说明主比较使用双 GPU，恢复与验证并行；单 GPU 时拒绝决策要先验证再恢复，因此延迟收益较小且拒绝路径代价上升。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000095",
+        "b000082",
+        "b000012"
+      ]
+    },
+    {
+      "text": "直接动作复用会跳过动作检查并牺牲成功率：Next Forcing 在 seen instructions、单 GPU、1200 episode 下为 93.17%，低于 checked continuation 的 95.00%。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000090"
+      ]
+    },
+    {
+      "text": "视频门控只由一个探针状态的残差比例代表整段草拟视频，阈值和探针噪声设置可能决定接受率与成功率，作者也指出保留的是模型依赖而非精确采样轨迹。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000062",
+        "b000010"
+      ]
+    },
+    {
+      "text": "实验主要覆盖 RoboTwin 2.0、LIBERO-Plus 和一个纸箱抓取真实任务，跨任务、长 horizon 和非操作场景是否仍保持约 1 pp 成功率差距未被正文验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000082",
+        "b000100",
+        "b000070"
+      ]
+    },
+    {
+      "text": "加速幅度依赖原生推理的串行长度；OpenWAM-α 已用 velocity cache 时，草稿开销占更大比例，收益低于 LingBot-VA 和 Next Forcing。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084",
+        "b000097"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.29141",
+    "version": 1,
+    "input_sha256": "e524e68b02cd28e76fa9e1d38fff218a17077f5b7d4e3dcfdb4bf91f4ae664df"
+  },
+  "schema_version": "ohana-v61"
+}
