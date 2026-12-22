@@ -141,3 +141,39 @@ class Protocol61Tests(TestCase):
             )
             self.assertIsNotNone(historical_rating(body))
             self.assertIsNone(historical_rating(body + body))
+
+    def test_previous_wording_retains_paid_report_and_new_paper_uses_current_prompt(self):
+        import test_paper_library as old
+        import paper_library as library
+        from unittest.mock import patch
+
+        case = old.LibraryTests()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        case.populate()
+        case.lib.single = True
+        case.client.callback = lambda **kw: old.stream(json.dumps(self.data))
+        with patch.dict(library.SINGLE, {"prompt_sha256":
+                "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903"}):
+            case.execute()
+        row = case.lib.rows[case.paper["id"]]
+        previous_key = row["first_key"]
+        report = case.root / "reports" / row["report"]
+        previous_text = report.read_bytes()
+        self.assertNotEqual(library.SINGLE["prompt_sha256"],
+                            "1920b2d9c8b4764cb25d5493925d154c4ee1b690bbb6cf2b462643c451571903")
+        self.assertEqual(case.lib.select(100), [])
+        self.assertEqual(row["first_key"], previous_key)
+        self.assertEqual(report.read_bytes(), previous_text)
+        self.assertEqual(len(case.client.requests), 1)
+        # A new version remains eligible; old prompt compatibility never masks changes in identity.
+        case.lib.ingest({"papers": [dict(case.paper, version=2)]},
+                        {"ids": [], "first_date": old.DAY})
+        new = case.lib.rows[case.paper["id"]]
+        new.update(reason="max_score", waiting_since=old.DAY, rank=[0, 0, 0, 0, 0],
+                   l1={"category": "A", "topic": "世界模型"})
+        selected = case.lib.select(100)
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(selected[0]["version"], 2)
+        self.assertEqual(selected[0]["first_key"],
+                         library.digest([library.key(new), new["content_hashes"], library.SINGLE]))
