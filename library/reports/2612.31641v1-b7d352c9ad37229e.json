@@ -1,0 +1,281 @@
+{
+  "research_types": [
+    "分层强化学习",
+    "世界模型",
+    "模型预测控制",
+    "潜在表征学习",
+    "长时序控制"
+  ],
+  "abstract_zh": "分层强化学习（HRL）把长时序决策拆分到不同时间尺度：高层策略周期性地指定目标，低层控制器通过原语动作实现这些目标。本文没有沿用常见的学习型目标条件策略作为低层控制，而是提出 Value-Aware Latent-Space Planning（VALP），一种无低层策略的框架，将强化学习用于策略决策，将基于世界模型的规划用于闭环控制。VALP 学习一个紧凑且具有价值意识的潜空间，用于保留任务相关信息；在该空间中，高层策略给出时间跨度较长的抽象目标，模型预测规划器通过学习到的潜空间世界模型，直接向这些目标规划原语动作。通过把价值表示学习与基于模型的规划耦合起来，VALP 将“学习长时序任务相关目标”和“通过短时控制实现目标”分开处理。作者认为 VALP 在长时序控制任务上显著优于现有先进 HRL 方法，并强调分层控制中任务相关通信接口的重要性，以及长时序强化学习如何与基于世界模型的目标实现有效结合。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是长时序连续控制：真正重要的决策往往要在结果出现之前很早做出，但机器人执行时又必须精确控制每一个原语动作。分层强化学习因此让高层策略给出中间目标、低层控制器负责实现目标。",
+        "block_ids": [
+          "b000007"
+        ]
+      },
+      {
+        "text": "常见做法把中间目标交给一个目标条件低层策略实现。困难在于，目标空间如果由人工坐标或状态转移结构决定，未必保留任务推进所需的信息；同时高低层会相互变化，目标语义一旦改变，低层策略就容易不断失配。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "基于世界模型的 MPC 可以在线规划动作并适应目标变化，但有限规划窗会放大模型误差，难以直接承担很长的任务序列。VALP 要解决的问题因此是：如何设计一个能传递长期价值的紧凑目标接口，同时不用低层策略反复重训，就能让短程 world-model planning 稳定实现这个接口给出的目标。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000021"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有方法是 goal-conditioned HRL：高层给目标，低层学一个策略去追目标。VALP 的改变是低层不再学策略，而是在决策时用潜空间世界模型做 MPC，直接搜索原语动作序列。",
+        "block_ids": [
+          "b000008",
+          "b000011",
+          "b000039"
+        ]
+      },
+      {
+        "text": "作者的关键想法是把“该传递什么目标”和“如何实现目标”拆开。高层 critic 知道哪些状态和位移会影响长期回报，于是通过蒸馏把这个价值结构压进低维 goal space；规划器则不依赖目标语义固定不变，每次都用当前世界模型重新规划动作。",
+        "block_ids": [
+          "b000013",
+          "b000024",
+          "b000031",
+          "b000041",
+          "b000053"
+        ]
+      },
+      {
+        "text": "这个设计针对两层问题：第一，learned goal 如果只来自状态距离或转移结构，可能丢失长期价值区分；第二，低层策略如果必须持续适应 evolving goal interface，训练会很不稳定。VALP 用 value distillation 选择通信内容，用 online replanning 处理实现方式。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000011",
+          "b000033",
+          "b000053"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时先把观测 s_t 编码成潜状态 z_t，latent dynamics 用原语动作预测下一步潜状态。每个高层段开始时，高层策略看到当前 z_tau 和压缩后的当前 goal ψ(z_tau)，输出一个相对位移 Δg_tau，得到目标 g_tau=ψ(z_tau)+Δg_tau，并在接下来 H 步内保持不变。",
+        "block_ids": [
+          "b000023",
+          "b000024"
+        ]
+      },
+      {
+        "text": "低层动作由 MPC 产生。给定当前潜状态和目标 g_t，规划器在剩余段长内 rollout latent dynamics，最小化终点对目标的空间距离 ||ψ(ĥat z_t+h)-g_t||^2。它用采样优化器搜索动作序列，只执行第一步；每得到新状态，就在更短 horizon 上重新规划，使控制保留闭环纠错，同时不改变当前目标。",
+        "block_ids": [
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "训练阶段从在线 replay 同时优化三套东西：latent dynamics 预测短步转移，高段 critic Q_hi 评估跨段目标选择的长期价值，goal encoder ψ 则通过辅助 critic 复现 Q_hi 的预测来学习。辅助 critic 输入的是压缩 goal，而不是完整 latent state，因此 goal space 会被迫保留高价值判断所需的差异。",
+        "block_ids": [
+          "b000029",
+          "b000031"
+        ]
+      },
+      {
+        "text": "高段策略用 SAC 更新，动作是 goal displacement。因为 goal space 和高层策略会一起变，历史 replay 里的旧 Δg 可能已不能描述新表示下的段内转移，VALP 在高段 transition 上做 relabeling，替换 displacement 但保留段回报和终点。低层没有独立目标条件策略，planner 在每次决策时直接用当前 model 和当前 goal representation 规划。",
+        "block_ids": [
+          "b000035",
+          "b000037",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "VALP 主要是在线强化学习，没有预训练基座；除 PushT-WM 使用离线预训练 encoder 和 dynamics 外，MuJoCo 实验中的 encoder、latent dynamics、goal encoder、高层 actor–critic 都从环境交互 replay 联合学习。高段策略用 SAC，模型目标包括 dynamics 预测、分布价值 TD 和 value distillation；正文报告默认 H=10、subgoal dimension d_g=30，并按五个随机种子评测。",
+        "block_ids": [
+          "b000023",
+          "b000029",
+          "b000031",
+          "b000035",
+          "b000076",
+          "b000078",
+          "b000064",
+          "b000083"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 AntMaze、AntPush、AntFall、AntFourRooms 的密集奖励固定困难目标评测中，VALP 的最终平均成功率为 77.7±16.2%，高于 HLPS 的 46.7±18.0%。",
+        "block_ids": [
+          "b000064",
+          "b000066",
+          "b000067"
+        ],
+        "task": "长时序连续控制",
+        "benchmark": "MuJoCo Ant 环境固定目标",
+        "metric": "最终成功率",
+        "method": "VALP",
+        "baseline": "HLPS",
+        "value": 77.7,
+        "baseline_value": 46.7,
+        "unit": "%",
+        "condition": "五随机种子，密集奖励，固定困难目标"
+      },
+      {
+        "text": "在稀疏奖励固定困难目标评测中，VALP 最终平均成功率为 62.6±21.3%，高于 HLPS 的 51.1±12.1%，也高于 SAC 的 0.0±0.0%。",
+        "block_ids": [
+          "b000064",
+          "b000066",
+          "b000067"
+        ],
+        "task": "长时序连续控制",
+        "benchmark": "MuJoCo Ant 环境固定目标",
+        "metric": "最终成功率",
+        "method": "VALP",
+        "baseline": "HLPS",
+        "value": 62.6,
+        "baseline_value": 51.1,
+        "unit": "%",
+        "condition": "五随机种子，稀疏奖励，固定困难目标"
+      },
+      {
+        "text": "在图像观测固定目标评测中，VALP 最终平均成功率为 86.3±6.1%，明显高于 SAC 的 45.2±20.6% 和 TD-MPC2 的 42.5±19.9%；HIRO 与 VALP-XY 因目标空间依赖位置坐标而未被评测。",
+        "block_ids": [
+          "b000064",
+          "b000066",
+          "b000067"
+        ],
+        "task": "视觉长时序连续控制",
+        "benchmark": "MuJoCo Ant 图像观测固定目标",
+        "metric": "最终成功率",
+        "method": "VALP",
+        "baseline": "SAC",
+        "value": 86.3,
+        "baseline_value": 45.2,
+        "unit": "%",
+        "condition": "五随机种子，图像观测，固定困难目标"
+      },
+      {
+        "text": "在四种固定困难目标设置的总体平均中，VALP 成功率为 78.2±5.6%，高于 HIRO 的 45.7±9.8% 和 HLPS 的 35.6±8.3%，支持 value-aware goal 与 model-based replanning 的组合。",
+        "block_ids": [
+          "b000064",
+          "b000066",
+          "b000067"
+        ],
+        "task": "长时序连续控制",
+        "benchmark": "MuJoCo Ant 多设置平均",
+        "metric": "最终成功率",
+        "method": "VALP",
+        "baseline": "HIRO",
+        "value": 78.2,
+        "baseline_value": 45.7,
+        "unit": "%",
+        "condition": "Dense、Sparse、Image、Large 四类设置平均"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最有迁移价值的机制是把高层 critic 的价值信息蒸馏成一个小而强的 goal interface，而不是让人工坐标、状态距离或转移结构单独决定目标空间。这个思路可用于具身长时序任务：当高层抽象经常变化、低层动作策略又难以重训时，value-aware latent subgoal 能充当稳定通信层，把“哪些状态差异真正影响长期回报”压缩给下游控制器。",
+        "block_ids": [
+          "b000013",
+          "b000024",
+          "b000031",
+          "b000033"
+        ]
+      },
+      {
+        "text": "另一个可借用点是“高层 RL 选目标、低层 latent MPC 实现目标”的分工。对于 VLA、WAM 或 agent 分层规划，低层可以不是固定 skill policy，而是一个短时世界模型规划器：目标空间改变时只需重新规划动作，不必重训执行策略。前提是世界模型在短 rollout 内误差可控，且规划 horizon 足够小；论文中短 H 更好、长 H 退化，正好说明这种借用应限制在短程控制中。",
+        "block_ids": [
+          "b000009",
+          "b000041",
+          "b000053",
+          "b000076"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接属于分层强化学习、世界模型和长时序策略学习，核心贡献是 value-aware latent goal interface 与 latent MPC 控制器的结合，和重点关注的世界模型驱动策略学习、长时序决策有直接联系。",
+      "block_ids": [
+        "b000007",
+        "b000011",
+        "b000023",
+        "b000039",
+        "b000056"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制可能迁移到具身基础模型和 agent 分层规划：用 critic 蒸馏出小 goal space，可解决高层目标空间与长期价值脱节的问题；用 latent MPC 代替可重训低层目标条件策略，可解决目标语义变化时低层策略失配的问题。迁移逻辑清晰，但需要额外验证高维视觉和真实机器人泛化。",
+      "block_ids": [
+        "b000013",
+        "b000024",
+        "b000031",
+        "b000041",
+        "b000053",
+        "b000083"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "论文的方法依赖短程 latent model rollout 来执行目标。作者也承认有限规划 horizon 和模型误差累积是 world-model control 的固有问题；VALP 只是把这些交给短时重规划，因此如果潜空间模型误差较大，低层动作仍可能偏离目标。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000009",
+        "b000021",
+        "b000041",
+        "b000076"
+      ]
+    },
+    {
+      "text": "Proposition 只证明在压缩 critic 误差小且 Lipschitz 的前提下，goal space 邻近会保留相似高价值预测，并不保证两个 latent goal 在 H 步内可达，也不保证欧氏距离等于任务进展。低层 planner 是否能实现目标仍需经验验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000045",
+        "b000049",
+        "b000050"
+      ]
+    },
+    {
+      "text": "实验主要在模拟连续控制环境中进行，包括 MuJoCo Ant 导航和 PushT 操作。图像观测下在线方法较难训练，作者用预训练世界模型进一步提升图像 PushT；这说明方法在真实物理泛化、复杂视觉和更强动作表示上还未被充分证明。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000064",
+        "b000083",
+        "b000085"
+      ]
+    },
+    {
+      "text": "学习到的 goal 是抽象潜空间表示，不一定对应真实机器人位姿或可解释目标位置。任务初始化或长期任务变化时，VALP 仍需重新训练高层 actor–critic；虽然 goal representation 和控制机制可复用，但高层策略不是零成本适应。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000024",
+        "b000071",
+        "b000072"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文说明了在线学习目标和算法框架，也给出了默认 H 与 d_g，但未报告总交互步数、replay 容量、网络尺寸、学习率等完整训练规模。"
+    }
+  },
+  "paper": {
+    "id": "2612.31641",
+    "version": 1,
+    "input_sha256": "cac49a5c149b975c139fc55e8634ff81c3cc5ab5db7ef1e12cd9cca838f59212"
+  },
+  "schema_version": "ohana-v61"
+}
