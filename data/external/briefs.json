@@ -11246,5 +11246,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "cbeef9bcc773b5173918cacb6d912695b5efbd0bfc10a98fec902404e37f801b": {
+    "title_zh": "Caladan：多模态3D世界生成",
+    "brief": "现有方法难以同时实现显式3D几何与高保真传感器外观的统一生成，通常依赖稀缺的重建数据或牺牲跨模态一致性。作者提出Caladan，通过无隐层流匹配生成包含几何和属性的粗粒度场景结构，再经单次前馈网络映射为3D高斯场景。该设计利用随机噪声注入和基于基础模型的对抗监督来合成细节，并引入传感器特定梯度路径及LiDAR偏移量，以解决相机与LiDAR观测不一致的问题。实验表明，在Waymo数据集上，Caladan的LiDAR FRD指标较专用生成器提升2.6倍，图像FID优于条件场景生成器57%，且生成速度加快一个数量级。",
+    "body_sha256": "4fe1dee23fb3f984e0a3bafc75be49648bd981a7a8b1c28e116d9768922a8500",
+    "checksum": "0af535d2c20d7e05317f230582c5f42605139d098a71d92aed0b496723ebc39b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17461,
+      "output_tokens": 183,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0df4df887cd1f30e5d3afa98f6835d10af204fc6f6d78cd74e14fe456bba88f1": {
+    "title_zh": "时序差分学习中的后继误差放大",
+    "brief": "传统TD学习利用函数近似进行泛化，但更新当前状态时往往也会改变后继状态的预测值。由于后继预测值参与构成自举目标，这种“后继偏移”可能导致其原有估计误差被反馈并进一步放大，即“后继误差放大”。作者指出在确定性链等条件下，这会使得TD更新平均增加后继状态的平方值误差。为此提出SSC-TD算法，通过移除部分与后继特征对齐的更新分量并重新缩放以保持步长范数，从而抑制有害的后继偏移。针对该效应随训练动态变化的问题，引入自适应机制在线估计偏移对误差的影响，仅在检测到危害时激活抑制。实验表明，在Atari预测基准测试中，自适应SSC-TD相比标准TD在多数游戏上降低了长期均方误差（Lifetime MSE），且在Baird反例中保持了稳定性。",
+    "body_sha256": "1ff578eb35fc22a286e26068bf97479a26ba545956d7cebcdea345ab16dccf97",
+    "checksum": "e528739295a39117c25809b981a833c83f8205a62c5905b0811babc488c77703",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13613,
+      "output_tokens": 200,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3ee758964ca8ba60f939a242bb6ca97513243ee6dc02b98e10a0bdba0a0a1151": {
+    "title_zh": "Code2Anything：智能体执行框架与世界模型的协同演化",
+    "brief": "现有研究多单独优化世界模型或智能体策略，忽略了二者在交互中的相互依赖。本文提出“协同演化”视角，指出当预测与观测不符时，需同时修订负责状态转移的世界模型和负责收集证据、执行动作的智能体框架（Harness）。作者梳理了可执行代码如何构建环境、预测动态并生成观测，以及框架如何通过记录接触点等中间状态来区分感知错误与控制失败。通过对比193篇文献，文章明确了哪些系统保留了模型修正、哪些保留了框架编辑，并设计了严格的四格对照实验方案，以量化联合更新相对于单侧更新的增益。主要结论显示，仅调整预测器在CodeContests上提升2个百分点通过率，但验证框架修订能否进一步改善后续决策仍需匹配预算下的独立任务测试。",
+    "body_sha256": "9c9e0183f9f83389e5ef9e75eaeb18c0770c0c6fb899aa8fb6f67855ddb85685",
+    "checksum": "d8f2b7a1dd7cc002ea9a52053b0c50c0b0ef764f3329b0badd9dbc20b3549b9b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30422,
+      "output_tokens": 192,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aed705b1d396308ad22ecae1654f92662b37b121ae4be4cbff9e2985894555b4": {
+    "title_zh": "重新思考离散扩散语言模型的分词器设计",
+    "brief": "离散扩散模型通过并行解码加速生成，但独立采样忽略同一步内 token 间的依赖，导致因子分解误差。现有方法多调整采样策略或增加辅助模型，却沿用为自回归设计的分词器。本文指出分词边界决定了哪些依赖被保留在独立预测的位置间，从而直接影响误差大小。作者推导了该误差的精确交互阶数分解，证明即使压缩率和理论去噪损失相同，不同分词器的实际生成质量也会因高阶依赖处理差异而分歧。基于相邻对互信息分析，提出以加权点互信息（WPMI）作为合并准则构建新分词器。在 LM1B 和 OpenWebText 上的实验显示，当去噪步数减少（并行度提高）时，WPMI 相比 BPE 等传统分词器显著降低生成困惑度，证实针对并行特性优化分词器能提升少步生成效果。",
+    "body_sha256": "2b406dd7b45969e419f10b80dff5a75c7f28bdbc0c3a45c6d68a47fed3f58946",
+    "checksum": "7cd66b134ce111018cd538aa01aaa1dab76c9b3300c7c15ed8d1ddaff040577c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14720,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "358167bcfbcc18d4ddf32fd62540989f0711a03936251356db970eb6647252f5": {
+    "title_zh": "经验应如何发挥作用？面向智能体自我进化的自适应经验绑定",
+    "brief": "现有基于记忆的Agent自我进化方法（如ReasoningBank）主要关注经验的提取与检索，却忽略了执行时“经验如何生效”这一关键问题。直接拼接提示易导致忽略有用经验（欠绑定），而强制拦截则可能阻碍正常进度（过绑定）。本文提出自适应经验绑定（AEB）框架，将每条经验重构为包含适用条件、状态评估及干预策略的结构化单元。在执行过程中，Binder模块依据当前任务状态、拟采取动作及历史反馈，动态决定对检索到的经验采取无操作、建议、强制、降级或释放等五种干预模式。这种机制确保相关经验在必要时提供足够约束，而在不适用或造成干扰时及时退出。实验表明，在WebArena和SWE-Bench-Verified基准上，使用DeepSeek-V4-Flash作为骨干模型时，AEB在SWE-Bench-Verified上的解决率达到83.8%，显著优于ReasoningBank的61.2%，且平均执行步数大幅减少至31.7步。",
+    "body_sha256": "d377ce31efa050f23300410341c92e3895a170eca7b6d89a368fbe541f50bb2c",
+    "checksum": "2dc3d669c4eda72b3f156730d8c30bf37bced37a45f41145136a8a66ed27247c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13416,
+      "output_tokens": 245,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e7a5ffa68b674784cbddad671190af81867c32a50d42d28693f69dfff7eeeff5": {
+    "title_zh": "在群阶多项式时间内判定有限群同构",
+    "brief": "此前，有限群同构测试的最优算法基于生成元枚举，耗时为N^{(1/4+o(1))log N}。本文通过引入张量同构（3TI）和矩阵组分治框架，将这一复杂度降至群阶的多项式时间poly(N)。作者沿数据流将群结构分解为特征子群链上的扩张，把同构问题转化为求解矩阵组作用下的点转移器。针对线性原始群瓶颈，结合矩阵组计算与线性代数个体化技术，并解决了特征2下矩阵元组合同（MTC）的抬升障碍。实验与理论分析表明，该算法能在q^{O(n)}时间内解决n×n×n张量同构问题，从而实现了Cayley表群同构的poly(N)时间判定，扫清了图同构进入P类的一个公认障碍。",
+    "body_sha256": "b0bc9b1b65339cd75080f6b710fa4c1f95dc930c78efc76312146c37a6fa5532",
+    "checksum": "d6e8cdfa2b010a6a6fa2395602f8b2b8cf32cebd685214066d32e59c3df87f2d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 145509,
+      "output_tokens": 211,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "aee5ae8ba597c084498a1335df4dd16f6ae7f2633646f072343b874d6222f904": {
+    "title_zh": "FrontierAnimation：在复杂2D和3D动画任务上对Coding Agent进行极限基准测试",
+    "brief": "现有视频生成基准多关注静态画面或单次调用，难以诊断代码驱动动画中持续的结构、因果及跨模态关系错误。本文提出FrontierAnimation，通过事件与事实锚定构建115个开放任务，涵盖Blender等四种渲染栈，并设计包含9类诊断维度的分级评分标准。评测采用前置条件门控的层级Rubric判断结合视觉质量锚定评分，依据多模态证据验证执行结果。实验显示，最强模型Claude Opus 5.5总分仅70.1分，且在Physical Dynamics类别通过率低至47.3%，证实当前Coding Agent在物理动力学建模与多步自我修复方面存在显著瓶颈。",
+    "body_sha256": "f68ad14e82db511b64d6f42591c51aeaa22da73eeed3af224a2b837d90ffb2e6",
+    "checksum": "58cdde93849154f44aa0e8716d7245d723be5c1b5b58b69ee750f453fa712a1b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13607,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d9d9ab904154b8f95c4d585c902e0317444bf186c394a5267c0e7df7b40eb146": {
+    "title_zh": "基于学习先验的联合全局相机标定与重力优化",
+    "brief": "现有单视图预测缺乏多视图一致性，导致全局 SfM 中共享的标定偏差污染所有相关边。作者提出一个无需重建结构的预处理前端，在构建轨迹前强制校准、重力和相对位姿的一致性。针对焦距和径向畸变解释相似图像半径变化的歧义问题，采用分阶段策略：先在投影空间中固定焦距估计组内共享的径向形状，再通过两视图自标定恢复欧氏焦距尺度，最后利用不确定性加权的重力先验进行像素域联合细化。实验表明，该方法将 GeoCalib 的重力不一致性降低了 46–77%，在五个数据集上实现了最低的完整模型标定误差，并显著提升了增量式、全局及重力对齐 SfM 的性能。",
+    "body_sha256": "fe74fb355dbac10d2c39a73eff75c30f9a6d08d3a880c008a1f65ae38ce0f058",
+    "checksum": "e3200bf241e86b42ede540c5dee9672784345f301f3f22650197e8193786df6c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15734,
+      "output_tokens": 183,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "221d6347e91544536f3775fed35e62c9ccee009eca870b414b41d237e08fc276": {
+    "title_zh": "Forward KL 上下文多臂老虎机中覆盖率的二次代价",
+    "brief": "Zhao等人此前为离线上下文多臂老虎机中的正向KL正则化建立了快速收敛率，但其上界对单策略覆盖率系数 $C$ 的二次依赖是否不可避免仍是未解之谜。本文通过构造基于Bregman几何的下界证明该二次依赖是不可避免的。作者利用密度比有界时正向KL在加权范数下的强凸性，将奖励估计误差转化为匹配的上界；同时构造了极少被观测的动作对，使得区分其最优顺序在统计上极具挑战性，从而暴露弱正则化方向上的不确定性。主要结果表明，当样本量足够大且 $A \\ge 3, \\eta, C \\ge 4$ 时，极小极大期望正则化次优性的阶数为 $\\Theta(\\eta SAC^2/n)$，证实了现有上界的紧致性。",
+    "body_sha256": "47feaab660702aae53fc865581cd7a2bde8d1aae1cebcdff1c06861dc5e4b0bb",
+    "checksum": "cafe436bd65f2acaa22ac90fe5f4e0bf148d03f877cb20bf2a1efaab32d778d8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16819,
+      "output_tokens": 207,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "8a92dd8a2b64c71ff8168dbb84e208a5798f47bd20e4732895bb9233a8047955": {
+    "title_zh": "MPGS-SLAM：基于单台光场相机的鲁棒米制高斯泼溅 SLAM",
+    "brief": "现有单目 SLAM 缺乏米制尺度，而传统光场里程计仅输出稀疏轨迹。本文提出 MPGS-SLAM，首次实现基于单台聚焦光场相机的在线米制高斯泼溅 SLAM。作者将解码的米制深度作为锚点引入稠密捆绑调整，并针对深度误差的结构性特征进行分层建模：通过径向校正消除相机系统偏差，利用度量尺度对齐（MSA）在线去除逐帧尺度误差并保持绝对尺度，同时以噪声模型加权像素级误差。此外，结合运动外推、鲁棒核函数和步长控制增强跟踪稳定性。在 LiFMCR 数据集上，该方法将 PRISM-VO 的米制轨迹误差从 84.86 mm 大幅降至 7.06 mm，并在困难序列及新提出的 LiFLab 数据集中均取得最低的无缩放深度误差与最优轨迹精度。",
+    "body_sha256": "a4f16091ec8d5d474b32f7a53983295a4392228ee7cbdd8c094b4375e0213cb3",
+    "checksum": "580d5607baec6906eb8abfde9e96208ee80d3727a3a47401b7da88513dcb2d44",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 45164,
+      "output_tokens": 233,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
