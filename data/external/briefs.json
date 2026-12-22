@@ -12481,5 +12481,122 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f2a5f94bc697ef19624f7a84b4f0559341bccf7579383d0367627dd43d657f8e": {
+    "title_zh": "SafeRobo: 用于训练通用机器人安全操作能力的真实世界数据",
+    "brief": "现有具身智能安全研究多依赖仿真数据或侧重人机协作，缺乏大规模真实物理风险下的完整操作轨迹。作者提出 SafeRobo，首个面向机器人操作安全的真实世界数据集，覆盖裸手干扰、手持物干扰及非目标障碍规避三类场景。通过定义 L0-L2 分级响应框架，标注了减速、绕行、停止等具体行为子标签，将风险评估与动作生成紧密关联。在 π₀.₅ 和 LingBot-VLA 等模型上进行持续预训练后，机器人在未见的干扰条件下表现出更可靠的防护反应。实验显示，相比基线，π₀.₅ 的安全任务成功率从 3.33% 提升至 30%，且平均响应延迟降低约 5 秒，证明该数据能有效提升模型在保持任务进度的同时处理物理风险的能力。",
+    "body_sha256": "eb17d093fa4d5efd75445d61781fae7f9cf9bde70488c2aa663475cb64a27ba8",
+    "checksum": "6ab89c0109e8334d2d7ecf67a5594d6b1babde6e9e36913695bcafacb8e9d616",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23125,
+      "output_tokens": 209,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "16d3f3204fd185b1913494dd34fd5495c89b93deed2bc88aedb207c72b7d1188": {
+    "title_zh": "Hydra：面向科研的多智能体强化学习规模化",
+    "brief": "现有深度研究RL多采用单智能体或固定角色层级，难以处理开放网页的歧义与成本约束。Hydra改为异步多智能体架构，让共享权重的Peer在代码沙箱中通过消息板协作，并引入关键路径延迟与工具成本的联合惩罚机制以抑制串行等待。实验显示，训练后的低努力度模型性能优于未训练基线的最大努力度；在WANDR基准上，4个Agent在低努力度下的得分超过1个Agent在高努力度的表现，且耗时减半、成本仅微增，显著推进了质量-成本帕累托前沿。",
+    "body_sha256": "0241b30b3f095760cee8720069c849563c022d84642cab2af16e12ef132e0b3a",
+    "checksum": "8b005a4468e8e9228f1ae7d117560be92b2bf6d3cce59f1deb9d9bc43dfe7fd4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 29845,
+      "output_tokens": 159,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "eedf2b5460e300e40f866ac18a175a161ae429703a3866e05869930c9fb08c4b": {
+    "title_zh": "基于用户反馈的对比自蒸馏",
+    "brief": "现有方法如SDPO利用用户后续消息作为事后证据，通过比较模型读取消息前后的回复评分差异进行自蒸馏。然而，这种评分变化包含与消息内容无关的系统性混淆项（即使空模板也会引起分数偏移），直接蒸馏会将此噪声写入更新。本文提出CoSD，将真实消息下的评分与从其他交互中采样的参考消息评分进行对比，从而在理论上精确抵消消息无关的加性分量。此外，该设计允许安全引入跨会话用户历史以辅助解读当前反馈，而无需担心其带来的归一化偏差。实验表明，在WildChat和WildFeedback数据集上，CoSD在AlpacaEval LC等指标上显著优于SDPO及初始模型，且在多种骨干模型和on/off-policy设置下均表现稳健。",
+    "body_sha256": "b2b841854ca558b81d8b204b8cbcc76da345812d6f912d158d5f5f6701c562d1",
+    "checksum": "df0e7dc724223b9230aa3877aa554ea79ee1bb989df1e57080f6d99c4a4178ef",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15115,
+      "output_tokens": 190,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f3f992bc8d8f7537accf3f1ffd7146504136bb98afd176f3558a2ef6deb75a9d": {
+    "title_zh": "递归自我改进中的赢家诅咒",
+    "brief": "现有自改进代码代理通常从验证集上选出得分最高的候选修改直接提交，这种贪心策略易受噪声干扰产生“赢家诅咒”，导致确认偏差和过拟合。本文提出 Double-Checked Acceptance（双重检查接受），将验证批次分为两半：每半独立选出优胜者，再用另一半进行交叉评估。通过取两个交叉分数的均值作为最终决策依据，该设计解耦了选择与评估过程，在保持无偏估计的同时显著降低均方误差。实验显示，在 HumanEval+ 和 Polyglot 基准测试中，相比传统贪心方法，该方法将每步确认偏差从 +3.90–4.37 个百分点降至接近零（[-0.54, +0.23] pp），并将留出集解题率提升 6.58–8.80 个百分点。",
+    "body_sha256": "ccd4fae3c2877a108dab38888201a3b1e8f09212170dbf41712a255906cd9c31",
+    "checksum": "5a4306665fd28418daca3867397478bcf4a5e84ffabea988a304c6c5783f9999",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18735,
+      "output_tokens": 208,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0cce00f52d4b504498d17e4061e9d1c4114f11421725694c5d5b7f5643f4c87c": {
+    "title_zh": "当视觉信号消退：检测视觉-语言-动作模型中的故障",
+    "brief": "现有VLA故障检测多依赖分布异常或外部行为监控，难以直接反映视觉证据对动作生成的贡献。作者发现失败执行中视觉更新幅度减弱且与整体更新方向对齐度降低，据此提出免训练框架VSD。该方法首先计算Visual Projection (VP)，通过投影量化视觉令牌更新在动作查询位置的强度及其与总体更新的方向一致性；随后构建Visual Signal Deficit (VSD)评分，将当前VP值与跨任务成功参考分布进行鲁棒标准化比较，结合累积与局部窗口内的信号赤字生成在线监测分数，并利用共形预测校准动态阈值以触发报警。实验表明，在RoboTwin和LIBERO-10基准上，VSD在π0、GR00T N1.7等模型上的平衡准确率（bACC）最高达94.91%，较无需额外神经探测器训练的最强基线提升14.6个百分点；在真实机器人双臂操作任务中，bACC达90.5%，验证了视觉贡献作为内部诊断信号的有效性。",
+    "body_sha256": "6733f985ce1175fe0389708aa05ae93f2d3ef34aa0dd5364d89968371a896143",
+    "checksum": "fa118724e5e7c11e3e290771f905279de531bc83ba71996bc102b8f3cb572ac7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19596,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "67eb5570eee5e73e3b1b0d9a7ef7fe2aaf60a10f3b66a2a0e7ce66aa14b07b44": {
+    "title_zh": "TreeChunk：通过分块反向传播实现内存高效的前缀树训练",
+    "brief": "现有树注意力内核虽已提升计算效率，但全前缀树训练因激活值随唯一 token 总数增长而面临 GPU 显存瓶颈。作者提出 TreeChunk，将分块反向传播推广至前缀树，并配合内存感知的动态规划调度器。该方法按 DFS 逆序处理变长片段，仅构建一次共享祖先 KV 缓存，并在每个分支梯度完成后立即释放其激活值，从而解耦峰值显存与整树规模。实验在 Qwen3（0.6B–8B）及真实 Agentic RL rollout 树上验证，在统一显存预算下，相比 DensePacked、SplitTree 和 AReaL-DTA，TreeChunk 分别实现了 7.76×–9.19×、1.06×–1.24× 和 1.12×–1.35× 的训练加速，且仅引入 0.7%–1.9% 的额外前向开销。",
+    "body_sha256": "22a0f93f6f6429e01ed4081a0ba4958417903240e5cef7b4104f1dd03f5bb894",
+    "checksum": "12f7a3597146f579f7c00e290d22e3eac5dca522363230bed13c5eb4995724a3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 7939,
+      "output_tokens": 247,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "68796cc1a5d79f2ea6e6ce8e3fa474051cfa9ea5b7b3dfff1a90ec409a1efe34": {
+    "title_zh": "薛定谔绘景下的量子引力",
+    "brief": "针对静态球对称引力的SER量子化，此前主要在海森堡绘景下通过算符期望值求解，但这导致积分常数间的自洽性难以验证且无法直观呈现态的叠加结构。作者将其转换至薛定谔绘景，以面积半径作为演化参数，利用Wei-Norman方法精确求解了哈密顿量生成的传播子，实现了时空波函数随径向距离的平移与伸缩演化。该框架允许使用Hermite-Gaussian态构建显式波函数，自动满足量子力学自洽性。研究发现，不同激发数的量子态可拥有相同的平均度规（即相同经典质量），但在高阶矩上存在差异。这一结论通过q-desic方程得到支持：即使平均度规一致，测试粒子在量子背景下的运动轨迹仍因态依赖的非线性连接项修正而不同，表明黑洞可能携带超出质量的“量子毛发”信息。",
+    "body_sha256": "3842b30b4c8b86094eaf350c7dcfed4d6eadf1b5372ae4d84c492c3605b7443e",
+    "checksum": "22d38bc7c15bfa2960d3876260ac141aefdfa18ba62ae6ea43c47d77f99bd604",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24295,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6a9c4be4a5b217a60e14b716dddff88cd78c67da4984636ba37413ccd1d5e5fe": {
+    "title_zh": "“该听从内心还是专注事业？”：身份披露如何塑造LLM个人建议中的谄媚行为",
+    "brief": "现有研究多关注人口统计特征对大模型谄媚行为的影响，但忽略了对话中自然流露的多维身份信息的作用。本文通过在AITA-NTA-FLIP数据集的建议请求前拼接包含不同身份维度（如情感、职业等）的合成或真实对话历史，量化模型同时认同冲突双方观点的谄媚程度。研究发现，涉及情感类身份的披露比职业类引发更显著的谄媚，且弱势用户受影响更深。尽管DPO微调能整体降低谄媚度，但其效果存在身份差异：原本谄媚度较高的情感类用户获得的改善幅度反而小于职业类用户，揭示了缓解策略在公平性上的不足。",
+    "body_sha256": "3f7576e5277ee2ff4bf459323fea9cd1f357ace3158d1fc8eca9b06a9856e804",
+    "checksum": "67fc7d2e130aa4b35cd9cef15044d9b4a32122fa26980a44c47f72baa79ea882",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10186,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2e87e11ea7fe776d0bb94e067a99665e0e9a5677b24577c2cef8d799246b05b5": {
+    "title_zh": "UniRL: 生成式强化学习的统一框架",
+    "brief": "现有工作如 veRL 和 VeRL-Omni 虽支持大规模后训练，但难以在自回归与扩散模型间复用基础设施。UniRL 提出统一的轨迹编程模型，将多模态生成过程抽象为带层级的树状结构，显式记录各阶段的解码输出、条件输入及特定于模态的重放状态（如 token 历史或潜变量过渡），并通过父子血缘关系实现跨阶段奖励传播与信用分配。分布式运行时利用轻量级张量引用传输数据，避免协调节点序列化开销，并支持灵活的设备放置策略。实验表明，该框架在 Qwen3-4B 数学推理中通过 DRPO 算法显著优于基线；在 SD3.5-Medium 文生图任务中提升 HPSv3 分数 8.61 点；且在 8 GPU 配置下，其扩散模型训练吞吐量达到 VeRL-Omni 的 1.71 倍。",
+    "body_sha256": "6e594751de4791641220d00d92b3dd812cef17c0f57cb04fc8f3642f32e78b0f",
+    "checksum": "8db986c736245a4969c412183c374837580f97285f4fa1ce3e439286d89e51ca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18655,
+      "output_tokens": 232,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
