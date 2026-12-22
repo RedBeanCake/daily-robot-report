@@ -10863,5 +10863,135 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "dbc1db63fafd4f7811940d776c68376a31ac539e7d95d1c8aa57d897ffd7572c": {
+    "title_zh": "从权重空间手术到对比过滤：LoRA微调漂移的事后修复",
+    "brief": "针对LoRA微调导致通用能力遗忘的问题，现有事后方法如WiSE-FT仅通过均匀缩放权重，无法区分领域信号与漂移方向。作者发现自主权重编辑智能体在修复大模型时收敛于同一操作，据此提出对比协方差过滤（CCF）。该方法只需单次前向传播收集领域与通用文本的激活协方差，计算闭式滤波器直接修正LoRA输入因子A，无需重训或梯度。实验表明，CCF在CAD、数学和安全任务上显著优于基线：在Qwen3.5-4B CAD任务中，相比WiSE-FT将KL散度降低17.9倍且保持准确率；在安全对齐测试中，将HEx-PHI不安全率从46.7%降至4.7%，恢复率达95.3%，证明了其高效修复漂移的能力。",
+    "body_sha256": "263923209d3af18636cf2459b6f52a8cf74370c063a49cd246aa7e43e298b78d",
+    "checksum": "b458261bebfa0a0a4dd4eec45a850923842d1dfca0fc88c73c3255623e7e0a17",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19676,
+      "output_tokens": 214,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c28eb7b945d7462814c112d2964457373337adb9c89381caf66d9bd76ed37ae9": {
+    "title_zh": "将GUI定位重构为意图级目标检测",
+    "brief": "现有基于VLM的GUI智能体通常将定位任务建模为坐标预测，导致模型需隐式学习空间到离散坐标的映射，缺乏显式空间监督且易受分辨率影响。作者提出IntentLoc，将GUI定位重构为意图级目标检测范式。该方法利用VLM提取的高层语义查询替代传统检测器的类别查询，并引入Crosshair Attention机制：在解码器各层生成几何监督的二维参考点（准星），通过高斯核抑制远处干扰项，实现由粗到细的定位。同时融合原始与上下文化视觉特征以增强语义理解。实验显示，在相同骨干网络和训练数据下，IntentLoc-GUI在四个基准测试上平均超越纯坐标预测基线10.6个百分点；在自建的非标准界面基准Atypical-GUI-Bench上，其鲁棒性显著优于对比方法，验证了检测范式在复杂场景下的优势。",
+    "body_sha256": "1f8ab734ff88af071d0b4d34ff678bd5a00e76ce3417e685eeafcd5ad689cf46",
+    "checksum": "e37cb551dc3df13e8dad63074cc7526f6ff0670c685d3b64ec07b67ae43c31c5",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16870,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c38b94bf28acadf5e7fb9319ff49913c95f2b11a54a6343dca06c46ceb84c4da": {
+    "title_zh": "锚定你的数据：为端到端检索增强生成提供独特支持的有根据合成监督",
+    "brief": "现有RAG合成数据通常仅要求源文档能回答问题，却忽略了语料库中其他邻近文档可能同样支持该答案的情况。这导致检索器被迫区分同等相关的文档，而生成器则学会依赖常识而非证据作答，在面对真实检索返回的近似干扰项时性能崩溃。Anchor提出以“独特支持”作为接受标准，确保答案仅由正样本支持且不被任何硬负例（混淆项）支持。其流程在生成前挖掘硬负例，让LLM在撰写问题时参考这些负例以聚焦区分性事实，并通过验证器确认唯一支持性。最终生成的单一元组同时监督检索器和生成器，使两者在相同的对比信号上对齐。实验表明，在PubMedQA、BioASQ和TechQA三个领域基准上，使用Anchor数据训练的模型在无人类标签的情况下，其端到端准确率超越或持平于使用人工标注训练的结果，显著提升了模型对近似干扰项的鲁棒性。",
+    "body_sha256": "ab690ba1705a71cbe2427497f4bcb226c109dd2619af60b5188a8f9599f900d0",
+    "checksum": "6a138517de6ebe6fa1381da883645655cdbc749228ccff17038bed527273d1ba",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20288,
+      "output_tokens": 238,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7636fcde3501183bb91843262049062e747496c6597ab47827d0beba536a35df": {
+    "title_zh": "Riemann-8K：从黎曼猜想形式化证明中挖掘高质量验证训练数据",
+    "brief": "现有做法多依赖竞赛题翻译或提取库中的单步策略，难以捕捉研究级证明中关键的中间引理选择。作者利用黎曼猜想的1700万行Lean代码库，通过回放证明恢复特定步骤的上下文与目标，设计“桥接”等练习让教师模型自主提出并证明中间引理，再重构完整证明并用Lean严格验证。由此构建含8058个样本的Riemann-8K数据集用于微调开源模型。在miniF2F和ProofNet等基准上，Qwen3.8-27B经训练后单次尝试通过率显著超越原始模型四次尝试总和（如miniF2F pass@4从39.34%升至70.49%），且增益主要来自原模型无法解决的难题，证明该数据能有效提升形式化定理证明能力。",
+    "body_sha256": "a70f76ac615ea0638286a2a4bcd50ae9ab3b9aa65464aadda734e34ae7f8efec",
+    "checksum": "817d8afe35cebdfc5192cdda2d36dd7d9288551e8e2feb4af39a5ec6093fe8b4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13902,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1aa41a9a7bc3e8b80ab02aed4d409ddb83fb14743bca647dfcad39f3024f63a9": {
+    "title_zh": "证据不在像素中：代码渲染的 AI 视频与基于伪影的检测及标注方法的局限性",
+    "brief": "现有 AI 视频治理依赖事后检测或像素水印，默认生成痕迹存在于最终文件中。作者指出，对于 LLM 编写代码并由确定性引擎（如 Manim）渲染的视频，这一假设失效。由于渲染器是多对一映射，不同作者编写的结构迥异代码可产生比特级相同的视频，导致像素层面零信息差异，任何仅基于视觉特征的检测器在理论上无法超越随机猜测。实验通过构造完全一致但源码不同的实例，以及对比人类、LLM 编码和扩散模型生成的视频，证实静态背景闪烁等机制特征将代码渲染视频与人类作品归为一类，而主流检测器未能将其识别为 AI 生成。据此，作者提出应依据“证据位置”（制品内 vs 流程内）重构分类标准，并指出现有 IPTC/C2PA 词汇表在此场景下的定义缺陷。",
+    "body_sha256": "b80ba0173857bde2dcb9113d53fd5e7bd57476ba7f50cb5e8bdfc406869c8713",
+    "checksum": "b91fcb2841cd286a7f5e6992efc81279324df9ba503a5df9dbceda663eecb032",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13145,
+      "output_tokens": 217,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "59d71a1f0af90fa25c44d8451179edda36fbf1b58fffb3c6c98ca93d2bd61d8b": {
+    "title_zh": "MiaodaBench：端到端应用构建基准测试",
+    "brief": "现有代码生成评测多聚焦函数正确性或单页网页偏好，难以衡量从自然语言需求到完整可运行应用的交付能力。MiaodaBench基于商业无代码平台真实脱敏流量，构建涵盖五类应用的184个任务，每项包含用户查询与结构化PRD。作者设计了隔离的容器化构建执行环境，并引入双轴奖励代理，通过主动操作部署后的应用独立评估可用性与美学质量。实验显示，四个核心指标由三个不同模型领跑，难度而非应用类别决定排名上限；在最高难度层级，跨模型可用性差距显著扩大，且多数前沿模型因缺乏刻意视觉设计而未能通过美学严格门槛。",
+    "body_sha256": "e9a7ae5a3f3feb50c565a6ec603bef5e1c5d2c1945153eda13bdc2a37611fbb4",
+    "checksum": "8b660e756ff911bda0a597c03cbef5177b3c2f6297c62d2b67449680364b563e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24536,
+      "output_tokens": 172,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "54fc7a3e5fad613230718e2b8d46dcf8a5e842305a0685066442d62f64ad5fb2": {
+    "title_zh": "LiveAct：一种轻量级智能体全双工语音到语音框架",
+    "brief": "现有全双工语音模型难以兼顾实时交互与长耗时工具执行，而解耦方案通常依赖海量数据和复杂强化学习。LiveAct在MiniCPM-o 4.5基础上，通过1秒时钟单元将对话控制与异步后端分离，仅用约1082小时数据和1.32%可训练参数实现高效适配。其核心在于极简委托接口与非阻塞调度器，允许前端在后台执行任务时持续监听并过滤干扰，同时支持即时打断。实验表明，该架构在Full-Duplex-Bench v3.0上达到开源前沿水平，Pass@1为62.0%，显著优于GPT-Realtime等闭源系统；同时在保持亚秒级稳态延迟的前提下，有效提升了抗干扰能力并保留了通用语音智能。",
+    "body_sha256": "4d9f43b1c00a56093b6ba8fbf4aba84dd0d3e169518f74c118215558cfc743f2",
+    "checksum": "0945c45cb7d37f1068a07127ae5ee914eb454abc81e04e0509a22b90071d508a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16753,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "999b6030449e21d9b5b0bb214850a912c6ccb4c3e84bd69474c69c2bf0cf70a7": {
+    "title_zh": "Pixel Perceiver：将潜在视频扩散Transformer转化为像素空间生成器",
+    "brief": "传统视频扩散模型依赖预训练自编码器压缩至潜在空间，导致生成质量受限于重建上限且存在语义-重建目标不匹配。本文提出 Pixel Perceiver，旨在无需从头训练即可将预训练的潜在视频DiT（如MiniMax-H3）转换为直接生成原始像素的模型。核心改动是用一个轻量级Perceiver模块替换原有的VAE编码器和Patch Embedding。该模块对每个空间位置的时间序列进行压缩，提取出一个与顺序无关的内容Token以表征持久外观，以及少量时间锚定的运动Token以捕捉时序动态。这种设计保持了骨干网络的Token布局兼容性及数量独立于视频长度，从而在复用预训练语义知识的同时消除重建瓶颈。实验表明，微调后的PPV-H3在VBench上取得84.78分，优于无编码器的PixelUMM，并在保持视觉质量相当的情况下显著提升了提示词对齐能力。",
+    "body_sha256": "0ceae02c6d40e01f68be611783ef91390ba9c980f4165c1f36d8687043d77c7c",
+    "checksum": "92f71f0bd1753d3cce76664a1cf1b6ddf91c929fb65317e197546ccf33a2f18d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18047,
+      "output_tokens": 219,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "11287501b5a139ad8034a47a1522eaff8e0e046d68c63f702404adf65cfd3695": {
+    "title_zh": "从失败到进化：面向自演化智能体框架的行为准则",
+    "brief": "现有自动优化智能体框架（Harness）的方法往往直接从执行轨迹映射到具体修改，缺乏将“应改变什么行为”与“如何实现该行为”分离的中间层。作者提出 RHE 框架，引入行为准则作为实现无关的接口：先从失败轨迹中抽象出包含期望行为、适用场景及边界约束的准则，再通过分层经验记忆检索历史证据与实现方案，指导结构或引导层面的多样化修改。这种解耦使得同一行为目标可驱动不同组件的调整并跨轮次复用。在 SWE-bench Verified 和 AppWorld 上，RHE 使用 GPT-5 等模型均显著优于基线，例如在 GLM-5 下 SWE-bench Verified 整体成功率达 76.73%，且筛选后的准则能有效迁移至新环境。",
+    "body_sha256": "a78d3c59f128dd2000395dd3eb4e147f5518d8927e7bb558220f7f44d6e8e928",
+    "checksum": "025e32dac6912beb5ce3177f698f49e1f95a970e9fff213a5aba58705064731b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13283,
+      "output_tokens": 202,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5cc51d6ac5d1a3114ddd85c0a8843dd1dc6e58a551e5cf49569c0dfc44535fc5": {
+    "title_zh": "DNPMorph：面向平滑一致扩散形变的直接噪声路径优化",
+    "brief": "现有基于扩散模型的图像形变方法通常通过插值模型参数、修改注意力机制或构建潜在轨迹来间接提升平滑度，难以直接优化解码后的图像序列质量。DNPMorph 将形变建模为对固定扩散模型内部噪声潜码的直接优化，旨在最小化解码帧上的平滑性目标。为解决反向传播整个去噪链的计算瓶颈，作者采用零阶优化策略，在保留解码器梯度的同时跳过扩散过程的反向传播，并引入由粗到细的调度以抑制路径漂移。实验表明，该方法在四个基准数据集上均取得了最优的路径平滑度指标，并在其中三个数据集上实现了最低的 FID，确立了新的 SOTA，尽管其测试时计算成本较高。",
+    "body_sha256": "f70a6d33ddb8c4f37588d5d324d8d32f77943ef4eae42094ee419a5b4c7cdd7a",
+    "checksum": "f85058707a6e20aa79f388159edcf2bb6f3a30209fd05fa53d33b0ddf1612463",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18691,
+      "output_tokens": 182,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
