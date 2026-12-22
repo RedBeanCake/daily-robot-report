@@ -1,0 +1,212 @@
+{
+  "research_types": [
+    "VLA 预训练",
+    "latent action model",
+    "动作接地表示",
+    "机器人操作",
+    "数据合成"
+  ],
+  "abstract_zh": "视觉-语言-动作（VLA）模型受限于机器人动作标签稀缺，而第一视角人类视频提供了远程操作无法比拟的操作经验规模。潜在动作模型（LAM）试图弥合这一缺口，但对于没有动作标签的人类视频，现有对比式做法将视觉潜变量与视觉编码器的指数移动平均（EMA）教师副本对齐，因此人类视频学出的潜在动作从未直接被接地到可执行动作词表。我们提出 Ego-LAM（Ego-to-Robot Alignment of Latent Actions），一种通过在可执行机器人动作词表上对齐人类视频潜变量、使这种接地显式化的潜在动作模型。我们在机器人和合成数据上训练动作向量量化变分自编码器（VQ-VAE），以学习可执行动作词表。随后训练视觉 VQ-VAE，并使用均方误差（MSE）目标将其视觉潜在动作直接对齐到动作码，从而把视觉潜变量接地到可执行动作。在统一 benchmark 上，Ego-LAM 在所有比较变体中取得最佳的 visual-to-action reconstruction，表明它从 ego 和 robot 视频更准确地恢复潜在动作。相比原始 CLAP recipe，直接 action-grounded alignment 在人类和机器人数据上分别将 visual-to-action reconstruction 改善约 12x 和 27x，为 VLA pretraining 提供更强的潜在动作。本报告仅验证 Ego-LAM 作为 latent action model；在其上训练下游 VLA 策略的评估被推迟到后续工作。我们在附录 A 中描述了所提出的 three-tower policy architecture 和大规模数据 pretraining plan。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 VLA 预训练里的数据瓶颈：机器人策略需要带 dense action label 的 teleoperated 轨迹，但这些轨迹贵且少；第一视角人类视频量大，却没有机器人动作标签，而且人手与机器人 end-effector 在形态、动力学和视角上不同，无法直接当作机器人动作。现有 LAM 试图从无标签视频学动作类 latent，但问题在于人类视频侧缺少真正的动作锚点。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "最接近的 CLAP 先训练 Act-VAE 得到机器人动作码本，再训练视觉 VQ-VAE。但它的正样本 target 是分来源的：robot 数据对齐到 Act-VAE 编码，human 数据因为没动作标签，只能对齐到 EMA visual teacher，即一个视觉自一致性代理。结果是人类视频学出的 visual latent 没有真正落到可执行动作码上，用 Act-VAE 解码时动作轨迹误差明显更大。论文要解决的是：如何把 human video 的视觉 latent 直接接地到机器人动作词表，而不是只优化视觉自身一致。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "核心改法是把 CLAP 里不对称的 EMA 对齐去掉：无论 robot、human 还是 synthetic，visual latent 都直接对齐到同一个 executable action codebook。作者还认为 SigLIP 对比损失只约束方向、容易饱和，不适合最终需要按欧氏最近邻解码的动作码；因此改用 MSE，把 visual code 直接回归到 stop-gradient 的 action code，匹配方向也匹配幅度。",
+        "block_ids": [
+          "b000008",
+          "b000014",
+          "b000042"
+        ]
+      },
+      {
+        "text": "为了让 human video 也有动作标签，论文用 ego2robot 把第一视角人类 episode retarget 成多 embodiment 的机器人合成视频，让人类原视频和合成视频共享同一组 action code。这样 human hand action 和 robot arm action 被要求映射到同一个可执行动作码，形成从 ego video 到 robot action 的接地路径。",
+        "block_ids": [
+          "b000024",
+          "b000033"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "第一阶段训练动作词表。输入是真实机器人和合成数据里的 action chunk a0 到 aH。一个 transformer encoder E_act 把动作 chunk 编码成 n_c 个 code，再量化到 codebook C_act；decoder D_act 从这些 code 重建动作。训练损失包括 action reconstruction MSE、VQ codebook 项和 commitment 项，得到可执行的 action vocabulary。",
+        "block_ids": [
+          "b000031",
+          "b000046",
+          "b000026"
+        ]
+      },
+      {
+        "text": "第二阶段训练视觉 tokenizer。输入是 frame pair o_t 和 o_t+H 的 frozen DINOv3 features。inverse-dynamics transformer encoder 从特征对预测 visual code；forward-dynamics decoder 以当前特征 f_0 和 visual code 为输入，预测未来特征 f_H。这样 visual code 被当作动作类 latent：它需要帮助预测未来视觉变化。总损失包含 future feature reconstruction、VQ 正则和动作接地对齐。",
+        "block_ids": [
+          "b000031",
+          "b000048",
+          "b000018"
+        ]
+      },
+      {
+        "text": "对齐细节上，论文为每个 visual token 找它对应动作码本里的 index，把该 action code stop-gradient 后作为 target，用 MSE 拉 visual code。每个视频只配一个 positive action code；human episode 和它的 ego2robot synthetic replay 共享同一组动作码，因此 synthetic robot views 充当 embodiment bridge。作为比较，SigLIP 变体使用归一化后的 sigmoid contrastive loss，并学习或固定 logit scale；最终 MSE 配置选择 frozen action branch，避免对齐过程中动作码本漂移。",
+        "block_ids": [
+          "b000033",
+          "b000042",
+          "b000035",
+          "b000060",
+          "b000065"
+        ]
+      },
+      {
+        "text": "评测时，visual branch 的输出会按 Euclidean nearest neighbor 量化到动作码本，再由动作 decoder 重建 absolute trajectory。指标区分 vae MSE，即动作分支本身的重建误差上界，和 vis MSE，即从视频恢复动作的误差。后者是 human-video transfer 更关心的量。",
+        "block_ids": [
+          "b000022",
+          "b000042",
+          "b000055"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "视觉 backbone 是 frozen DINOv3。数据共三类：EgoDex/EgoVerse 的 238,610 个人类 episodes，包括 AgiBot 在内的 97,637 个真实机器人 episodes，以及 ego2robot 从人类视频合成的 44,406 个 multi-embodiment episodes，总计 196.78M frames，约 2,632 小时。human 和 synthetic 的动作标签均由 ego2robot retargeting 得到。默认 codebook 是 n_c=16、V=512、code dimension d=128、frame window H=32、action dimension d_a=14；large-codebook ablation 使用 32/2048。Stage-1 先训练 Act-VAE，Stage-2 训练 visual VQ-VAE，最终 MSE 版本冻结动作分支。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000031",
+          "b000060",
+          "b000069",
+          "b000024"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在人类静态头部视频子集上，500 个 held-out egocentric chunks 中，Ego-LAM 的 visual-branch action reconstruction MSE 为 0.0270，gain 为 +0.648；CLAP 为 0.3264、gain 为 -3.250，约改善 12 倍。",
+        "block_ids": [
+          "b000052",
+          "b000009",
+          "b000055",
+          "b000063"
+        ],
+        "benchmark": "Unified human evaluation set",
+        "task": "Tokenizer visual-to-action reconstruction",
+        "metric": "visual-branch trajectory reconstruction MSE",
+        "value": 0.027,
+        "unit": "MSE",
+        "baseline": "CLAP",
+        "baseline_value": 0.3264,
+        "condition": "500 held-out human egocentric chunks; static-head clips with head translation <0.02 m and rotation <5°; gain is relative to hold-initial-pose baseline"
+      },
+      {
+        "text": "在机器人评测集上，500 个 held-out real-robot chunks 中，Ego-LAM 的 visual-branch action reconstruction MSE 为 0.0011，gain 为 +0.919；CLAP 为 0.0294、gain 为 -1.162，约改善 27 倍。",
+        "block_ids": [
+          "b000053",
+          "b000009",
+          "b000055",
+          "b000063"
+        ],
+        "benchmark": "Unified robot evaluation set",
+        "task": "Tokenizer visual-to-action reconstruction",
+        "metric": "visual-branch trajectory reconstruction MSE",
+        "value": 0.0011,
+        "unit": "MSE",
+        "baseline": "CLAP",
+        "baseline_value": 0.0294,
+        "condition": "500 held-out real-robot chunks; robot chunks move much less than human chunks, so values are not comparable across human and robot tables"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个工作最值得借用的机制是“先建立可执行动作码本，再用 MSE 把 video-derived latent 直接回归到对应动作码”，而不是只让视觉表示彼此或视觉 teacher 对齐。对于 VLA 或 world-action model，如果下游动作解码、离散动作 token 或 policy head 依赖 Euclidean nearest-neighbor codebook，这种直接 MSE grounding 可作为无标签视频预训练动作表示的配方。",
+        "block_ids": [
+          "b000042",
+          "b000033"
+        ]
+      },
+      {
+        "text": "另一个可用点是 ego2robot action anchors：把 human episode retarget 成多 embodiment robot videos，并让原人类视频和合成机器人视频共享同一动作码。若需要跨具身表示学习，例如让单手、双臂、不同机器人形态映射到同一 latent action vocabulary，这个“同一动作的多视角合成锚点”思路可迁移，但需要谨慎处理 retargeting 误差。",
+        "block_ids": [
+          "b000024",
+          "b000033",
+          "b000071"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "论文只验证 Ego-LAM 作为 latent action model / tokenizer 的重建能力，没有报告使用这些 grounded latents 训练下游 VLA 策略后的任务成功率或泛化结果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000003",
+        "b000071"
+      ]
+    },
+    {
+      "text": "核心证据来自 held-out video chunks 上的 decoded trajectory MSE 和 gain，不是闭环机器人策略表现；因此“更好的 latent actions 能提升 VLA pretraining”目前仍是设计动机，尚未被实验直接证实。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000055",
+        "b000071"
+      ]
+    },
+    {
+      "text": "人类视频的动作标签来自 ego2robot 合成 retargeting，而不是真实同步 human-robot pairs。如果 retargeting 动作、机器人形态或视觉合成存在偏差，action grounding 会继承这些误差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000024",
+        "b000026"
+      ]
+    },
+    {
+      "text": "作者明确指出人类和机器人两张表的绝对 MSE 不可直接比较，因为机器人 chunk 的运动幅度远小于人类 chunk；所以跨表差距只能理解为各自 held-out 集上的改善幅度。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000053",
+        "b000057"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理 VLA pretraining 中的核心问题：如何用大规模无动作标签人类视频学习能被机器人策略使用的 latent actions，并显式对齐到 executable robot action vocabulary。它同时覆盖 VLA、latent action model、跨具身数据合成和动作接地表示，属于重点关注方向。",
+      "block_ids": [
+        "b000005",
+        "b000007",
+        "b000008",
+        "b000014"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的具体机制有迁移价值：用 ego2robot 给 human video 生成共享 action code 的多 embodiment synthetic anchors，并用 direct MSE 把 visual latent 回归到 frozen action codebook。该机制可用于需要把 unlabeled video 表示成离散动作码的 VLA、world-action model 或 cross-embodiment representation learning，尤其适合下游通过 nearest-neighbor 量化动作码的设定。不过其价值目前主要在 tokenizer 重建层面得到支持，下游策略迁移尚未验证，因此给 4 分而非 5 分。",
+      "block_ids": [
+        "b000008",
+        "b000033",
+        "b000042",
+        "b000071"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.32128",
+    "version": 1,
+    "input_sha256": "09dc2fc39b37e1b7f9fac6e232d9f06540723bec3caddb946621cbeb2ab9d312"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,273 @@
+{
+  "research_types": [
+    "持续强化学习",
+    "像素视觉机器人控制",
+    "VLA 持续微调",
+    "流形优化",
+    "网络可塑性",
+    "行为克隆"
+  ],
+  "abstract_zh": "一个从像素输入持续学习新任务的机器人智能体，必须保持处理高维观测的深度神经网络的塑性。本文表明，现有通过正则化神经网络参数来缓解塑性损失的方法，在连续视觉控制设定中仍不够。本文证明，把优化器从 AdamW 换成 Skewon（Solonko 等，2026）能够缓解塑性损失。Skewon 优化器把深度神经网络的参数矩阵约束到 Stiefel 流形，也就是说矩阵列是正交归一的。此前连续强化学习中的工作通过正则化鼓励这一性质，而 Skewon 把它作为硬约束。本文使用近端策略优化（PPO）算法和 Skewon，在运动任务上证明了从图像连续学习可运行到最多 1 亿帧。本文还在仿真操作任务中证明了其有效性。本文提出新优化器 Gram-Skewon，它保持预训练权重的 Gram 矩阵。本文将 Gram-Skewon 用于真实世界操作任务的连续行为克隆，机械臂为 SO-101，并证明其优于 AdamW。在真实世界的任务链中，Gram-Skewon 取得 62% 成功率，AdamW 为 37%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是机器人从像素观测连续学习一系列控制任务：先用近端策略优化（PPO）在 MuJoCo 运动和 ManiSkill 操作环境中学任务链，再在真实 SO-101 机械臂上用行为克隆连续微调 SmolVLA。关键不是单个任务能不能学，而是换到新任务后网络还能不能继续调整。",
+        "block_ids": [
+          "b000006",
+          "b000051",
+          "b000060",
+          "b000094",
+          "b000102"
+        ]
+      },
+      {
+        "text": "现有常用做法是加 L2、layer norm、reward norm、Parseval regularization 等，想阻止参数矩阵过度膨胀或偏离正交。但像素观测带来很强的分布变化，软正则容易被任务梯度抵消；一旦矩阵奇异值被拉开、输入输出 Jacobian 范数下降，策略和 critic 的特征变化空间变小，后续任务回报停止上升。",
+        "block_ids": [
+          "b000008",
+          "b000023",
+          "b000034",
+          "b000072"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把正交性写进损失，比如 Parseval regularization 惩罚矩阵离 Stiefel 流形的距离。本文把它改为优化器内部的硬约束：更新后通过 retraction 把参数矩阵拉回 W^T W=I。这样不是让模型尽量正交，而是每一步都保证列正交。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000023",
+          "b000038",
+          "b000041",
+          "b000048"
+        ]
+      },
+      {
+        "text": "作者的解释是，神经网络本质是矩阵线性映射夹着非线性；把矩阵看作算子并固定奇异值，能保留更多可用变化方向，并让观测扰动更容易传递到动作输出，从而保持 input-output Jacobian 范数和可塑性。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000037",
+          "b000044"
+        ]
+      },
+      {
+        "text": "对于预训练 VLA，直接强制 W^T W=I 会改变已经学好的权重结构。Gram-Skewon 改为保持预训练矩阵的 Gram 矩阵 G0 = W0^T W0，也就是保留原来的奇异值和列空间几何，只在流形内微调。",
+        "block_ids": [
+          "b000094",
+          "b000096",
+          "b000097"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "RL 任务链中，PPO 的 actor 和 critic 使用 CNN encoder 和线性头。对每个权重矩阵，先取当前梯度或动量 M_X，与矩阵 X 构造成反对称矩阵 N_X = 1/2(M_X X^T - X M_X^T)，再做极分解得到切向更新方向，最后用 retraction 更新。只要参数矩阵初始化在 Stiefel 流形上，后续更新就继续满足 X^T X=I。",
+        "block_ids": [
+          "b000038",
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000060",
+          "b000076"
+        ]
+      },
+      {
+        "text": "Gram-Skewon 用于预训练 SmolVLA 时，先一次性记录每个可训练矩阵的 G0=W0^T W0。给定 Euclidean gradient，算法把更新方向约束在满足 W^T W=G0 的流形上，核心是计算 Y*=-msign(skew(GW^T))，再取 ΔW=η Y*W。这里不显式求逆或做特征分解，而是用 Polar-Express 计算正交因子。",
+        "block_ids": [
+          "b000096",
+          "b000097",
+          "b000098",
+          "b000099",
+          "b000100"
+        ]
+      },
+      {
+        "text": "运行方式也分开：图像 RL 模型把当前图像映射到动作分布；真实 VLA 把相机图像、关节状态和语言指令映射到 50 个动作的 chunk。论文还用 LQR 图像任务观察机制：16 维 blob 状态通过 8192 维图像观测，AdamW 链后期输入输出 Jacobian 范数下降、回报下降，Skewon 链保持较高范数。",
+        "block_ids": [
+          "b000057",
+          "b000066",
+          "b000070",
+          "b000102",
+          "b000103"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "LQR 测试在 JAX 中做 24 条链、每链 21 个任务，对 AdamW 和 Skewon 各自扫 12 组超参、3 个种子选最好配置。MuJoCo 有 Ant-Friction、Ant-Fluid、Humanoid-Actuator、Humanoid-Joint-Damping 四种像素运动链，每任务 500 万帧、每个变体 10 条链，均用 PPO 和 CNN encoder；AdamW 调了 weight decay、entropy coefficient、mini-batch、learning rate 和 encoder width，并加入 layer norm、L2、reward norm、Swish。ManiSkill 用 SO-100 和 Franka Panda 的连续操作链，每任务从上一步 checkpoint 继续训练。真实 SO-101 用 SmolVLA 约 1 亿可调参数，按行为克隆连续微调 Pick、Place、Stack、Cup、Sort，动作预测以 50 个动作为一块。",
+        "block_ids": [
+          "b000066",
+          "b000070",
+          "b000075",
+          "b000076",
+          "b000077",
+          "b000086",
+          "b000090",
+          "b000102",
+          "b000103"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 MuJoCo Ant-Fluid 连续图像控制链中，PPO 每任务训练 500 万帧；到链末 AdamW 的归一化回报降到 0.010±0.003，而论文曲线显示 Skewon 仍保持高于 AdamW 和 Parseval 的回报。",
+        "block_ids": [
+          "b000075",
+          "b000078"
+        ],
+        "benchmark": "MuJoCo Ant-Fluid",
+        "task": "continual locomotion from images",
+        "metric": "mean normalized return",
+        "method": "Skewon + PPO",
+        "baseline": "AdamW + PPO",
+        "value": null,
+        "baseline_value": 0.01,
+        "unit": "normalized return",
+        "condition": "10-task chain, 5M frames per task, 10 sequences"
+      },
+      {
+        "text": "在 ManiSkill SO-100 五任务连续链的最后 Sort 任务上，Skewon 成功率为 63%±15%，AdamW 为 23%±14%，Parseval 为 25%±9%。",
+        "block_ids": [
+          "b000087",
+          "b000091"
+        ],
+        "benchmark": "ManiSkill SO-100",
+        "task": "Sort",
+        "metric": "success rate",
+        "method": "Skewon",
+        "baseline": "AdamW",
+        "value": 63,
+        "baseline_value": 23,
+        "unit": "%",
+        "condition": "five-task sequential chain; Parseval reported separately"
+      },
+      {
+        "text": "把 SO-100 链中最后一个 Sort checkpoint 用于链外任务 PickBall，并用 Adam 微调时，Skewon 链 checkpoint 的成功率为 71%±8%，AdamW 链 checkpoint 为 6%±6%。",
+        "block_ids": [
+          "b000090",
+          "b000092"
+        ],
+        "benchmark": "ManiSkill SO-100",
+        "task": "PickBall held-out adaptation",
+        "metric": "success rate",
+        "method": "Skewon chain checkpoint",
+        "baseline": "AdamW chain checkpoint",
+        "value": 71,
+        "baseline_value": 6,
+        "unit": "%",
+        "condition": "fine-tuned with Adam on task absent from the chain"
+      },
+      {
+        "text": "在真实 SO-101 连续行为克隆链中，SmolVLA 最后 Sort 任务的成功率为 Gram-Skewon 61.7%，AdamW 36.7%；整条链总体成功率是 65.7% 对 50.8%，但 Gram-Skewon 对第一个任务的动作 MAE 更高，为 7.88° 对 4.34°。",
+        "block_ids": [
+          "b000102",
+          "b000104",
+          "b000105"
+        ],
+        "benchmark": "SO-101 real-world manipulation",
+        "task": "SmolVLA continual behavior cloning",
+        "metric": "success rate",
+        "method": "Gram-Skewon",
+        "baseline": "AdamW",
+        "value": 61.7,
+        "baseline_value": 36.7,
+        "unit": "%",
+        "condition": "final Sort checkpoint in a five-task chain; overall chain rates and first-task action MAE also reported"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "硬约束流形更新可以迁移到 VLA 或世界模型策略的长期任务流微调：当视觉 encoder 和 actor/critic 因分布漂移导致 input-output Jacobian 变小、动作多样性下降时，用 Skewon 或 Gram-Skewon 替代 AdamW 可能延缓可塑性丧失。这个借鉴最适合参数更新以矩阵线性层为主、且希望保留预训练几何的场景。",
+        "block_ids": [
+          "b000009",
+          "b000034",
+          "b000072",
+          "b000094",
+          "b000107"
+        ]
+      },
+      {
+        "text": "Gram-Skewon 保存预训练 Gram 矩阵的做法，对需要边部署边学新技能的具身基础模型有迁移价值：它避免了把预训练权重强行投影到正交流形造成的结构损失。论文只在 SmolVLA 和真实 SO-101 链上验证了这一点，因此迁移到更大规模语言模型 agent 或跨具身迁移仍应视为可能性。",
+        "block_ids": [
+          "b000096",
+          "b000104",
+          "b000105"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者承认论文对 input-output Jacobian 的解释是相关性证据，还没有理论证明正交或 Gram 保持如何塑造 Jacobian。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000034",
+        "b000107"
+      ]
+    },
+    {
+      "text": "Skewon 训练更慢，MuJoCo 实验中比 AdamW 多花 1.4 到 2.0 倍墙钟时间；Gram-Skewon 真实任务上平均比 AdamW 多花 2.03 倍训练时间。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000079",
+        "b000103"
+      ]
+    },
+    {
+      "text": "Gram-Skewon 在早期任务遗忘更明显：最终阶段后第一个任务动作 MAE 为 7.88°，AdamW 为 4.34°。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000104"
+      ]
+    },
+    {
+      "text": "真实机器人只有一条 SO-101 和一条五任务链，成功率为 40 到 60 次试次的小样本，跨机械臂、跨任务和长部署稳定性尚未充分验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000102",
+        "b000105"
+      ]
+    },
+    {
+      "text": "ManiSkill 中 AdamW 在最早 Grasp 任务上仍占优，说明方法优势主要体现在长链后期任务，而不是每个阶段都更强。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000087"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究具身机器人从像素连续学习新任务时深度网络与 VLA 的可塑性保持，并涉及 PPO、ManiSkill、SO-101、SmolVLA，匹配具身基础模型与策略学习；核心贡献是优化器几何约束，而不是新的 VLA 架构或世界模型生成机制。",
+      "block_ids": [
+        "b000006",
+        "b000012",
+        "b000094",
+        "b000102"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出 Stiefel 或 Gram-preserving manifold 的硬约束更新，可能用于 VLA、世界模型动作策略或多模态 agent 的顺序微调，以缓解长期任务流中的可塑性损失；实验在图像控制和小规模真实 VLA 链上支持该机制，但迁移到更大 agent 仍只是可能性。",
+      "block_ids": [
+        "b000009",
+        "b000038",
+        "b000096",
+        "b000107"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.31800",
+    "version": 1,
+    "input_sha256": "980a1a0f58b41a4f36b7b85de43ce4182f4263386991421f6b13b7d7404a1815"
+  },
+  "schema_version": "ohana-v61"
+}
