@@ -12,7 +12,7 @@ import re
 from paper_discovery import SCHEMA, metadata, unified, read_json, write_json
 from paper_signal_sources.resources import arxiv_identity, count
 
-PROMPT = Path(__file__).with_name("prompts").joinpath("external-brief-v1.md").read_text()
+PROMPT = Path(__file__).with_name("prompts").joinpath("external-brief-v2.md").read_text()
 MODEL = "qwen3.8-flash"
 CAP = 1024
 
@@ -126,7 +126,7 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
             if answer.finish_reason != "stop":
                 continue
             raw = json.loads(answer.message.content, object_pairs_hook=unique_json_object)
-            fields = {k: raw[k] for k in ("title_zh", "brief")}
+            fields = {k: raw[k] for k in ("title_zh", "research_question", "core_idea")}
             if not all(valid_text(v) for v in fields.values()) or not safe_to_publish(fields, folded(body)):
                 continue
             fields["body_sha256"] = body_hash
