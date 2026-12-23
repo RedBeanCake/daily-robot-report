@@ -209,8 +209,17 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 
 #modes {display:flex;gap:4px;white-space:nowrap;order:-1}
 .brand {order:-2}
-#modes button {padding:8px 12px;border-radius:8px;color:#d6e1ef}
-#modes button:hover,#modes .active {background:#ffffff21;color:white}
+#modes :is(button,a) {padding:8px 12px;border-radius:8px;color:#d6e1ef}
+#modes :is(button,a):hover,#modes .active {text-decoration:none;background:#ffffff21;color:white}
+.research-link {font-weight:650}
+@media(min-width:901px) and (max-width:1050px){
+  #modes :is(button,a){padding-inline:8px}
+  header .head-right {gap:10px}
+  header {padding-inline:14px}
+  header .brand {min-width:0}
+  header .brand small {font-size:10px}
+  header .search kbd {display:none}
+}
 #today span {color:#ffda95}
 #digest,#issuePicker,#readerReturn,#returnQuick,.issue #period,.issue #sort,.digesting #reader,.digesting #inbox {display:none}
 .issue #issuePicker,.issue #returnQuick,.digesting #digest {display:block}
@@ -254,7 +263,7 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
   :root{--bar:104px}
   header {flex-wrap:wrap;gap:4px 12px;padding:6px 12px}
   #modes {order:2;width:100%;justify-content:center}
-  #modes button {padding:6px 10px}
+  #modes :is(button,a) {padding:6px 10px}
   .digesting main {grid-template-columns:1fr}
   .issue #readerReturn {display:flex}
   .issue #back {display:none}
@@ -264,6 +273,14 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
   .issue-group h2 {margin-top:18px;font-size:20px}
   .story h3 {font-size:17px}
   .story>p {font-size:15px}
+}
+@media(max-width:390px){
+  #modes {font-size:13px;gap:2px}
+  #modes :is(button,a){padding-inline:6px}
+}
+@media(max-width:340px){
+  #modes {font-size:12px}
+  #modes :is(button,a){padding-inline:4px}
 }
 .earlier,.waiting {margin:14px 0;color:#536b86}
 .earlier summary,.waiting>summary {cursor:pointer;color:var(--accent)}
