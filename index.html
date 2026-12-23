@@ -18,7 +18,12 @@
   </div>
   <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索论文标题、研究标签、摘要…" aria-label="搜索论文标题、研究标签、摘要"><kbd>/</kbd></label>
   <div class="head-right"><span id="update"></span><a href="history.html"><i data-icon="history"></i>历史日报</a><button id="reset">重置筛选</button></div>
+  <button id="quick">每日速读</button>
 </header>
+<dialog id="digest" aria-label="每日速读">
+  <div class="digest-bar"><b>每日速读</b><select id="issue" aria-label="速读日期"></select><button id="jump">外部速读 ↓</button><button id="quit">返回论文库</button></div>
+  <div id="stories"></div>
+</dialog>
 <main>
   <aside id="filters" aria-label="论文筛选">
     <div class="mobile filter-head"><a href="history.html">历史日报</a><button id="close">完成筛选 ×</button></div>

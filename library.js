@@ -326,8 +326,7 @@ function priorityGroup(p,rating){
   if(!rating||rating.excluded)return 2;
   return rating.r>=4&&rating.t>=4?0:1;
 }
-function rank(a,b){
-  const mode=$('#sort').value;
+function rank(a,b,mode=$('#sort').value){
   if(mode==='native'&&externalSource()){
     if(state.source==='fresh')return b.discovered.localeCompare(a.discovered)||a.id.localeCompare(b.id);
     const x=a.events[state.source], y=b.events[state.source];
@@ -856,6 +855,7 @@ $('#date').onchange=e=>{state.days=e.target.value?0:defaults.days;refresh();};
 let delay;
 search.oninput=()=>{back();clearTimeout(delay);delay=setTimeout(()=>filter(undefined,true),180);};
 document.onkeydown=e=>{
+  if($('#digest').open)return;
   if(e.key==='/'&&e.target!==search){e.preventDefault();search.focus();}
   if(e.key==='Escape')document.body.classList.remove('filtering');
 };
@@ -962,3 +962,127 @@ $('#wallFile').onchange=async e=>{
     catch{toast('背景仅在本次访问中生效');}
   }catch{toast('无法读取背景图片');}
 };
+
+// Daily reading is independent of the library filters and never marks papers read.
+const digest=$('#digest'), issue=$('#issue'), stories=$('#stories');
+const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+function story(p,index,parts){
+  const item=el('section','story');
+  const meta=el('div','meta');
+  meta.append(el('strong','',String(index+1).padStart(2,'0')));
+  for(const source of p.origins||[])meta.append(el('span','badge blue',source));
+  if(p.report){meta.append(badge(p));scores(meta,p);}
+  const star=el('button');
+  const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
+  sync();
+  star.onclick=()=>{save(p,'saved');sync();};
+  meta.append(star);
+  const title=el('h3');
+  title.append(link(p.title,'https://arxiv.org/abs/'+pid(p)));
+  item.append(meta,title);
+  if(p.title_zh)item.append(el('div','subtitle',p.title_zh));
+  if(p.report){
+    const more=[];
+    for(const [key,label] of [['question','研究问题'],['idea','核心思路']]){
+      if(!parts?.[key])continue;
+      const text=el('p');
+      text.append(el('b','',label),parts[key][0]);
+      for(const paragraph of parts[key].slice(1)){
+        const rest=el('span','',paragraph);
+        rest.hidden=true;
+        more.push(rest);
+        text.append(rest);
+      }
+      item.append(text);
+    }
+    if(more.length){
+      const expand=el('button','expand','展开余段');
+      expand.setAttribute('aria-expanded','false');
+      expand.onclick=()=>{
+        const open=more[0].hidden;
+        for(const rest of more)rest.hidden=!open;
+        expand.textContent=open?'收起余段':'展开余段';
+        expand.setAttribute('aria-expanded',open);
+      };
+      item.append(expand);
+    }
+    const details=el('details'), report=el('div','report');
+    details.append(el('summary','','完整阅读报告'),report);
+    details.ontoggle=async()=>{
+      if(!details.open||report.childNodes.length)return;
+      report.textContent='加载中…';
+      try{
+        if(!/^[\w.-]+\.md$/.test(p.report))throw Error();
+        const md=await load('library/reports/'+p.report,true);
+        report.replaceChildren();
+        renderReport(report,md);
+      }catch{report.textContent='报告暂不可用';}
+    };
+    item.append(details);
+  }else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
+  return item;
+}
+async function externalDigest(day,seen){
+  if(!externalDays.has(day))return [];
+  const rows=new Map(), lookup=new Map();
+  for(const x of await load('library/external/'+day+'.json')){
+    if(seen.has(x.id)||(!x.event&&!x.discoveryOnly))continue;
+    const hf=x.event?.source==='hf';
+    if(!hf&&x.discovered?.slice(0,10)!==day)continue;
+    if(!rows.has(x.id)){
+      if(x.libraryDay&&!lookup.has(x.libraryDay)){
+        lookup.set(x.libraryDay,new Map((await shard(x.libraryDay)).map(p=>[p.id,p])));
+      }
+      const base=lookup.get(x.libraryDay)?.get(x.id);
+      if(!base&&!x.title)continue;
+      rows.set(x.id,{...x,...base,origins:[],hf:false});
+    }
+    const p=rows.get(x.id);
+    const name=names[x.event?.source]||'外部新增';
+    if(!p.origins.includes(name))p.origins.push(name);
+    p.hf ||= hf;
+    if(x.checkVersion)p.brief=null;
+  }
+  return [...rows.values()].sort((a,b)=>Number(b.hf)-Number(a.hf));
+}
+let issueRequest=0;
+async function openIssue(){
+  const request=++issueRequest, day=issue.value, previous=shiftDay(day,-1);
+  digest.scrollTop=0;
+  stories.replaceChildren(el('p','','正在整理速读…'));
+  try{
+    const core=baseDays.has(day)?(await shard(day)).filter(p=>p.report).sort((a,b)=>rank(a,b,'priority')):[];
+    const outside=await externalDigest(previous,new Set(core.map(p=>p.id))).catch(()=>null);
+    const parts=new Map();
+    await Promise.all([...new Set([...core,...(outside||[])].filter(p=>p.report).map(p=>p.date))].map(async d=>{
+      parts.set(d,await load('library/digest/'+d+'.json').catch(()=>null));
+    }));
+    if(request!==issueRequest)return;
+    stories.replaceChildren();
+    for(const [heading,date,rows] of [['今日精选',day,core],['外部速读',previous,outside]]){
+      const group=el('div','issue-group');
+      const head=el('h2','',heading);
+      head.append(el('small','',date+(rows?'  ·  '+rows.length+' 篇':'')));
+      group.append(head);
+      if(rows===outside){
+        group.id='outside';
+        group.append(el('div','subtitle','前一日 HF 收录及首次发现的外部论文 · 已剔除本期精选'));
+      }
+      if(!rows?.length)group.append(el('p','',!rows?'来源加载失败':rows===outside&&!externalDays.has(date)?'暂无该日外部快照':'该日暂无对应论文'));
+      rows?.forEach((p,i)=>group.append(story(p,i,parts.get(p.date)?.[p.report])));
+      stories.append(group);
+    }
+  }catch{if(request===issueRequest)stories.textContent='暂时无法加载该期论文，请切换日期重试。';}
+}
+$('#quick').onclick=()=>{
+  const days=[...new Set([...baseDays,...Array.from(externalDays,d=>shiftDay(d,1))])]
+    .filter(d=>!legacy[d]&&d<=dates[0]).sort().reverse();
+  if(!days.length)return;
+  issue.replaceChildren(...days.map(d=>new Option(d,d)));
+  if(days.includes($('#date').value))issue.value=$('#date').value;
+  digest.showModal();
+  openIssue();
+};
+issue.onchange=openIssue;
+$('#jump').onclick=()=>$('#outside')?.scrollIntoView();
+$('#quit').onclick=()=>digest.close();

@@ -228,3 +228,15 @@ class PublicSiteTests(TestCase):
             prepare(self.root, self.site)
         self.assertFalse((self.site/"library/external").exists())
         self.assertTrue(json.loads((self.site/"library/index.json").read_text())["days"])
+
+
+class DigestTests(TestCase):
+    def test_visible_sections_only(self):
+        from scripts.prepare_ohana import digest_sections
+        self.assertEqual(digest_sections("#### 研究问题\n问题\n第二段\n#### 核心思路\n思路\n<details>\n证据"),
+                         {"question": ["问题", "第二段"], "idea": ["思路"]})
+
+    def test_historical_report(self):
+        from scripts.prepare_ohana import digest_sections
+        self.assertEqual(digest_sections("**Task**\n- A\n**Motivation**\n- B\n**Core Idea**\n- C\n**Methods**\n- D"),
+                         {"question": ["A", "B"], "idea": ["C"]})
