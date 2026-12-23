@@ -14157,5 +14157,131 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "1976214a99711cfc7a79df7978b95ac8b0dc88194d7a0b170964f68266cac227": {
+    "title_zh": "大决策模型作为推荐系统：诊断视角",
+    "research_question": "本文研究大决策模型（如 Jev）能否直接用作推荐系统的零样本排序器。现有做法中，LLM 生成式排序速度慢且易受候选位置偏差影响，传统分类器又无法处理自由文本输入。作者旨在解决在序列、对话和生成式推荐场景下，如何高效利用大决策模型输出概率的特性进行排序，并诊断其依赖的输入信号及失效模式。",
+    "core_idea": "作者将推荐任务转化为单次查询的分类问题，对比 Choice（列表选择）、Noul（逐条判断）和 Score（五级评分）三种接口，评估 JevK5、Winnow-E4B 和 OpenJev 在 MovieLens-1M、ReDial 等数据集上的表现。通过控制变量实验发现：模型严重依赖已知物品标题而非语义描述；Choice 接口存在显著的首位候选偏好，而 Noul/Score 无此偏差但计算量大；原始历史优于 LLM 摘要，且模型对早期历史赋予更高权重；虽能识别用户明确表达的厌恶，但排序时仍常包含不想要的项目；在生成式推荐中，除非候选组极大，否则保留生成器自身顺序通常优于重新排序。",
+    "body_sha256": "7733ed40c60763695815c99072077de793c9d7172cbd8d98f383c75ec5bde7d9",
+    "checksum": "703a112a61d2fd8c75c5ad314a769740d2bced8a10bec0576349156cb8a4121c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 72966,
+      "output_tokens": 281,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "05c958231ae9f1d963ae93a464e58176c0b05ade39c96d7c96e7795e5eb92947": {
+    "title_zh": "通过项目反应缩放定律实现端到端缩放阶梯",
+    "research_question": "Scaling ladders 在预训练中成熟，但在后训练中因缺乏可靠指标而难以应用。现有方法依赖 base model 的 bits-per-byte (BpB) 预测下游性能，但相同 BpB 的模型在后训练后表现差异巨大，且小模型在前沿基准上得分接近零导致信噪比低、无法外推。本文旨在解决如何构建跨规模的后训练能力预测模型，以准确评估 SFT 和 RL 等干预措施在不同计算量下的效果。",
+    "core_idea": "作者提出将 Item Response Theory (IRT) 扩展为 Item-Response Scaling Laws，用于建模 post-trained models 的潜在能力。核心思路是假设模型的 latent capability ($\\theta$) 与训练计算量呈对数线性关系，而非直接拟合原始分数。具体做法是在 470M 至 8B 的 scaling ladder 上运行 pretrain/SFT/RL 全流程，收集 15 个 benchmark 的逐题得分，利用多维 IRT 模型估计每个模型的潜在能力值及题目难度参数。这种方法能捕捉后训练带来的能力增益（如 GRPO 相当于 1.84x 算力倍数），并证明基于潜在能力的拟合在预测 held-out 模型分数时，误差显著低于传统的 BpB link function，从而实现了跨阶段、跨规模的能力统一度量与外推。",
+    "body_sha256": "7419de1e675f719ef5c89496ed438b031fa5ab7b5a548ec23c4e955e13f8df6a",
+    "checksum": "fa5317dbfc84ccdb19ed87f01df7bba2f07357ba844972ee7742387bd2689491",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11457,
+      "output_tokens": 320,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0db8b3df75ef2793fa4164ade4eac0aaaec65f3efa94fef77db2dc98dc925621": {
+    "title_zh": "上下文语言模型中的自持久化提示注入与后缀缓存陈旧性",
+    "research_question": "现代AI智能体为了节省算力，会在任务中途编辑或删除自身提示词，并配合后缀缓存复用（Suffix Cache Reuse）技术保留剩余文本的GPU键值内存。然而，这种优化引入了隐蔽的安全漏洞：删除恶意文本并不能消除其影响。攻击指令可能残留在改写后的工作笔记中，或作为“幽灵”潜伏在复用缓存里。由于清洗后的文本在视觉上完全相同，基于文本的外部安全扫描器无法检测这些隐藏状态，导致传统防御机制失效。本文旨在解决这一双重持久化威胁，探索如何在不牺牲性能的前提下识别并清除缓存中的残留污染。",
+    "core_idea": "作者提出了一种内部状态监控方案，核心是Dual-Attractor CLM-JEPA监视器及更轻量的三层Fisher LDA探针。针对可见文本相同但隐藏KV状态不同的问题，该方法不再依赖外部文本过滤，而是直接读取模型内部隐藏层状态。具体流程包括：首先为每个任务建立中性参考向量（Anchor），在每次提示词重写、缓存复用或工具调用前，计算当前隐藏状态与锚点的差异；其次，通过白化投影和双吸引子能量边际判断状态是否被污染。若检测到异常，系统会触发选择性缓存重建（即仅对可疑部分进行全新预填充），而非全量重算，从而保留大部分计算效率。实验在七个开源模型上进行，构造了包含压缩笔记和移位缓存的攻击场景，验证了该机制能以低于0.32%的运行时开销有效阻断95.8%以上的缓存攻击，并恢复智能体的正常任务执行能力。",
+    "body_sha256": "e9388c0edc50a006aa19887c955e26eaa0e08a55e6f06da26f98293f12c78b63",
+    "checksum": "e8678db3c7c2882eb80df31e269e175311b12ad4ad93b79fc2af91bc1274280a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 43428,
+      "output_tokens": 364,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a2918b73b59ae4272a1b4941c0a2202891159ec288fc547a0544882f703f7b3f": {
+    "title_zh": "EnJade：模拟多关节耦合与可变形接触动力学",
+    "research_question": "在机器人强化学习中，为平衡计算成本，常限制求解器迭代次数。对于可变形物体，近似动力学易导致穿透错误（如指尖穿透布料产生虚假摩擦），使抓取判定失效。现有全局截断法（CCD）因单次碰撞锁定整个系统步长，阻碍后续接触发现；局部截断法（DAT）虽允许独立运动，但在处理刚性关节耦合时易违反约束或抑制可行协调运动。本文旨在解决固定算力预算下，如何同时保证刚体-柔体接触的几何正确性与关节约束的可行性。",
+    "core_idea": "作者提出 EnJade 模拟器，采用双状态机制：保留完整的隐式动力学试算轨迹用于接触发现，仅对最终接受的位移进行截断。核心创新是将变形体顶点与刚体连杆的运动截断统一建模为一个联合线性规划（LP）问题。该 LP 以最大化保留试算位移为目标，受限于锚点处的线性化接触间隙和关节残差约束。执行时，先用 Block-Jacobi 多次扫描缓解局部锁定，最后通过并行对偶单纯形法求解完整 LP，从而在 GPU 上高效实现无穿透且满足关节约束的耦合运动更新。",
+    "body_sha256": "53c46d6deb22b41a57c9f2022efaac14bcffad92eba026ff6fe29fbdc9e3b835",
+    "checksum": "afd01914a5c9ac2436777661965825264ae25bb4f7a55103222bb0ea99bb4997",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11756,
+      "output_tokens": 284,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "368c49c500b0890013318a5697026259dbaf34f21fe1cfc2da4fa5db1c7c44a7": {
+    "title_zh": "HomeBody：一个能够自主探索、记忆并行动的人形机器人",
+    "research_question": "人形机器人在陌生环境中执行开放式日常任务时，面临缺乏场景上下文和难以泛化到新任务的挑战。现有方法要么依赖预录数据或人工干预，要么因特定训练而受限。本文旨在解决如何让机器人无需任务专用训练，通过自主获取空间与语义上下文，结合通用视觉语言模型（VLM）和可复用技能，在未知环境中完成多步复杂任务的问题。",
+    "core_idea": "作者提出 HomeBody 平台，将前沿 VLM 的推理能力、自主收集的场景上下文及可复用机器人技能相结合。首先，机器人通过自主探索和 Real2Sim 重建生成地图与场景记忆，前者捕捉布局，后者关联物体语义与位置。部署时，VLM 作为代理，在闭环感知-行动中调用技能库（如导航、抓取），根据执行反馈动态调整计划。该方法利用 LiDAR SLAM 和广角视频互补增强重建精度，使机器人能在 BEHAVIOR-1K 等模拟场景及真实 Unitree G1 硬件上，无需额外训练即可处理检索药物、整理厨房等多步任务，显著优于仅依赖动作预测的 VLA 基线。",
+    "body_sha256": "5f7ef0e8849acbea015d0167158bf22647577c236c270ac3393eab3ccb5b6a31",
+    "checksum": "e6d687919902d7886a9595e41263a12852caaf52ef79e6b5cfedac6a623005b3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12399,
+      "output_tokens": 274,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9131ff0886d3edf67871e100e4c5d88d531326b40a81ae6d6bb3a50ce6722e7c": {
+    "title_zh": "超越增量轨迹：以绝对轨迹表示为核心的视觉导航扩散策略",
+    "research_question": "现有基于扩散模型的视觉导航策略多采用相对运动增量作为生成变量，导致局部预测误差沿轨迹累积，损害轨迹的几何质量与可执行性。本文旨在解决这一问题，提出一种以绝对轨迹点序列为核心的扩散策略 ArcDP。通过消除增量表示带来的误差传播，使训练、推理和执行围绕同一轨迹对象进行，从而生成平滑、目标一致且符合机器人物理约束的安全路径。",
+    "core_idea": "ArcDP 将去噪变量改为机器人坐标系下的绝对轨迹点序列，切断增量累积导致的误差传播链。为引导生成，作者构建有序轨迹桥（OTB），根据导航条件在起点与目标间布置各向异性高斯分布作为初始化先验，提供粗粒度几何约束。训练时，通过曲率感知重采样和尺度归一化统一多源数据，利用 FiLM 调制视觉特征以融合物理尺度信息。推理阶段，模型生成候选轨迹并评分，随后执行适配模块结合深度图构建 SDF 和热扩散代价网格，对不满足机器人尺寸或运动约束的轨迹进行 B 样条局部细化，确保最终输出轨迹的可执行性与安全性。",
+    "body_sha256": "8a300dee52ca5e943e222dbd9859c463a2dfd09321c6217edaebbf146397272b",
+    "checksum": "e658d5a9f748860ffa326aa7eebba379a4abac61e724ed80264c5d3d5fe668c3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11600,
+      "output_tokens": 272,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f4e2ed5e48ef6f732fed4011ed692189c7cb88efc27d8df7c3b9299cb9e6889a": {
+    "title_zh": "RLPgR：基于依赖感知进度奖励的强化学习",
+    "research_question": "GRPO在长链推理中存在“均匀广播”缺陷，将单一轨迹优势无差别地分配给所有token。这导致无法区分根因错误、继承性错误和恢复步骤，造成信用分配粗糙且易受过程奖励黑客攻击。本文旨在解决如何在保留结果监督方向的前提下，利用推理步骤间的依赖结构对现有优势进行精细化重分配的问题。",
+    "core_idea": "提出RLPgR，通过构建Progress Dependency Graph (PDG)实现依赖感知的优势重缩放。首先，将rollout解析为PDG节点，标注其状态（如正确进展、内部错误、继承错误等）及依赖关系。接着，根据节点在图中的角色（如失败轨迹中的根因节点或成功轨迹中的恢复节点），计算一个有界且保号的缩放因子$\\\beta$。最后，将该因子乘以GRPO原有的组相对优势，得到token级优势。此方法在不引入独立密集奖励以避免奖励黑客的同时，使更新幅度反映各步骤的贡献。为降低成本，训练了一个开源Qwen3-8B进度标注器来生成PDG，并在数学推理基准上验证了其优于纯结果RL和传统过程RL基线的效果。",
+    "body_sha256": "5bacd0699bb09306be69b67d7fc0d6472053415cea1abca5931fbec782983850",
+    "checksum": "9edf97466c2e23f2a5bda39b600657b012283482127809a5932384d487a0cc3a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13967,
+      "output_tokens": 282,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0e9b9c5ef520a1ba676a544d466a10ac9811ea855de0f47ae15b6b05fa733005": {
+    "title_zh": "磁场中的 Chern-Simons QED$_3$ 与 QCD$_3$",
+    "research_question": "本文研究在强磁场下，带有 Chern-Simons 项的 QED$_3$ 和 QCD$_3$ 理论的基态性质。现有理论在强耦合或非微扰区域难以解析求解。作者利用强磁场引入能标 $\\sqrt{B}$ 使规范耦合变弱，旨在通过处理最低朗道层（LLL）的费米子与光子的相互作用，精确确定不同填充情况下的真空结构、对称性破缺模式以及低能有效场论。",
+    "core_idea": "作者采用 Wilsonian 重整化群方法，将能量尺度限制在 $e^2 \\ll \\Lambda \\ll \\sqrt{B}$ 之间，积分掉高能光子或胶子，得到 LLL 费米子间的瞬时四费米子有效哈密顿量。对于 QED$_3$，高斯定律由 Chern-Simons 水平 $k$ 决定 LLL 填充数。当 $|k|<N_f/2$ 时，部分填充的 LLL 形成 flavor-polarized 态，自发破缺 $SU(N_f)$ 且光子无质量；若填充更高朗道层，磁矩吸引导致均匀态不稳定。对于 QCD$_3$，背景磁场作用于重子数对称性。领头阶存在多个简并真空，作者通过计算三圈图修正 lift 简并度，确定半填充 LLL ($L=N_f/2$) 为真基态，其对称性破缺模式符合 Vafa-Witten 预期，并构造了包含 Berry 项以匹配平移异常的低能 Grassmannian sigma model。",
+    "body_sha256": "5b329f444f22665c315e5df108f3ef9427ff177e3e9788271664bf34561bae9b",
+    "checksum": "f92bed31e531b03eca0910fa80f3652a23ee83642887fb4b78e72e680091e4f9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 28458,
+      "output_tokens": 384,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "afa85f020f976012d36d66ab2478e3d5a71d84864b60019fb6f772e0c146fbd4": {
+    "title_zh": "利用物理信息正交分解深度算子网络为所有无自旋准圆轨道双黑洞系统生成数值初数据",
+    "research_question": "数值相对论模拟双黑洞并合需满足哈密顿约束的精确初数据。传统求解器在极端质量比下因时空尺度分离导致计算成本极高且难以收敛，而标准PINN仅能学习单一解，无法覆盖连续参数空间。本文旨在解决如何在保持高精度的前提下，快速生成从等质量到极端质量比全范围的无自旋准圆轨道双黑洞初始数据，克服强场区域随质量比增大而急剧收缩带来的坐标对齐与残差训练不稳定难题。",
+    "core_idea": "作者提出PI-POD-DeepONet框架，将神经算子的trunk网络替换为固定的POD基函数。首先，对低质量比TwoPunctures解应用质量自适应坐标变换以聚焦次级黑洞，并通过解析振幅因子重标度场变量以符合无穷远衰减及极限行为，提取47个正交模态作为冻结trunk。其次，branch网络输入质量比预测模态系数。训练时采用加权L2损失，引入柱半径平方权重正则化奇点附近拉普拉斯算子，并对每个质量比的方程残差进行独立归一化以平衡跨尺度的量级差异。该方法仅需分钟级GPU训练即可实现10^-4量级精度，并有效外推至无限质量比极限。",
+    "body_sha256": "23d14780c13f50a7508fd1a3085cfd2f331843414d69b2a9792cf47d7c6fed6a",
+    "checksum": "75ad848b01738054f9982c7fec9f1d86b73f0dbc633e403c9c7a2cd67ed3bdad",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10982,
+      "output_tokens": 319,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
