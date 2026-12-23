@@ -18,16 +18,13 @@
   </div>
   <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索论文标题、研究标签、摘要…" aria-label="搜索论文标题、研究标签、摘要"><kbd>/</kbd></label>
   <div class="head-right"><span id="update"></span><a href="history.html"><i data-icon="history"></i>历史日报</a><button id="reset">重置筛选</button></div>
-  <button id="quick">每日速读</button>
+  <div id="modes"><button id="quick">每日速读</button><button id="libraryMode">论文库</button><button id="today">☆ 今日收藏 <span></span></button></div>
 </header>
-<dialog id="digest" aria-label="每日速读">
-  <div class="digest-bar"><b>每日速读</b><select id="issue" aria-label="速读日期"></select><button id="jump">外部速读 ↓</button><button id="quit">返回论文库</button></div>
-  <div id="stories"></div>
-</dialog>
 <main>
   <aside id="filters" aria-label="论文筛选">
     <div class="mobile filter-head"><a href="history.html">历史日报</a><button id="close">完成筛选 ×</button></div>
-    <section><h3>时间范围</h3>
+    <section id="issuePicker"><h3>速读日期</h3><select id="issue" aria-label="速读日期"></select></section>
+    <section id="period"><h3>时间范围</h3>
       <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
       <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
     </section>
@@ -65,9 +62,17 @@
     </section>
     <footer><strong>✦ 个人论文库</strong><div id="local">点击左上角更换头像。头像、已读与收藏只保存在此浏览器。</div><button id="removeLogo" hidden>恢复默认头像</button></footer>
   </aside>
+  <section id="digest">
+    <div class="digest-bar">
+      <button id="quickFilters" class="mobile">筛选</button>
+      <button id="topStories">今日精选</button><button id="jump">外部速读</button>
+      <time id="issueDate"></time>
+    </div>
+    <div id="stories"></div>
+  </section>
   <section id="inbox">
     <div class="list-top">
-      <div class="eyebrow" id="scope">ALL PAPERS</div>
+      <button id="returnQuick">← 返回速读</button><div class="eyebrow" id="scope">ALL PAPERS</div>
       <div class="list-title"><h1 id="listTitle">论文动态</h1><span id="count"></span></div>
       <div class="list-controls"><button id="filter" class="mobile"><i data-icon="filter"></i>筛选</button>
         <select aria-label="论文排序" id="sort"><option value="native" hidden>来源顺序</option><option value="priority">重要程度</option><option value="time">最新日期</option><option value="rt">相关性 R 优先</option><option value="tr">启发性 T 优先</option><option value="heat">外部热度</option><option value="title">标题 A–Z</option></select>
@@ -78,7 +83,7 @@
   </section>
   <section id="reader" aria-label="论文阅读">
     <div class="reader-top">
-      <button id="back" class="mobile"><i data-icon="left"></i>列表</button>
+      <button id="readerReturn">← 速读</button><button id="back" class="mobile"><i data-icon="left"></i>列表</button>
       <button id="prev" title="上一篇" aria-label="上一篇" disabled><i data-icon="left"></i></button>
       <span id="position"></span>
       <button id="next" title="下一篇" aria-label="下一篇" disabled><i data-icon="right"></i></button>

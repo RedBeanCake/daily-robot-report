@@ -207,33 +207,51 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 #sourceNote:empty {display:none}
 @media (min-width:901px) and (max-width:1199px){#sources i {display:none}}
 
-#quick {white-space:nowrap;color:white;border:1px solid #8199b8;border-radius:8px;padding:6px 10px}
-#quick:hover {background:#314b69}
-#digest {width:100%;height:100%;max-width:none;max-height:none;border:none;padding:0;color:var(--ink);background:#f4f7fc}
-.digest-bar {position:sticky;top:0;z-index:1;background:var(--nav);color:white;display:flex;align-items:center;justify-content:center;padding:14px;gap:24px;white-space:nowrap}
-.digest-bar select {width:auto}
-.digest-bar button:hover {background:#314b69}
-#stories {max-width:880px;margin:auto;padding:0 16px 64px}
-.issue-group {scroll-margin-top:80px}
-.issue-group h2 {margin:30px 0 10px;font-size:22px}
-.issue-group small {margin-left:14px;font-size:14px;color:var(--muted);font-weight:400}
-.story {background:white;border:1px solid var(--line);border-radius:14px;margin:16px 0;padding:22px 30px;overflow-wrap:anywhere}
-.story .meta strong,.story b,.story summary {color:var(--accent)}
+#modes {display:flex;gap:4px;white-space:nowrap;order:-1}
+.brand {order:-2}
+#modes button {padding:8px 12px;border-radius:8px;color:#d6e1ef}
+#modes button:hover,#modes .active {background:#ffffff21;color:white}
+#today span {color:#ffda95}
+#digest,#issuePicker,#readerReturn,#returnQuick,.issue #period,.issue #sort,.digesting #reader,.digesting #inbox {display:none}
+.issue #issuePicker,.issue #returnQuick,.digesting #digest {display:block}
+#returnQuick,#readerReturn {color:var(--accent);font-weight:600;white-space:nowrap}
+#returnQuick {margin-bottom:8px}
+.digesting main {grid-template-columns:var(--rail) minmax(0,1fr)}
+#digest {overflow:auto;background:white;position:relative;isolation:isolate}
+#digest:before {content:'';position:fixed;top:22%;right:0;width:min(36vw,480px);height:66%;background:url(reader.webp) center right/contain no-repeat;opacity:.052;pointer-events:none}
+.digest-bar {position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:20px;background:#fffffff7;border-bottom:1px solid var(--line)}
+.digest-bar button {padding:15px 4px;color:var(--accent);font-weight:600}
+.digest-bar time {color:var(--muted);font-size:13px}
+#stories {position:relative;max-width:940px;margin:auto;padding:0 36px 65vh}
+.issue-group {scroll-margin-top:64px}
+.issue-group h2 {margin:30px 0 8px;font-size:23px}
+.issue-group small {margin-left:16px;font-size:14px;color:var(--muted);font-weight:400}
+.story {border-bottom:1px solid var(--line);padding:24px 0;overflow-wrap:anywhere}
+.story .meta strong,.story b,.story .go {color:var(--accent)}
 .story .meta button {margin-left:auto;color:var(--accent)}
-.story h3 {font-size:19px;line-height:1.35;margin:10px 0 5px}
-.story h3 a {color:var(--nav)}
+.story button[aria-pressed=true] {color:#996313}
+.story h3 {font-size:20px;line-height:1.35;margin:10px 0 5px}
+.story-title {text-align:left;font-weight:700;padding:0}
+.story-title:hover {color:var(--accent);background:none}
 #digest .subtitle {font-size:15px;color:#60748e}
 .story>p {font-size:16px;line-height:1.85;margin:13px 0;color:#32465a}
 .story b {font-size:14px;margin-right:12px}
-.story summary {cursor:pointer;font-weight:600}
-@media(max-width:600px){
-  #quick {font-size:12px;padding:6px}
-  .digest-bar {gap:5px;font-size:12px;padding:12px 4px}
-  .digest-bar select {padding:6px 2px}
-  #stories {padding:0 9px 40px}
-  .story {padding:14px}
+.story>p span:not([hidden]) {display:block;margin-top:8px}
+.story .expand,.story .go {display:inline-flex;padding:4px 0;margin-right:20px;font-weight:600}
+.story .expand {color:var(--muted)}
+@media(max-width:1250px){#update{display:none}header{gap:10px}}
+@media(max-width:900px){
+  :root{--bar:104px}
+  header {flex-wrap:wrap;gap:4px 12px;padding:6px 12px}
+  #modes {order:2;width:100%;justify-content:center}
+  #modes button {padding:6px 10px}
+  .digesting main {grid-template-columns:1fr}
+  .issue #readerReturn {display:flex}
+  .issue #back {display:none}
+  #digest:before {display:none}
+  .digest-bar {gap:10px;font-size:13px}
+  #stories {padding:0 17px 55vh}
+  .issue-group h2 {margin-top:18px;font-size:20px}
   .story h3 {font-size:17px}
   .story>p {font-size:15px}
 }
-.story>p span:not([hidden]) {display:block;margin-top:8px}
-.story .expand {color:var(--accent);padding:0 0 8px}
