@@ -163,6 +163,26 @@ class InsightTests(TestCase):
         x = features(replace(B, abstract='World action models jointly predict video and actions. We test task failures.'))
         self.assertNotIn('视频与动作联合生成', x['routes'])
 
+    def test_planning_over_language_is_not_embodied_control(self):
+        p = replace(A, title='A latent world model for planning over language',
+                    abstract='Visual planning uses JEPA world models. We model derivation steps as actions.')
+        self.assertEqual(features(p)['routes'], [])
+
+    def test_action_conditioning_requires_forecast_evidence(self):
+        for text in ('Training-only action-conditioned future alignment. We test in simulation.',
+                     'We tested multiple interaction conditions in a video world model.',
+                     'This narrative review discusses action-conditioned world models.'):
+            x = features(replace(A, abstract='A JEPA for robot manipulation. ' + text))
+            self.assertNotIn('模拟与反事实检验', x['routes'])
+        quote = 'We train an action-conditioned world model to forecast depth.'
+        x = features(replace(A, abstract='A policy for robot manipulation. ' + quote))
+        self.assertEqual(x['support']['模拟与反事实检验'], quote)
+
+    def test_avoided_sensors_are_not_shared_inputs(self):
+        p = replace(A, abstract='Vision-based pose estimation approaches are vulnerable to occlusion. '
+                    'We use proprioception without external tactile sensing and without force feedback.')
+        self.assertFalse({'姿态恢复', '触觉融合', '接触力信号'}.intersection(features(p)['aspects']))
+
     def test_directionless_degree_cap_and_unequal_protocol(self):
         link = compare(features(A), features(B))
         self.assertIn('LIBERO', link['caution'])
