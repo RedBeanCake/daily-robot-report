@@ -1,0 +1,422 @@
+{
+  "papers": {
+    "2612.11841v1": {
+      "question": "摄像头暂时失去画面时，机器人靠什么记住物体位置？",
+      "method": "StateWAM 把多视角观测投到同一体素网格，按可见性修正过时信息，再保留近期和关键历史快照。两类状态共同参与视频与动作生成。",
+      "training": "RoboTwin 2.0 常规实验用 27,500 条示范。中断压力测试另用 5,000 条干净场景轨迹训练。",
+      "evaluation": "全部相机连续中断四个决策步时，表 4 报告成功率 59.9%，移除持续世界状态的变体为 43.3%。",
+      "limitations": "原文 §4.5 和表 4 写八项任务，§8.2 和表 10 写十项。中断实验的汇总范围待核实。三维更新还依赖深度和标定。",
+      "locator": "§3.2–3.4、§4.2、§4.5、§8.2、§9，表 4、10",
+      "report": "2612.11841v1-ff16113af7801c9b.md",
+      "quote": "For state evolution, Geometry-Grounded State Updating lifts visual features into a shared 3D voxel grid, fuses observations across views and time, and revises stale evidence using visibility cues.",
+      "html": "https://arxiv.org/html/2612.11841v1#S4.T4"
+    },
+    "2612.11851v1": {
+      "question": "机器人没抓住物体时，生成视频会不会把错误抹掉？",
+      "method": "WorldTruth 在 RoboTwin 里改写操作脚本，主动制造失误。评估时检查指定阶段、指定目标的失败事件是否重现，后续补救成功仍可算重现。",
+      "training": "这是评测集。50 项任务覆盖 14 类失败，共 506 个可执行模板。模板数不代表独立真机试验数。",
+      "evaluation": "附表 S4 的人工复核中，动作条件组共抽取 140 对视频。以明确的人工共识为参照，自动判定失败保留的精确率为 58.67%，召回率为 95.65%。",
+      "limitations": "这是自动评审的可靠性检查。不能用这两个数衡量视频模型的操作能力，也不能从人为构造的失败推算实际故障率。",
+      "locator": "表 1、附录 C、E.11、F，表 S4",
+      "report": "2612.11851v1-71d2daebe49ec226.md",
+      "quote": "We propose a failure mode taxonomy comprising approach and localization failures, contact and grasping failures, motion and bimanual coordination failures, and placement failures.",
+      "html": "https://arxiv.org/html/2612.11851v1#as1_S5.SS11"
+    },
+    "2612.23828v1": {
+      "question": "能否只在训练时使用视频世界模型？",
+      "method": "DAWN 让动作模型和辅助外观分支一起重建教师的未来特征。部署时移除教师和辅助分支，直接用 Qwen3-VL 和动作头输出控制量。",
+      "training": "教师适配数据涵盖 Open X-Embodiment、RoboMIND、Ego4D 等。蒸馏时教师冻结，RoboTwin 2.0 下游只用干净场景示范。",
+      "evaluation": "单卡 RTX 4090 上，作者测得每步平均 79.6 毫秒，保留世界模型推理的变体为 148.5 毫秒。十项 RoboTwin 干净场景任务成功率分别为 71.3% 和 71.5%。",
+      "limitations": "延迟只平均了 10 次运行。两种变体在该实验中的成功率接近，尚不足以断言它们在所有场景表现等价。",
+      "locator": "§III-A、§III-D、附录 B-B，表 III、VI",
+      "report": "2612.23828v1-59aced8b2f294d5d.md",
+      "quote": "After training, both the world model and the auxiliary branch are dropped; the action model predicts actions directly from current observations and language instructions.",
+      "html": "https://arxiv.org/html/2612.23828v1#S3.SS4"
+    },
+    "2612.26425v1": {
+      "question": "世界模型能排对策略顺序，就能判准单次操作成败吗？",
+      "method": "TwinTrial 从同一次真机试验的初始画面出发，将开环动作回放和闭环模拟分别与真实结局配对，使用同一裁判比较。",
+      "training": "Ego-100k 经第一视角视频预训练，再在 DROID 上后训练十万步。作者还比较不同初始化、训练步数与回放数据。",
+      "evaluation": "Franka 上共 419 次试验。开环时 Ego-100k 对三种策略的排序完全正确，但逐次判定一致率只有 53.9%，把 66.9% 的真实成功判为失败。",
+      "limitations": "策略只有三个。按任务和策略细分为 21 组后，排序相关系数也降至 0.61。误差方向未必适用于其他机器人。",
+      "locator": "§3.3、§4.1–4.2，表 2、3",
+      "report": "2612.26425v1-dca0f2713b5df5d1.md",
+      "quote": "Yet prior work scores open-loop replay by video fidelity and closed-loop rollouts by aggregate correlation, leaving unclear whether individual verdicts agree with the real robot and which imagined rollouts can be trusted.",
+      "html": "https://arxiv.org/html/2612.26425v1#S4.T3"
+    },
+    "2612.28528v1": {
+      "question": "从专家演示学到的模型，能否预测另一种动作的后果？",
+      "method": "A²-JEPA 在采集时给专家命令加扰动并记录实际执行量，训练时再由状态变化反推动作。部署时去掉逆动力学头。",
+      "training": "七项 Meta-World 任务，每项 3,000 回合。四个 LeWM 变体匹配起始状态、模型和规划预算。",
+      "evaluation": "偏离专家轨迹的目标上，原始演示、只加逆动力学头、只扰动采集、两者结合的平均成功率依次为 23.9%、23.6%、45.4%、71.9%。",
+      "limitations": "单加逆动力学头没有改善均值。实验在模拟器中主动改变采集动作，无法说明固定离线数据或真机上的收益。",
+      "locator": "§3.3–3.4、§4.1–4.2，表 1、2",
+      "report": "2612.28528v1-3d5871beb500d6aa.md",
+      "quote": "Action excitation perturbs the expert's commands during data collection to expose the consequences of different actions, while action inference uses inverse dynamics to predict the executed actions during training, keeping the representation sensitive to them.",
+      "html": "https://arxiv.org/html/2612.28528v1#S4.T2"
+    },
+    "2612.29957v1": {
+      "question": "导航时应记住先前计划，还是机器人实际走过的路？",
+      "method": "Canvas-VLN 只执行预测路径的前段，把实际经过的路点投回历史图像。根据可见性、路点预算和转向事件决定何时保存，并记录相邻图像之间的转向。",
+      "training": "只用 R2R-CE 和 RxR-CE 官方导航示范训练，不追加 DAgger 数据。",
+      "evaluation": "在 RxR-CE 未见场景验证集上，最近八帧、门控选帧和完整记忆的成功率依次为 51.62%、58.95% 和 60.56%。",
+      "limitations": "保留门控、只叠加轨迹时该指标为 56.34%，低于只选帧。长路径分组中也有差值区间跨零的情况。",
+      "locator": "§3.2、§4.1、§4.3、附录 C，表 3–5",
+      "report": "2612.29957v1-8be7db1df9d12b8d.md",
+      "quote": "The waypoints actually traversed by the agent are then reprojected onto historical anchor images to construct a Gated Execution-Trajectory Memory.",
+      "html": "https://arxiv.org/html/2612.29957v1#S4.T3"
+    },
+    "2612.30630v1": {
+      "question": "每次收到新观测，都要从头生成整段动作和画面吗？",
+      "method": "Solis 用同一个扩散模型联合预测视频、动作和进度价值。近期片段先去噪并执行，远期片段保留部分噪声，收到新观测后继续更新。",
+      "training": "先用 DROID、RoboMIND 和 AgiBot World 预训练。LIBERO 使用 1,877 条示范，RoboTwin 2.0 使用 50 项任务共 27,500 条示范。",
+      "evaluation": "LIBERO 同一权重、联合模式下，初始化后每次更新前向次数从 4 次减至 1 次。滚动与非滚动的平均成功率分别为 98.3% 和 98.0%。",
+      "limitations": "前向次数没有计入所有系统开销。此处比较限于表 4 的联合模式，不能据此推断真机控制频率提高四倍。",
+      "locator": "§3.3、§4.1、§4.5，表 4",
+      "report": "2612.30630v1-85e9d23d82708653.md",
+      "quote": "After execution, the horizon shifts with a new observation and a fresh noise chunk enters.",
+      "html": "https://arxiv.org/html/2612.30630v1#S4.T4"
+    },
+    "2612.30832v1": {
+      "question": "如何让潜空间模型集中预测动作引起的变化？",
+      "method": "Res-JEPA 保留当前表征，只预测动作引起的残差。从观测差分和预测残差两处反推动作，同时监督物体状态及其变化。",
+      "training": "采用 OGBench-Cube、Push-T、Reacher 和 Two-Room 离线轨迹。Cube 还用模拟器渲染深度来构造位置监督。",
+      "evaluation": "每个基准抽 500 个起点，将同轨迹 25 步后的画面设为目标。去掉预测残差上的动作和物理监督后，Cube 成功率从 95.40% 降至 82.73%，Push-T 却从 89.40% 升至 92.20%。",
+      "limitations": "训练和验证按片段划分，不保证整条轨迹互斥。轨迹内目标不能验证偏离示范的目标泛化。",
+      "locator": "§3.2、§4.3、附录 A.1–A.2，表 2",
+      "report": "2612.30832v1-6de3f4dc7ce8cb33.md",
+      "quote": "To address this limitation, we propose Res-JEPA, a latent world model built on residual latent dynamics modeling, which retains the current representation and explicitly predicts action-conditioned latent residuals.",
+      "html": "https://arxiv.org/html/2612.30832v1#S3.T2"
+    },
+    "2612.32223v1": {
+      "question": "能否让视频模型直接画出机械臂接下来要去的位姿？",
+      "method": "在视频画布里留一块动作面板，分别用旋转射线、三个颜色通道的峰位和灰度阶跃编码姿态、位置与夹爪开合。预测后按规则读出指令。",
+      "training": "Wan2.2-5B 在 DROID、FastUMI 等九个来源共 4,243 小时清洗数据上联合后训练，再适配目标任务。",
+      "evaluation": "LIBERO-Plus 采用标准指令的 1,003 例分片上，纯面板成功率为 88.1%。默认原始提示的全 10,030 例上为 72.0%。",
+      "limitations": "两组实验的提示和样本都变了，差距不能单归因于提示。面板不编码力，接触时实际位姿可能偏离指令。",
+      "locator": "图 3、§4.1、§5.3、§9，表 1、3、6",
+      "report": "2612.32223v1-177b8c0018501564.md",
+      "quote": "We formulate robot control as pure video generation and introduce the action panel, a canonical image tile inside the video canvas that renders current proprioceptive states in conditioning frames and future 6-DoF end-effector poses in predicted frames.",
+      "html": "https://arxiv.org/html/2612.32223v1#S4.T1"
+    },
+    "2612.35153v1": {
+      "question": "人形机器人转身后，如何在固定容量内保留关键线索？",
+      "method": "REARVIEW 用学习到的路由和门控制历史槽位写入，并从预测的未来中选一个关键时刻，将其隐表征直接交给策略。",
+      "training": "天工人形机器人五项真机任务共 619 条遥操作示范。训练不依赖关键时刻或阶段标注。",
+      "evaluation": "每项 12 次真机测试，五项等权平均阶段完成得分为 82.1%。煮饭任务移除历史记忆后，该得分从 82.5% 降至 26.7%。",
+      "limitations": "阶段得分允许部分完成。记忆组件的消融仅在煮饭任务上进行，不能据此估计所有任务的完整成功率。",
+      "locator": "§3.2–3.5、§4.5、附录 E.1，表 1、2、5",
+      "report": "2612.35153v1-4f007ce533d4fff7.md",
+      "quote": "For the future, REARVIEW selects one key moment from the world model's prediction and feeds its latent frame to the policy without decoding it.",
+      "html": "https://arxiv.org/html/2612.35153v1#S4.T2"
+    },
+    "2612.36341v1": {
+      "question": "画面相同，任务却已进入下一步时，策略如何知道该做什么？",
+      "method": "State-WAM 保留视觉缓存，按指令提取历史证据。两个循环单元分别更新进度与指代状态，再用这些状态调节动作生成。",
+      "training": "RoboMME 共 16 项任务，每项 100 条训练示范。除动作外还监督事件计数、阶段与指代信息。",
+      "evaluation": "每项 50 条固定测试回合，重复三个推理噪声种子。完整模型平均成功率 53.75%，无结构化监督为 42.00%，只留视觉记忆为 41.58%。",
+      "limitations": "不能把全部增益归给循环结构。三个推理种子共享测试回合，不衡量重新训练的波动。",
+      "locator": "§3.1–3.3、§4.1、§4.3，表 2",
+      "report": "2612.36341v1-79a8da169b7b4b6f.md",
+      "quote": "State-WAM retains a sampling-based visual KV cache while extracting instruction-grounded evidence from history-conditioned Video DiT features.",
+      "html": "https://arxiv.org/html/2612.36341v1#S4.T2"
+    },
+    "2612.36753v1": {
+      "question": "不同相机、不同深度的未来特征应接受相同监督吗？",
+      "method": "HA-WAM 用 VAE 监督第 6 层的头部相机查询，用 DINO 监督第 12 层的腕部相机查询，训练时随机遮掉一路输入。部署只保留 V-JEPA 编码器、预测器和动作分支。",
+      "training": "合并 LIBERO 四套官方示范，冻结 V-JEPA 2.1 和 T5，从头训练预测器及动作分支。",
+      "evaluation": "LIBERO-Plus 分层 20% 子集上，平均成功率从无辅助监督的 78.4% 到双路监督的 81.7%，再加随机相机遮挡达到 82.1%。",
+      "limitations": "作者在同一基准上选择层位并评估，存在选择偏差。加入随机相机遮挡后，语言扰动项从 74.7% 降至 67.5%。",
+      "locator": "§3.2–3.5、§4.1、§5，表 2",
+      "report": "2612.36753v1-dc94089fe16da554.md",
+      "quote": "All auxiliary teachers and heads are discarded at inference, leaving the deployed policy unchanged.",
+      "html": "https://arxiv.org/html/2612.36753v1#S4.T2"
+    },
+    "2612.36781v1": {
+      "question": "视频里的机器人像素怎样变回可执行的动作？",
+      "method": "给每个可见机器人像素写入对应表面点在参考姿态下的坐标。联合生成 RGB 和坐标图后，用神经解码器或几何求解器还原动作。",
+      "training": "Wan2.2-5B。在 RoboTwin 2.0 八项任务中，策略每项用 50 条干净示范。另有 526.77 小时 RGB 与坐标图配对预训练。",
+      "evaluation": "每项测试 100 个随机场景。基于 OpenWAM 的几何解码策略成功率为 35.5%，追加配对预训练后为 64.75%。",
+      "limitations": "表 1 的 93.1% 是从真实动作图重建后回放，不能当成策略成功率。几何求解还依赖机器人模型和相机标定。",
+      "locator": "§3.2–3.5、§4.1、§4.9，表 1、4、7",
+      "report": "2612.36781v1-06c5e228da4fc0be.md",
+      "quote": "Each valid robot pixel stores the normalized coordinates of its corresponding surface point in a fixed reference pose, providing consistent surface encoding across time and views independently of texture and illumination.",
+      "html": "https://arxiv.org/html/2612.36781v1#S4.T4"
+    },
+    "2612.36783v1": {
+      "question": "预测哪些未来信息能帮助机械臂控制？",
+      "method": "WRP 保留当前 RGB，同时预测未来 DINO 特征、V-JEPA 特征和三维点图。动作分支在中间层读取未来信息。后训练随机关闭部分分支，以适配不同推理预算。",
+      "training": "完整预训练使用约 2 万小时第一视角视频和 2,300 小时 AgiBot World、DROID 机器人轨迹。",
+      "evaluation": "表 1 的统一骨干消融中，RoboTwin 干净场景训练与测试下，三种非 RGB 目标组合的平均成功率为 85.3%，单独预测 RGB 为 78.6%。",
+      "limitations": "三个单独的非 RGB 目标均低于 RGB。证据支持特定组合，不能推广为去掉像素预测总能提升性能。",
+      "locator": "§3.1–3.2、§4.2，表 1，图 4",
+      "report": "2612.36783v1-d1b79958691be8de.md",
+      "quote": "To this end, we introduce World Representation Policy (WRP), a unified world-action model that learns future dynamics directly in semantic, spatiotemporal, and geometric representation spaces.",
+      "html": "https://arxiv.org/html/2612.36783v1#S4.T1"
+    },
+    "2612.37206v1": {
+      "question": "执行后仍在原地打转，为什么再规划会重复同一错误？",
+      "method": "ECP 用近期潜状态移动量与剩余目标距离检测停滞。触发后惩罚回到停滞状态，并暂时提高尚未满足的本体目标权重。",
+      "training": "PushObj 分别使用发布的 ResNet 权重，以及由偏向交互的扰动数据训练的权重。纠正项本身无需学习参数。",
+      "evaluation": "固定发布权重时，加入两项纠正后成功率从 43.7% 到 59.7%。换成增强数据训练的冻结权重，同一对照为 61.1% 到 72.3%。",
+      "limitations": "不能把 43.7% 到 72.3% 全算作规划改进。作者还注明，原预训练数据与评估目标的重叠情况不明。",
+      "locator": "§2.3–2.4、§4.2、§4.5，表 3",
+      "report": "2612.37206v1-dd685de04a425158.md",
+      "quote": "ECP detects stalls by comparing recent latent movement with remaining goal distance.",
+      "html": "https://arxiv.org/html/2612.37206v1#S4.T4"
+    },
+    "2612.37619v1": {
+      "question": "预测代价继续下降时，再多搜一轮真的值得吗？",
+      "method": "RAP 用已执行方案的典型代价误差估计可分辨的改进幅度。当预测收益太小或实际进展不足时，提前停止本次规划搜索。",
+      "training": "沿用已有世界模型，跨编码器家族校准阈值系数，目标任务无需成功标签。核心预算实验使用 LeWM。",
+      "evaluation": "Cube、PushT、Reacher 各测四种预算。5,400 个起点与预算组合中，平均前向次数为默认值的 71%，成功率差为 +0.63 个百分点。",
+      "limitations": "成功率差的 95% 区间为 −0.07 至 +1.31 个百分点。节省计算有数据支持，成功率提升仍不确定。同一起点跨预算重复使用。",
+      "locator": "§3.3、§4.1、§4.5、附录 G.3，表 S16",
+      "report": "2612.37619v1-823ca5d50a22b7fe.md",
+      "quote": "RAP estimates this resolution by scaling the typical cost prediction error of executed plans with a coefficient calibrated on other image-encoder families, and therefore requires no target-task success labels or scene resets.",
+      "html": "https://arxiv.org/html/2612.37619v1#A7.T16"
+    },
+    "2612.21026v1": {
+      "question": "一次预测八步动作，最后一步需要的线索会不会被提前删掉？",
+      "method": "HorizonPrune 保留一组全局重要的视觉令牌，再按每个未来动作步的注意力覆盖缺口补选。高风险时刷新候选，历史线索要在当前帧重新验证。",
+      "training": "剪枝无需更新参数。LIBERO 使用 OpenVLA-OFT，每次预测八步动作。真机部分另用每项 100 条专家示范微调基础策略。",
+      "evaluation": "单张 A800 上，LIBERO 平均推理延迟从 110.43 毫秒降到 74.97 毫秒，已计入剪枝自身的 5.44 毫秒。",
+      "limitations": "四套任务的平均成功率从 96.63% 升至 97.45%，但长时任务从 94.5% 降至 93.6%。需单独检查远期线索保留情况。",
+      "locator": "§3.2–3.4、§4.1、§4.6–4.7，表 3、图 7",
+      "report": "2612.21026v1-28e480c1dd5a285c.md",
+      "quote": "Specifically, Future-Action Coverage Selection (FAC) retains a globally important core and greedily selects complementary tokens to reduce step-wise coverage deficits under a fixed budget.",
+      "html": "https://arxiv.org/html/2612.21026v1#S4.SS6"
+    },
+    "2612.22290v1": {
+      "question": "机器人刚完成一个子任务，下一步应保留哪些视觉信息？",
+      "method": "ProgPrune 用规则拆分指令，根据夹爪与运动反馈估计当前阶段，给当前目标和全局指令分别留预算，并在后续剪枝层重新计算相关性。",
+      "training": "无需额外训练。LIBERO 使用各套任务对应的 OpenVLA-OFT 权重。指令不易解析时回退到整条指令。",
+      "evaluation": "RTX A6000 上，OpenVLA-OFT 在 LIBERO 的完整单次动作调用从 135.59 毫秒降至 125.85 毫秒，实测约 1.08 倍。",
+      "limitations": "表中的 1.39 倍根据语言模型计算量推算。CALVIN 评估中没有查询启用进度分支，不能用该项成绩证明进度跟踪有效。",
+      "locator": "§3.2–3.4、§4.1、附录 A.1，表 5、10",
+      "report": "2612.22290v1-0e168960bb91ade1.md",
+      "quote": "Specifically, ProgPrune first parses instructions into ordered subtasks and uses execution feedback to track the active subtask and its execution phase.",
+      "html": "https://arxiv.org/html/2612.22290v1#A1.T5"
+    },
+    "2612.25945v1": {
+      "question": "模型推理时目标还在移动，静态操作成绩还能说明什么？",
+      "method": "LIBERO-Belt 加入传送带和重复操作，仿真每 40 毫秒推进一步。把实测推理延迟向上取整为等待步数，等待期间继续执行旧动作。",
+      "training": "十二套仿真训练任务共 4,320 条脚本示范，覆盖移动目标与重复操作。",
+      "evaluation": "六套传送带任务上，延迟从一步增至八步时，OpenVLA-OFT 成功率降了 54.2 个百分点。动作段耗尽后沿用最后一个动作。",
+      "limitations": "仿真按模型收取固定延迟，不涵盖每次调用的抖动、感知、通信或驱动开销。动作段长度也会影响结果。",
+      "locator": "§3.1–3.4、§5.2、§6、附录 G，表 A1",
+      "report": "2612.25945v1-5448e4ba27c67b7a.md",
+      "quote": "Every policy runs as an asynchronous server and is charged its measured inference latency in simulated time.",
+      "html": "https://arxiv.org/html/2612.25945v1#S3.SS4"
+    },
+    "2612.29037v1": {
+      "question": "动作分支一定要从噪声中反复生成指令吗？",
+      "method": "DirectAct 保留动作分支结构，把投影后的动作内容置零，用示范直接监督一整段输出。推理不再积分速度场。",
+      "training": "Fast-WAM 使用 RoboTwin 的 27,225 条训练轨迹。π 风格 VLA 使用 LIBERO 的 1,712 条轨迹。各设置内部对齐训练预算。",
+      "evaluation": "Fast-WAM 在干净与随机场景的平均成功率为 91.03%，十步流匹配为 91.26%，原流匹配仅积分一步为 79.06%。",
+      "limitations": "要改变训练目标。LIBERO 的 A100 计时中，动作分支提速 7.74 倍，完整策略仅 1.19 倍，不能沿用局部倍数。",
+      "locator": "§3.2、§4.5、附录 A.3，表 1、7、10",
+      "report": "2612.29037v1-f4b80ae42afd30d2.md",
+      "quote": "We set the projected action content embeddings to zero and directly supervise the full action chunk using robot demonstrations.",
+      "html": "https://arxiv.org/html/2612.29037v1#S4.T7"
+    },
+    "2612.37079v1": {
+      "question": "如何沿用已训练的流匹配策略，减少串行等待？",
+      "method": "OneFlow 先按原方法初始化。后续每次重规划对齐上次保留的动作段，把不同去噪阶段的候选放在同一个批次更新，执行完成去噪的动作前缀。",
+      "training": "复用已有权重，无需重训。在 SimplerEnv 上测试两种 VLA，在 RoboTwin 2.0 上测试 Fast-WAM 和 OpenWAM。",
+      "evaluation": "A100 上 Fast-WAM 的动作生成中位耗时，原生十步为 503.53 毫秒，单用 OneFlow 为 103.20 毫秒，加优化引擎后为 16.62 毫秒。",
+      "limitations": "原生十步加引擎也能降至 51.83 毫秒。全部提速不能归给并行去噪。连续两次规划须有重叠，首轮仍需串行初始化。",
+      "locator": "§3.2–3.5、§4.1、附录 B.4、D，表 4、10",
+      "report": "2612.37079v1-6cceb39e9d64940f.md",
+      "quote": "Specifically, OneFlow maintains a rolling pipeline of action chunks at staggered noise levels.",
+      "html": "https://arxiv.org/html/2612.37079v1#A2.T10"
+    }
+  },
+  "comparisons": [
+    {
+      "a": "2612.36781",
+      "b": "2612.32223",
+      "title": "让视频模型画出动作，画在哪里？",
+      "common": "Mira-Action 和 Act by Drawing 都用 Wan2.2-5B 生成可以还原成控制量的图像，关键区别在像素的含义。",
+      "difference": "Act by Drawing 在单独的画布区域写入末端目标，按规则读数。Mira-Action 把机械臂表面身份写到与相机画面对齐的位置，再由几何求解器或神经网络还原动作。",
+      "caution": "Act by Drawing 报告 LIBERO-Plus 分片，Mira-Action 在 RoboTwin 八项任务上从干净场景迁移到随机场景。两组成功率不能排名。",
+      "followup": "固定轨迹和视频骨干，分开测真实动作图的解码误差与生成动作图的闭环成功率，再逐级加入遮挡和标定误差。"
+    },
+    {
+      "a": "2612.36341",
+      "b": "2612.11841",
+      "title": "名字只差一条连字符，记住的是什么？",
+      "common": "State-WAM 和 StateWAM 都想让机器人在下一次决策时保留当前画面缺失的信息。",
+      "difference": "StateWAM 用三维体素和历史快照保存空间证据。State-WAM 在视觉缓存之外，显式追踪任务进度和指代对象，目标是区分相似画面下已经做了几次。",
+      "caution": "StateWAM 检验相机中断并评测 RMBench，State-WAM 使用 RoboMME 等任务。二者是不同论文，名称接近不构成版本或继承证据。",
+      "followup": "把视觉中断时长与重复动作次数独立变化，分别统计位置恢复、计数准确率和整段成功率，检验两种记忆是否互补。"
+    },
+    {
+      "a": "2612.30832",
+      "b": "2612.28528",
+      "title": "模型学会预测动作后果了吗？",
+      "common": "两篇 JEPA 规划论文都用反推动作来约束潜在表征，但干预的位置不同。",
+      "difference": "A²-JEPA 在采集时改变专家实际执行的动作，增加可辨别的后果。Res-JEPA 从已有轨迹学习状态差分，把动作和物理变化直接用于监督残差。",
+      "caution": "A²-JEPA 特意选偏离专家轨迹的目标，Res-JEPA 选同一轨迹 25 步后的目标。同轨迹的高分不能回答偏移目标的外推问题。",
+      "followup": "在同一模拟器交叉开关采集扰动和残差监督，保持轨迹数及规划预算相同，分开报告轨迹内和偏移目标。"
+    },
+    {
+      "a": "2612.26425",
+      "b": "2612.11851",
+      "title": "模拟器会掩盖失败，也会错判成功吗？",
+      "common": "两项评测都检查生成过程是否保留真实动作的后果。",
+      "difference": "WorldTruth 从指定失误出发，问视频有没有重现那个事件。TwinTrial 从真实试验出发，问模拟判决和最终成败是否一致，并揭示成功被误判成失败的情况。",
+      "caution": "分母和成功定义都不同。一次抓空后补救成功，既能保留失败事件，也能完成任务。两篇结果并不矛盾。",
+      "followup": "在相同回放里同时标注中间失败与最终成败，分别报告误报成功、误报失败和人工复核的一致率。"
+    },
+    {
+      "a": "2612.36783",
+      "b": "2612.36753",
+      "title": "未来特征是策略输入，还是训练辅助信号？",
+      "common": "WRP 与 HA-WAM 都用未来的非像素信息改善操作，部署时需要保留的计算不同。",
+      "difference": "WRP 把多种未来表征作为预测目标，训练后允许关闭部分或全部未来分支。HA-WAM 保留 V-JEPA 预测器，分层、分相机使用的 VAE 和 DINO 教师只在训练时出现。",
+      "caution": "WRP 利用了大规模异构预训练，HA-WAM 在 LIBERO 示范上训练预测器并在 LIBERO-Plus 选择配置。不能把差距归因于表征种类。",
+      "followup": "固定示范、相机视角和训练预算，逐一移除推理期未来分支，记录未参与调参的扰动集成功率和控制延迟。"
+    },
+    {
+      "a": "2612.30630",
+      "b": "2612.23828",
+      "title": "要让控制更快，保留还是移除世界模型？",
+      "common": "Solis 和 DAWN 都处理视频模型参与控制时的推理开销。",
+      "difference": "Solis 保留视频、动作与价值的联合预测，让尚未完成的去噪跨控制周期延续。DAWN 在训练时蒸馏未来特征，部署时只执行动作模型。",
+      "caution": "Solis 的核心对照统计每次更新的前向次数，DAWN 使用单卡耗时。二者在 RoboTwin 的任务数和训练分布也不同。",
+      "followup": "在同一控制器与硬件上测传感器输入到指令发出的延迟分布，并检验突发扰动后的首次纠正时间。"
+    },
+    {
+      "a": "2612.35153",
+      "b": "2612.29957",
+      "title": "固定记忆预算下，什么时候值得写入？",
+      "common": "REARVIEW 和 Canvas-VLN 都选择性保留过去，让每次决策不必读取整段历史。",
+      "difference": "REARVIEW 从动作损失学习何时向槽位写入，并额外选择关键未来时刻。Canvas-VLN 按可见性与转向等规则，把已执行路点写回历史图像。",
+      "caution": "REARVIEW 关注人形操作的阶段得分，Canvas-VLN 关注导航到达成功率。可迁移的是写入策略的设计问题，跨任务效果未验证。",
+      "followup": "在操作轨迹中加入计划与实际执行分叉的片段，比较固定间隔、学习门控、实际位移触发三种写入规则。"
+    },
+    {
+      "a": "2612.37619",
+      "b": "2612.37206",
+      "title": "规划陷入停滞，该少搜几轮还是换目标函数？",
+      "common": "RAP 和 ECP 都用实际执行反馈纠正模型预测与现实进展的偏差。",
+      "difference": "RAP 在一次决策内判断下一轮优化是否值得。ECP 跨决策检查连续停滞，改变下一次优化的目标，降低重复失败的概率。",
+      "caution": "RAP 的预算测试复用起点。ECP 的摘要提升幅度还包含重训数据的变化。既不能把前向次数当延迟，也不能用混合改动估计单项贡献。",
+      "followup": "用同一个冻结模型和相同起点做两因素实验，记录每步计算量、停滞次数、脱困率和最终成败。"
+    },
+    {
+      "a": "2612.36753",
+      "b": "2612.32223",
+      "title": "同写 LIBERO-Plus，两个百分数能直接比较吗？",
+      "common": "HA-WAM 和 Act by Drawing 都评估策略在扰动下的鲁棒性。",
+      "difference": "HA-WAM 用 10,030 例做主评测，另取分层子集做监督消融。Act by Drawing 的主对照取 1,003 例且使用标准任务指令，全量消融改用默认原始提示。",
+      "caution": "样本、提示、预训练和调参方式均有差异。只比摘要或主表的单个百分数会把协议差异混入方法效果。",
+      "followup": "复用相同的任务编号、语言提示和随机种子，按七类扰动逐类比较，并另留一个基准检验配置迁移。"
+    },
+    {
+      "a": "2612.37079",
+      "b": "2612.29037",
+      "title": "同样只做一次前向，省掉了什么？",
+      "common": "OneFlow 和 DirectAct 都研究机器人从观测到整段动作的生成延迟，也都在 Fast-WAM 上做过测试。",
+      "difference": "DirectAct 改训练目标，一次回归完整动作段。OneFlow 复用原权重，把多次去噪分摊到重规划周期，每次并行处理多个候选。",
+      "caution": "在 RoboTwin 上，两篇都预测 32 步，但 DirectAct 执行前 24 步，OneFlow 执行前 8 步。计时分别报告均值与中位数，OneFlow+ 还包含系统优化。",
+      "followup": "固定执行前缀、硬件和引擎，分别测首次启动、稳定运行、物体突然移位后的延迟与闭环成功率。"
+    },
+    {
+      "a": "2612.22290",
+      "b": "2612.21026",
+      "title": "剪掉视觉令牌时，如何保护稍后才要用的线索？",
+      "common": "ProgPrune 与 HorizonPrune 都在推理时压缩视觉输入，时间信息决定哪些线索得到保留。",
+      "difference": "ProgPrune 依据已经执行到的子任务更新优先级。HorizonPrune 在当前动作段内为不同未来步骤补足证据。前者更依赖进度估计，后者更依赖动作查询。",
+      "caution": "即使用同一基准和策略，语言模型计算量、单次策略调用、整个闭环的耗时也有区别。两篇分别使用 RTX A6000 与 A800。",
+      "followup": "对齐视觉预算和计时范围，分别改变子任务切换频率和动作段长度，跟踪末段失败是否随剪枝增加。"
+    }
+  ],
+  "reading": {
+    "world": [
+      {
+        "id": "2612.36781",
+        "why": "先读式 7–9，分清给定动作推演画面、从画面反推动作和同时生成二者。"
+      },
+      {
+        "id": "2612.28528",
+        "why": "接着看表 2，检验在专家轨迹之外，动作变化是否还能带来正确的预测。"
+      },
+      {
+        "id": "2612.30832",
+        "why": "换到固定离线数据，读附录 A 的目标构造，再判断残差监督解决了哪部分问题。"
+      },
+      {
+        "id": "2612.37619",
+        "why": "从表示转到搜索。看附表 S16，区分节省前向次数与提高成功率。"
+      },
+      {
+        "id": "2612.26425",
+        "why": "最后用表 3 审查评测，检查策略排序能否代表逐次试验的可信度。"
+      }
+    ],
+    "wam": [
+      {
+        "id": "2612.30630",
+        "why": "从流式联合生成入手，看视频、动作与价值如何跟随新观测更新。"
+      },
+      {
+        "id": "2612.32223",
+        "why": "再看动作怎样进入视频。先读图 3，再对照表 1 与表 3 的测试口径。"
+      },
+      {
+        "id": "2612.36781",
+        "why": "把独立面板换成表面坐标，比较表 1 的解码回放和表 4 的真正闭环。"
+      },
+      {
+        "id": "2612.36783",
+        "why": "换一个问题。动作预测需要哪些未来特征？表 1 提供单目标与组合的消融。"
+      },
+      {
+        "id": "2612.23828",
+        "why": "最后检查部署成本。当未来只做训练信号，表 III 和表 VI 分别给出成功率与延迟。"
+      }
+    ],
+    "memory": [
+      {
+        "id": "2612.29957",
+        "why": "先看可以直接检查的轨迹记忆。表 3 把选帧、画轨迹和记录转向拆开验证。"
+      },
+      {
+        "id": "2612.35153",
+        "why": "转到人形操作，比较手工写入规则与学习门控，再看关键未来时刻的作用。"
+      },
+      {
+        "id": "2612.11841",
+        "why": "用相机中断实验理解空间记忆，同时交叉检查表 4 与表 10 的任务数。"
+      },
+      {
+        "id": "2612.36341",
+        "why": "最后看重复任务。表 2 分开检验循环状态和进度监督，避免把记住画面等同于记住进度。"
+      }
+    ],
+    "vla": [
+      {
+        "id": "2612.25945",
+        "why": "先看传送带测试，弄清模型思考时环境是否继续运动，以及动作段用完后会发生什么。"
+      },
+      {
+        "id": "2612.22290",
+        "why": "回到视觉端。对照表 5 和表 10，区分理论计算量、实测耗时以及真正启用进度跟踪的任务。"
+      },
+      {
+        "id": "2612.21026",
+        "why": "把时间尺度缩到一次动作预测，检查保留视觉证据后，长时任务是否与总体均值同步。"
+      },
+      {
+        "id": "2612.29037",
+        "why": "转到动作端，比较改训练目标与简单减少积分步数。表 7 还拆开了局部和整体耗时。"
+      },
+      {
+        "id": "2612.37079",
+        "why": "最后读表 4 和表 10，核算并行调度与优化引擎各自节省了多少时间。"
+      }
+    ]
+  }
+}
