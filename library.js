@@ -940,24 +940,29 @@ let wallChoice=null;
 try{wallChoice=localStorage.getItem(wallKey);}catch{}
 function showWall(src){
   wallChoice=src;
-  const reader=$('#reader');
+  const reader=$('#reader'), digestPanel=$('#digest');
   const local=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
   reader.querySelector('.peek')?.remove();
+  digestPanel.querySelector('.peek')?.remove();
   reader.classList.toggle('has-wall',local);
   reader.style.setProperty('--wall',local?'url('+src+')':'none');
-  const button=$('#wall');
-  button.textContent=local?'移除背景':src==='off'?'显示背景':'隐藏背景';
-  if(local || src==='off' || !wideReader.matches)return;
-  const img=el('img','peek');
-  img.alt='';
-  img.fetchPriority='low';
-  img.onerror=()=>img.remove();
-  reader.prepend(img);
-  img.src='reader.webp';
+  const label=local?'移除背景':src==='off'?'显示背景':'隐藏背景';
+  $('#wall').textContent=$('#digestWall').textContent=label;
+  if(src==='off' || !wideReader.matches)return;
+  function decoration(panel,url,custom=false){
+    const img=el('img',custom?'peek custom-wall':'peek');
+    img.alt='';
+    img.fetchPriority='low';
+    img.onerror=()=>img.remove();
+    panel.prepend(img);
+    img.src=url;
+  }
+  decoration(digestPanel,local?src:'reader.webp',local);
+  if(!local)decoration(reader,'reader.webp');
 }
 showWall(wallChoice);
 wideReader.onchange=()=>showWall(wallChoice);
-$('#wall').onclick=()=>{
+$('#wall').onclick=$('#digestWall').onclick=()=>{
   showWall(wallChoice===null?'off':null);
   try{
     if(wallChoice===null)localStorage.removeItem(wallKey);
