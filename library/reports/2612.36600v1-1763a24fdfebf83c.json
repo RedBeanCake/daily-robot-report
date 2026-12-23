@@ -1,0 +1,251 @@
+{
+  "research_types": [
+    "具身智能",
+    "跨具身学习",
+    "实时事件流",
+    "Agent工具调用",
+    "机器人策略学习"
+  ],
+  "abstract_zh": "自回归语言模型在每一轮只以固定输入为条件，没有定义某个时刻是否行动的概率分布。端到端具身模型把认知与运动控制耦合：动作空间变化可能要求重新训练，而每次观测都运行完整模型会拖慢响应。我们按物理时间尺度组织计算和学习来同时解决这两个问题：语义决策横跨亚秒到数十秒并涉及多设备，运动控制需要毫秒级、与机构相关的反馈，两者收到学习信号的速率也不同。我们提出 Brain-Body Model（BBM），通过单一带时间戳的全双工事件流，把云端大脑与边缘身体分离。其主循环“小脑”是时钟驱动的解码器，每个 tick 读取活动窗口和检索到的记忆，建模动作集合上的分布：空集表示沉默，请求慢推理是同一输出空间中的一个符号，结果以事件形式异步返回。慢推理路径（cerebrum）和记忆路径（hippocampus）共享同一组参数。身体在本地闭合控制回路，并在执行过程中持续学习，因此身体接入、替换或变得更熟练时大脑不变。我们从 35B 级多模态语言模型初始化，参考实现只实现了 BBM 的一部分（实现部分与设计部分已标注）。在只有小脑、1 tick/s 的情况下，450 个 tick 中全部 420 个应沉默的 tick 都能在一个周期内产生合法动作集，中位延迟 0.6 s（在没有慢推理路径时，那 30 个请求慢推理的 tick 输出不合法）。连接到事件级模拟手机和模拟机械臂后，同一个大脑分别完成 30/30 次飞行中停止和接入前指令试验；仅凭身体，在 144 次执行中把新场景抓取成功率从 64.6% 提高到 99.7%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究实时具身交互：设备或机器人执行任务时，模型要在每个时刻判断是否说话、是否下发动作、是否请求慢推理。自回归语言模型按轮固定输入，未返回的调用还会阻塞后续生成，因此没有“此刻是否行动”的概率；端到端 VLA 或快慢双系统把语义决策和电机控制耦合，动作空间变化可能重训，每个观测都跑完整推理又响应慢。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "作者真正要解决的是按物理时间尺度拆分计算和学习：语义决策可跨设备、亚秒到几十秒，运动控制需要毫秒级且依赖具体机构，学习信号到达速率也不同。",
+        "block_ids": [
+          "b000008",
+          "b000010"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是等用户输入或工具返回后再触发决策。BBM 把云端大脑改成时间戳事件流上的序列模型：不等待轮次，而是由时钟驱动，每个 tick 输出动作集合；空集表示沉默，DEFER 表示交给慢推理，二者与身体动作在同一分布里，使“是否行动”成为显式学习对象。",
+        "block_ids": [
+          "b000010",
+          "b000015",
+          "b000031"
+        ]
+      },
+      {
+        "text": "慢推理和记忆不另建模型，而是同一参数上的两条路径；身体负责毫秒闭环和自身适应。换身体或身体变熟练时只更新候选动作集，大脑参数和记忆不变，避免端到端具身模型反复重训。",
+        "block_ids": [
+          "b000035",
+          "b000072",
+          "b000013"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "事件流是接口：事件带时间、来源、类型和内容；上行传观测和状态，下行传动作，内部通道传 DEFER、guidance 和 memory。快照 H_t 汇总历史事件、活动窗口、检索记忆和派生状态，前缀不变时复用 KV。",
+        "block_ids": [
+          "b000019",
+          "b000021",
+          "b000015"
+        ]
+      },
+      {
+        "text": "小脑按周期 Δ tick：下一 tick 取网格点与当前完成时间的较大值。每 tick 在当前动作、DEFER、空集上解码动作集合，可并发多身体；空集即沉默，飞行中的调用用当前时刻和等待时长补进快照。",
+        "block_ids": [
+          "b000027",
+          "b000029",
+          "b000042",
+          "b000044"
+        ]
+      },
+      {
+        "text": "慢推理和记忆共用主干：cerebrum 异步生成 guidance 回写事件，hippocampus 把旧窗口压成文本记忆并按 embedding 检索。身体本地保留冻结先验、场景向量和局部权重，预测误差在线更新场景，空闲重放更新控制修正，反射和状态事件异步回传。",
+        "block_ids": [
+          "b000035",
+          "b000037",
+          "b000039",
+          "b000053",
+          "b000062",
+          "b000066"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "大脑从 Qwen4-35B-A3B 多模态语言模型初始化，冻结主干，仅训练 27.55M rank-8 LoRA 残差，三条路径共用。训练事件流来自 835 段录制产生的 1154 个窗口、4565 个 ticks，52.1% 目标为空集；先做每 tick 负对数似然，再做 SimPO 偏好对齐。身体在事件级手机和 MuJoCo 机械臂中实验，参考实现主要让臂学习两维修正量，元训练先验和快适应仍为设计。",
+        "block_ids": [
+          "b000099",
+          "b000100",
+          "b000101",
+          "b000102",
+          "b000104",
+          "b000105"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "只运行小脑、1 tick/s，450 个 tick 中 420 个应沉默 tick 全部在一个周期内产生合法动作集，中位延迟 625 ms、95%分位 843 ms，on-time rate 93.3%；按秒轮询的 turn-based 基线为 49.1%。",
+        "block_ids": [
+          "b000114"
+        ],
+        "benchmark": "recorded event streams",
+        "task": "real-time tick decoding",
+        "metric": "on-time rate",
+        "value": 93.3,
+        "unit": "%",
+        "baseline": "turn-based polling",
+        "baseline_value": 49.1,
+        "condition": "only cerebellum at 1 tick/s; 420 silent ticks of 450"
+      },
+      {
+        "text": "在 InteractionBench 69 条应全程沉默的事件流上，训练后的小脑只在 11 条流上产生输出（15.9%，共 11 个 tick，1.6%）；turn-based 轮询模型在每条流上都会输出。",
+        "block_ids": [
+          "b000115"
+        ],
+        "benchmark": "InteractionBench",
+        "task": "silent stream false output",
+        "metric": "streams with any output",
+        "value": 15.9,
+        "unit": "%",
+        "baseline": "turn-based polling",
+        "baseline_value": 100.0,
+        "condition": "69 silent streams, 687 ticks, one point per 16 s video"
+      },
+      {
+        "text": "一个大脑同时连接事件级模拟手机和模拟臂时，飞行中停止与接入前指令两项任务都达到 30/30，即 100% 成功；同权重阻塞式轮次工具智能体在 120 次停止试验中为 0/120，且不执行接入前指令。",
+        "block_ids": [
+          "b000118",
+          "b000119"
+        ],
+        "benchmark": "simulated phone + MuJoCo arm",
+        "task": "mid-flight stopping and pre-attachment instructions",
+        "metric": "success rate",
+        "value": 100.0,
+        "unit": "%",
+        "baseline": "blocking turn-based tool-calling agent",
+        "baseline_value": 0.0,
+        "condition": "same brain weights; 30 trials per task; 120 stop trials for baseline"
+      },
+      {
+        "text": "在不含大脑的单独身体实验中，新场景抓取成功率在 144 次执行后从 64.6% 提高到 99.7%。",
+        "block_ids": [
+          "b000121"
+        ],
+        "benchmark": "simulated arm",
+        "task": "new-scene grasp",
+        "metric": "success rate",
+        "value": 99.7,
+        "unit": "%",
+        "baseline": "before practice",
+        "baseline_value": 64.6,
+        "condition": "fixed abstract action script; 2D position correction; 5 seeds evaluated on 200 held-out positions per seed"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对于工具调用 Agent，可借用“每个 tick 输出动作集合，并把沉默和 DEFER 放进同一词表”来建模什么时候调用、什么时候继续等；结果事件异步回写，适合多任务并发和实时中断。",
+        "block_ids": [
+          "b000010",
+          "b000031",
+          "b000045"
+        ]
+      },
+      {
+        "text": "对于跨具身策略，身体侧把场景估计和局部权重分开，用预测误差在线更新场景、用执行结果离线更新控制修正，可作为不重训云端主干的快速适配层；前提是动作接口标准化且评估事件能配对执行日志。",
+        "block_ids": [
+          "b000053",
+          "b000062",
+          "b000066",
+          "b000072"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确说明参考实现只完成了时间戳事件流和 tick loop；慢路径监督、结构化时间与动作输出头、记忆注意力、中断、身体元先验、快适应和学习反射等多为设计，尚未实现或测试。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000109",
+        "b000110"
+      ]
+    },
+    {
+      "text": "实时指标只在小脑单独运行时测量，未测小脑与慢路径并发时的延迟；大脑共享模型服务且没有调度优先级，tick 可能被其他负载推迟。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000125"
+      ]
+    },
+    {
+      "text": "小脑监督主要来自同一主干推理开启后的标注、脚本目标和日志动作；去掉慢路径后三项任务数量不变，说明当前测试没有证明这些任务必须依赖慢推理。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000125"
+      ]
+    },
+    {
+      "text": "从证据范围看，所有实验均为模拟，训练事件流不含机械臂；身体学习只测单组件、两参数、固定脚本下的位置校正，不能直接支持真实多模态泛化或闭环技能发现。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000100",
+        "b000118",
+        "b000121",
+        "b000126"
+      ]
+    },
+    {
+      "text": "实时和跨身体指标多为单次运行，未报告置信区间；每小时假输出量由 1/16 秒网格实验外推，并未直接在一秒节奏下测量。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000114",
+        "b000115",
+        "b000125"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "论文未报告慢路径与主循环并发时的延迟、与已发表流式模型的直接对比，以及实时和跨身体单次运行结果的置信区间。"
+    },
+    "training": {
+      "status": "not_reported",
+      "reason": "身体侧元训练先验、快适应和学习反射在参考实现中未训练，也未给出对应训练配置。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是具身智能中的实时决策、跨设备协同和跨具身适配，直接落在具身基础模型、Agent harness、策略学习和跨具身学习等重点方向。",
+      "block_ids": [
+        "b000010",
+        "b000072",
+        "b000091"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "可借鉴机制具体且可解释：把沉默和 defer 放入每 tick 动作集合，可改进 Agent 何时行动、何时异步请求推理的建模；时间尺度学习分工可迁移到具身模型中“云端主干不重训、身体本地适配”的部署问题。论文主要实现和实验仅覆盖部分机制，因此给 4 分而非 5 分。",
+      "block_ids": [
+        "b000031",
+        "b000053",
+        "b000062",
+        "b000072"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36600",
+    "version": 1,
+    "input_sha256": "16e960a9e43cf012a5faeb7c7cd1ca652134365d7474d701c8280ead8099ce3f"
+  },
+  "schema_version": "ohana-v61"
+}

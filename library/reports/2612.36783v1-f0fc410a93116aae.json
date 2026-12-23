@@ -1,0 +1,226 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "世界模型",
+    "机器人操作策略",
+    "多模态预训练",
+    "动作生成"
+  ],
+  "abstract_zh": "机器人学习的规模化需要模型能够从多源交互经验中提取可迁移知识。然而，现有预测式世界模型主要依赖面向重建的视觉表示，可能将建模容量分配给外观细节，而非与控制相关的动态。我们认为，可扩展机器人学习的关键不在于重建视觉未来，而在于学习未来中哪些部分对动作重要。为此，我们提出 World Representation Policy（WRP），这是一个统一的世界-动作模型，直接在语义、时空和几何表示空间中学习未来动态。通过将未来预测从视觉重建转向动作相关表示学习，WRP 支持跨异构交互数据的大规模预训练。值得注意的是，仅在 10,000 小时第一人称视频上预训练 WRP 所达到的下游策略性能，与在 1,000 小时真实机器人轨迹上预训练相当，而联合预训练两种来源会进一步提升性能。大量实验表明，WRP 在 LIBERO-Plus 和 RoboTwin 2.0 上取得有竞争力的性能，并在多种真实世界操作任务中表现出优越泛化。数据集、模型权重和代码将发布。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "这篇论文面向机器人操作策略的大规模预训练：希望同时利用第一人称人类视频和真实机器人轨迹，让模型学到可迁移的未来动态。常见 world-action model 会预测未来 RGB 或 Video-VAE latent，这样模型容量要处理纹理、光照、背景等外观信息；这些内容对很多操作任务并不关键，却可能挤占动作相关动态的学习空间。人类视频又没有机器人动作真值，视角和具身形态差异很大，直接拿来预训练并不稳定。作者真正要回答的技术问题是：世界-动作模型应该预测未来观测中的哪些部分，才能从异构交互经验里提取控制相关结构，并且不必在部署时重建完整视频。",
+        "block_ids": [
+          "b000006",
+          "b000034",
+          "b000038",
+          "b000003"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的工作是 LingBot-VA、Fast-WAM、OpenWAM 等 RGB-oriented WAM，以及 Flex-π、GE-Act 2.0 这类多目标或统一 latent WAM。它们的共同思路是用视觉重建或可学习 latent 作为世界模型输出，再接动作生成。WRP 改变的是预测目标：不再要求生成未来 RGB 图像 latent，而是让同一个世界主干分别预测 DINO 语义特征、V-JEPA 时空特征和 3D pointmap，然后由 DiT 动作专家利用这些未来表示。这个设计的直觉是，控制更关心“未来会出现什么物体关系、怎样变化、三维位置如何”，而不是像素是否画得逼真。实验中，非 RGB 三流组合优于单独 RGB，且把 RGB 再混进去没有稳定收益，说明像素监督在这类任务里与抽象动态的互补性不足。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000016",
+          "b000022",
+          "b000046",
+          "b000047",
+          "b000048"
+        ]
+      },
+      {
+        "text": "WRP 不把多表示压成统一 latent，而是保留每个表示空间自己的归纳偏置。选择性 cross-stream attention 只在中间层让动作 token 看到未来表示，同时限制未来 token 泄漏给当前 token，或动作 token 被视觉流直接利用，避免模型把动作当成捷径。训练后加入 stream dropout，预训练时全部未来表示监督都打开，post-training 再随机去掉一部分未来流，让动作专家学会在没有完整世界预测时也能输出动作。这样训练阶段可以要求丰富监督，推理阶段可以按算力删减流。",
+        "block_ids": [
+          "b000028",
+          "b000032",
+          "b000036"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时，WRP 接收当前观测、语言指令和本体状态。当前 RGB 帧先由 Video-VAE 编码成 token，作为视觉锚点；语言和状态拼接成一个条件序列，供世界主干和动作专家通过 cross-attention 使用。对每个未来表示 m，模型用对应预训练编码器得到监督 z_{t+Δ}^m = E_m(o_{t+Δ})，其中 m 可以是 DINOv3 特征、V-JEPA 2.1 特征或 3D pointmap。模态专属投影把这些目标对齐到共享主干维度，模型分别预测这些特征，而不是把它们压缩成一个统一 latent。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000027"
+        ]
+      },
+      {
+        "text": "动作部分由 DiT 动作专家预测机器人动作。MoT 主干中的视觉流和未来表示流保持各自空间：早期和后期层里视觉流主要做本模态注意，动作 token 看当前观测和自身；中间层才开放跨模态视觉注意，并允许动作 token 读取未来表示。注意掩码禁止当前 token 看见未来 token，也禁止视觉 token 直接看动作 token，减少把动作当成条件捷径。预训练时所有未来表示流都启用，用 flow-matching loss 同时监督多个表示流和动作流：每个流拟合自己的 target velocity，损失带权重和可用性掩码。",
+        "block_ids": [
+          "b000024",
+          "b000028",
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000035"
+        ]
+      },
+      {
+        "text": "为了让人类视频能用于机器人策略预训练，作者先把第一人称视频转换成固定视角观测：通过深度和相机位姿估计、几何重投影，以及遮挡区域 inpainting，得到近似固定相机场景；人手轨迹再表示成相对末端位姿。推理时不一定要生成所有未来表示。post-training 使用 stream dropout，随机删去部分未来表示流，使动作专家能在少流或无未来流条件下生成动作，降低部署开销。",
+        "block_ids": [
+          "b000034",
+          "b000036"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座使用 Wan2.2-TI2V-5B 作为世界预测主干，动作专家是 DiT；当前视觉 token 和 3D pointmap 都用 Video-VAE 编码，外部 DINOv3 和 V-JEPA 2.1 提供特征空间。预训练数据约 20,000 小时第一人称视频，来自 VITRA、Xperience、EgoVerse、EgoDex、EgoLive、EgoPro、EgoStandard，以及 2,300 小时真实机器人轨迹，来自 AgiBot World 和 DROID。预训练阶段保持所有未来表示流监督打开；后训练/微调阶段加入 stream dropout，并在 LIBERO、LIBERO-Plus、RoboTwin 2.0 以及真实机器人任务上评测。",
+        "block_ids": [
+          "b000035",
+          "b000024",
+          "b000040",
+          "b000036"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 双臂操作的 clean-to-random 泛化条件下，WRP 的成功率为 74.8%，高于 HumanWAM 的 68.9%。",
+        "block_ids": [
+          "b000049",
+          "b000052",
+          "b000053"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "bimanual manipulation",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "WRP",
+        "value": 74.8,
+        "baseline": "HumanWAM",
+        "baseline_value": 68.9,
+        "condition": "clean-only training protocol"
+      },
+      {
+        "text": "在 LIBERO-Plus 分布偏移 suite 上，WRP 达到 84.2%，高于 Flex-π 的 80.9%。",
+        "block_ids": [
+          "b000049",
+          "b000053"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "task": "knowledge transfer across manipulation suites",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "WRP",
+        "value": 84.2,
+        "baseline": "Flex-π",
+        "baseline_value": 80.9,
+        "condition": "seven types of distribution shifts"
+      },
+      {
+        "text": "在数据规模实验中，10,000 小时 egocentric 视频加 2,300 小时机器人轨迹联合预训练，把 RoboTwin 2.0 clean-to-clean 成功率从仅用 10,000 小时 egocentric 的 75.9% 提高到 91.7%。",
+        "block_ids": [
+          "b000058",
+          "b000059"
+        ],
+        "benchmark": "RoboTwin 2.0",
+        "task": "bimanual manipulation",
+        "metric": "success rate",
+        "unit": "%",
+        "method": "WRP with 10K egocentric videos + 2.3K robot trajectories",
+        "value": 91.7,
+        "baseline": "WRP with 10K egocentric videos only",
+        "baseline_value": 75.9,
+        "condition": "heterogeneous pretraining"
+      },
+      {
+        "text": "在五个真实世界操作任务上，WRP 的总体成功率为 55.6%，并在五个任务中的四个取得最高分。",
+        "block_ids": [
+          "b000063",
+          "b000064"
+        ],
+        "benchmark": "real-world manipulation",
+        "task": "Waste Cleanup, Whiteboard Erasing, Phone Packing, Rice Cooker Loading, Bookshelf Organization",
+        "metric": "overall success rate",
+        "unit": "%",
+        "method": "WRP",
+        "value": 55.6,
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "one in-domain and four out-of-distribution conditions on ARX AC One and LIFT-2S"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "WRP 的多目标非 RGB 预测可作为机器人数据稀缺场景的预训练监督模板：当只有人类视频或低动作标注数据时，用 DINO、V-JEPA、pointmap 等预训练特征替代未来像素重建，可能更直接地学到跨具身可迁移的物体关系、时序动态和三维配置。迁移前提是人类视频能转换为几何一致的固定视角，并可靠重投影；否则会引入位姿和 inpainting 噪声。",
+        "block_ids": [
+          "b000022",
+          "b000034",
+          "b000047",
+          "b000058"
+        ]
+      },
+      {
+        "text": "stream dropout 和选择性 cross-stream attention 也适用于需要按算力切换的世界-动作模型：预训练保留完整世界监督，后训练随机删除未来流，让策略在无显式世界预测时仍能动作生成。对实时机器人推理或边缘部署有参考价值，但正文没有给出延迟与成功率的 Pareto 曲线，需要自行测量。",
+        "block_ids": [
+          "b000028",
+          "b000036"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "正文没有报告 stream dropout 对应的计算量、延迟或成功率 trade-off，因此无法判断删去不同未来表示流在部署时的实际收益。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000036"
+      ]
+    },
+    {
+      "text": "真实世界评价覆盖五个任务、每个条件 10 次，正文文字仅报告总体成功率和任务排序，缺少分条件成功率和显著性检验。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000063",
+        "b000064"
+      ]
+    },
+    {
+      "text": "egocentric 数据的固定视角重投影依赖深度、相机位姿估计和 inpainting，正文未分析这些预处理误差如何影响 pointmap、DINO、V-JEPA 监督和策略迁移。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000034"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身操作场景中的世界-动作模型、机器人策略预训练和跨源人类视频迁移，问题落在具身基础模型与可迁移世界建模的核心方向。",
+      "block_ids": [
+        "b000002",
+        "b000006",
+        "b000009",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出直接预测 DINO、V-JEPA、3D pointmap 的非 RGB 多流世界动作模型，并用选择性 cross-stream attention 和 stream dropout 分离训练监督与部署成本；该机制可迁移到人类视频预训练机器人基础模型、VLA 世界建模和实时边缘推理，因为其目标是把建模容量从像素重建转向控制相关结构，同时让动作专家在不同算力预算下仍可使用。",
+      "block_ids": [
+        "b000022",
+        "b000036",
+        "b000047",
+        "b000058"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36783",
+    "version": 1,
+    "input_sha256": "837fdd80ad338df533f17dbf1d0b642f6a70d466b9406c6ab71a63af80329094"
+  },
+  "schema_version": "ohana-v61"
+}

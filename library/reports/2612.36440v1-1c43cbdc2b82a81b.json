@@ -1,0 +1,215 @@
+{
+  "research_types": [
+    "具身智能",
+    "VLA",
+    "过程奖励模型",
+    "机器人操作策略",
+    "策略评估与数据加权"
+  ],
+  "abstract_zh": "细粒度任务进度估计是机器人操作过程奖励建模的核心：反馈必须识别诸如抓牢物体这样的里程碑，并区分物体仍被稳稳握着与正在滑脱。现有进度估计器通常能跟随执行的大致时间弧线，却难以区分视觉上相似但任务进度明显不同的状态。本文提出 PIVOT，利用冻结的视觉–语言–动作（VLA）表征和一条成功演示构造细粒度进度反馈。其核心机制把从这些表征推断出的任务阶段，与这些表征同参考轨迹的整体匹配强度结合起来。这条演示同时提供进度坐标和校准目标，从而在不训练单独奖励模型的情况下把两类信号合并为一个进度函数。在官方 LIBERO 演示的局部操作状态增益上，以及在真实机器人 Open X-Embodiment 演示的轨迹级时间顺序上，PIVOT 都比对照估计器更紧密地跟随执行顺序，也更准确地识别局部进度增益。同一反馈在选择短动作预览时提升了任务成功率，并为离线奖励加权行为克隆提供了有效权重。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文关注机器人操作中的细粒度任务进度反馈。它不是只判断轨迹大概走到哪一步，而是要能在相近画面上区分物体是否真的抓牢、插入是否到位、放置是否保持。现有方法常常从有序帧、目标图像或视频进度中学习时序关系，能跟住整个执行弧线，但对同一阶段内的物理状态变化不够敏感；一个原因是一些评分只看与参考帧的相对位置，或只看终态目标，整体是否偏离成功执行的信息被压掉了。作者真正要解决的问题是：在缺少失败轨迹和密集子任务标签时，能否仅用一条成功演示和冻结 VLA 表征，构造一个既能排序全局进度、又能惩罚局部退步的过程分数。",
+        "block_ids": [
+          "b000005",
+          "b000007",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把当前观测映射到一条参考轨迹的时间位置，或用视频/图像模型预测目标进度。PIVOT 的改动是把“在第几步附近”和“整体还像不像成功执行”分成两项再校准合成：VLA 特征先把当前观测软匹配到所有参考状态，得到阶段估计；同时保留所有参考节点上的平均匹配强度，因为抓取松动、物体滑落会让整体匹配一起下降，而归一化后的相对权重未必变化。这条成功演示既是进度坐标，也是校准目标，因此不需要额外训练奖励网络，也回避了失败轨迹采集。",
+        "block_ids": [
+          "b000009",
+          "b000021",
+          "b000052"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "具体运行从 frozen π0.5、π0 或 OpenVLA 开始。对每条成功 demo 均匀采样 n 个观测，把指令和同步前视/腕视图送入 backbone，取中间层的指令 token 与各视角空间 token 池化后的特征，分别归一化后拼接，再整体归一化。这样语言上下文、远观布局、近观几何都参与余弦距离，但避免单个 token 组主导。参考节点 j 的进度坐标 a_j 就是原始帧号或控制步号归一化到 0 到 1。",
+        "block_ids": [
+          "b000024",
+          "b000026"
+        ]
+      },
+      {
+        "text": "新观测特征 z 会计算 Gaussian kernel weights q_j(z)∝exp(-||z-z_j||^2/2τ_R)，用加权平均参考阶段得到 P_R(z)。这回答“看起来在哪一阶段”。但 q_j 归一化后，如果 z 与所有参考的距离都变大，只是等比例变差，P_R 几乎不动。作者因此另存 D_R(z)=mean_j k_j(z)，并用 C_R(z)=log D_R(z) 记录整体匹配强度；对数把共同缩放变成加性平移，便于后面折算到阶段尺度。",
+        "block_ids": [
+          "b000031",
+          "b000034"
+        ]
+      },
+      {
+        "text": "校准只用参考自身：先通过 leave-one-out phase MAE 选带宽 τ_R；对每个留出的参考状态，用它与非相邻 anchor 的匹配得到 C_i，再假设 anchor 预测服从 Logistic(a_j+s C_i+d, s)。这里 s 同时表示预测散布和把 log 匹配强度换算成阶段偏移的尺度，d 吸收公共偏移。目标不是把多个 anchor 的误差先平均再拟合，而是在每个 anchor 上评估 CRPS，防止前后 anchor 的正负误差相消；优化后得到 s_R,d_R，最终分数 G_R(z)=P_R(z)+s_R log D_R(z)。每个任务参考只解一次标量参数，推理时新观测只需一次 frozen backbone pass 和与 n 个参考向量的内积。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000045",
+          "b000049"
+        ]
+      },
+      {
+        "text": "下游使用把分数差当作过程奖励：r=G(o_{t+h})-G(o_t)。闭环选择时，从同一状态生成 K 个短动作预览，执行进度增益最高的五步前缀；离线 BC 则用局部连续增益和后续阶段推进给动作块分配权重，训练好的策略测试时直接执行，不再需要进度评分。",
+        "block_ids": [
+          "b000054"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "PIVOT 本身不训练奖励模型，只在冻结 VLA 上做一次参考校准；实验基座包括 π0、π0.5 和 OpenVLA，主结果多用 π0.5 的中间层。OXE 覆盖 45 个任务–领域组、360 条真实机器人查询轨迹，每条参考和查询采样 24 个同步场景/腕视图；LIBERO 局部进度使用官方演示的 200 个状态增益事件，涵盖抓举、放置、容器进入和堆叠；闭环选择用 LIBERO 40 个任务 1200 个 episode，以及 LIBERO-PRO 8 个位置交换任务 400 个 episode；离线加权 BC 在 6 个 LIBERO Long 任务上采集 180 条噪声 π0.5 rollout，用 1200 次更新训练三个种子。",
+        "block_ids": [
+          "b000056",
+          "b000060",
+          "b000077",
+          "b000084",
+          "b000095"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Open X-Embodiment 的 360 条真实机器人查询轨迹上，PIVOT（π0.5）的轨迹级时间顺序相关指标 VOC0 为 0.892，Robometer 为 0.840。",
+        "block_ids": [
+          "b000067",
+          "b000069"
+        ],
+        "method": "PIVOT (π0.5)",
+        "benchmark": "Open X-Embodiment",
+        "task": "trajectory-level temporal ordering",
+        "metric": "VOC0",
+        "value": 0.892,
+        "unit": null,
+        "baseline": "Robometer",
+        "baseline_value": 0.84,
+        "condition": "45 task-domain groups, 360 query trajectories, equal group mean"
+      },
+      {
+        "text": "在 LIBERO 的 200 个局部操作状态增益事件上，PIVOT（π0.5）的成对准确率为 87.4%，Robometer 为 65.6%。",
+        "block_ids": [
+          "b000077",
+          "b000079"
+        ],
+        "method": "PIVOT (π0.5)",
+        "benchmark": "LIBERO",
+        "task": "local manipulation state gains",
+        "metric": "pairwise accuracy",
+        "value": 87.4,
+        "unit": "%",
+        "baseline": "Robometer",
+        "baseline_value": 65.6,
+        "condition": "200 certified state-gain events from 14 tasks"
+      },
+      {
+        "text": "在 LIBERO-PRO SWAP-POSITION 布局变化的闭环动作选择中，PIVOT 的整段成功率为 64.8%，Random 选择为 49.3%。",
+        "block_ids": [
+          "b000084",
+          "b000085",
+          "b000087"
+        ],
+        "method": "PIVOT",
+        "benchmark": "LIBERO-PRO",
+        "task": "closed-loop action selection",
+        "metric": "full-episode task success",
+        "value": 64.8,
+        "unit": "%",
+        "baseline": "Random",
+        "baseline_value": 49.3,
+        "condition": "8 SWAP-POSITION tasks, 400 episodes, full-data SFT π0.5 actor and scorer"
+      },
+      {
+        "text": "在 LIBERO Long 离线 reward-weighted behavior cloning 中，PIVOT 加权 BC 的三个种子平均成功率为 43.1%，Uniform BC 为 24.6%。",
+        "block_ids": [
+          "b000094",
+          "b000096"
+        ],
+        "method": "PIVOT-weighted BC",
+        "benchmark": "LIBERO Long",
+        "task": "offline reward-weighted behavior cloning",
+        "metric": "task success",
+        "value": 43.1,
+        "unit": "%",
+        "baseline": "Uniform BC",
+        "baseline_value": 24.6,
+        "condition": "6 tasks, 180 rollouts, 3 training seeds, direct execution at test time"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "其“阶段估计 + 整体匹配置信度”的解耦值得迁移到 VLA 策略验证、候选动作排序和动作条件 rollout 评分：只要有一个可比较的成功轨迹或参考片段，就可以从冻结策略表征中取轻量进度信号，而不必为每个新任务重新标注失败状态。这里成立的前提是 VLA 特征已编码抓取、接触和几何关系，且参考覆盖主要执行顺序。",
+        "block_ids": [
+          "b000034",
+          "b000052",
+          "b000054"
+        ]
+      },
+      {
+        "text": "anchor-level CRPS 和留一参考校准也可用于从少量成功 demo 估计过程奖励的尺度：它把“置信度降低”翻译成进度扣分，避免只用归一化相似度导致局部退步不可见。对需要稀疏监督的 process reward modeling，这类无网络校准比端到端奖励头更轻，但需要后续验证在未见动作分布上的泛化。",
+        "block_ids": [
+          "b000037",
+          "b000045",
+          "b000049"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，PIVOT 依赖一条与目标任务相关且能覆盖关键阶段的失败轨迹；如果新执行采用另一条合理子任务顺序，或进入参考中没有的中间状态，单一参考的引导会变弱。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000109"
+      ]
+    },
+    {
+      "text": "作者指出，闭环动作选择依赖模拟器预览；物理部署还需要搭配可预测未来观测的世界模型，否则无法真实地比较候选短动作前缀。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000109"
+      ]
+    },
+    {
+      "text": "从正文实验看，参考轨迹的覆盖范围直接决定校准和评分是否可靠：任务不匹配的参考会把 LIBERO 局部状态增益成对准确率从 87.4% 降到 54.5%，说明方法对“同一任务的有效成功参考”较敏感；滑脱等局部退步也主要通过闭环控制收益和定性案例间接验证，尚未形成系统的事件级回归基准。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000098",
+        "b000109"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理机器人操作中的过程奖励建模、冻结 VLA 表征利用、动作预览选择和离线策略数据加权，核心问题与具身基础模型、策略学习和评估高度匹配。",
+      "block_ids": [
+        "b000002",
+        "b000008",
+        "b000056"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其具体机制是用冻结 VLA 特征把一条成功 demo 转成阶段估计与整体匹配置信度的组合，并用留一 anchor-level CRPS 校准尺度；这一轻量过程奖励构造方式可能迁移到候选动作排序、短 horizon rollout 验证、reward-weighted BC 等明确问题。实验已支持在 LIBERO/LIBERO-PRO 选择与离线 BC 中有效，但迁移到真实物理部署和未见执行顺序仍需进一步验证。",
+      "block_ids": [
+        "b000034",
+        "b000045",
+        "b000054",
+        "b000096"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36440",
+    "version": 1,
+    "input_sha256": "825419aa6833096df9e1b15beedd2d79ac2af160fcd44ceeaab9df15ffc2a1ce"
+  },
+  "schema_version": "ohana-v61"
+}

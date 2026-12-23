@@ -1,0 +1,231 @@
+{
+  "research_types": [
+    "具身操作",
+    "跨具身学习",
+    "触觉数据采集",
+    "机器人策略学习",
+    "空间接触表示"
+  ],
+  "abstract_zh": "人类手和机器人手之间的形态差异会破坏以运动为中心的灵巧演示迁移：复制关节角会使接触点错位，而匹配指尖会忽略手的其余部分。由于手只通过表面接触作用在物体上，我们提出 CoMaR（Contact Map Representation），一种形态无关的接口，在 head-camera frame 中编码带时间戳的三维接触位置、法向和力 (t, p, n, f)。为了同时以高保真、宽能力范围和高效率捕获 CoMaR，我们构建了一个可穿戴系统：在单 clock 下，把每只手 241 个覆盖全指的 taxels 刚性安装到 21 关节侧向外骨骼上。在这三个维度的统一基准上，它达到 5.26 mm 接触点误差（第一视角视频为 19.82 mm）、75 项任务上 98.5% 成功率（裸手为 99.6%），以及比遥操作快 4.4 倍的采集速度（每 1000 次成功为 4.6 vs. 20.5 h）。我们开源了 ≈100 h CoMaR 数据（104 项任务、≈18,000 条演示），其非指尖受力（22%/35%）和抓取侧不对称性可为未来灵巧手设计提供依据。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "这篇工作的直接任务是给灵巧操作收集可用于跨形态演示学习的接触数据。人和机器人手尺寸、指长、关节数不同，传统重定向若复制关节角，指端落点会偏；若只匹配指尖，手指侧面和其余节段又对不上。结果不是姿态不美观，而是手和物体之间的真实接触关系错了，下游策略容易学到错误交互。",
+        "block_ids": [
+          "b000007",
+          "b000006"
+        ]
+      },
+      {
+        "text": "现有采集方案很难同时满足三点：第一视角视频能快但接触定位不准且没力；普通手套或遥操作要么缺少空间校准，要么绑定某个机器人手且慢。作者要解决的核心是：用一个不依赖具体手形和物体位姿的统一表示，把接触位置、法向和法向力采下来，并证明这套表示能采得准、采得快、任务够广。",
+        "block_ids": [
+          "b000009",
+          "b000046",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的改动是把数据接口从动作怎么复制改成接触在哪里发生、朝什么方向、压了多大。物理上，不同手姿只要施加给物体的接触力线接近，就可能让物体有类似运动；所以接触图比关节角或指尖更适合作为跨形态界面。CoMaR 用每个时刻若干接触点的 (t,p,n,f) 表示手的交互，放在 head-camera frame 里，而不是手骨架坐标。",
+        "block_ids": [
+          "b000008",
+          "b000019",
+          "b000023"
+        ]
+      },
+      {
+        "text": "这个思路成立的难点是：接触点不是自由标注，必须知道每个 taxel 在空间里的真实位姿。作者因此把触觉环刚性绑在侧面外骨骼连杆上，外骨骼记录 21 个 joint encoders，头相机和手腕 tracker 提供世界坐标；这样人手只是驱动器，手的大小变化不会改变测量链。评测也围绕这个主张展开，不只看能不能戴，而是看接触定位是否准、采集是否快、任务是否广。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000046"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "采集时，每只手有约 5 mm 厚的侧面外骨骼，21 个 joint encoders，14 个包裹指节的 tactile rings，每只 241 个 taxels，覆盖掌侧和侧向表面。三个 Vive tracker 在头和双腕，给出腕部基座 pose；宽视场 global-shutter 立体头相机定义 head-camera frame，两个腕部相机做近景校验；所有数据在同一个可穿戴计算单元的单 clock 下记录。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "生成 CoMaR 时，对每个 taxel k，先按所在连杆的固定局部坐标和关节角 q(t) 做正向运动学，把局部位置 p_k 转到世界系；法向 n_k 随同旋转链变换。再用头相机位姿把接触图投到 head-camera frame。f_k 是 taxel 的法向读数，不接触时为 0。由于接触定义在手的表面，不依赖 object pose，所以可处理可变形物体；下游若只用头相机图像预测 contact map，也不需要先估物体位姿。",
+        "block_ids": [
+          "b000021",
+          "b000022",
+          "b000023",
+          "b000019"
+        ]
+      },
+      {
+        "text": "处理上，作者用静息参考消掉每个 taxel 的零漂：在录制首尾无接触静止窗口之间插值出 rest level，超过 0.05 N 才进入 active contact set。80 个任务上的 SNR 显示参考后接触信号更清晰，接触幅值变化小于 2%。另有重投影和物理仿真回放两项检查：重投影比较 tracker 在头相机里的模型位置与分割轮廓，最差手在 1920 像素宽图的中位偏差 4.2 px、90 分位 7.3 px；仿真回放只输入腕部 pose 和关节角，让物体仅靠接触被带动，用来验证采集几何是否物理一致。",
+        "block_ids": [
+          "b000037",
+          "b000039",
+          "b000043",
+          "b000044"
+        ]
+      },
+      {
+        "text": "最终数据集记录 104 项家庭任务、约 18,000 条演示、约 100 h 原始流和 CoMaR maps，并附手部运动学模型、标定和坐标约定。其中 75 项任务同时有第一视角视频和遥操作对照，用于统一比较。",
+        "block_ids": [
+          "b000054",
+          "b000046"
+        ]
+      }
+    ],
+    "training": [],
+    "results": [
+      {
+        "text": "在 UTIT 接触点测试中，CoMaR 采集手套在 50 次静息指尖持握下给出 5.26 mm 接触点误差，第一视角视频估计为 19.82 mm；这支持接触定位更准这一主张。",
+        "block_ids": [
+          "b000003",
+          "b000050"
+        ],
+        "method": "CoMaR 采集手套",
+        "baseline": "egocentric video",
+        "benchmark": "UTIT, 50 holds, two fixture surfaces",
+        "metric": "contact-point error",
+        "task": "contact localization",
+        "value": 5.26,
+        "baseline_value": 19.82,
+        "unit": "mm",
+        "condition": null
+      },
+      {
+        "text": "在 75 项家庭任务上，每任务尝试 10 次，未记录或失败计为失败；CoMaR 采集系统成功率 98.5%，裸手基线 99.6%，说明戴这套系统后任务能力接近裸手。",
+        "block_ids": [
+          "b000003",
+          "b000051"
+        ],
+        "method": "CoMaR 采集系统",
+        "baseline": "bare hand",
+        "benchmark": "75 household tasks, 10 attempts/task",
+        "metric": "success rate",
+        "task": "task capability",
+        "value": 98.5,
+        "baseline_value": 99.6,
+        "unit": "%",
+        "condition": "unrecorded attempts counted as failures"
+      },
+      {
+        "text": "同样在 75 项任务上，按每 1000 条成功演示所需小时数衡量，CoMaR 采集为 4.6 h，双臂五指机器人遥操作为 20.5 h；这支持采集效率显著高于遥操作。",
+        "block_ids": [
+          "b000003",
+          "b000046",
+          "b000051"
+        ],
+        "method": "CoMaR 采集系统",
+        "baseline": "teleoperation",
+        "benchmark": "75 household tasks, per 1000 successes",
+        "metric": "hours per 1,000 successes",
+        "task": "collection efficiency",
+        "value": 4.6,
+        "baseline_value": 20.5,
+        "unit": "h",
+        "condition": "dual-arm five-fingered robot teleoperation"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最有借鉴价值的机制是 CoMaR 本身作为策略的中间表示：下游模型可以先从头相机 RGB 预测每个接触点的 p、n、f，再让不同机器人手用自己的 IK 或 controller 去逼近这些接触。这个做法绕开了关节角重定向，适合研究跨具身 VLA 或策略蒸馏；不过论文目前只证明能采这种表示，没有训练或部署一个策略。",
+        "block_ids": [
+          "b000023",
+          "b000024",
+          "b000059"
+        ]
+      },
+      {
+        "text": "另一处可借用的是刚性绑定 tactile rings 加侧向外骨骼的采集设计。它把触觉读数和 kinematic chain 绑在一起，便于得到高帧率、空间可定位的接触监督。数据里 22% 到 35% 的触觉响应落在中指节和近指节，接触中心会在 pad 内漂移，两侧接触还有不对称性，这些能直接指导灵巧手传感器布局和 demo 过滤。",
+        "block_ids": [
+          "b000026",
+          "b000055",
+          "b000057"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确说只测法向响应，因此拧瓶盖这类依赖切向摩擦的任务没覆盖；taxel 位姿依赖安装几何，手掌没有布触觉；UTIT 目前只测静息指尖。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000058"
+      ]
+    },
+    {
+      "text": "从证据链看，本文主要验证采集和表示，不验证跨形态策略效果。Future work 也承认还没有在不同 robot hands 上做 kinematic replay 失败时的 transfer 验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000059",
+        "b000057"
+      ]
+    },
+    {
+      "text": "力方向只给 normal force f，没有报告与 reference tactile layer 的 force calibration 或 video force error；因此 contact map 在力学意义上的精度仍是部分验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000050",
+        "b000058"
+      ]
+    },
+    {
+      "text": "success 和 efficiency 指标衡量的是数据采集过程，不是下游模型训练收益；4.4 倍快指的是每 1000 次成功演示所需采集时间，不说明同样时间训出的策略更好。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000046",
+        "b000051"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文没有训练机器人策略或生成模型，只报告数据采集系统、处理流程和数据集，因此不存在基座、训练阶段或策略训练数据来源。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "主结果已在正文系统级基准中报告，未发现需要补充训练后策略评估结果。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "技术启发基于正文提出的 contact map 表示和可穿戴采集系统，不需要额外信息。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "核心问题直接落在具身灵巧操作和跨具身数据接口上：不是某个底层控制问题，而是怎样用接触表示把人类演示转成不同手可用的训练数据。它服务于机器人操作、VLA 数据采集和策略学习，但还没有训练或部署策略。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000011"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "真实证据来自全文：CoMaR 把接触位置、法向、法向力和时间戳绑定到可重放运动链上，并给出约 100 h、104 任务、约 18,000 条演示的数据基础。可迁移机制很具体：可作为 VLA 的预测目标或约束，再映射到各机器人手；侧向外骨骼加 tactile rings 则给出采集接触监督的硬件模板。迁移合理性在于接触比关节角更接近物体运动的可复现控制量。但论文没有训练策略或验证下游跨形态效果，因此这是有机制依据的潜在路线，不是已证实的性能提升。",
+      "block_ids": [
+        "b000008",
+        "b000023",
+        "b000024",
+        "b000054",
+        "b000059"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.22294",
+    "version": 2,
+    "input_sha256": "c27e8d580daa287c7cc834c981147c45ad759995f55b9173082a83aae0d525cf"
+  },
+  "schema_version": "ohana-v61"
+}

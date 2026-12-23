@@ -1,0 +1,255 @@
+{
+  "research_types": [
+    "世界-动作模型",
+    "具身操作策略",
+    "表征监督",
+    "多相机学习",
+    "鲁棒性评测"
+  ],
+  "abstract_zh": "基于原生 V-JEPA latent 的 world-action model（WAM）会在一个预训练好的预测表征空间里预测未来视觉状态，并把这种预测与动作生成耦合起来，同时不做像素级重建。这个表征空间由上游自监督预训练固定，因此下游训练是否应当补充互补的视觉信息，以及这些信息应从哪里进入，仍是开放问题。我们在一个原生 V-JEPA WAM 中研究仅训练阶段使用的辅助监督，使用冻结的 VAE 和 DINO 教师，并遵循两条设计原则：重建型教师和判别型教师适合不同的预测器深度（分层监督），全局相机和近距相机适合不同的教师（不对称监督）。深度扫描和路由比较验证了最终设计。我们因此提出 HA-WAM（Hierarchical--Asymmetric supervision）：在浅层块上对 head-view 未来查询施加 VAE 监督，在中间块上对 wrist-view 查询施加 DINO 监督，并采用随机相机 dropout，即遮蔽一路相机输入但仍监督该视图的未来特征，用来鼓励跨视图补全，而不是依赖视图特定的捷径。在 LIBERO-Plus 鲁棒性基准上，HA-WAM 相对原生基线显著提升成功率，并超过在相近从零训练方案下报告的相关 WAM 和 VLA baseline 分数。所有辅助教师和头都在推理时丢弃，部署策略本身保持不变。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "这篇论文研究的是原生 V-JEPA world-action model 的下游训练：给定 head 和 wrist 两路视频、语言指令和本体状态，模型在冻结 V-JEPA 特征空间里预测未来视觉状态，再让 flow-matching action expert 据此生成机器人动作。难点在于 V-JEPA 的预测表征已经被上游自监督预训练固定，下游操控任务未必能从里面读到足够的细粒度外观/几何，也未必得到物体语义；如果要额外补视觉信息，要决定补哪类 teacher、接进 predictor 的哪一层、管哪个相机。",
+        "block_ids": [
+          "b000007",
+          "b000010",
+          "b000011"
+        ]
+      },
+      {
+        "text": "已有工作大多在重建型生成 WAM 中加几何/语义目标，或做 REPA 式中间特征对齐；JEPA-WAM 还发现把原生未来预测目标改到 predictor 中间层会掉点。论文真正要回答的是：在保留 V-JEPA native route 的前提下，训练时能不能用互补 teacher 按“深度 × 视图”路由来塑造 predictor 内部状态，从而提升操作策略鲁棒性，而且不改变推理架构。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000016",
+          "b000019"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的基线 V-JEPA Policy 只在最后一层让预测结果对齐未来 V-JEPA target，训练时不会额外要求 predictor 中间 hidden states 具备 VAE 的重建细节或 DINO 的判别语义。HA-WAM 的核心是不换 backbone，也不把 teacher 特征塞进部署路径，而是只把冻结 teacher 的未来特征当训练目标，选择性接回 predictor 的 future-query 状态，让辅助信号影响那些真正负责预测和动作条件的中间表示。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000028",
+          "b000031",
+          "b000036"
+        ]
+      },
+      {
+        "text": "路由设计基于两类 teacher 的表征差异：VAE 为重建保留更多外观和几何信息，适合接在保留空间细节的浅层；DINOv3 的判别特征更偏物体和部件语义，适合接在更抽象的中间层。相机侧则按任务粒度分：head 相机看全局工作台，更需要外观/几何 grounding；wrist 相机贴近操作区，更需要物体语义 grounding。因此 HA-WAM 让 VAE 监督 head-view 浅层 future queries、DINO 监督 wrist-view 中间层 future queries，并随机 dropout 一路相机输入，同时仍要求补全该视图的未来 teacher 特征，逼模型学会从另一路补全而不是走单相机捷径。",
+        "block_ids": [
+          "b000011",
+          "b000031",
+          "b000043",
+          "b000047",
+          "b000019"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练时，每个 demo 先由 frozen V-JEPA 2.1 ViT-L/16 编码两路相机帧，得到 context tokens 和归一化 future targets。一个可训练 transformer predictor 同时处理 context tokens 和 learnable future queries，最后一层输出预测未来 latent，并用 L1 loss 对齐原生 V-JEPA future target。动作专家通过 predictor 各 block 的 context keys/values 以及语言/状态条件做 flow matching，推理时 predictor 只跑一次，动作由噪声逐步积分得到，不生成也不重建未来图像。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000027"
+        ]
+      },
+      {
+        "text": "HA-WAM 在训练分支加入 frozen Wan2.2 VAE 和 frozen DINOv3 ViT-L/16，分别产生与未来时间/空间位置对齐的 teacher targets。小投影头从 predictor 中间 future-query hidden states 拟合这些 targets：VAE route 用归一化 L1，DINO route 用 cosine。默认选择是 VAE 接 head-view future queries 的第 6 个完整 block 之后，DINO 接 wrist-view future queries 的第 12 个 block 之后，同时保留最终层的 V-JEPA native loss。由于 predictor 内部 context 和 future queries 会跨视图、跨时间做双向自注意力，wrist 上的 DINO 梯度也会通过共享参数影响 head 表示和动作专家读取的 keys/values。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000033",
+          "b000036",
+          "b000038",
+          "b000041",
+          "b000045"
+        ]
+      },
+      {
+        "text": "随机相机 dropout 在每个训练样本以概率 p=0.1 把一路相机的 normalized input clip 置为中灰输入。此时 native world loss 会跳过被丢视图的未来 tokens，但 teacher targets 仍来自 clean frames 并继续监督那一路未来特征，因此模型被要求从另一路相机补全缺失视图。推理阶段完全不实例化 teacher 和辅助投影头，也不做 dropout，部署模型仍是原来的 V-JEPA WAM 预测器和动作专家。",
+        "block_ids": [
+          "b000047",
+          "b000049"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型用官方 LIBERO 四个套件 Spatial、Object、Goal、Long 合并后的 demo 训练，输入是 head 和 wrist 双相机、语言指令、本体状态和 action chunk。视觉侧 frozen V-JEPA 2.1 ViT-L/16，语言侧 frozen T5；predictor 和 flow-matching action expert 从零联合训练，共 21,360 steps，global batch 128，辅助损失共享权重 λ=0.25。评测在 LIBERO-Plus 上进行，完整协议有 10,030 个扰动测试；消融通常用保持分布的 20% 分层子集。",
+        "block_ids": [
+          "b000052",
+          "b000053",
+          "b000055",
+          "b000056",
+          "b000074"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-Plus 完整协议、10,030 个扰动测试下，HA-WAM 总体成功率 81.9%，高于从零训练的 V-JEPA Policy 基线 79.3%。",
+        "block_ids": [
+          "b000055",
+          "b000059",
+          "b000062"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "baseline": "V-JEPA Policy (scratch)",
+        "condition": "完整协议；从零 LIBERO 训练；不使用已发布大模型预训练变体",
+        "metric": "成功率",
+        "unit": "%",
+        "value": 81.9,
+        "baseline_value": 79.3,
+        "method": "HA-WAM",
+        "task": "机器人操作鲁棒性评测"
+      },
+      {
+        "text": "在 LIBERO-Plus 分层 20% 子集上，无辅助 baseline 为 78.4%，仅 VAE-head-L6 为 79.2%，仅 DINO-wrist-L12 为 80.9%，双路由为 81.7%，再加相机 dropout 后 HA-WAM 完整配方达到 82.1%。",
+        "block_ids": [
+          "b000064",
+          "b000065",
+          "b000066"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "baseline": "native baseline",
+        "condition": "分层 20% 子集；完整配方含 VAE-head-L6、DINO-wrist-L12、p=0.1 相机 dropout",
+        "metric": "成功率",
+        "unit": "%",
+        "value": 82.1,
+        "baseline_value": 78.4,
+        "method": "HA-WAM full recipe",
+        "task": "组件增益消融"
+      },
+      {
+        "text": "在同一 20% 子集的双教师路由比较中，VAE 接 head、DINO 接 wrist 的不对称配置达到 81.7%，而只交换相机时降到 79.1%，说明 teacher-view 的绑定方式本身很关键。",
+        "block_ids": [
+          "b000056",
+          "b000072"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "baseline": "swapped cameras at same depths",
+        "condition": "分层 20% 子集；比较 VAE-head-L6 + DINO-wrist-L12 与 VAE-wrist-L6 + DINO-head-L12",
+        "metric": "成功率",
+        "unit": "%",
+        "value": 81.7,
+        "baseline_value": 79.1,
+        "method": "asymmetric teacher-view routing",
+        "task": "视图路由消融"
+      },
+      {
+        "text": "在两个教师都同时监督 head 和 wrist 的深度扫描中，VAE 在 block 6 达到 81.1%，在 block 12 降到 79.7%；DINO 在 block 12 为 80.7%，在 block 6 为 79.7%，整体支持 VAE 偏浅层、DINO 偏中层的深度偏好。",
+        "block_ids": [
+          "b000056",
+          "b000069",
+          "b000070"
+        ],
+        "benchmark": "LIBERO-Plus",
+        "baseline": "VAE at block 12",
+        "condition": "分层 20% 子集；每个 teacher 单独同时监督两路相机",
+        "metric": "成功率",
+        "unit": "%",
+        "value": 81.1,
+        "baseline_value": 79.7,
+        "method": "VAE/DINO both-view depth scan",
+        "task": "深度路由消融"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 V-JEPA/JEPA-style WAM 或 VLA 来说，这个工作给出一种训练时表征补全方式：不替换 frozen backbone，也不在推理增加开销，而是按 teacher 类型把 VAE、DINO 等冻结特征目标接到 predictor 不同深度的 future-query 状态。迁移前提是比较清楚：任务鲁棒性瓶颈确实来自外观/几何或物体语义，而不是动作专家容量；真实机器人上的效果还需要验证。",
+        "block_ids": [
+          "b000011",
+          "b000031",
+          "b000049"
+        ]
+      },
+      {
+        "text": "多视角机器人策略如果常遇到遮挡、传感器失败或视角分布变化，camera dropout 加 clean teacher supervision 可以作为一个具体训练机制：模型不能只依赖某一路相机，而要学从另一路补全丢失视图的特征。论文只在 LIBERO sim 中观察到 viewpoint 类指标在 dropout 后回升，但没有实测跨视角补全的因果，真实部署前值得再设计遮挡或掉线评测。",
+        "block_ids": [
+          "b000047",
+          "b000065",
+          "b000078"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身操作中的 world-action model，且核心是在 V-JEPA native predictive route 上做表征监督与动作策略学习，匹配具身基础模型、世界模型、策略学习和多模态生成表征等重点方向。",
+      "block_ids": [
+        "b000003",
+        "b000007",
+        "b000010",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "作者提出的 teacher-specific 深度/视图辅助监督、随机相机 dropout 以及推理时完全移除 teacher 的部署方式，对多相机 VLA/WAM 的策略表征训练有具体可迁移价值；但机制验证集中在 LIBERO sim，且部分深度/路由差距接近评测噪声，因此不是已经验证的普适路线。",
+      "block_ids": [
+        "b000011",
+        "b000047",
+        "b000049",
+        "b000057"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "limitations": [
+    {
+      "text": "论文自述所有实验都在 LIBERO-Plus 仿真中完成，真实机器人验证尚未进行。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000078"
+      ]
+    },
+    {
+      "text": "多数消融依赖 20% 分层子集，整体估计接近完整协议，但每个扰动类别的样本更噪，作者也指出 1–3 点差距可能落在评测噪声尺度内。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000057",
+        "b000078"
+      ]
+    },
+    {
+      "text": "最终路由是在 LIBERO-Plus 本身上扫描选出的，因此存在 search bias；换成不同 benchmark 或训练配方时，需要重新选择 teacher-depth-view 路由。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000078"
+      ]
+    },
+    {
+      "text": "论文实验验证了“这样选路由整体更好”，但没有独立证明底层机制，例如浅层确实保留 VAE 所需空间细节、DINO 目标确实通过语义抽象帮助动作专家、相机 dropout 是否真的形成跨视图补全。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000078"
+      ]
+    },
+    {
+      "text": "从实验设计看，辅助监督固定在 future-query hidden states，并只比较了两种 teacher 和两种相机，没有报告 context-state supervision、更多 teacher 类型或跨视角补全的直接诊断。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000036",
+        "b000031",
+        "b000047",
+        "b000043"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.36753",
+    "version": 1,
+    "input_sha256": "515766dd11245601b727a26045d939d19782711dd834b32635f9964238c7e38b"
+  },
+  "schema_version": "ohana-v61"
+}

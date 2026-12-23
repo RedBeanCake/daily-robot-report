@@ -1,0 +1,238 @@
+{
+  "research_types": [
+    "具身智能体",
+    "VLA",
+    "机器人操作策略",
+    "多模态融合",
+    "力反馈控制",
+    "异步命令接口",
+    "开放词汇动作选择"
+  ],
+  "abstract_zh": "许多机器人智能体只在当前动作或推理步骤结束后才处理新指令。我们提出 ForceDuplex，一种在移动和接触过程中仍整合语言、视觉与力反馈的全双工机器人使用智能体。语义—物理契约允许视觉语言模型（VLM）通过带版本、限时且可撤销的命令引导一个快速本地控制器。生成中交错让新指令和接触证据在同一 VLM 上下文解码过程中进入。智能体通过限定范围的更新来修正目标，这些更新可以引用对象的力历史。预热过程把场景编译成可变大小的动作嵌入集合。一个 2.6 MB 的力门控指针头在这些动作中做选择，而不依赖固定动作词表。混合接触求解器向智能体报告停滞和不可行，触发后退、重新观察和重新进入。在 432 个配对 MuJoCo 任务中，完整 ForceDuplex 达到 90.0% 完成率，而半双工智能体为 38.9%，导纳基线为 49.3%。它恢复了 48/48 次卡住的插入，并处理 96/96 次运动中途编辑。仿真中的命令撤销中位时间为 4 ms，而半双工智能体为 2.4 s。在离线评估中，指针头在留出对象名称和措辞上的零样本动作选择准确率为 97.8%，在单张 RTX 4090 上的 95th-percentile 延迟为 58 ms。在一次受监督的硬件试验中，带腕部力传感和 125 Hz 控制回路的 UR5 响应开放词汇指令，拿起一个未见对象并放到一个未见平台上。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "ForceDuplex 处理的是机器人能否边执行动作、边继续听指令和感知接触，并在中途修改当前物理意图的问题。现有机器人基础模型大多仍然按“接收指令、生成一段动作或程序、等待完成”的方式工作；如果用户在搬运途中要求换目标，或在擦拭途中要求减小压力，新指令往往要等当前动作边界或推理结束后才生效。意外接触也类似：策略可能只是停滞，或触发一个低层反射，却不能把“为什么卡住、当前力多大、该回退还是重观察”这类信息交还给语言模型。",
+        "block_ids": [
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "这种困难来自系统内部节奏不一致。语言模型一次推理需要几十到几百毫秒，相机感知需要几十毫秒，而机器人控制回路运行在 8 ms/125 Hz；如果新指令只能排队到下一个 chunk，控制层就可能继续执行已经过时的动作。更具体地说，论文要解决的不是单纯降低延迟，而是定义一个语义—物理接口：慢速 VLM 的承诺如何被快速控制器安全执行、撤销和过期，接触失败如何反向唤醒 VLM，以及动作表示如何不绑定固定词表而直接绑定实时场景。",
+        "block_ids": [
+          "b000016",
+          "b000017",
+          "b000031",
+          "b000035"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是 VLA 或 Code-as-Policies 一类系统把语言和图像映射成动作序列，以及 real-time chunking 通过重叠推理和执行来减少机器人停顿。ForceDuplex 的作者认为这里缺少一个接口层：机器人不能只是“不停顿地执行旧 chunk”，还必须知道旧承诺在新意图出现后是否仍然有效。于是每条 VLM 输出都变成带版本、租约和作用域的动作提案，站点只执行当前版本且未过期的提案；新用户话语会推进版本，并原子地使旧提案、旧推理票据和旧上下文失效。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000017"
+        ]
+      },
+      {
+        "text": "围绕这个契约，作者又用三个机制分别处理不同失效源。语言侧允许新证据进入正在生成的 VLM 上下文，使后到的短修正能比前一条长指令先生效；目标侧把更新写成局部 goal patch，支持“只改方向但保留力度”或“回到过去受力最小的位置”这类带对象历史的编辑；动作侧先用 warm-up 把实时场景编译成候选动作集合，再由 pointer head 从这些候选里选，而不是解码固定动作词表。接触侧则让混合求解器产生可回传的事件，把卡住和不可行变成 VLM 能读取的 revision 信号。",
+        "block_ids": [
+          "b000021",
+          "b000023",
+          "b000030",
+          "b000035"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时系统保持三条独立时钟：语义 VLM、感知相机和 125 Hz 本地控制器。每条控制承诺是一个 ActionProposal，包含版本 v、动作 id、模式、六维目标、夹爪、速度和租约。控制器只接受版本匹配且租约未过期的提案，且租约必须由更新的观察续期，不能靠普通控制 tick 自动延长。每当用户说话，版本递增，站点拒绝旧版本提案，取消尚未完成的推理票据，并把模型记忆切到新 session key，避免旧上下文污染新意图。控制器同时把姿态、夹爪、补偿后的力矩、求解器状态和峰值力反馈给上层。",
+        "block_ids": [
+          "b000016",
+          "b000017",
+          "b000018"
+        ]
+      },
+      {
+        "text": "在语言解码上，ForceDuplex 使用一个 frozen MiniCPM-o 4.5 backbone，并设置有限的 attention cache。系统在生成过程中保留若干插入点，新的相机帧、用户 utterance 或接触摘要可以被插入同一解码上下文。每条解释被记录为带 revision、来源顺序、最后物理 tick、读取版本、目标差量和冻结证据的条目；修正按 revision number 排序，而不是按到达时间排序。这样，一个很短的“换到右边、轻一点”可以在上一条较长指令还在生成时先完成，并替换当前目标。",
+        "block_ids": [
+          "b000021"
+        ]
+      },
+      {
+        "text": "目标状态不是完整任务序列，而是一组可局部补丁的字段，包括实体、参考系、路径关系、方向、速度、载荷、夹爪、接触轴和力历史。作用域变化由显式规则处理：只改变方向时保留原区域和载荷；搬运中更换放置目标时保留已经验证的抓取并重建剩余路径；切换对象时清除旧载荷和接触轴。由于状态保留对象自己的力历史，语言可以查询“过去受力最小的位置”，再由几何解析器把目标编译成 Hermite 轨迹、切向擦拭目标或插入求解任务。",
+        "block_ids": [
+          "b000023",
+          "b000026",
+          "b000028"
+        ]
+      },
+      {
+        "text": "动作执行采用 compile-once、point-anywhere。预热阶段用 VLM 和 wrist RGB-D 对场景 grounding，估计物体主轴并生成 SceneActionSpace，其中包含若干锚点和候选动作，每个动作编码成一条嵌入，候选数量随场景变化。运行时 query 来自 VLM 内部状态、词法特征、本体感知和最后 64 个六轴力样本的时序门控编码；pointer head 用双线性分数或 masked cross-attention 在这些候选上打分，并输出小幅六维残差、handover 概率和 abort 概率。接近接触时控制切到 hybrid contact solver；如果它报告 stall 或 infeasibility，站点撤销当前提案、后退并注入 certificate，触发重新观察、重新编译动作集合和重新进入。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000034",
+          "b000035"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文没有重新预训练主 VLM；骨干是 frozen MiniCPM-o 4.5，语义—物理交互更多是推理和接口机制。主要可学习部件是 pointer head，它有 0.57–0.65M 可训练参数，基于 recorded dual-view exposures 和 programmatic contact conditions 在抽象动作上训练，测试时绑定到 warm-up 生成的实时场景动作集合。评估方面，MuJoCo 主 ablation 使用 432 个配对任务，分成开放抓取放置、held-out 物体、遮挡、自由空间编辑、接触中编辑、软放置、不同偏移插入和 jam recovery 等九层；另有 17,280 个压力 episode，以及 552 个留出对象名和指令模板的离线 pointer-head 场景。硬件部分是单次 supervised UR5 trial，不是完整统计部署。",
+        "block_ids": [
+          "b000021",
+          "b000031",
+          "b000039",
+          "b000042",
+          "b000045",
+          "b000050",
+          "b000052"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 432 个配对 MuJoCo 任务中，完整 ForceDuplex 的完成率为 90.0%，高于导纳基线的 49.3%，也高于半双工 SceneDSL 的 38.9%；同一设置中，它的 P95 峰值力从自由空间控制的 15.41 N 降到 11.96 N。",
+        "block_ids": [
+          "b000032",
+          "b000039",
+          "b000040"
+        ],
+        "benchmark": "MuJoCo paired ablation",
+        "task": "open pick-and-place, held-out objects, edits, soft placement, insertion and jam recovery",
+        "metric": "completion rate",
+        "method": "full ForceDuplex",
+        "value": 90.0,
+        "unit": "%",
+        "baseline": "admittance",
+        "baseline_value": 49.3
+      },
+      {
+        "text": "在相同 MuJoCo paired ablation 中，完整版本的命令撤销中位时间为 4 ms，半双工版本为 2422 ms；完整版本完成 96/96 次运动中途编辑，而半双工版本在 500 ms 窗口内完成 0/96 次。",
+        "block_ids": [
+          "b000032",
+          "b000040"
+        ],
+        "benchmark": "MuJoCo paired ablation",
+        "task": "mid-motion edits and command revocation",
+        "metric": "median command revocation time",
+        "method": "full ForceDuplex",
+        "value": 4.0,
+        "unit": "ms",
+        "baseline": "half-duplex",
+        "baseline_value": 2422.0
+      },
+      {
+        "text": "在 552 个留出对象名和指令模板的场景中，temporal gate 加 cross-attention 的 pointer head 达到 97.8% 零样本动作选择准确率；在单张 RTX 4090 上端到端 P95 延迟为 58 ms。去掉力量表示后，准确率降到 40.00%，说明相同图像下它无法区分继续、handover 和 retract。",
+        "block_ids": [
+          "b000043",
+          "b000044",
+          "b000045"
+        ],
+        "benchmark": "offline held-out pointer-head scenes",
+        "task": "zero-shot action selection",
+        "metric": "action-selection accuracy",
+        "method": "temporal gate + cross-attention pointer head",
+        "value": 97.8,
+        "unit": "%",
+        "baseline": "no force",
+        "baseline_value": 40.0,
+        "condition": "552 scenes with held-out object names and instruction templates"
+      },
+      {
+        "text": "在一次 supervised hardware trial 中，带 wrist 六轴力矩、Robotiq 2F 夹爪和 125 Hz RTDE 回路的 UR5 根据开放词汇中文指令，完成了从未见过的物体抓取并放到从未见过的平台上，验证了 grounding、版本化承诺、lease renewal、夹爪确认和接触感知下放这一完整链路。",
+        "block_ids": [
+          "b000050"
+        ],
+        "benchmark": "physical UR5 deployment",
+        "task": "open-vocabulary pick-and-place",
+        "condition": "single supervised trial with unseen object and unseen platform"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借用的是版本化承诺加限时租约这一层。很多 VLA 现在只关心动作 chunk 如何更快生成、如何与执行重叠，但没有定义一个动作 chunk 在用户新意图出现后是否仍然合法。把每个控制提案标上版本、作用域和到期时间，并让新指令原子地取消旧提案和旧推理，可以给机器人 agent 做一个动作有效性层：慢模型可以持续提议，快控制器只执行尚未过期且仍是当前版本的提议，从而避免旧语言意图继续驱动硬件。",
+        "block_ids": [
+          "b000012",
+          "b000017"
+        ]
+      },
+      {
+        "text": "另一个可迁移机制是 contact certificate 回传到语言模型上下文。这里混合求解器不是只触发固定重试，而是明确报告 stall 或 infeasibility，并让 VLM 选择 retreat、re-observation、recompile 或改目标。这种设计可能用于长程操作 agent、世界模型驱动的策略恢复或多模态工具调用，前提是低层控制器能够输出可读的物理失败证据，而不是只返回动作是否成功。",
+        "block_ids": [
+          "b000034",
+          "b000035"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理具身基础模型如何在全双工条件下执行、撤销和修正物理动作，涉及 VLM、机器人策略、力反馈、接触恢复和开放词汇动作选择，属于具身智能与策略学习的核心问题。",
+      "block_ids": [
+        "b000001",
+        "b000003",
+        "b000006",
+        "b000007"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出的语义—物理契约把每个控制承诺写成带版本、租约和失效机制的对象，使慢 VLM 能安全引导 125 Hz 控制器；in-generation interleaving 允许新证据进入未完成解码；force-gated pointer head 将场景动作集合与抽象选择绑定；contact certificate 让低层接触失败重新进入语言推理。这些机制可迁移到 VLA 的动作有效性管理、Agent harness 的异步控制、具身世界模型驱动的策略恢复和开放词汇动作头设计。",
+      "block_ids": [
+        "b000017",
+        "b000021",
+        "b000031",
+        "b000035"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出当前研究使用一个 checkpoint 和三个仿真种子，pointer head 的训练依赖 programmatic contact conditions，硬件证据是单次 supervised deployment，而不是统计 campaign；真实硬件上的大规模 mid-motion edits 和 contact recovery 评估仍待完成。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000052"
+      ]
+    },
+    {
+      "text": "作者也报告在重 Wi-Fi jitter 下所有配置都会退化，lease 机制能正确停住动作，说明下一步瓶颈不在策略本身，而在续期传输链路。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000042"
+      ]
+    },
+    {
+      "text": "主要量化优势来自 MuJoCo 和离线 pointer-head 测试，硬件只有单次受监督操作；因此这些结果支持接口机制在模拟和受控真机中的可行性，但不足以说明开放环境下的稳定统计性能。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000039",
+        "b000044",
+        "b000050"
+      ]
+    },
+    {
+      "text": "系统刻意避免未知摩擦下的多点接触预测，且动作候选质量依赖 warm-up grounding；如果 VLM、深度或姿态估计把锚点和几何边界弄错，后续 pointer head 与 goal patch 的绑定可能被放大。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000030",
+        "b000034"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.36391",
+    "version": 1,
+    "input_sha256": "be89b2c799c549e8600d1f093e957a6a6c71b6ece42bcc8849c552a0b154592e"
+  },
+  "schema_version": "ohana-v61"
+}
