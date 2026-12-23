@@ -227,16 +227,21 @@
     "acquisition": {
       "partial": 42,
       "not_available": 11,
-      "available": 7
+      "available": 17
     },
     "parse": {
-      "parsed": 49
+      "parsed": 59
     },
     "stage1": {
-      "requests": 49,
-      "api_ms": 7562965,
-      "partial": 15,
-      "complete": 34
+      "requests": 59,
+      "api_ms": 9350485,
+      "partial": 19,
+      "complete": 39,
+      "incomplete_or_non_text_final_answer": 1
+    },
+    "pdf_fallback": {
+      "available": 10,
+      "parsed": 10
     }
   },
   "l1_request_limit": 50,
@@ -250,8 +255,8 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 11,
-  "readable": 49,
+  "pending": 1,
+  "readable": 9,
   "signals": "partial",
   "stage1_config": {
     "prompt_version": "ohana-v61",
@@ -259,7 +264,8 @@
     "parser": "html-parser-v1",
     "model": "qwen3.8-flash",
     "cap": 32768,
-    "thinking": "default"
+    "thinking": "default",
+    "fallback_parser": "pdf-text-v1"
   },
   "stage2_config": null,
   "acquisition": [
@@ -280,14 +286,23 @@
       "exhausted": null,
       "stop_reason": null,
       "restricted": false
+    },
+    {
+      "http_requests": 21,
+      "retries": 0,
+      "downloaded_bytes": 121099759,
+      "elapsed_seconds": 300.387689,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
     }
   ],
   "l2": {
-    "paid_requests_attempted": 49,
+    "paid_requests_attempted": 59,
     "retry_requests": 0,
-    "outputs_charged_or_reserved": 694416,
-    "cost_charged_or_reserved_cny": "2.6099800",
-    "known_estimated_cost_cny": "2.6099800",
+    "outputs_charged_or_reserved": 862239,
+    "cost_charged_or_reserved_cny": "3.1961557",
+    "known_estimated_cost_cny": "3.1961557",
     "requests_in_flight": 0,
     "peak_requests_in_flight": 6,
     "stop_reason": null

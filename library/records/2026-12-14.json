@@ -7853,9 +7853,14 @@
     "date": "2026-12-14",
     "archive": "2026-12-14",
     "tags": [
-      "生成式模型"
+      "三维装箱",
+      "离线机器人码垛规划",
+      "生成式空间规划",
+      "扩散模型",
+      "推理时约束满足",
+      "自然语言条件控制"
     ],
-    "status": "fetch_pending",
+    "status": "partial",
     "l1": {
       "id": "2612.18077",
       "title": "DiffusionPack: Offline Bin Packing with Custom Human Preferences",
@@ -7915,10 +7920,50 @@
     "reason": "double_four",
     "waiting_since": "2026-12-15",
     "triggers": [],
-    "first_key": "a737a7566428f9bf7bc2947769611212e70f889752bb70e71623e6a703450eed",
+    "first_key": "2eaa82a9bf7807b29cd178042cfcf12bef3e1f8b3c248bed30c2b017fe8ca8b5",
     "last_attempt": "2026-12-23",
     "attempt_days": 7,
-    "acquisition": "not_available"
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "b4d70a3479278e74c3d6be044faf23ad8140699afb75e5f5e9b57e6a04c63c2a",
+    "parse_hashes": {
+      "body_sha256": "178ec84364aec040556a8432afb3463cd75e0f8350cd4dad25927b9b8b8631ca",
+      "paper_document_sha256": "69711efc725fc633c80778c521f3b3e416fca27ada25bf47165e5ca3d426ec6f",
+      "markdown_sha256": "4a83543d7f95d7374dd718bd422df9b14fa65a250651415329bcc72840fab5e7"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "1c7e33501565f0292051f5a1bd53e2fd9e08113c4fcd34e9c56f35a770d70311",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 4,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {},
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "results",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "inspiration",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [
+      "conflicting_limitations_gap"
+    ],
+    "binding": "6acab9f6d5337e8e780a90e3661e15741e3b320e24ad0dbe196ae4be7ebf05a2",
+    "report": "2612.18077v1-09bc7ec2f2dd1aa5.md",
+    "report_sha256": "09bc7ec2f2dd1aa5654d9073626cda87d04c64e0d04e7377dcc3c6db6592864b",
+    "report_binding": "0856029f3e467348441d02bd554db55c07c4571930e12c61939e7d4d7665213d"
   },
   {
     "id": "2612.18062",
@@ -9155,9 +9200,12 @@
     "date": "2026-12-14",
     "archive": "2026-12-14",
     "tags": [
-      "生成式模型"
+      "自动驾驶 VLA",
+      "闭环策略学习",
+      "多假设动作预测",
+      "动作选择"
     ],
-    "status": "fetch_pending",
+    "status": "complete",
     "l1": {
       "id": "2612.17896",
       "title": "MCL-VLA: Multiple Choice Driving with Vision-Language-Action Models",
@@ -9205,10 +9253,35 @@
     "reason": "max_score",
     "waiting_since": "2026-12-15",
     "triggers": [],
-    "first_key": "fe1d906907bc1b0f31ad63f2d5689d6b648e48200a9c803837e04f25b765cae8",
+    "first_key": "0805d20c4adb669947ca71b6954b53ca4412369b4ae88579e09cd523bb2a8e15",
     "last_attempt": "2026-12-23",
     "attempt_days": 7,
-    "acquisition": "not_available"
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "83beaeefed9e4ce60f8e32d3fcbb745def6bb0710dd3430d0d909f30ae3d65db",
+    "parse_hashes": {
+      "body_sha256": "d1e2477afb86dd316fb15ceae6c7d6e0c802a6d7f1307d449027d6de9253afa4",
+      "paper_document_sha256": "5775b4cbdd2da189a142eb48a92ab46b2e84e864ee836378775c0a2b6b390640",
+      "markdown_sha256": "6e55986ee2c6821e939986cd6bf449e01d9fce1729ed45ed49b631e3095cc983"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "complete",
+    "source_hash": "9bf3f9a860ada1d7dc40821ff969cf28d1cdcf12e08ec3269a43db5ce2d17518",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 4,
+      "t": 4,
+      "excluded": true,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {},
+    "diagnostics": [],
+    "repairs": [],
+    "binding": "f69df55a4b4537d3ba17b85d52b08cd960c83e9030ca63c4f25a34674dfb7308",
+    "report": "2612.17896v1-175aaa409b73d1d8.md",
+    "report_sha256": "175aaa409b73d1d8bfb8493598346c81fcda00e55c6046656a55894d3bfb61ee",
+    "report_binding": "6ca61d17080b9a348d3591db587ea010c62720618a2bf5a1f3d09984dedeb7ab"
   },
   {
     "id": "2612.17894",

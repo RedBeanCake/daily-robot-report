@@ -1884,9 +1884,13 @@
     "date": "2026-12-16",
     "archive": "2026-12-16",
     "tags": [
-      "世界模型"
+      "具身基础模型",
+      "世界模型",
+      "Agent系统",
+      "策略学习",
+      "记忆增强机器人操作"
     ],
-    "status": "fetch_pending",
+    "status": "partial",
     "l1": {
       "id": "2612.24836",
       "title": "Mind the Cache: Agentic KV Memory Control for World Action Models",
@@ -1934,10 +1938,50 @@
     "reason": "max_score",
     "waiting_since": "2026-12-16",
     "triggers": [],
-    "first_key": "c29dd73faff454871a0f4747b54af32cfa17fc1ba9f25529208607783754f9c9",
+    "first_key": "d6d28911a7eeedeff348ff12163c932392ae276cfc43e0cba769a47ecc2b2538",
     "last_attempt": "2026-12-23",
     "attempt_days": 5,
-    "acquisition": "not_available"
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "3c950fd184d5e531fde5b291d5d63d8efd4a012045ac178794f54affe4f71a9f",
+    "parse_hashes": {
+      "body_sha256": "06979800f1e43a5de9a7f6f71b25891b1ed9a3a608b1689bcfcf80a250ccb41d",
+      "paper_document_sha256": "1004cf9dbbf40563f417b48041fd2cefaef9a8b7512f569e756b0dbbdc1d649f",
+      "markdown_sha256": "359cbab2970866469248ee8e6ec05e1ceb969216021dab5f55670a87d6dec0f6"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "ad6c9112555348275d1cc7ce45fb270b088394b3e6cee97f32b8968d2705b90b",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {},
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "results",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "inspiration",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [
+      "conflicting_limitations_gap"
+    ],
+    "binding": "c97dd59c29347f33b7d2b913cdac3870b0faa350fb284c468689b85fc9ee497d",
+    "report": "2612.24836v1-b03efe238ba6e455.md",
+    "report_sha256": "b03efe238ba6e455f8441410d5c6466315e41c015f4944b819bec7dd75aed540",
+    "report_binding": "93b9afa0d4a832f5372d45c105ac1f9d11e8dfc213114b0a1853f01c9cdba4f8"
   },
   {
     "id": "2612.24835",
@@ -8533,7 +8577,7 @@
     "tags": [
       "具身基础模型"
     ],
-    "status": "fetch_pending",
+    "status": "analysis_pending",
     "l1": {
       "id": "2612.23913",
       "title": "Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space",
@@ -8593,10 +8637,21 @@
     "reason": "max_score",
     "waiting_since": "2026-12-16",
     "triggers": [],
-    "first_key": "8251cb37997b21342721e63e8f03b2a8520f2cc6a5ff91a07a5da17ca5cb58c9",
+    "first_key": "68953ad13bb0ae92af7b5dcebb93315dc0402e208271c8abca4f9780d391d6fc",
     "last_attempt": "2026-12-23",
     "attempt_days": 5,
-    "acquisition": "not_available"
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "78f28723441a141b7643d17175f22854d2c556d019709a2b75f07fc3c476dbb9",
+    "parse_hashes": {
+      "body_sha256": "6b6d7f0d9d31b0f78629b6bbbfaa346289a0bfa80310b1c9c443dd5c4d363f47",
+      "paper_document_sha256": "db17897fa079c43d2d917cf968786a94d1f731129d7117c6d9a3a95b12449f56",
+      "markdown_sha256": "cbc9c944f7600629e35658848da9284f3ace328784bf3eaab09b6182579742e2"
+    },
+    "last_failure": {
+      "stage": "stage1",
+      "reason": "incomplete_or_non_text_final_answer"
+    },
+    "stage1": "unusable"
   },
   {
     "id": "2612.23894",
@@ -13970,9 +14025,13 @@
     "date": "2026-12-16",
     "archive": "2026-12-16",
     "tags": [
-      "基础模型架构"
+      "VLA",
+      "Agent 系统",
+      "具身基础模型",
+      "上下文条件化",
+      "实证研究"
     ],
-    "status": "fetch_pending",
+    "status": "complete",
     "l1": {
       "id": "2612.23105",
       "title": "What Should a Planner Tell an Action Model? An Empirical Study of Context Conditioning in Vision-Language-Action Models",
@@ -14039,10 +14098,35 @@
     "reason": "double_four",
     "waiting_since": "2026-12-16",
     "triggers": [],
-    "first_key": "3317ad2b98a2fb0442516594af64455f8c18d6a14221c5c24eb0d27a57bf771a",
+    "first_key": "5b0d622338dfa7635109eaa8855fcf07e1520a7e403f9031583f73e7d491148b",
     "last_attempt": "2026-12-23",
     "attempt_days": 5,
-    "acquisition": "not_available"
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "f1d066613ecda47edfef2c484f7aa5a4060853700745e7220e848e7eb02815bb",
+    "parse_hashes": {
+      "body_sha256": "d1b42ab1d849594e21c28e5bdd3a5b420f7ad01cfd58a3b6e14c6e7698cefd51",
+      "paper_document_sha256": "7e880f84e20b37957516b414d9ece452f3cffc6dd4c0faca104ed4e89fc81556",
+      "markdown_sha256": "d7572ae3e7e0feb0d22b8379223646ff8ac5d193b6b1332edff75a206529eb5c"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "complete",
+    "source_hash": "295ca1aa3adba20d272b73a10cd9dd2b1ba9e87c9154eb333a0dcd784d2a7296",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {},
+    "diagnostics": [],
+    "repairs": [],
+    "binding": "83aa1549743ba3bf4902b06d2123b73d5223cf6eb27d4ef101bd80c1c81724c2",
+    "report": "2612.23105v1-0a5faf7468f8fad2.md",
+    "report_sha256": "0a5faf7468f8fad26f35ae10c52e08441db54ef95357eee7dc881f32461a6acd",
+    "report_binding": "44345be805267bd13cebb3208fc5f8074ebd44a06f0229c0d7bde95134b94045"
   },
   {
     "id": "2612.23092",

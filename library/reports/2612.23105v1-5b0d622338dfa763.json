@@ -1,0 +1,210 @@
+{
+  "research_types": [
+    "VLA",
+    "Agent 系统",
+    "具身基础模型",
+    "上下文条件化",
+    "实证研究"
+  ],
+  "abstract_zh": "在 agentic robotic systems 中，vision-language model（VLM）planner 可以把 vision-language-action（VLA）模型当作工具来执行指令。这种分工带来一个自然问题：VLM 应该告诉 VLA 什么？已有工作表明增加文本有帮助，但会把文本线索、表述方式和训练配方捆绑在一起，没有隔离出真正起作用的要素。为了弄清 VLA 上下文条件化的性质，我们把上下文拆成四个层次（感知、知识、记忆、预测），并在六个 VLA 家族和三个基准上，一次只改变一个因素地做受控实验。在所测试的设置中，我们发现：(1) 描述可见细节无效，只有经过训练纳入的未被观测信息才有帮助；(2) VLA 即便遇到无用的文本也会编码，逐层探针显示，即使增益为零的文本也会被带入动作预测；(3) 冗余上下文并非没有代价，更长的改写和其他格式不会带来一致增益，但移除它时成功率仍可能下降最多 91 点；(4) 在七个 RoboMME 任务的主要对比中，使用 9B 和 27B planner 的完整输出训练 VLA，相比只用指令可提高成功率 15 到 35 点。当只传递当前子目标时，在 ground-truth 子目标上训练的 VLA 也能从两种 planner 中获益。这些发现建议：只传递简洁且与动作相关、策略无法自行看见或推断的信息，并让训练与部署时提供的上下文相匹配。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 agentic robotic systems 中 VLM planner 调用 VLA 执行时，文本接口到底应该写什么。planner 可以知道物体位置、属性、历史事件和下一步动作，而 VLA 已经从相机、本体感受和任务指令开始生成动作。",
+        "block_ids": [
+          "b000024"
+        ]
+      },
+      {
+        "text": "困难在于已有结果互相打架：记忆类子目标能大幅提升历史依赖任务，但现成 VLA 常忽略指令变化，推理时加入子步骤甚至可能变差。问题不是简单加文本有没有用，而是文本内容、长度、格式和训练配方被混在一起。",
+        "block_ids": [
+          "b000025",
+          "b000024"
+        ]
+      },
+      {
+        "text": "真正要回答的是：固定 VLA 训练流程时，哪些上下文必须训练时喂进去，哪些只是重复画面信息，哪些格式会制造依赖，以及 planner 自己产生的文本噪声是否会破坏接口。",
+        "block_ids": [
+          "b000025"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把 planner 可传的上下文拆成 L1 Perception、L2 Knowledge、L3 Memory、L4 Prediction，再分别控制 precision、length、structure，一次只改一个因素。这样能区分“当前相机已经能看到”和“策略自己推不出”的信息。",
+        "block_ids": [
+          "b000025",
+          "b000043",
+          "b000086"
+        ]
+      },
+      {
+        "text": "核心方法是同时测量文本本身是否包含未来动作信息，以及训练后的 VLA 是否真的把这些信息用到动作生成阶段。作者还用同一训练配方对比测试时加文本和训练时加文本，避免把 prompt trick 误当成有效信息。",
+        "block_ids": [
+          "b000141",
+          "b000089",
+          "b000025"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "对每个实验条件，作者从仿真器状态和固定演示轨迹生成规则文本，把它接在任务指令后作为 action chunk 的上下文。然后从各 VLA 的机器人预训练底座 post-train 一个新 policy，只用动作预测监督，文本严格作为输入。",
+        "block_ids": [
+          "b000089",
+          "b000043"
+        ]
+      },
+      {
+        "text": "探针把未来动作转成两类标签：接下来 10 步的末端执行器位移，以及到下一次 grasp/release 的位移；每个轴分成 8 个 quantile bin。文本级探针只给上下文解析出的 slot 和 baseline，估计文本自身对动作的信息量；特征级探针比较 context-trained 和 instruction-only 的同一家族内部表示。",
+        "block_ids": [
+          "b000141",
+          "b000142"
+        ]
+      },
+      {
+        "text": "闭环 planner 实验先用规则标注训练演示，微调 Qwen3.5-9B 和 27B 作为 planner；再让 planner 基于自己之前的输出滚动生成上下文，用这些 planner 文本重新训练 VLA。部署时 planner 根据当前画面、指令和自身历史周期更新文本。",
+        "block_ids": [
+          "b000655"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主要基座是 π0.5、GR00T N1.6、Hy-VLA、X-VLA、OpenVLA-OFT、NEO-VLA；数据来自 LIBERO、RoboMME、RoboCasa365 和 LIBERO-Mem 的固定演示，由规则生成器产出每帧上下文。每个条件 post-train 30k 步，GR00T N1.6 为 20k；多数全参微调，GR00T N1.6 冻结 vision encoder、调语言模型 top four 层和 action head，OpenVLA-OFT 用 LoRA。planner 另用 Qwen3.5-9B/27B 在规则标注演示上微调。",
+        "block_ids": [
+          "b000089",
+          "b000087",
+          "b000088",
+          "b000655"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在推理时把未训练过的上下文直接追加给 instruction-only VLA，六个家族跨文本设置的闭环成功率最多只增加 3.1 点。",
+        "block_ids": [
+          "b000194"
+        ],
+        "metric": "成功率增益",
+        "value": 3.1,
+        "unit": "点",
+        "baseline": "instruction-only",
+        "condition": "test-time 添加上下文",
+        "method": "instruction-only VLA + 测试时上下文",
+        "benchmark": "LIBERO/RoboMME/RoboCasa365/LIBERO-Mem",
+        "task": "文本上下文闭环执行"
+      },
+      {
+        "text": "把隐藏未来动作信息作为训练输入后，L4 Prediction 在 RoboMME 上让五个家族最多比 instruction-only baseline 高 54.3 点。",
+        "block_ids": [
+          "b000292"
+        ],
+        "metric": "成功率增益",
+        "value": 54.3,
+        "unit": "点",
+        "baseline": "instruction-only baseline",
+        "condition": "trained-in L4 Prediction on RoboMME",
+        "method": "VLA 在上下文中训练",
+        "benchmark": "RoboMME",
+        "task": "隐藏历史或未来动作条件下的操作"
+      },
+      {
+        "text": "在 LIBERO 上，给 OpenVLA-OFT 移除训练时见过但本身零增益的 status text 后，成功率相对保留该文本时下降 90.7 点。",
+        "block_ids": [
+          "b000652"
+        ],
+        "metric": "成功率变化",
+        "value": -90.7,
+        "unit": "点",
+        "baseline": "保留训练时见过的 status text",
+        "condition": "test-time 删除零增益上下文",
+        "method": "OpenVLA-OFT",
+        "benchmark": "LIBERO",
+        "task": "status text 依赖测试"
+      },
+      {
+        "text": "在七个 RoboMME 任务上，用 Qwen3.5-9B 或 27B planner 输出的完整上下文训练 VLA，相比只用指令最多高 34.9 点。",
+        "block_ids": [
+          "b000657"
+        ],
+        "metric": "成功率增益",
+        "value": 34.9,
+        "unit": "点",
+        "baseline": "instruction-only",
+        "condition": "full context, 7 RoboMME tasks, trained on planner outputs",
+        "method": "VLA trained on planner-generated context",
+        "benchmark": "RoboMME",
+        "task": "planner-VLA 闭环"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "四层上下文分类加上“训练时注入 / 测试时注入”的对照，可直接用于 VLA-as-tool 的 agent harness：先用文本信息量排除重复画面的字段，再把当前子目标或动作偏移单独喂给策略，减少 prompt 膨胀造成的格式脆性。",
+        "block_ids": [
+          "b000141",
+          "b000655"
+        ]
+      },
+      {
+        "text": "从 backbone 到 action head 的 Ifeat 探针可用于判断多模态动作条件文本是否真的传到了动作生成模块，适合用来诊断 flow/diffusion action expert 和直接 VLM readout 这类架构差异。",
+        "block_ids": [
+          "b000142",
+          "b000518"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确把结论限定在 tested settings，没有声称该接口规则适用于所有机器人本体、真实噪声或长期在线记忆更新。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000005"
+      ]
+    },
+    {
+      "text": "微调后的 Qwen3.5-9B 和 27B planner 仍会重复内容错误；一旦 next-step 预测错误，下一次调用中 95% 或 96% 仍错。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000655"
+      ]
+    },
+    {
+      "text": "分析：主要证据来自 LIBERO、RoboMME、RoboCasa365、LIBERO-Mem 的闭环仿真和探针，未覆盖真实机器人长时部署和跨本体泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000088"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 在 agent 系统中接收 planner 文本上下文的方式，涉及 VLM planner 调用 VLA 执行、动作条件文本、记忆与预测接口，均属于具身基础模型和 agent 系统的核心问题。",
+      "block_ids": [
+        "b000005",
+        "b000024"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文给出的具体机制包括四层上下文拆解、训练与测试时上下文对照、text-level 和 feature-level probing、以及 planner 输出分布训练；这些可直接用于设计 VLA-as-tool、agent memory 和 multi-stage manipulation 的文本接口。",
+      "block_ids": [
+        "b000025",
+        "b000141",
+        "b000655"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.23105",
+    "version": 1,
+    "input_sha256": "f1d066613ecda47edfef2c484f7aa5a4060853700745e7220e848e7eb02815bb"
+  },
+  "schema_version": "ohana-v61"
+}
