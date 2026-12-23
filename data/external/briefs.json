@@ -14801,5 +14801,89 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "f2ab8fd3526f54476b5fc4875458ea33cea24a18e30f2896ef77077bc8cc802e": {
+    "title_zh": "快速量子碰撞查找算法需要指数级内存",
+    "research_question": "在随机预言机模型下，量子算法寻找哈希函数碰撞时存在时间与空间的权衡。经典 Pollard's rho 算法可仅用对数空间实现最优查询复杂度，但已知最快的量子算法 BHT 需消耗大量空间。此前缺乏针对一般量子算法的时间-空间联合下界，尤其是对于输出极短的碰撞问题。本文旨在证明：任何试图超越纯查询复杂度下界的量子算法，若想保持高效（低查询次数），必须付出巨大的空间代价，从而确立首个非平凡的时间-空间下界。",
+    "core_idea": "作者利用压缩预言机框架，定义基于二阶差分的进度度量来量化算法发现碰撞的潜力。为引入空间约束，采用时间分段技术将计算划分为若干块，把块间传递的状态视为有限维建议（advice）。通过路径分解和度分析，分别界定块内与跨块的进度增长。关键创新在于使用随机打洞（random puncturing）构造统一的响应算子，并结合矩阵乘性权重势函数论证，控制记忆状态对多个隐藏值的累积响应强度。最终推导出概率上界 p ≤ O(T^{5/2}S/N)，表明在固定成功概率下，查询次数 T 与空间 S 必须满足 T^{5/2}S = Ω(N)，首次证明了自然短输出问题的量子时间-空间下界。",
+    "body_sha256": "d9e91e43b636d2148f46aaacf80644fd97f160220fa86ddd7356bf16e701c4a5",
+    "checksum": "4a8b7d9cef58111028c9cfbbcb920437957423224cf411ca73b544b5e1192fa7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 41973,
+      "output_tokens": 315,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "42e1b384bd3f6b6c6fd58b32cf7d0836da6035426801dd4baf0ab2466d095fe8": {
+    "title_zh": "CoWTracker2：基于 W 的感知运动稀疏点跟踪",
+    "research_question": "现有特征 warp 方法主要用于稠密跟踪，虽保留原始图像特征但计算量大且精度受限；而稀疏跟踪高效灵活却依赖 correlation volume，丢失了局部上下文和原始特征信息。本文旨在解决如何将 warp 机制有效移植到稀疏点跟踪中，在保持稀疏跟踪效率与精度的同时，恢复其所需的局部视觉上下文，并进一步利用保留的特征实现动态场景下的相机位姿估计。",
+    "core_idea": "作者提出 CoWTracker2，将 CoWTracker 中的 warp-and-refine 更新策略应用于稀疏查询点。针对稀疏跟踪缺乏局部上下文的问题，模型在查询点周围引入支持点（support points），通过空间注意力让每个点关注邻近点，从而在不增加过多计算负担的前提下重建局部语境。由于 warp 操作保留了原始图像特征而非仅相似度，模型只需增加一个线性层即可从隐藏状态中直接预测每个点的运动状态（即是否在世界坐标系中移动）。该方法仅在 Kubric 合成数据上训练，便在 TAP-Vid 和 RoboTAP 等基准上超越 SOTA。其输出的轨迹及运动状态标签被用于下游任务：结合 VGGT-$\\Omega$ 的深度预测进行 3D 提升以优化 TAPVid-3D 结果，并通过剔除动态点进行 bundle adjustment，显著提升了动态视频中的相机位姿估计精度。",
+    "body_sha256": "e41c40fdb87328820320751fa6f7c12a60adf15a86d6835bc409b7ac0384138e",
+    "checksum": "06da5c7a95d50e8b86fef2b6b0a8e9b2d5cca9a9aa44546543825a5f56fbb1e3",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 25737,
+      "output_tokens": 317,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6e758740e5fa8c3f074af2d80d705ca91f7377be096a55d5ef66d36f9d82d472": {
+    "title_zh": "UniVA-Skill：面向视频制作自动化的全栈智能体框架",
+    "research_question": "现有视频生成智能体虽能协调工具，但难以满足商业级要求：一是“工艺缺口”，即模型常忽略分镜连贯性等隐性制作规范；二是“治理缺口”，即缺乏从审批计划到最终交付的可追溯记录，导致付费调用与人工决策脱节。本文旨在构建一个具备可审计性的生产框架，确保成片严格遵循简报且每一步操作均可回溯验证。",
+    "core_idea": "作者提出 UniVA-Skill 框架，将制作知识封装为99个 Skills、7条 Pipelines 及33个 MCP 工具。核心机制包括：1. Skill-to-Workflow Planning：将简报转化为包含冻结提示词的 storyboard 和执行合同，解决工艺缺失问题；2. Approval-Bound Execution：仅当媒体调用参数哈希值与已审批版本完全匹配时才执行，并通过 idempotency key 防止重复扣费，解决治理问题。在 Seedance 2.5 的对比实验中，该框架生成的影片在动作连续性等16项指标上全部达标（直接生成仅11项），且日志能精确定位如镜头意外切断等偏差来源。",
+    "body_sha256": "9df0acdee47c75af9bded9940549920a44d21491ddcdd7df73643215dff49d60",
+    "checksum": "b6478c82ba131442ac37d7c9be21af0b3266a384fc4b847632ada02087b98cde",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14719,
+      "output_tokens": 276,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9f70e5241bbcc89f7916068ab62fde934a26eff14fcecc138941c5e5b377886e": {
+    "title_zh": "在参数匹配的循环视觉模型中，卷积网络优于 Transformer",
+    "research_question": "现有研究常认为全局自注意力是处理远距离依赖的关键，而传统卷积因感受野局部受限需堆叠大量层。本文探讨在通过“循环”（Looping）复用权重以扩大感受野并节省参数的设定下，是否仍需依赖自注意力机制。核心问题是：在参数量、展开深度和计算量（FLOPs）严格匹配的条件下，基于局部操作的循环 ConvNet 能否在识别、自监督学习和生成任务中超越循环 Transformer？",
+    "core_idea": "作者提出 Looped ConvNeXt，将 ConvNeXt V2 骨干网改为分阶段循环结构：在每个阶段学习少量不同块序列，并多次重复应用该序列。这种设计利用局部滤波器反复作用逐步扩大有效感受野，从而在不增加参数量的前提下实现类似深层网络的视野覆盖。实验表明，在 ImageNet-1K 分类、DINO 自监督预训练及类条件图像生成任务中，该模型在同等参数预算下均显著优于对应的循环 ViT 或 SiT。分析显示，循环使卷积网络能更有效地聚合纹理与形状信息，且在测试时可灵活调整循环次数以平衡精度与算力，证明了纯卷积架构在迭代视觉计算中的高效性。",
+    "body_sha256": "1b21c598d78e9fee857b18ad115b0bd1f193b46ff39f4f28ec07dd938f3dedba",
+    "checksum": "084d169021b74ca75784f13547a7f5ae696f11b3e75123b6d74c22cddf44d5a7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23887,
+      "output_tokens": 289,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3b99ddd7214ea1e01ade639ec84e1168c1d4760ad42ffd8141c0c4b645c1dc3f": {
+    "title_zh": "连接要点：将视频集合转化为带插图的报告",
+    "research_question": "现有视频理解多聚焦于单视频问答或跨视频检索，难以应对教育场景中知识碎片化问题。定义、推导和视觉演示常分散在不同视频中，且关键步骤仅存在于画面而非转录文本中。本文旨在解决如何从大量教育视频中整合互补知识，生成结构连贯、图文对应且具备细粒度视觉支撑的系统性学习报告。",
+    "core_idea": "提出EVA框架，通过双智能体协作实现多模态深度研究。Memorizer构建源链接记忆树，同步整合跨视频概念与临时大纲，利用控制器验证补丁以维持结构一致性。Researcher基于记忆导航写作，采用即时源访问机制回溯原始转录、片段及帧图像，恢复摘要中缺失的推导细节与视觉证据。配合Video2ReportBench基准，通过合并知识单元评估覆盖率，利用跨源解释组检验知识整合能力，并引入固定考试题评估报告实用价值。",
+    "body_sha256": "0b9b9a7e3d08b3b85a38dc37710bdb40080623b1b236b000f72080ac3740c6e3",
+    "checksum": "0387cf2621c808da4d03a0a322d4be7b9db3cc70dec36696b5486d980539205e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8102,
+      "output_tokens": 224,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ffda98346b9827f47b621b781a7d700feaad1033d2f83f139437c4e124d64f24": {
+    "title_zh": "面向实时情感人机交互的可公平审计轻量级表情图网络",
+    "research_question": "在情感人机交互（HRI）中，面部表情识别模型需满足端侧实时运行和人口统计学公平性要求。现有方法多为高分辨率、大参数量的CNN或Transformer，计算成本高且缺乏对年龄、性别等群体性能差异的显式度量与缓解机制。本文旨在构建一个轻量级、可部署的系统，在保证低延迟的同时，通过整合偏差度量与重采样策略，解决FER模型在真实场景下的效率瓶颈及潜在的人口统计学偏见问题。",
+    "core_idea": "作者提出EmoGraphNet，将人脸转化为由68个关键点构成的Delaunay三角网格图，利用GATv2块处理稀疏几何结构而非密集像素，从而大幅降低参数量并实现分辨率无关的高效推理。核心创新在于将数据偏差审计闭环融入训练流程：首先使用ENS、SEI、Cramér’s V和Ducher’s Z等指标量化训练集中代表性与刻板印象偏差；随后基于这些度量构建交叉组平衡采样器，动态调整样本权重以均衡不同人口统计属性与情绪类别的组合分布。该机制在不改变分类器架构的前提下，有效缩小了模型在不同年龄段和性别间的准确率差距，并在提升整体精度的同时显著改善了少数群体的识别表现。",
+    "body_sha256": "2977b5c663d0380bea30bb507443a0fc6724269d397122e30fd0f3b20b2dc8e6",
+    "checksum": "335d205c0fd16f5d291293fb415138eabf37c8a695f06dcf8fcc4e6c12298924",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24537,
+      "output_tokens": 295,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
