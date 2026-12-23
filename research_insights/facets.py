@@ -23,11 +23,13 @@ ROUTES = {
     '动作的视觉编码': ('wam', '把控制量写成能由视觉生成器处理的空间表示，再解码为动作。', '应将编码与解码误差从预测误差中拆开。'),
     '未来特征与动作预测': ('wam', '预测或对齐未来的特征，用它们约束动作分支或为动作提供条件。', '区分训练监督与部署输入，并检查未来信息是否只在训练时可见。'),
     '训练期教师与蒸馏': ('wam', '将预测模型的知识迁移给独立策略，分开核算训练和部署代价。', '需核对部署时是否仍运行教师或视频骨干。'),
+    '动作去噪提速': ('wam', '在动作分支改变采样初态、步数或预测目标，缩短控制等待。', '核查是否微调、并行候选数和每次实际执行的动作步数。'),
     '策略的历史状态': ('wam', '将历史观测或任务进度带入后续的世界与动作预测。', '需与等长上下文对照，避免把更多输入带来的收益归给记忆结构。'),
     '导航轨迹与空间线索': ('memory', '保存路径、视点或环境状态，在之后的导航决策中再次利用。', '路径可回放并不保证环境变化后仍可通行。'),
     '操作中的状态保持': ('memory', '压缩历史观测，跨控制步维护物体或任务状态。', '遮挡、重复动作和任务切换要分开验证，注意过期状态。'),
     '视觉令牌筛选': ('vla', '在视觉编码或融合阶段减少送入后续层的视觉令牌。', '核对筛选自身成本，以及接触瞬间小物体线索是否丢失。'),
     '动作采样加速': ('vla', '减少动作生成所需的迭代或复用前一步计算。', '单步耗时不含完整传感器到动作链路，硬件与块长度需对齐。'),
+    '动态环境下的时延评测': ('vla', '让环境在推理期间继续演化，检查真实延迟带来的执行偏差。', '区分阻塞仿真与连续时间评测，同时核对执行频率。'),
     '执行节奏与反馈': ('vla', '调整预测和执行的交叠，或动态选择何时重新观测。', '需在相同延迟下对比扰动后恢复，避免只看吞吐量。'),
 }
 
@@ -46,19 +48,22 @@ SETTINGS = {
 }
 ASPECTS = {
     '视觉令牌压缩': r'(?:tokens?|visual).{0,32}(?:prun|sparsif|compression|reduction)|prun.{0,28}(?:visual|token)',
+    '记忆写入': r'memory updates?|update.{0,24}memor|write.{0,25}memor|memor.{0,15}writ|memory with a fixed|memory module',
     '目标条件规划': r'goal conditioned|goal reaching|visual planning|planning horizon|model predictive control|action sequences?.{0,25}plann',
     '执行反馈': r'execution feedback|replann|re planning|closed loop planning|planning budget|stalled|early stopping',
     '记忆与消歧': r'native memor|streaming memor|memory recurrent|visual memor|episodic memor|memory bank|historical (?:context|observ|frame)|(?:history|memor).{0,32}(?:polic|manipulat|action)|partial observab|task state|long term memor|working memor|memory augment',
     '动作条件预测': r'action condition|action controll|conditioned on (?:candidate )?action|action fidel|action respons|given (?:an? )?action',
-    '策略评测': r'policy evaluat|evaluat.{0,25}(?:robot )?policies|evaluat.{0,24}world models?|failure fidel|policy rank|world model evaluat',
+    '策略评测': r'policy evaluat|evaluat.{0,25}(?:robot )?policies|evaluat(?:e|ing|es) (?:the |robotic |video )?world models?|failure fidel|policy rank|world model evaluat',
     '潜空间预测': r'future dynamics directly in|latent world|jepa|latent (?:state|dynamics|prediction|representation)|predict.{0,20}(?:semantic|future feature|latent)',
     '联合建模': r'joint (?:distribution|generat|predict|model).{0,80}(?:action|video)|jointly (?:predict|generate|denoise|model).{0,65}(?:video|observations|frames|visual).{0,45}actions?|joint video (?:and )?action|video and action (?:jointly|together)|video action (?:generation|prediction)',
     '视动空间编码': r'action panel|visual action (?:map|representation)|canonical (?:coordinate|body) map|body.{0,30}(?:map|image).{0,40}representation|actions? as pixels|pixel aligned.{0,45}action',
     '姿态恢复': r'pose (?:recovery|reconstruction|estimat)|(?:reconstruct|recover|estimat|predict).{0,35}(?:body pose|body motion|full body|human pose)|motion capture|body tracking',
     '触觉融合': r'tactile|visuotactile|visuo tactile',
     '策略蒸馏': r'distill.{0,46}(?:polic|action|world|video)|(?:polic|action|world|video).{0,45}(?:distill|teacher)|training time teacher',
+    '自适应执行长度': r'execution horizons?|action prefix|how many actions|when to observe',
+    '动作起点分布': r'flow initialization|initial noise|noise initialization|source distribution|gaussian source|action initialization',
     '异步控制': r'asynchronous|execution horizon|action chunking|action horizon|inference delay',
-    '少步生成': r'one step|single step|few step|denoising steps|sampling steps',
+    '少步生成': r'one step|single step|few step|one pass|single forward pass|denoising steps|sampling steps|without denoising',
     '仿真迁移': r'sim to real|sim2real|simulation to real|real to sim',
     '跨本体迁移': r'cross embodiment|embodiment transfer|across embodiments',
     '人类示范迁移': r'human demonstration|human videos?|egocentric (?:human )?videos?',
@@ -69,7 +74,7 @@ ASPECTS = {
     '几何条件': r'geometric (?:prior|condition|supervision)|3d (?:geometric|geometry|grounding|representation)',
     '接触力控制': r'force (?:control|feedback|sensing)|contact force|force torque|compliance control',
 }
-BENCH = ('LIBERO-Plus', 'LIBERO', 'RoboTwin', 'RMBench', 'CALVIN', 'Ego-Exo4D', 'Ego4D',
+BENCH = ('LIBERO-Plus', 'LIBERO', 'RoboTwin', 'RMBench', 'RoboMME', 'OGBench', 'RxR-CE', 'LIBERO-Belt', 'CALVIN', 'Ego-Exo4D', 'Ego4D',
          'Meta-World', 'DROID', 'BridgeData', 'Open X-Embodiment', 'RLBench', 'ManiSkill',
          'SimplerEnv', 'RoboCasa', 'PushT', 'Habitat', 'R2R', 'nuScenes', 'Waymo', 'BEHAVIOR-1K')
 
@@ -81,55 +86,94 @@ def normalize(s):
 def classify(title, abstract):
     """Return route hypotheses with abstract support, even for an untitled variant."""
     if not abstract:
-        return [], [], [], [], ''
+        return [], [], [], {}, ''
+    sentences = re.split(r'(?<=[.?!])\s+(?=[A-Z])', abstract)
+    lines = [normalize(line) for line in sentences]
     a, t = normalize(abstract), normalize(title)
     settings = [k for k, pat in SETTINGS.items() if re.search(pat, a)]
     aspects = [k for k, pat in ASPECTS.items() if re.search(pat, a)]
-    ben = [b for b in BENCH if re.search(r'\b' + normalize(b) + (r'(?! plus)' if b == 'LIBERO' else '') + r'\b', a)]
-    routes = []
+    ben = [b for b in BENCH if re.search(r'\b' + normalize(b) +
+           (r'(?! plus| belt)' if b == 'LIBERO' else r'(?: 2|2)?' if b == 'RoboTwin' else '') + r'\b', a)]
+    support = {}
 
-    def add(name, condition):
-        if condition:
-            routes.append(name)
+    def strength(line):
+        return (2 * bool(re.search(r'\b(?:we|our|introduces?|proposes?|presents?)\b', line))
+                - 3 * bool(re.search(r'\b(?:existing|previous|prior work|baselines?)\b', line)))
+
+    def evidence(pattern, exclude=None):
+        matches = [i for i, line in enumerate(lines) if re.search(pattern, line)
+                   and not (exclude and re.search(exclude, line))]
+        if matches:
+            return sentences[max(matches, key=lambda i: strength(lines[i]))]
+        return ''
+
+    def add(name, condition, pattern):
+        if condition and (quote := evidence(pattern)):
+            support[name] = quote
 
     def has(*keys):
         return any(k in aspects or k in settings for k in keys)
 
-    world = re.search(r'world model|world action|\bwams?\b|\bjepa\b|world state action', a)
+    # A stated omission, comparative baseline or a generic first sentence about a
+    # model family is not sufficient support for the proposed method.
+    teacher = evidence(r'training time teacher|frozen teacher|world to action distillation|'
+                       r'(?:action|video action self|policy) distillation|distill.{0,55}into (?:an? )?(?:action|polic)',
+                       r'\b(?:no|without|avoid|eliminates?|unlike|rather than|prior|existing)\b.{0,95}(?:distill|teacher)|teacher forcing')
+    if not teacher and '策略蒸馏' in aspects:
+        aspects.remove('策略蒸馏')
+    memory = evidence(r'memor(?:y|ies)|history aware|historical observations|episodic|persistent (?:task|world)',
+                      r'memory free|memory (?:cost|usage|footprint|overhead|bandwidth)|without (?:any )?memory|gpu memory')
+    if not memory and '记忆与消歧' in aspects:
+        aspects.remove('记忆与消歧')
+    joint = evidence(r'joint (?:distribution|prediction|generation).{0,48}(?:observations|frames|video).{0,42}actions?|'
+                     r'jointly (?:predicts|generates|denoises|predicting|generating).{0,60}(?:videos?|frames|observations).{0,45}actions?|'
+                     r'(?:condition|generate|unify|model).{0,28}video action generation',
+                     r'^(?:existing|recent|most|current|prior|previous|world action models)|without.{0,20}(?:video|joint)')
+    if not joint and '联合建模' in aspects:
+        aspects.remove('联合建模')
+
+    world = re.search(r'world model|world state action|\bjepa\b', a)
     robot = has('机器人操作', '具身导航', '人形运动', '足式移动', '灵巧手', '具身策略')
     planning = re.search(r'planning|planner|model predictive control|goal reaching', a)
-    wam = re.search(r'world action|\bwams?\b|world state action|world to action', a + ' ' + t)
+    wam = re.search(r'world action|\bwams?\b|world state action|world to action', a)
     vla = re.search(r'\bvlas?\b|vision language action', a)
     if world and (robot or (planning and not has('语言智能体', '自动驾驶'))):
         assessing = has('策略评测') and re.search(r'evaluat|fidel|benchmark|agreement|faithful|misjudge', t)
-        add('策略评测与失效诊断', assessing)
+        add('策略评测与失效诊断', assessing, r'failure|verdict|evaluat|agreement|faithful')
         if not assessing:
-            add('模拟与反事实检验', (has('动作条件预测') or re.search(r'forward dynamics|forward prediction', a))
-                and re.search(r'video|simulat|frames|visual observation|image generation', a) and not planning)
-            add('潜空间动力学', has('潜空间预测') and planning and not wam)
-            add('闭环规划与搜索', planning and re.search(r'optimiza|planner|search|replann|mpc|cost function|trajectory optim', a))
-    if robot and (wam or (world and has('联合建模', '视动空间编码', '策略蒸馏'))):
-        add('视频与动作联合生成', has('联合建模') and re.search('video|frame|observation', a))
-        add('动作的视觉编码', has('视动空间编码'))
+            add('模拟与反事实检验', has('动作条件预测') and re.search('video|simulat|frames|image generation', a)
+                and not planning, ASPECTS['动作条件预测'])
+            add('潜空间动力学', has('潜空间预测') and planning and not wam, ASPECTS['潜空间预测'])
+            add('闭环规划与搜索', planning and re.search(r'planner|planning|search|plan |mpc|replan|goal reaching', t),
+                r'planner|search|replann|model predictive control|mpc|cost function|trajectory optim|planning')
+    if robot and (wam or (world and (joint or has('视动空间编码') or teacher))):
+        if joint:
+            support['视频与动作联合生成'] = joint
+        add('动作的视觉编码', has('视动空间编码'), ASPECTS['视动空间编码'])
         add('未来特征与动作预测', has('潜空间预测') and re.search(r'future|foresight|predictive representation', a)
-            and re.search('action|polic', a) and not has('策略评测'))
-        add('训练期教师与蒸馏', has('策略蒸馏') and re.search('teacher|student|distillation', a))
-        add('策略的历史状态', has('记忆与消歧'))
-    if robot and has('记忆与消歧') and re.search(r'memor|history|historical|persistent', a):
-        add('导航轨迹与空间线索', has('具身导航'))
-        add('操作中的状态保持', has('机器人操作', '灵巧手') and not has('具身导航'))
+            and re.search('action|polic', a) and not has('策略评测'), ASPECTS['潜空间预测'])
+        if teacher:
+            support['训练期教师与蒸馏'] = teacher
+        add('动作去噪提速', wam and has('少步生成') and re.search('denois|one step|single step|few step|flow initialization', t)
+            and re.search('action|inference|latency', a), ASPECTS['少步生成'])
+        if memory and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|tempor', t):
+            support['策略的历史状态'] = memory
+    if robot and memory and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|episodic|past', t):
+        if has('具身导航'):
+            support['导航轨迹与空间线索'] = memory
+        elif has('机器人操作', '灵巧手'):
+            support['操作中的状态保持'] = memory
     if vla and robot:
-        add('视觉令牌筛选', has('视觉令牌压缩'))
-        add('动作采样加速', has('少步生成') and re.search(r'inference|latency|fast|efficient', a))
-        add('执行节奏与反馈', has('异步控制') and re.search(r'delay|latency|real time|asynchronous|frequency', a))
-    sentences = re.split(r'(?<=[.?!])\s+(?=[A-Z])', abstract)
-
-    def strength(sentence):
-        words = normalize(sentence)
-        cues = len([k for k in aspects if re.search(ASPECTS[k], words)])
-        return (2 * bool(re.search(r'\b(?:we|our|introduces?|proposes?|presents?)\b', words))
-                + min(cues, 3) - 2 * bool(re.search('existing|previous|prior work', words)))
-    return settings, aspects, ben, routes, max(sentences, key=strength)
+        add('视觉令牌筛选', has('视觉令牌压缩') and re.search('prun|token|spars|compress', t), ASPECTS['视觉令牌压缩'])
+        add('动作采样加速', has('少步生成') and re.search('denois|one pass|one step|few step|sampling', t),
+            ASPECTS['少步生成'])
+        add('动态环境下的时延评测', 'benchmark' in t and re.search('in motion|moving|dynamic', a),
+            r'latency|asynchronous|inference time')
+        add('执行节奏与反馈', re.search('execution horizon|asynchronous|real time|feedback', t),
+            r'execution horizon|asynchronous inference|asynchronous execution|asynchronous control|asynchronous action')
+    quote = sentences[max(range(len(lines)), key=lambda i: strength(lines[i]) +
+                          min(3, sum(bool(re.search(ASPECTS[k], lines[i])) for k in aspects)))]
+    return settings, aspects, ben, support, quote
 
 
 STOP = set("""the for that are was and from this these those how with can have has into than but their when using
@@ -150,7 +194,7 @@ def keywords(s):
 
 
 def features(p):
-    settings, aspects, benchmarks, routes, quote = classify(p.title, p.abstract)
+    settings, aspects, benchmarks, support, quote = classify(p.title, p.abstract)
     terms = Counter(keywords(p.title) * 3 + keywords(p.abstract))
-    return dict(settings=settings, aspects=aspects, benchmarks=benchmarks, routes=routes,
+    return dict(settings=settings, aspects=aspects, benchmarks=benchmarks, routes=list(support), support=support,
                 terms=dict(terms.most_common(90)), quote=quote)

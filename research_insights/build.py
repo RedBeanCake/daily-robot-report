@@ -112,7 +112,7 @@ def analyze(papers, site, cache):
         key = digest([rev, p.fingerprint()])
         x, fields = cache.fetch('paper', key, lambda: [features(p), extract(p, site)])
         facts[pid] = x
-        details[pid] = dict(fields, dates=p.dates, quote=x['quote'])
+        details[pid] = dict(fields, dates=p.dates, quote=x['quote'], support=x['support'])
         keys[pid] = key
     edges = {}
     for a, b in sorted(set(candidates(facts))):

@@ -1,6 +1,7 @@
 """Bounded inverted-index retrieval and corpus-independent pair decisions."""
 from collections import defaultdict
 from math import log, sqrt
+from heapq import nlargest
 
 LIMIT = 16
 BRIDGES = {'视觉令牌压缩', '视动空间编码', '逆动力学', '接触力控制', '姿态恢复'}
@@ -12,28 +13,28 @@ def candidates(features):
     """Rebuild light postings for changed document frequencies, cache heavy comparisons."""
     by_term = defaultdict(list)
     by_role = defaultdict(list)
-    for pid, x in features.items():
+    for pid, x in sorted(features.items()):
         for term in x['terms']:
             by_term[term].append(pid)
         for role in x['routes'] + x['aspects']:
-            by_role[role].append(pid)
+            if role not in GENERIC:
+                by_role[role].append(pid)
     n = len(features)
     for pid, x in sorted(features.items()):
-        if not x['quote']:
+        if not x['quote'] or not (x['routes'] or set(x['aspects']) - GENERIC):
             continue
         votes = defaultdict(float)
-        # Cap hot postings rather than enumerating all pairs for a pervasive term.
-        for t, tf in x['terms'].items():
-            peers = by_term[t]
-            if 1 < len(peers) <= min(400, max(10, n // 8)):
-                idf = log(1 + n / len(peers))
-                for other in peers:
-                    votes[other] += idf * min(3, tf, features[other]['terms'][t])
         for role in x['routes'] + x['aspects']:
             peers = by_role[role]
             if len(peers) <= 400:
                 for other in peers:
                     votes[other] += 20 if role in x['routes'] else 10
+        # Rare-term fallback for oversize role postings. Cap work per incoming document.
+        terms = [(log(1 + n / len(by_term[t])) * min(3, tf), t) for t, tf in x['terms'].items()
+                 if 1 < len(by_term[t]) <= min(100, max(10, n // 10))]
+        for weight, term in nlargest(18, terms):
+            for other in by_term[term]:
+                votes[other] += weight
         votes.pop(pid, None)
         for other in sorted(votes, key=lambda k: (-votes[k], k))[:LIMIT]:
             yield tuple(sorted((pid, other)))
@@ -48,6 +49,24 @@ def similarity(x, y):
     tx, ty = x['terms'], y['terms']
     overlap = sorted(tx.keys() & ty.keys())
     return sum(sqrt(tx[w]*ty[w]) for w in overlap) / sqrt(max(1, sum(tx.values()) * sum(ty.values())))
+
+
+QUESTIONS = {
+    '策略的历史状态': '对照历史写入时机，以及动作分支读取的是画面还是任务状态。',
+    '操作中的状态保持': '分别检查线索被遮挡或任务阶段重复时，策略如何更新状态。',
+    '导航轨迹与空间线索': '比较地图、视觉记录与实际执行路径如何参与下一次选路。',
+    '潜空间动力学': '检查模型预测完整状态还是变化量，动作在训练时是否有足够变化。',
+    '闭环规划与搜索': '比较候选动作从哪里来，模型如何判分，何时能靠执行反馈纠错。',
+    '视频与动作联合生成': '核对未来视频与控制指令各自的去噪顺序，以及新观测何时接入。',
+    '动作的视觉编码': '追踪像素到关节或末端位姿的解码步骤，单独核算表征损失。',
+    '动作去噪提速': '对照采样初态、额外训练和执行前缀，检查一次前向包含多少候选。',
+    '未来特征与动作预测': '区分预测特征直接参与动作计算，还是只提供训练损失。',
+    '视觉令牌筛选': '对照在哪一层、依据哪一步的动作需求保留视觉证据。',
+    '策略评测与失效诊断': '检查模拟器错误集中在假成功还是假失败，并对齐判定单位。',
+    '自适应执行长度': '比较何时截断动作段，以及重新观测与推理的代价。',
+    '失败监测': '对照报警信号来自哪里、最早何时可得，以及误报的代价。',
+    '姿态恢复': '先对齐可见关节、相机运动是否已知及遮挡比例。',
+}
 
 
 def compare(x, y):
@@ -68,9 +87,9 @@ def compare(x, y):
         return None
     if not routes and len(mechanisms) < 2 and lexical < 0.21 and not common.intersection(BRIDGES):
         return None
-    if not mechanisms and lexical < 0.20:
+    if not mechanisms and not routes:
         return None
-    if not routes and common == {'潜空间预测'}:
+    if not routes and set(mechanisms) == {'潜空间预测'}:
         return None
     matched = shared(x, y, 'benchmarks')
     caution = ('摘要都提到' + '、'.join(matched[:2]) + '，需核对版本、任务划分与指标。' if matched
