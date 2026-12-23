@@ -131,7 +131,7 @@ def prepare(root, output):
             raise ValueError("Invalid archive date")
         return value
 
-    for name in ("index.html", "history.html", "library.js", "library.css", "reader.webp", "avatar.png",
+    for name in ("index.html", "history.html", "library.js", "library.css", "reader.webp", "background-anpu.webp", "background-mikasa.webp", "background-qin.webp", "avatar.png",
                  "library/index.json", "data/legacy-filters.json"):
         copy(name)
     history = source("history.html").read_text(encoding="utf-8")
