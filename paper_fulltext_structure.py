@@ -477,12 +477,13 @@ def inspect_html(body: bytes, paper_id: str, version: int, title: str,
             "diagnostics": diagnostics}
 
 
-def inspect_pdf(body: bytes, paper_id: str, version: int, *, headers: Mapping[str, str] | None = None) -> dict:
+def inspect_pdf(body: bytes, paper_id: str, version: int, *, stamps=(), headers: Mapping[str, str] | None = None) -> dict:
     claims, licenses = header_metadata(headers)
     # Basic format checks and explicitly named, readable metadata only. Compressed metadata is not decoded.
     header_ok = bool(re.match(rb"%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n|[ \t])", body))
     eof_ok = body.rstrip().endswith(b"%%EOF")
     if header_ok and eof_ok:
+        claims.extend(("pdf:first_page_stamp", stamp, True) for stamp in stamps)
         for match in islice(PDF_IDENTITY.finditer(body), 64):
             claims.append(("pdf:declared_identifier", (match[1] or match[2]).decode("ascii", errors="replace"), True))
         for match in islice(PDF_LICENSE.finditer(body), 64):

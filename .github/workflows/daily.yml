@@ -120,6 +120,9 @@ jobs:
       - name: Prepare library
         run: |
           test -f library.js
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils || echo "::warning::PDF fallback unavailable"
+          fi
           python -m pip install requests beautifulsoup4 'openai>=1.60,<4' -r requirements-l2.txt
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'

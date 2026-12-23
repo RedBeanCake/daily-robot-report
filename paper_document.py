@@ -7,6 +7,7 @@ from arxiv_collector import normalize_id
 
 SCHEMA_VERSION = "paper-document-v1"
 PARSER_VERSION = "html-parser-v1"
+PDF_PARSER_VERSION = "pdf-text-v1"
 BLOCK_TYPES = frozenset({"heading", "paragraph", "equation", "table", "figure_caption", "list", "reference"})
 
 
@@ -14,7 +15,7 @@ def validate_document(document):
     """Validate the required source and ordered block fields before publication to private storage."""
     paper_id = document.get("arxiv_id")
     fingerprint = document.get("source_sha256")
-    if (document.get("schema_version") != SCHEMA_VERSION or document.get("parser_version") != PARSER_VERSION
+    if (document.get("schema_version") != SCHEMA_VERSION or document.get("parser_version") not in (PARSER_VERSION, PDF_PARSER_VERSION)
             or not isinstance(paper_id, str) or normalize_id(paper_id) != (paper_id, None)
             or type(document.get("arxiv_version")) is not int or document["arxiv_version"] < 1
             or not isinstance(fingerprint, str) or not re.fullmatch(r"[a-f0-9]{64}", fingerprint)

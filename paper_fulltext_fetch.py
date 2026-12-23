@@ -448,7 +448,7 @@ def store_cache(downloaded, body, record, result):
 
 
 def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
-                      expected_abstract=None, reuse_repair_plan=False, require_local_body=False):
+                      expected_abstract=None, reuse_repair_plan=False, require_local_body=False, verify_stamp=False):
     identifier = f"{pid}v{version}"
     title_hash = sha256(title.encode()).hexdigest()
     abstract_hash = sha256(expected_abstract.encode()).hexdigest() if expected_abstract else None
@@ -485,6 +485,13 @@ def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
                                          response={**result, "redirects_verified": True})
             else:
                 inspector = inspect_pdf(raw, pid, version, headers=headers)
+                if verify_stamp and inspector["status"] in ("available", "version_unverified"):
+                    from paper_pdf_parser import STAMP, PDFError, extract
+                    try:
+                        stamps = STAMP.findall(extract(raw, first_page=True))
+                    except PDFError as exc:
+                        raise FetchError("invalid_content", str(exc)) from exc
+                    inspector = inspect_pdf(raw, pid, version, headers=headers, stamps=stamps)
             result.update(inspector)
             if accepted_document(result):
                 store_cache(staging, body, record, result)
@@ -534,23 +541,28 @@ def validate_target(target):
 
 
 def read_local_html(cache, target, document):
+    return read_local_body(cache, target, document, "html")
+
+
+def read_local_body(cache, target, document, kind):
     """Return the exact private bytes associated with an admitted acquisition result."""
+    cap = {"html": FetchConfig.html_max_bytes, "pdf": FetchConfig.pdf_max_bytes}[kind]
     pid, version, title, _, abstract = validate_target(target)
     identifier = f"{pid}v{version}"
     if (not accepted_document(document) or document.get("diagnostics_version") != DIAGNOSTICS_VERSION
-            or document.get("local_file_available") is not True or document.get("document_kind") != "html"
+            or document.get("local_file_available") is not True or document.get("document_kind") != kind
             or not fits_target(document, identifier, version, sha256(title.encode()).hexdigest(),
                                sha256(abstract.encode()).hexdigest() if abstract else None)):
-        raise ValueError("No verified local HTML for this target")
-    trusted_url(document["final_url"], "html", identifier)
-    path, _ = cache_paths(cache, identifier, "html")
+        raise ValueError(f"No verified local {kind.upper()} for this target")
+    trusted_url(document["final_url"], kind, identifier)
+    path, _ = cache_paths(cache, identifier, kind)
     if path.is_symlink() or not path.is_file():
-        raise ValueError("Local HTML file is missing or invalid")
+        raise ValueError(f"Local {kind.upper()} file is missing or invalid")
     with path.open("rb") as handle:
-        content = handle.read(FetchConfig.html_max_bytes + 1)
-    if (len(content) > FetchConfig.html_max_bytes or len(content) != document.get("bytes")
+        content = handle.read(cap + 1)
+    if (len(content) > cap or len(content) != document.get("bytes")
             or sha256(content).hexdigest() != document.get("sha256")):
-        raise ValueError("Local HTML does not match the acquired SHA-256")
+        raise ValueError(f"Local {kind.upper()} does not match the acquired SHA-256")
     return content
 
 
@@ -559,8 +571,8 @@ def acquire(
     require_local_body=False, session_factory=requests.Session, clock=time.monotonic, sleep=time.sleep, gate_path=None,
 ):
     """Acquire documents in input order. The returned report contains diagnostics, never document bytes."""
-    if mode not in {"html-only", "pdf-fallback"}:
-        raise ValueError("Expected html-only or pdf-fallback")
+    if mode not in {"html-only", "pdf-fallback", "l2-fallback"}:
+        raise ValueError("Unsupported acquisition mode")
     targets = [validate_target(target) for target in targets]
     if len({(pid, version) for pid, version, _, _, _ in targets}) != len(targets):
         raise ValueError("Duplicate fulltext target")
@@ -584,9 +596,13 @@ def acquire(
                 html = use_private_cache(batch, cache, pid, version, title, "html", prior_html, expected_abstract=abstract,
                                          reuse_repair_plan=mode == "pdf-fallback", require_local_body=require_local_body)
                 repair = {name: html[name] for name in fallback("none", [])}
-                pdf = use_private_cache(batch, cache, pid, version, title, "pdf", old.get("pdf")) if (
-                    mode == "pdf-fallback" and pdf_repair_planned(html)
-                ) else None
+                pdf = None
+                if mode == "pdf-fallback" and pdf_repair_planned(html):
+                    pdf = use_private_cache(batch, cache, pid, version, title, "pdf", old.get("pdf"))
+                elif mode == "l2-fallback" and html["status"] == "not_available":
+                    # Only definitive HTML absence, never a warning, restriction or transient failure.
+                    pdf = use_private_cache(batch, cache, pid, version, title, "pdf",
+                                            expected_abstract=abstract, require_local_body=True, verify_stamp=True)
                 for document in (html, pdf):
                     if document and archive_license and not document.get("license"):
                         document.update(license=archive_license, license_source="pinned_arxiv_archive")
