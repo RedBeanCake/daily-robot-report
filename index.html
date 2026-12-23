@@ -66,7 +66,7 @@
     <div class="digest-bar">
       <button id="quickFilters" class="mobile">筛选</button>
       <button id="topStories">今日精选</button><button id="jump">外部速读</button>
-      <time id="issueDate"></time><button id="digestWall" class="digest-wall">隐藏背景</button>
+      <time id="issueDate"></time><button id="digestWall" class="digest-wall">隐藏背景</button><div class="theme-toolbar"><button id="digestTheme">◐ 背景设置</button><div class="quick-themes" role="group" aria-label="快捷切换背景"><button type="button" class="quick-theme" data-quick-theme="stitch" aria-pressed="false" title="仅使用史迪仔" aria-label="仅使用史迪仔">史迪仔</button><button type="button" class="quick-theme" data-quick-theme="anpu-reading" aria-pressed="false" title="仅使用安溥 · 阅读" aria-label="仅使用安溥 · 阅读">安溥</button><button type="button" class="quick-theme" data-quick-theme="anpu-immersive" aria-pressed="false" title="仅使用安溥 · 淡蓝" aria-label="仅使用安溥 · 淡蓝">淡蓝</button><button type="button" class="quick-theme" data-quick-theme="mikasa" aria-pressed="false" title="仅使用三笠" aria-label="仅使用三笠">三笠</button><button type="button" class="quick-theme" data-quick-theme="qin" aria-pressed="false" title="仅使用方源（五指拳心剑 · 淡墨）" aria-label="仅使用方源（五指拳心剑 · 淡墨）">方源</button></div></div>
     </div>
     <div id="stories"></div>
   </section>
@@ -89,7 +89,7 @@
       <button id="next" title="下一篇" aria-label="下一篇" disabled><i data-icon="right"></i></button>
       <div class="actions">
         <button id="wall">隐藏背景</button>
-        <button id="chooseWall" title="选择本机背景图" aria-label="选择本机背景图">＋</button>
+        <div class="theme-toolbar"><button id="chooseWall" title="背景设置" aria-label="背景设置">◐ 背景</button><div class="quick-themes" role="group" aria-label="快捷切换背景"><button type="button" class="quick-theme" data-quick-theme="stitch" aria-pressed="false" title="仅使用史迪仔" aria-label="仅使用史迪仔">史迪仔</button><button type="button" class="quick-theme" data-quick-theme="anpu-reading" aria-pressed="false" title="仅使用安溥 · 阅读" aria-label="仅使用安溥 · 阅读">安溥</button><button type="button" class="quick-theme" data-quick-theme="anpu-immersive" aria-pressed="false" title="仅使用安溥 · 淡蓝" aria-label="仅使用安溥 · 淡蓝">淡蓝</button><button type="button" class="quick-theme" data-quick-theme="mikasa" aria-pressed="false" title="仅使用三笠" aria-label="仅使用三笠">三笠</button><button type="button" class="quick-theme" data-quick-theme="qin" aria-pressed="false" title="仅使用方源（五指拳心剑 · 淡墨）" aria-label="仅使用方源（五指拳心剑 · 淡墨）">方源</button></div></div>
         <input hidden id="wallFile" type="file" accept="image/png,image/jpeg,image/webp">
         <button id="read" disabled><i data-icon="check"></i><span>标记已读</span></button>
         <button id="bookmark" disabled><i data-icon="star"></i><span>收藏</span></button>
@@ -101,4 +101,17 @@
 </main>
 <div id="toast" role="status" hidden></div>
 <noscript>浏览论文需要 JavaScript，也可打开<a href="history.html">历史日报</a>。</noscript>
-</body></html>
+<dialog id="themeDialog" aria-labelledby="themeHeading">
+<div class="theme-head"><button id="themeClose" aria-label="关闭">×</button><h2 id="themeHeading">阅读背景</h2><p>可同时选择多种，每篇论文与每个日期会稳定选用其中一种。</p></div>
+<div class="theme-choices">
+<label class="theme-card"><input type="checkbox" data-theme-id="stitch"><span class="theme-thumb stitch"><img alt="" src="reader.webp"></span><strong>史迪仔</strong><small>原版 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-reading"><span class="theme-thumb reading"><img alt="" src="background-anpu.webp"></span><strong>安溥 · 阅读</strong><small>雨夜 · 清晰优先</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-immersive"><span class="theme-thumb light-blue"><img alt="" src="background-anpu.webp"></span><strong>安溥 · 淡蓝</strong><small>雨夜 · 淡蓝底色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="mikasa"><span class="theme-thumb mikasa"><img alt="" src="background-mikasa.webp"></span><strong>三笠</strong><small>原图 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="qin"><span class="theme-thumb qin"><img alt="" id="qinThumb"></span><strong>五指拳心剑 · 淡墨</strong><small>秦百胜 · 画师 Gewai</small></label>
+</div><div class="theme-options"><label><input id="themeOff" type="checkbox">关闭所有背景</label><button id="themeCustom">上传本机背景</button></div>
+<div class="theme-note">默认：史迪仔 + 三笠。快捷按钮为单选，配置面板可多选。偏好仅保存在当前浏览器。</div>
+<details class="theme-credits"><summary>背景图片来源</summary>
+<p>安溥：<a href="https://www.rednote.com/discovery/item/69c7b87400000000230258a5" target="_blank" rel="noopener noreferrer">小红书「每天多一点」视频封面</a>。</p>
+<p>三笠：用户提供的图片。</p>
+<p>五指拳心剑：秦百胜，画师 Gewai，<a href="https://reverend-insanity.fandom.com/wiki/File:Qin_Bai_Sheng_7.jpg" target="_blank" rel="noopener noreferrer">原图</a>；AI 辅助去字修复。</p></details><div class="theme-tail"><button id="themeDefaults">恢复默认</button><button class="primary" id="themeDone">完成</button></div></dialog></body></html>

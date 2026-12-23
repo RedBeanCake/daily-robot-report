@@ -748,6 +748,7 @@ async function screening(node,p){
   await addAbstract(node,p);
 }
 async function show(p){
+  showWall(wallChoice);
   const n=++currentRead;
   const box=el('div');
   document.title=p.title+' · Ohana Research';
@@ -935,41 +936,90 @@ async function init(){
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));
 
 const wallKey='ohana.reader.wall.v1';
+const themeKey='ohana.reader.theme-selection.v1';
 const wideReader=matchMedia('screen and (min-width:901px)');
-let wallChoice=null;
-try{wallChoice=localStorage.getItem(wallKey);}catch{}
+const themeDefaults=['stitch','mikasa'];
+// Keep the original immersive key for the light-blue successor so saved selections remain valid.
+const themeIds=['stitch','anpu-reading','anpu-immersive','mikasa','qin'];
+const themePaths={stitch:'reader.webp','anpu-reading':'background-anpu.webp','anpu-immersive':'background-anpu.webp',mikasa:'background-mikasa.webp',qin:'background-qin.webp'};
+let wallChoice=null, themeSelection=themeDefaults.slice();
+try {
+  wallChoice=localStorage.getItem(wallKey);
+  const saved=JSON.parse(localStorage.getItem(themeKey));
+  if(Array.isArray(saved)){const valid=themeIds.filter(t=>saved.includes(t));if(valid.length)themeSelection=valid;}
+} catch {}
+function stableTheme(key){
+  let h=2166136261;
+  for(const char of key)h=Math.imul(h^char.charCodeAt(0),16777619);
+  return themeSelection[(h>>>0)%themeSelection.length];
+}
 function showWall(src){
   wallChoice=src;
   const reader=$('#reader'), digestPanel=$('#digest');
   const local=!!src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
-  reader.querySelector('.peek')?.remove();
-  digestPanel.querySelector('.peek')?.remove();
+  const choices = [
+    [digestPanel,stableTheme('date:'+($('#issue')?.value||'initial'))],
+    [reader,stableTheme('paper:'+(selected?.id||'initial'))]
+  ];
+  for(const [panel,theme] of choices){
+    panel.querySelector('.peek')?.remove();
+    panel.dataset.theme=local?'custom':src==='off'?'off':theme;
+    if(src==='off'||!wideReader.matches||(local&&panel===reader))continue;
+    const img=el('img','peek '+(local?'custom-wall':theme.startsWith('anpu')?'anpu':theme==='mikasa'?'mikasa':theme==='qin'?'qin':''));
+    img.alt='';img.fetchPriority='low';img.onerror=()=>img.remove();panel.prepend(img);
+    img.src=local?src:themePaths[theme];
+  }
   reader.classList.toggle('has-wall',local);
   reader.style.setProperty('--wall',local?'url('+src+')':'none');
-  const label=local?'移除背景':src==='off'?'显示背景':'隐藏背景';
-  $('#wall').textContent=$('#digestWall').textContent=label;
-  if(src==='off' || !wideReader.matches)return;
-  function decoration(panel,url,custom=false){
-    const img=el('img',custom?'peek custom-wall':'peek');
-    img.alt='';
-    img.fetchPriority='low';
-    img.onerror=()=>img.remove();
-    panel.prepend(img);
-    img.src=url;
+  document.body.dataset.activeTheme=document.body.classList.contains('digesting')?digestPanel.dataset.theme:reader.dataset.theme;
+  for(const [panel,theme] of choices){
+    for(const chip of panel.querySelectorAll('[data-quick-theme]')){
+      const on=chip.dataset.quickTheme===panel.dataset.theme;
+      chip.setAttribute('aria-pressed',String(on));
+      chip.classList.toggle('active',on);
+    }
   }
-  decoration(digestPanel,local?src:'reader.webp',local);
-  if(!local)decoration(reader,'reader.webp');
+  const current=document.body.dataset.activeTheme;
+  const names={stitch:'史迪仔','anpu-reading':'安溥·阅读','anpu-immersive':'安溥·淡蓝',mikasa:'三笠',qin:'五指拳心剑 · 淡墨',custom:'自定义',off:'关闭'};
+  for(const button of [$('#chooseWall'),$('#digestTheme')]){
+    button.title='当前背景：'+names[current]+' · 点击选择';
+    button.setAttribute('aria-label',button.title);
+  }
 }
-showWall(wallChoice);
-wideReader.onchange=()=>showWall(wallChoice);
-$('#wall').onclick=$('#digestWall').onclick=()=>{
-  showWall(wallChoice===null?'off':null);
-  try{
+function persistThemes(){
+  try {
+    localStorage.setItem(themeKey,JSON.stringify(themeSelection));
     if(wallChoice===null)localStorage.removeItem(wallKey);
     else localStorage.setItem(wallKey,wallChoice);
-  }catch{toast('仅在本次访问中生效');}
+  } catch {toast('仅在本次访问中生效');}
+}
+$('#qinThumb').src=themePaths.qin;
+const themeDialog=$('#themeDialog'), themeCards=$$('#themeDialog input[data-theme-id]');
+function syncThemeDialog(){
+  themeCards.forEach(c=>c.checked=themeSelection.includes(c.dataset.themeId));
+  $('#themeOff').checked=wallChoice==='off';
+  $('#themeCustom').textContent=wallChoice?.startsWith('data:')?'已使用本机背景 · 更换图片':'上传本机背景';
+}
+for(const button of [$('#chooseWall'),$('#digestTheme')])button.onclick=()=>{
+  syncThemeDialog();themeDialog.showModal();
 };
-$('#chooseWall').onclick=()=>$('#wallFile').click();
+$$('[data-quick-theme]').forEach(button=>button.onclick=()=>{
+  const id=button.dataset.quickTheme;
+  if(!themeIds.includes(id))return;
+  themeSelection=[id];showWall(null);persistThemes();syncThemeDialog();
+});
+themeCards.forEach(c=>c.onchange=()=>{
+  themeSelection=themeIds.filter(t=>themeCards.find(c=>c.dataset.themeId===t).checked);
+  if(!themeSelection.length){themeSelection=themeDefaults.slice();toast('未选背景时恢复默认');}
+  if(wallChoice?.startsWith('data:'))wallChoice=null;
+  showWall(wallChoice);persistThemes();syncThemeDialog();
+});
+$('#themeOff').onchange=e=>{showWall(e.target.checked?'off':null);persistThemes();syncThemeDialog()};
+$('#themeDefaults').onclick=()=>{themeSelection=themeDefaults.slice();showWall(null);persistThemes();syncThemeDialog()};
+$('#themeCustom').onclick=()=>$('#wallFile').click();
+$('#themeDone').onclick=$('#themeClose').onclick=()=>themeDialog.close();
+showWall(wallChoice);
+wideReader.onchange=()=>showWall(wallChoice);
 $('#wallFile').onchange=async e=>{
   const file=e.target.files[0];
   e.target.value='';
@@ -995,7 +1045,7 @@ $('#wallFile').onchange=async e=>{
     ctx.drawImage(img,left,0,width,img.height,0,0,canvas.width,canvas.height);
     img.close();
     const src=canvas.toDataURL('image/png');
-    showWall(src);
+    showWall(src);themeDialog.close();
     try{localStorage.setItem(wallKey,src);toast('阅读背景仅保存在此浏览器');}
     catch{toast('背景仅在本次访问中生效');}
   }catch{toast('无法读取背景图片');}
@@ -1117,6 +1167,7 @@ function setMode(quick,queue){
   document.body.classList.remove('filtering','reading');
   document.body.classList.toggle('digesting',quick);
   document.body.classList.toggle('issue',queue);
+  showWall(wallChoice);
   $('#quick').classList.toggle('active',quick);
   $('#libraryMode').classList.toggle('active',!queue&&state.view!=='today');
   $('#today').classList.toggle('active',!queue&&state.view==='today');
@@ -1164,6 +1215,7 @@ async function openIssue(){
   state.days=0;
   $('#date').value=day;
   $('#issueDate').textContent=day;
+  showWall(wallChoice);
   stories.replaceChildren(el('p','hint','正在整理速读…'));
   try{
     const core=baseDays.has(day)?(await shard(day)).filter(p=>p.report)
