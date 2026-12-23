@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator
 
 from arxiv_collector import normalize_id
 from paper_analysis_scheduler import analysis_key, hashes_valid, validate_analysis_state
-from paper_document import back_matter, body_ids, document_bytes, to_markdown
+from paper_document import PDF_PARSER_VERSION, back_matter, body_ids, document_bytes, to_markdown
 from paper_filter_v3 import PROMPT_PATH as L1_PROMPT_PATH, PROMPT_VERSION as L1_PROMPT_VERSION, classify
 from paper_fulltext_structure import official_html_identity
 from paper_l2_content import NORMALIZED_V3, V3, V3_ADAPTER, V3_SCHEMA, V3_VALIDATOR, normalize_v3, v3_issues
@@ -116,9 +116,15 @@ def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abs
     archived = document_bytes(document)
     paper_id, version = target["id"], target["version"]
     hashes = target.get("content_hashes")
+    url = document["source_url"]
+    if document["parser_version"] == PDF_PARSER_VERSION:
+        pinned = f"https://arxiv.org/pdf/{paper_id}v{version}"
+        valid_url = url in (pinned, pinned + ".pdf")
+    else:
+        valid_url = official_html_identity(url) == (paper_id, version)
     if (not hashes_valid(hashes) or type(version) is not int
             or (document["arxiv_id"], document["arxiv_version"]) != (paper_id, version)
-            or official_html_identity(document["source_url"]) != (paper_id, version)
+            or not valid_url
             or sha(document["title"].encode()) != hashes["title_sha256"]):
         raise ValueError("PaperDocument and analysis target identity or archive hashes differ")
     rendered = to_markdown(document)

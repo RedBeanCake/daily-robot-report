@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from paper_fulltext_fetch import private_cache
 
-ALLOWED = re.compile(r"(?:signals\.json|[a-f0-9]{64}\.(?:parse|html|html\.json))")
+ALLOWED = re.compile(r"(?:signals\.json|[a-f0-9]{64}\.(?:parse|(?:html|pdf)(?:\.json)?))")
 LIMIT = 256 * 1024**2
 
 

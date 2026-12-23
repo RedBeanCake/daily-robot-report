@@ -19,7 +19,8 @@ import requests
 from arxiv_collector import ARCHIVE, NEW, ArxivClient, collect, read_json, save_collection, write_json
 from paper_filter import FilterConfig, filter_papers, calculate_budget
 from paper_filter_v3 import HAN
-from paper_fulltext_fetch import FetchConfig, acquire, private_cache
+from paper_fulltext_fetch import FetchConfig, FetchError, accepted_document, acquire, private_cache, read_local_body
+from paper_pdf_parser import PDFError, parse_pdf
 from paper_fulltext_parse_experiment import parse_outcome
 from paper_l2_analysis import V3, canonical_json, prepare_l2, unique_json_object
 from paper_l2_dashscope import DashScopeL2Backend, RunBudget, load_profiles, token_usage
@@ -215,6 +216,15 @@ def supplement_titles(lib, client, cost, rates, data_dir):
 
 def prepare(target, result, private):
     """Trust cached parses only with the checked body, archive identity and parser binding."""
+    pdf = result.get("pdf")
+    if pdf and not accepted_document(result.get("html")):
+        if not accepted_document(pdf):
+            return None
+        raw = read_local_body(private, target, pdf, "pdf")
+        document = parse_pdf(raw, target, pdf)
+        target["anchors"] = {}  # PDF blocks have no HTML anchors.
+        return prepare_l2(document, target, protocol=V3, archive_abstract=target["expected_abstract"])
+
     html = result.get("html") or {}
     path = private / (digest([key(target), target["content_hashes"], html.get("sha256"), FIRST["parser"]]) + ".parse")
     try:
@@ -283,7 +293,8 @@ def stage1_jobs(lib, rows, archive, private):
             lib.note("acquisition", "limit_deferred", len(targets) - offset)
             break
         batch = targets[offset:offset + 30]
-        result = acquire(batch, config=config, cache_dir=private, require_local_body=True)
+        result = acquire(batch, config=config, cache_dir=private, require_local_body=True,
+                         mode="l2-fallback" if lib.single else "html-only")
         stats = result["budget"]
         stats["restricted"] = any(r["status"] in ("rate_limited", "access_denied") for r in result["results"])
         lib.run.setdefault("acquisition", []).append(stats)
@@ -293,18 +304,28 @@ def stage1_jobs(lib, rows, archive, private):
             if item["status"] != "budget_skipped":
                 lib.attempted(row)
             lib.note("acquisition", item["status"])
+            if pdf := item.get("pdf"):
+                lib.note("pdf_fallback", pdf.get("reason") or pdf["status"])
+                if pdf.get("reused"):
+                    lib.note("cache", "pdf_hit")
             if (item.get("html") or {}).get("reused"):
                 lib.note("cache", "html_hit")
             try:
                 request = prepare(target, item, private)
                 if request:
                     lib.note("parse", "parsed")
+                    if pdf:
+                        lib.note("pdf_fallback", "parsed")
+                    row["parser_version"] = request.parser_version
                     row.pop("acquisition", None)
                     row.update(status="parsed", input_sha256=request.input_sha256, parse_hashes=request.parse_hashes)
                     entries.append((target, request))
                 else:
                     row.update(status="fetch_pending", acquisition=item["status"])
-            except (ValueError, KeyError, TypeError, OSError, RecursionError):
+            except PDFError as error:
+                lib.note("parse", str(error))
+                row.update(status="parse_failed", acquisition=str(error))
+            except (ValueError, KeyError, TypeError, OSError, RecursionError, FetchError):
                 lib.note("parse", "parse_failed")
                 row["status"] = "parse_failed"
         lib.save()
