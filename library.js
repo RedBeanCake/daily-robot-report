@@ -552,6 +552,7 @@ function appendPage(start){
   }
 }
 function status(p){
+  if(p.brief_sections?.source==='abstract'&&!p.checkVersion)return '仅据摘要';
   if(p.checkVersion&&!p.report)return '版本待核对';
   if(p.status==='report_invalid')return '报告待核对';
   if(p.externalOnly)return p.brief?'正文速览':'基础信息';
@@ -1134,6 +1135,11 @@ async function externalDigest(day,seen){
         sources:[],events:{},firstSeenInRange:x.discovered?.slice(0,10)===day});
     }
     const p=rows.get(x.id);
+    if(x.issue_brief&&!p.report&&!p.checkVersion&&!x.checkVersion&&!p.brief_sections){
+      p.brief_sections=x.issue_brief;
+      p.title_zh ||= x.issue_brief.title_zh;
+      p.brief ||= [x.issue_brief.research_question,x.issue_brief.core_idea].join('\n');
+    }
     if(x.event){
       p.sources.push(x.event.source);
       p.events[x.event.source]=historicalEvent(x.event,day)||{source:x.event.source,day};
