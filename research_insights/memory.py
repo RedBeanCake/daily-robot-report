@@ -60,6 +60,7 @@ class Paper:
     tags: tuple = ()
     dates: dict = field(default_factory=dict)
     eligible: bool = False
+    screening: tuple = ()
 
     @property
     def key(self):
@@ -78,7 +79,7 @@ class Paper:
     def fingerprint(self):
         # Observations and heat may change daily without affecting scientific content.
         return digest([self.key, self.title, self.abstract, self.report, self.protocol,
-                       self.partial, self.l1, self.brief])
+                       self.partial, self.l1, self.brief, self.screening])
 
     def report_body(self, site):
         if not self.report:
@@ -103,8 +104,7 @@ def load(site, root):
         details = {(r['id'], r.get('version')): r.get('l1') or {}
                    for r in read(site, f'library/records/{day}.json')}
         flags = root / f'library/records/{day}.json'
-        backfill = {r['id'] for r in read(root, flags.relative_to(root))
-                    if r.get('backfill_only')} if flags.is_file() else set()
+        records = {(r['id'], r.get('version')): r for r in read(root, flags.relative_to(root))} if flags.is_file() else {}
         for row in read(site, f'library/days/{day}.json'):
             if not valid(row) or row.get('date') != day:
                 continue
@@ -116,21 +116,30 @@ def load(site, root):
                 path = f'data/arxiv/{archive}.json'
                 archives[archive] = {(r['id'], r.get('version')): r for r in read(root, path)['papers']}
             source = archives[archive].get((pid, version), {})
-            if source.get('title') != row['title']:
+            record = records.get((pid, version), {})
+            hashes = record.get('content_hashes') or {}
+            abstract_hash = sha256(text(source.get('abstract')).encode()).hexdigest()
+            title_hash = sha256(row['title'].encode()).hexdigest()
+            if (source.get('title') != row['title'] or hashes.get('abstract_sha256', abstract_hash) != abstract_hash
+                    or hashes.get('title_sha256', title_hash) != title_hash):
                 source = {}
             when = {'首次提交': stamp(source.get('submitted_at')), '公告': day,
                     '版本更新': stamp(source.get('updated_at')), '归档采集': stamp(source.get('collected_at'))}
             eligible = (version == 1 and day == archive == source.get('announcement_date')
-                        and pid not in backfill and source.get('announcement_type') in ('new', 'cross')
+                        and not record.get('backfill_only') and source.get('announcement_type') in ('new', 'cross')
                         and when['归档采集'][:10] == day and bool(when['首次提交'])
                         and when['首次提交'][:10] <= day and bool(when['版本更新'])
                         and when['版本更新'][:10] <= day)
             l1 = details.get((pid, version), {})
+            initial = record.get('l1') or {}
+            screening = ()
+            if initial.get('contribution') == l1.get('contribution'):
+                screening = (initial.get('model'), initial.get('prompt_version'))
             papers[pid] = Paper(pid, version, row['title'], text(source.get('abstract')),
                                 text(row.get('title_zh')), day, text(l1.get('contribution')),
                                 report=text(row.get('report')), protocol=text(row.get('protocol')),
                                 partial=row.get('status') == 'partial', tags=tuple(row.get('tags') or ()),
-                                dates={k: v for k, v in when.items() if v}, eligible=eligible)
+                                dates={k: v for k, v in when.items() if v}, eligible=eligible, screening=screening)
     for d in sorted(index.get('external_days', [])):
         day = date.fromisoformat(d).isoformat()
         for item in read(site, f'library/external/{day}.json'):
@@ -203,7 +212,7 @@ def extract(p, site):
         locator = '阅读报告 · 研究问题、核心思路、训练设置与实验结果' if p.protocol else '阅读报告 · 正文对应小节'
     elif p.brief or p.l1:
         source, locator = ('外部速览', '论文库 · 中文速览') if p.brief else ('L1 初筛', '论文库 · 初筛贡献')
-        fields['method'] = p.brief or p.l1
+        fields['summary'] = p.brief or p.l1
     else:
         source, locator = ('作者摘要', 'arXiv · Abstract') if p.abstract else ('题录', '')
     return dict(fields, source=source, locator=locator, report=p.report)

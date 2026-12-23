@@ -301,8 +301,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--insights-cache', type=Path, help='Optional SQLite cache outside the repo and site')
-    parser.add_argument('--skip-insights', action='store_true')
-    parser.add_argument('--require-insights', action='store_true', help='Fail if the optional research layer fails')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--skip-insights', action='store_true')
+    mode.add_argument('--require-insights', action='store_true', help='Fail if the optional research layer fails')
     args = parser.parse_args()
     prepare(Path.cwd(), args.output)
     if not args.skip_insights:

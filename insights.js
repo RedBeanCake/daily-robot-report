@@ -268,6 +268,11 @@ function showWeek(week, topic) {
     }
     const next = el('details', 'more', el('summary', '', '验证边界与追踪问题'));
     if (item.caution) next.append(el('p', '', item.caution));
+    if (item.evidence) {
+      for (const [i,sentence] of item.evidence.entries()) {
+        next.append(el('strong', '', i === 0 ? '本期摘要原句' : '此前摘要原句'), el('blockquote', '', sentence));
+      }
+    }
     if (item.followup) next.append(el('p', '', el('strong', '', '建议追踪　'), item.followup));
     article.append(compare(a.id, b.id, '查看方法与实验 →'));
     if (next.childElementCount > 1) article.append(next);
@@ -280,6 +285,7 @@ function record(p, d) {
   const box = el('div', 'record', el('div', 'meta', p.level, ...topicsFor(p)));
   box.append(refs(p, d));
   if (d?.source) box.append(el('div', 'source', '内容来源 · ' + d.source));
+  if (d?.protocol && d.source?.startsWith('L2')) box.append(el('div', 'locator', '报告协议 · ' + d.protocol));
   if (d?.locator) box.append(el('p', 'locator', d.locator));
   const quotes = new Map();
   if (d?.quote) quotes.set(d.quote, []);
@@ -291,7 +297,7 @@ function record(p, d) {
   if (quotes.size) {
     const excerpt = el('details', 'more', el('summary', '', '作者摘要原文节选'));
     for (const [sentence,routes] of quotes) {
-      if (routes.length) excerpt.append(el('div', 'source', '路线线索 · ' + routes.join('、')));
+      if (routes.length) excerpt.append(el('div', 'source', '分析线索 · ' + routes.join('、')));
       excerpt.append(el('blockquote', '', sentence));
     }
     box.append(excerpt);
@@ -306,7 +312,7 @@ function record(p, d) {
 }
 const fields = [
   ['研究问题', (p,d) => d?.question], ['路线推断', p => p.routes.join(' · ')],
-  ['核心方法', (p,d) => d?.method], ['训练数据', (p,d) => d?.training],
+  ['初筛或速览', (p,d) => d?.summary], ['核心方法', (p,d) => d?.method], ['训练数据', (p,d) => d?.training],
   ['摘要提及的数据与基准', p => p.benchmarks.join(' · ')], ['实验与报告结果', (p,d) => d?.evaluation],
   ['局限与待核实项', (p,d) => d?.limitations]
 ];

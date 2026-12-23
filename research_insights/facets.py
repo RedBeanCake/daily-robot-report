@@ -39,7 +39,8 @@ SETTINGS = {
     '具身导航': r'navigat|wayfinding|object goal',
     '人形运动': r'humanoid|biped|whole body',
     '足式移动': r'locomotion|quadruped|legged robot',
-    '自动驾驶': r'autonomous driv|driving polic|traffic scenario',
+    '手术操作': r'surgical|surgery',
+    '自动驾驶': r'driving vision language|autonomous driv|driving polic|traffic scenario',
     '灵巧手': r'dexterous|in hand|multi finger',
     '人类姿态': r'human pose|human motion|body pose|body motion|full body|human bod|hand pose',
     '第一视角': r'egocentric|first person',
@@ -47,7 +48,7 @@ SETTINGS = {
     '语言智能体': r'language agents?|llm agents?|agentic llm|tool use|tool calling',
 }
 ASPECTS = {
-    '视觉令牌压缩': r'(?:tokens?|visual).{0,32}(?:prun|sparsif|compression|reduction)|prun.{0,28}(?:visual|token)',
+    '视觉令牌压缩': r'visual token pruner|prun.{0,45}tokens? to drop|(?:tokens?|visual).{0,32}(?:prun|sparsif|compression|reduction)|prun.{0,28}(?:visual|token)',
     '记忆写入': r'memory updates?|update.{0,24}memor|write.{0,25}memor|memor.{0,15}writ|memory with a fixed|memory module',
     '目标条件规划': r'goal conditioned|goal reaching|visual planning|planning horizon|model predictive control|action sequences?.{0,25}plann',
     '执行反馈': r'execution feedback|replann|re planning|closed loop planning|planning budget|stalled|early stopping',
@@ -57,13 +58,14 @@ ASPECTS = {
     '潜空间预测': r'future dynamics directly in|latent world|jepa|latent (?:state|dynamics|prediction|representation)|predict.{0,20}(?:semantic|future feature|latent)',
     '联合建模': r'joint (?:distribution|generat|predict|model).{0,80}(?:action|video)|jointly (?:predict|generate|denoise|model).{0,65}(?:video|observations|frames|visual).{0,45}actions?|joint video (?:and )?action|video and action (?:jointly|together)|video action (?:generation|prediction)',
     '视动空间编码': r'action panel|visual action (?:map|representation)|canonical (?:coordinate|body) map|body.{0,30}(?:map|image).{0,40}representation|actions? as pixels|pixel aligned.{0,45}action',
-    '姿态恢复': r'pose (?:recovery|reconstruction|estimat)|(?:reconstruct|recover|estimat|predict).{0,35}(?:body pose|body motion|full body|human pose)|motion capture|body tracking',
+    '姿态恢复': r'pose (?:recovery|reconstruction|estimat)|(?:reconstruct|recover|estimat|predict).{0,35}(?:body pose|body motion|full body|human pose)|motion capture from|body tracking|recover.{0,35}camera and body',
     '触觉融合': r'tactile|visuotactile|visuo tactile',
     '策略蒸馏': r'distill.{0,46}(?:polic|action|world|video)|(?:polic|action|world|video).{0,45}(?:distill|teacher)|training time teacher',
-    '自适应执行长度': r'execution horizons?|action prefix|how many actions|when to observe',
-    '动作起点分布': r'flow initialization|initial noise|noise initialization|source distribution|gaussian source|action initialization',
+    '自适应执行长度': r'execution horizons?|execution prefix|how many actions|when to observe',
+    '动作起点分布': r'action structured prior|flow initialization|initial noise|noise initialization|source distribution|gaussian source|action initialization',
+    '模拟失败保真': r'false success|failure fidel|simulate robot action failures|imagined (?:success|failure)',
     '异步控制': r'asynchronous|execution horizon|action chunking|action horizon|inference delay',
-    '少步生成': r'one step|single step|few step|one pass|single forward pass|denoising steps|sampling steps|without denoising',
+    '少步生成': r'one step|single step|few step|one pass|single forward pass|without denoising',
     '仿真迁移': r'sim to real|sim2real|simulation to real|real to sim',
     '跨本体迁移': r'cross embodiment|embodiment transfer|across embodiments',
     '人类示范迁移': r'human demonstration|human videos?|egocentric (?:human )?videos?',
@@ -86,7 +88,7 @@ def normalize(s):
 def classify(title, abstract):
     """Return route hypotheses with abstract support, even for an untitled variant."""
     if not abstract:
-        return [], [], [], {}, ''
+        return [], [], [], {}, '', {}
     sentences = re.split(r'(?<=[.?!])\s+(?=[A-Z])', abstract)
     lines = [normalize(line) for line in sentences]
     a, t = normalize(abstract), normalize(title)
@@ -94,6 +96,10 @@ def classify(title, abstract):
     aspects = [k for k, pat in ASPECTS.items() if re.search(pat, a)]
     ben = [b for b in BENCH if re.search(r'\b' + normalize(b) +
            (r'(?! plus| belt)' if b == 'LIBERO' else r'(?: 2|2)?' if b == 'RoboTwin' else '') + r'\b', a)]
+    # Skill/text compression and generic token counts are not visual evidence.
+    if '视觉令牌压缩' in aspects and not re.search(
+            r'visual tokens?|image tokens?|visual tokenization|patch token|tokens? (?:in|of) (?:a |the )?image', a):
+        aspects.remove('视觉令牌压缩')
     support = {}
 
     def strength(line):
@@ -121,14 +127,14 @@ def classify(title, abstract):
                        r'\b(?:no|without|avoid|eliminates?|unlike|rather than|prior|existing)\b.{0,95}(?:distill|teacher)|teacher forcing')
     if not teacher and '策略蒸馏' in aspects:
         aspects.remove('策略蒸馏')
-    memory = evidence(r'memor(?:y|ies)|history aware|historical observations|episodic|persistent (?:task|world)',
+    memory = evidence(r'state evolution|memory updates?|memor(?:y|ies)|history aware|historical observations|episodic|persistent (?:task|world)',
                       r'memory free|memory (?:cost|usage|footprint|overhead|bandwidth)|without (?:any )?memory|gpu memory')
     if not memory and '记忆与消歧' in aspects:
         aspects.remove('记忆与消歧')
     joint = evidence(r'joint (?:distribution|prediction|generation).{0,48}(?:observations|frames|video).{0,42}actions?|'
                      r'jointly (?:predicts|generates|denoises|predicting|generating).{0,60}(?:videos?|frames|observations).{0,45}actions?|'
                      r'(?:condition|generate|unify|model).{0,28}video action generation',
-                     r'^(?:existing|recent|most|current|prior|previous|world action models)|without.{0,20}(?:video|joint)')
+                     r'^(?:existing|recent|most|current|prior|previous|world action models)|decodes? robot actions? solely|without.{0,20}(?:video|joint)')
     if not joint and '联合建模' in aspects:
         aspects.remove('联合建模')
 
@@ -156,24 +162,31 @@ def classify(title, abstract):
             support['训练期教师与蒸馏'] = teacher
         add('动作去噪提速', wam and has('少步生成') and re.search('denois|one step|single step|few step|flow initialization', t)
             and re.search('action|inference|latency', a), ASPECTS['少步生成'])
-        if memory and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|tempor', t):
+        if memory and 'benchmark' not in t and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|tempor', t):
             support['策略的历史状态'] = memory
-    if robot and memory and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|episodic|past', t):
+    if robot and memory and 'benchmark' not in t and has('记忆与消歧') and re.search('memor|history|persistent|recall|cache|episodic|past', t):
         if has('具身导航'):
             support['导航轨迹与空间线索'] = memory
         elif has('机器人操作', '灵巧手'):
             support['操作中的状态保持'] = memory
     if vla and robot:
-        add('视觉令牌筛选', has('视觉令牌压缩') and re.search('prun|token|spars|compress', t), ASPECTS['视觉令牌压缩'])
-        add('动作采样加速', has('少步生成') and re.search('denois|one pass|one step|few step|sampling', t),
+        add('视觉令牌筛选', has('视觉令牌压缩') and re.search('prun|token|spars|compress', t) and not has('自动驾驶'), ASPECTS['视觉令牌压缩'])
+        add('动作采样加速', has('少步生成') and re.search('without denoising|one pass|one step|few step|fast sampling|single step', t),
             ASPECTS['少步生成'])
         add('动态环境下的时延评测', 'benchmark' in t and re.search('in motion|moving|dynamic', a),
             r'latency|asynchronous|inference time')
         add('执行节奏与反馈', re.search('execution horizon|asynchronous|real time|feedback', t),
             r'execution horizon|asynchronous inference|asynchronous execution|asynchronous control|asynchronous action')
+    if not re.search('world model|simulat|imagined', a) and '模拟失败保真' in aspects:
+        aspects.remove('模拟失败保真')
+    if '动作起点分布' in aspects and (not has('机器人操作', '具身策略', '自动驾驶')
+                                     or not re.search('flow|generative polic|diffusion', a)):
+        aspects.remove('动作起点分布')
+    cues = {k: line for k in aspects if (line := evidence(ASPECTS[k]))}
+    aspects = list(cues)
     quote = sentences[max(range(len(lines)), key=lambda i: strength(lines[i]) +
                           min(3, sum(bool(re.search(ASPECTS[k], lines[i])) for k in aspects)))]
-    return settings, aspects, ben, support, quote
+    return settings, aspects, ben, support, quote, cues
 
 
 STOP = set("""the for that are was and from this these those how with can have has into than but their when using
@@ -194,7 +207,8 @@ def keywords(s):
 
 
 def features(p):
-    settings, aspects, benchmarks, support, quote = classify(p.title, p.abstract)
+    settings, aspects, benchmarks, support, quote, cues = classify(p.title, p.abstract)
     terms = Counter(keywords(p.title) * 3 + keywords(p.abstract))
-    return dict(settings=settings, aspects=aspects, benchmarks=benchmarks, routes=list(support), support=support,
+
+    return dict(cues=cues, settings=settings, aspects=aspects, benchmarks=benchmarks, routes=list(support), support=support,
                 terms=dict(terms.most_common(90)), quote=quote)

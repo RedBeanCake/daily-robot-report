@@ -57,7 +57,7 @@ def topics_for(facts, papers, book, notes):
     return topics
 
 
-def weekly(days, papers, pairs, facts, links):
+def weekly(days, papers, pairs, facts, retrieve):
     """A retrospective by announcement, never a replay of ratings or historical knowledge."""
     if not days:
         return []
@@ -68,6 +68,8 @@ def weekly(days, papers, pairs, facts, links):
         stop = end.isoformat()
         coverage = sum(start <= d <= stop for d in days)
         current = {k for k, p in papers.items() if p.eligible and start <= p.date <= stop}
+        if weeks and coverage < 2:
+            break
         items, seen = [], set()
         for pair in pairs:
             a, b = pair['a'], pair['b']
@@ -78,28 +80,32 @@ def weekly(days, papers, pairs, facts, links):
                               caution=pair['caution'], followup=pair['followup']))
             seen.update((a, b))
         # Provide new, evidence-linked reading leads when editorial coverage is sparse.
+        # Restrict even the candidate frequencies and competing neighbors to the cutoff.
+        eligible = {k: facts[k] for k, p in papers.items() if p.eligible and p.date <= stop}
+        links = retrieve(eligible) if coverage >= 2 and current else {}
         used = set()
+        target = max(6, len(items) + 2)
         for a in sorted(current, key=lambda k: (papers[k].date, k), reverse=True):
-            if len(items) >= 6 or a in seen or not papers[a].report:
+            if len(items) >= target or a in seen:
                 continue
             for link in links.get(a, []):
                 b = link['id']
-                if (b in seen or not papers[b].eligible or papers[b].date >= start or not papers[b].report):
+                if b in seen or papers[b].date >= start:
                     continue
-                route = next((r for r in facts[a]['routes'] if r in facts[b]['routes'] and r not in used), None)
-                if not route:
+                route = link['cue']
+                if route not in ROUTES or route in used:
                     continue
-                _, mechanism, limit = ROUTES[route]
-                items.append(dict(a=a, b=b, title=route + ' · 对读线索',
-                                  change=mechanism + '可对照这篇新作与窗口前的工作，检查方法与实验条件。',
-                                  caution=link['caution'], followup=limit))
+                _, _, limit = ROUTES[route]
+                items.append(dict(a=a, b=b, title=route + ' · 对读线索', change=link['reason'],
+                                  caution=link['caution'], followup=limit,
+                                  evidence=[facts[k]['support'][route] for k in (a, b)]))
                 seen.update((a, b))
                 used.add(route)
                 break
         caption = (f'按公告日回看，7 天内有 {coverage} 个公告日，{len(current)} 篇符合时间条件。'
-                   '仅选当日采集的主库初版，剔除已知补录。使用当前可读证据，未还原当时网页。'
+                   '仅选公告当天采集的主库初版，排除仍标记为回填的记录。精读与报告取自当前版本。'
                    '覆盖与筛选存在差异，无法判断领域热度。')
-        weeks.append(dict(start=start, end=stop, coverage=caption, items=items))
+        weeks.append(dict(start=start, end=stop, coverage=caption, items=items if coverage >= 2 else []))
         end -= timedelta(days=7)
     return weeks
 
@@ -114,22 +120,27 @@ def analyze(papers, site, cache):
         facts[pid] = x
         details[pid] = dict(fields, dates=p.dates, quote=x['quote'], support=x['support'])
         keys[pid] = key
-    edges = {}
-    for a, b in sorted(set(candidates(facts))):
-        key = digest([pair_rev, keys[a], keys[b]])
-        edge = cache.fetch('pair', key, lambda: compare(facts[a], facts[b]))
-        if edge:
-            edges[a, b] = edge
-    return facts, details, select(edges)
+
+    def retrieve(pool):
+        edges = {}
+        for a, b in sorted(set(candidates(pool))):
+            key = digest([pair_rev, keys[a], keys[b]])
+            edge = cache.fetch('pair', key, lambda: compare(pool[a], pool[b]))
+            if edge:
+                edges[a, b] = edge
+        return select(edges)
+
+    return facts, details, retrieve
 
 
 def project(site, root, out, cache):
     papers, days = load(site, root)
-    facts, details, links = analyze(papers, site, cache)
+    facts, details, retrieve = analyze(papers, site, cache)
+    links = retrieve(facts)
     book = read(root, 'research_insights/reading.json')
     notes, pairs = annotations(book, papers)
     topics = topics_for(facts, papers, book, notes)
-    weeks = weekly(days, papers, pairs, facts, links)
+    weeks = weekly(days, papers, pairs, facts, retrieve)
     shards = defaultdict(dict)
     summaries = {}
     for pid, p in papers.items():
@@ -139,9 +150,14 @@ def project(site, root, out, cache):
         summaries[pid] = dict(id=pid, version=p.version, title=p.title, title_zh=p.title_zh, date=p.date,
                               reader=p.reader, level=p.level, topics=parents, routes=routes, benchmarks=x['benchmarks'])
         fields = details[pid]
+        fields['protocol'] = p.protocol if p.protocol == 'ohana-v61' else ''
         if pid in notes:
             fields.update(notes[pid], source='精读笔记 · 原文方法与实验，含分析判断')
         fields['relations'] = links.get(pid, [])
+        for link in fields['relations']:
+            cue = link['cue']
+            if sentence := x['cues'].get(cue):
+                fields['support'].setdefault(cue, sentence)
         shards[sha256(pid.encode()).hexdigest()[:2]][pid] = fields
     out.mkdir()
     for prefix, group in shards.items():
