@@ -14,25 +14,27 @@ def verify(browser, url, out):
     page.goto(url, wait_until="networkidle")
     f = page.locator
     counts = f("#sources span")
-    expected = ["64（300）", "46（113）", "24（160）", "8（48）", "36（186）", "9（47）"]
+    f("#libraryMode").click()
+    expected = [("64","300"), ("46","113"), ("24","160"), ("8","48"), ("36","186"), ("9","47")]
 
     for day in range(14, 19):
         f("#date").select_option(f"2026-12-{day}")
         expect(f("#count")).not_to_have_text("…")
-        expect(counts.last).to_have_text(["34（68）","40（92）","40（92）","25（70）","9（47）"][day-14])
+        expect(counts.last).to_have_text(["68","92","92","70","47"][day-14])
         print(day, counts.all_text_contents())
-    expect(counts).to_have_text(expected)
+    expect(counts).to_have_text(["64","46","160","48","186","47"])
     expect(f("#count")).to_have_text("64")
     page.screenshot(path=out / f"{name}-desktop.png")
     for key, pair in zip(["all","arxiv","fresh","hf","hot","radar"], expected):
         f(f'[data-source="{key}"]').click()
         for level in ["all","l1","l2","brief","all"]:
             f(f'[data-level="{level}"]').click()
-            expect(counts).to_have_text(expected)
+            if level in ("all","l2"):
+                expect(counts).to_have_text([x[int(level=="all")] for x in expected])
             selected = f(f'[data-level="{level}"] span').inner_text()
             expect(f("#count")).to_have_text(selected)
             if level in ("all","l2"):
-                assert selected == pair[:-1].split("（")[int(level=="all")]
+                assert selected == pair[int(level=="all")]
     page.screenshot(path=out / f"{name}-radar.png")
     first = f(".item").first.get_attribute("data-id")
     f("#search").fill(first.split("v")[0])

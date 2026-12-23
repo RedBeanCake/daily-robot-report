@@ -70,6 +70,23 @@ def public_records(rows):
     return [{**fields(p, ("id", "version")), "l1": fields(p.get("l1") or {}, keys)} for p in rows]
 
 
+def digest_sections(markdown):
+    """Extract only visible sections from an already validated public report."""
+    sections = {}
+    field = None
+    names = {"研究问题": "question", "核心思路": "idea", "**Task**": "question",
+             "**Motivation**": "question", "**Core Idea**": "idea"}
+    for line in markdown.splitlines():
+        line = line.strip()
+        if line.startswith("<details"):
+            break
+        if line.startswith("#") or re.fullmatch(r"\*\*[^*]+\*\*", line):
+            field = names.get(line.lstrip("# "))
+        elif field and line:
+            sections.setdefault(field, []).append(line.removeprefix("- "))
+    return sections
+
+
 def historical_rating(text):
     """Only explicit, unambiguous scores from the full-paper review are eligible."""
     marker = "<summary>R/T 评分依据与证据</summary>"
@@ -193,6 +210,7 @@ def prepare(root, output):
         index = f"library/days/{date}.json"
         rows = json.loads((output / index).read_bytes())
         changed = False
+        digest = {}
         for row in rows:
             report = row.get("report")
             if not report:
@@ -206,12 +224,16 @@ def prepare(root, output):
                     row["status"] = "report_invalid"
                     changed = True
                     continue
+                if sections := digest_sections(body.decode()):
+                    digest[report] = sections
             if not row.get("id") or not row.get("version") or row.get("protocol") or row.get("fulltext_rt"):
                 continue
             scores = historical_rating(body.decode())
             if scores:
                 row["fulltext_rt"] = scores
                 changed = True
+        if digest:
+            write(f"library/digest/{date}.json", digest)
         if changed:
             write(index, rows)
 

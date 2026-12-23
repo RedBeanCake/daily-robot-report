@@ -69,9 +69,9 @@ def limits_hash():
     return sha256(path.read_bytes()).hexdigest()
 
 
-def retry_key(metadata):
+def retry_key(metadata, prompt=ext.PROMPT):
     # Reconsider a context rejection if either the input or the model limits change.
-    return ext.digest([ext.binding(metadata), limits_hash()])
+    return ext.digest([ext.binding(metadata, prompt), limits_hash()])
 
 
 def needs_brief(row, cache):
@@ -91,7 +91,7 @@ def pending(rows, cache, account):
         day = last.get(pid)
         if day:
             old = account.state[day][pid]
-            if old.get("retry_key") == retry_key(m):
+            if old.get("retry_key") in (retry_key(m), retry_key(m, ext.LEGACY_PROMPT)):
                 status = old["status"]
                 if status in {"context_limit", "size_limit"}:
                     continue

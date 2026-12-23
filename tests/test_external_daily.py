@@ -61,7 +61,7 @@ class Daily(TestCase):
         self.assertEqual(len(list(ext.events(state["papers"][pid]))), 4)
         m = row(1)["external"]["metadata"]
         fields = dict(brief="中文", title_zh="标题", body_sha256="a"*64)
-        cache = {ext.binding(m):dict(fields,checksum=ext.digest(fields))}
+        cache = {ext.binding(m, ext.LEGACY_PROMPT):dict(fields,checksum=ext.digest(fields))}
         self.assertFalse(daily.pending([row(1)],cache,self.today))
         self.assertEqual(daily.pending([row(1,2)],cache,self.today),[row(1,2)])
 

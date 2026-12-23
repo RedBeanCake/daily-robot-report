@@ -65,6 +65,7 @@ const labels={task:'研究任务',motivation:'研究动机',challenge:'技术挑
   benchmark:'评测基准',baselines:'对比方法',results:'实验结果',inspiration:'科研启发',limitations:'局限性'};
 const defaults={source:'all',view:'all',days:null,level:null,linkLevel:null,topic:'',tag:''};
 const state={...defaults};
+let browsing=false, inIssue=false;
 // Preserve marks created before the Ohana rebrand.
 const storageKey='robot-papers:'+location.pathname.replace(/index\.html$/,'');
 let marks={};
@@ -120,15 +121,22 @@ function load(url,raw=false) {
 }
 let dates=[], papers=[], filtered=[], selected=null, legacy=false, currentLoad=0, currentRead=0;
 const pid=p=>p.version?p.id+'v'+p.version:p.id;
+const localDay=()=>new Date().toLocaleDateString('sv-SE');
+const todaySaved=id=>marks[id]?.saved && marks[id].savedDay===localDay();
+function updateToday(){
+  $('#today span').textContent=Object.keys(marks).filter(todaySaved).length;
+}
 const read=p=>!!marks[p.id]?.read && marks[p.id].read===pid(p);
 const saved=p=>!!marks[p.id]?.saved;
 const tags=p=>[...new Set([p.topic,...p.tags].filter(Boolean))];
 function save(p,field){
   const record=marks[p.id]??={};
   record[field]=field==='read'?(read(p)?null:pid(p)):!saved(p);
+  if(field==='saved')record.savedDay=record.saved?localDay():null;
+  updateToday();
   try {localStorage.setItem(storageKey,JSON.stringify(marks));}
   catch {$('#local').textContent='仅在本次访问中保留阅读记录';}
-  filter();
+  if(!browsing||state.view==='saved')filter();
 }
 function updateButtons() {
   const on=!!selected;
@@ -156,7 +164,7 @@ function eventLabel(e){
   return 'Radar 加入 '+e.day+(e.rating==null?'':' · 评分 '+e.rating);
 }
 function displayDay(p){
-  if(state.source==='fresh')return p.discovered.slice(0,10);
+  if(!inIssue&&state.source==='fresh')return p.discovered.slice(0,10);
   return p.events?.[state.source]?.day||p.rangeDay||p.date;
 }
 // Membership follows the platform day. Dynamic fields belong to one UTC snapshot.
@@ -207,6 +215,7 @@ async function addExternal(byId,days){
       if(!raw&&!extra.discoveryOnly){
         if(paper?.date===day){
           paper.brief=extra.brief;
+          paper.brief_sections=extra.brief_sections;
           paper.title_zh ||= extra.title_zh;
         }
         continue;
@@ -237,6 +246,7 @@ async function addExternal(byId,days){
       if(extra.checkVersion)paper.checkVersion=true;
       paper.title_zh ||= extra.title_zh;
       paper.brief=extra.brief;
+      paper.brief_sections=extra.brief_sections;
     }
   }
 }
@@ -326,8 +336,7 @@ function priorityGroup(p,rating){
   if(!rating||rating.excluded)return 2;
   return rating.r>=4&&rating.t>=4?0:1;
 }
-function rank(a,b){
-  const mode=$('#sort').value;
+function rank(a,b,mode=$('#sort').value){
   if(mode==='native'&&externalSource()){
     if(state.source==='fresh')return b.discovered.localeCompare(a.discovered)||a.id.localeCompare(b.id);
     const x=a.events[state.source], y=b.events[state.source];
@@ -344,13 +353,14 @@ function rank(a,b){
     mode==='heat'?heat:mode==='tr'?t:r;
   return primary||r||t||(b.score||0)-(a.score||0)||heat||Number(!!b.code)-Number(!!a.code);
 }
-const views={all:()=>true,read,unread:p=>!read(p),saved};
+const views={today:p=>todaySaved(p.id),all:()=>true,read,unread:p=>!read(p),saved};
 const levelNames={brief:'仅中文速览',l2:'全文论文',l1:'相关论文',all:'全部论文'};
 function levelOf(p){
   if(p.report)return 'l2';
   return ['A','B'].includes(p.category)&&p.status!=='screen_pending'?'l1':'all';
 }
 function currentLevel(view,source=state.source){
+  if(inIssue||view==='today')return state.level||'all';
   if(state.level)return state.level;
   if(externalSource(source))return 'all';
   if(search.value.trim()||view==='saved'||view==='read')return 'all';
@@ -366,6 +376,7 @@ const facets={
   source:(p,value)=>{
     if(value==='radar')return Boolean(p.rollingRadar||p.events?.radar);
     if(p.radarOnly)return false;
+    if(inIssue&&value==='fresh')return Boolean(p.origins);
     if(value==='fresh')return state.days===null?p.discovered?.slice(0,10)===dates[0]:p.firstSeenInRange;
     if(value==='hot'&&state.days===null&&latestHotAt)return p.events?.hot?.at===latestHotAt;
     return value==='all'||p.sources.includes(value);
@@ -389,18 +400,19 @@ function inSource(p,source){
     row.events={...p.events,radar:event};
     row.sources=[...new Set([...p.sources,'radar'])];
   }
-  if(mismatch)Object.assign(row,{checkVersion:true,report:null,brief:null,fulltext_rt:null});
+  if(mismatch)Object.assign(row,{checkVersion:true,report:null,brief:null,brief_sections:null,fulltext_rt:null});
   return row;
 }
 function sourceCounts(subset,filters){
-  const pool=subset.filter(p=>facets.topic(p,filters.topic)&&facets.view(p,filters.view));
+  // Match the target view, including its implicit level and version checks.
   for(const button of $$('#sources [data-source]')){
     const source=button.dataset.source;
-    const rows=pool.filter(p=>facets.source(p,source));
-    const n=rows.filter(p=>inSource(p,source).report).length;
+    const level=currentLevel(filters.view,source);
+    const target={...filters,source,level};
+    const count=subset.filter(p=>facets.source(p,source)&&matches(inSource(p,source),target,'source')).length;
     const field=button.querySelector('span');
-    field.replaceChildren(el('strong','',String(n)),'（'+rows.length+'）');
-    field.title='有效精讲 '+n+' 篇，全部 '+rows.length+' 篇';
+    field.textContent=count;
+    field.title=levelNames[level]+' · '+count+' 篇';
   }
 }
 function sourceNote(){
@@ -409,6 +421,9 @@ function sourceNote(){
   const newest=radar.map(e=>e.day).sort().pop();
   const stamp=check.radar&&Date.parse(check.at)<Date.parse(end)+86400000&&check.at||radar.map(e=>e.at).filter(Boolean).sort().pop();
   const notes=[];
+  if(state.source==='fresh')notes.push('按 Ohana 首次发现日期');
+  if(!state.level&&currentLevel(state.view,'all')!==currentLevel(state.view,'hf'))
+    notes.push('主库默认看 L2，外部默认看全部');
   if(singleDay())notes.push('Radar 单列近7日精选');
   if(state.days===null)notes.push('外部新增、Hot 仅计最新');
   if(state.source==='radar'){
@@ -429,6 +444,8 @@ function sourceNote(){
 }
 let queryId=0;
 async function filter(preferred,reset=false) {
+  $('#today').classList.toggle("active",state.view==="today");
+  $('#libraryMode').classList.toggle("active",!browsing&&state.view!=="today");
   const q=++queryId;
   const filters={...state,days:rangeDays(),level:currentLevel(state.view)};
 
@@ -441,7 +458,7 @@ async function filter(preferred,reset=false) {
   }
   const [scope,title]=sources[state.source];
   const latest=state.days===null&&['fresh','hot'].includes(state.source);
-  $('#scope').textContent=scope;
+  $('#scope').textContent=inIssue?'每日速读 · '+issue.value:scope;
   if(latest)$('#scope').textContent+=' · '+(state.source==='fresh'?dates[0]:latestHot||'暂无观测');
   const pending=$('#pendingExternal');
   pending.hidden=!externalSource()||!pending.textContent;
@@ -473,7 +490,8 @@ async function filter(preferred,reset=false) {
     subset=subset.filter(p=>hits.has(p));
   }
   sourceCounts(subset,filters);
-  sourceNote();
+  if(inIssue)$('#sourceNote').textContent='各平台可能重叠，合计已去重。';
+  else sourceNote();
   subset=subset.filter(p=>facets.source(p,state.source)).map(p=>inSource(p,state.source));
   for(const [name,match] of Object.entries(facets)){
     if(name==='source')continue;
@@ -492,6 +510,12 @@ async function filter(preferred,reset=false) {
   }
   filtered=subset.filter(p=>matches(p,filters)).sort(rank);
   $('#count').textContent=filtered.length;
+  if(inIssue){
+    filtered.sort((a,b)=>a.issueIndex-b.issueIndex);
+    $('#listTitle').textContent='本期速读';
+    if(browsing){renderStories(reset);return;}
+  }
+  if(state.view==='today')$('#listTitle').textContent='今日收藏';
   const prior=selected;
   selected=preferred ? filtered.find(p=>pid(p)===preferred) : !reset && filtered.find(p=>p===prior);
   if(!preferred)selected ||= filtered[0];
@@ -609,7 +633,7 @@ function card(p){
 function url(p){
   const result=new URL(location.pathname,location.href);
   result.searchParams.set('date',state.source==='radar'&&singleDay()?dateRange()[0]:displayDay(p));
-  if(externalSource())result.searchParams.set('source',state.source);
+  if(externalSource()&&!(inIssue&&state.source==='fresh'))result.searchParams.set('source',state.source);
   result.searchParams.set('paper',pid(p));
   return result;
 }
@@ -773,7 +797,8 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
+    if(p.brief_sections&&!p.checkVersion)renderBrief(info,p);
+    else if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
     else if(p.externalOnly){
       info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
       addAbstract(info,p);
@@ -829,6 +854,7 @@ function reset(){
   sourceMode('all');
 }
 async function navigate(){
+  setMode(false,false);
   const params=new URLSearchParams(location.search);
   const day=params.get('date');
   reset();
@@ -849,13 +875,14 @@ $('#share').onclick=async()=>{
 $('#filter').onclick=()=>document.body.classList.add('filtering');
 $('#close').onclick=()=>document.body.classList.remove('filtering');
 $('#back').onclick=back;
-$('#reset').onclick=$('#clear').onclick=()=>{back();reset();$('#date').value='';refresh();};
+$('#reset').onclick=$('#clear').onclick=()=>{if(inIssue){reset();openIssue();return;}back();reset();$('#date').value='';refresh();};
 $('#sort').onchange=()=>filter(undefined,true);
 $('#tag').onchange=e=>{state.tag=e.target.value;filter();};
 $('#date').onchange=e=>{state.days=e.target.value?0:defaults.days;refresh();};
 let delay;
 search.oninput=()=>{back();clearTimeout(delay);delay=setTimeout(()=>filter(undefined,true),180);};
 document.onkeydown=e=>{
+
   if(e.key==='/'&&e.target!==search){e.preventDefault();search.focus();}
   if(e.key==='Escape')document.body.classList.remove('filtering');
 };
@@ -864,7 +891,8 @@ for(const name of ['days',...Object.keys(facets)]){
     if(name==='days'){
       state.days=b.dataset.days==='all'?'all':Number(b.dataset.days);$('#date').value='';refresh();
     }else{
-      if(name==='source')sourceMode(b.dataset.source);
+      if(name==='source'&&inIssue)state.source=b.dataset.source;
+      else if(name==='source')sourceMode(b.dataset.source);
       else state[name]=b.dataset[name];
       if(name==='view'&&state.view==='saved'&&allBookmarks()){
         state.days='all';
@@ -876,7 +904,7 @@ for(const name of ['days',...Object.keys(facets)]){
 const searchHint=search.placeholder;
 function adaptLayout(){
   search.placeholder=mobile.matches?'搜索论文':searchHint;
-  if(!mobile.matches&&selected)show(selected);
+  if(!browsing&&!mobile.matches&&selected)show(selected);
 }
 mobile.onchange=adaptLayout;
 adaptLayout();
@@ -897,7 +925,12 @@ async function init(){
   if(!dates.length)throw Error();
   for(const d of dates)$('#date').add(new Option(d,d));
   $('#update').textContent='最近更新  '+dates[0];
-  await navigate();
+  updateToday();
+  const days=[...new Set([...baseDays,...Array.from(externalDays,d=>shiftDay(d,1))])]
+    .filter(d=>!legacy[d]&&d<=dates[0]).sort().reverse();
+  issue.replaceChildren(...days.map(d=>new Option(d,d)));
+  if(location.search||!days.length)await navigate();
+  else await openIssue();
 }
 init().catch(()=>list.replaceChildren(el('p','hint','索引暂不可用，请从历史日报浏览。')));
 
@@ -962,3 +995,232 @@ $('#wallFile').onchange=async e=>{
     catch{toast('背景仅在本次访问中生效');}
   }catch{toast('无法读取背景图片');}
 };
+
+// Keep the same filtered reading queue in both layouts.
+const digest=$('#digest'), issue=$('#issue'), stories=$('#stories');
+const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+function renderBrief(item,p){
+  for(const [key,label] of [['research_question','研究问题'],['core_idea','核心思路']]){
+    const text=el('p');
+    text.append(el('b','',label),p.brief_sections[key]);
+    item.append(text);
+  }
+}
+function story(p,index,parts){
+  const item=el('section','story');
+  item.dataset.paper=p.id;
+  const meta=el('div','meta');
+  meta.append(el('strong','',String(index+1).padStart(2,'0')));
+  for(const source of p.origins||[]){
+    const votes=p.events.hf?.upvotes, pos=p.events.hot?.position;
+    const suffix=source==='HF'&&votes!=null?' ↑ '+votes:source==='alphaXiv'&&pos!=null?' #'+pos:'';
+    meta.append(el('span','badge blue',source+suffix));
+  }
+  if(p.brief&&!p.report)meta.append(badge(p));
+  if(p.report){meta.append(badge(p));scores(meta,p);}
+  const star=el('button');
+  const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
+  sync();
+  star.onclick=()=>{save(p,'saved');sync();};
+  meta.append(star);
+  const title=el('h3');
+  const enter=()=>{remember();setMode(false,true);filter(pid(p),true);};
+  const open=el('button','story-title',p.title);
+  open.onclick=enter;
+  title.append(open);
+  item.append(meta,title);
+  if(p.title_zh)item.append(el('div','subtitle',p.title_zh));
+  if(p.report){
+    const more=[];
+    for(const [key,label] of [['question','研究问题'],['idea','核心思路']]){
+      if(!parts?.[key])continue;
+      const text=el('p');
+      text.append(el('b','',label),parts[key][0]);
+      for(const paragraph of parts[key].slice(1)){
+        const rest=el('span','',paragraph);
+        rest.hidden=true;
+        more.push(rest);
+        text.append(rest);
+      }
+      item.append(text);
+    }
+    if(more.length){
+      const expand=el('button','expand','展开余段');
+      expand.setAttribute('aria-expanded','false');
+      expand.onclick=()=>{
+        const open=more[0].hidden;
+        for(const rest of more)rest.hidden=!open;
+        expand.textContent=open?'收起余段':'展开余段';
+        expand.setAttribute('aria-expanded',open);
+      };
+      item.append(expand);
+    }
+  }else if(p.brief_sections&&!p.checkVersion)renderBrief(item,p);
+  else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
+  const go=el('button','go',p.report?'阅读全文分析 →':'查看论文信息 →');
+  go.onclick=enter;
+  item.append(go);
+  return item;
+}
+async function externalDigest(day,seen){
+  if(!externalDays.has(day))return [];
+  const rows=new Map(), lookup=new Map();
+  for(const x of await load('library/external/'+day+'.json')){
+    if(seen.has(x.id)||(!x.event&&!x.discoveryOnly))continue;
+    const hf=x.event?.source==='hf';
+    if(!hf&&x.discovered?.slice(0,10)!==day)continue;
+    if(!rows.has(x.id)){
+      if(x.libraryDay&&!lookup.has(x.libraryDay)){
+        lookup.set(x.libraryDay,new Map((await shard(x.libraryDay)).map(p=>[p.id,p])));
+      }
+      const base=lookup.get(x.libraryDay)?.get(x.id);
+      if(!base&&!x.title)continue;
+      rows.set(x.id,{...x,...base,date:base?.date||day,rangeDay:day,origins:[],hf:false,
+        sources:[],events:{},firstSeenInRange:x.discovered?.slice(0,10)===day});
+    }
+    const p=rows.get(x.id);
+    if(x.event){
+      p.sources.push(x.event.source);
+      p.events[x.event.source]=historicalEvent(x.event,day)||{source:x.event.source,day};
+    }
+    const name=names[x.event?.source]||'外部新增';
+    if(!p.origins.includes(name))p.origins.push(name);
+    p.hf ||= hf;
+    if(x.checkVersion){p.brief=null;p.checkVersion=true;}
+  }
+  return [...rows.values()].sort(compareExternal);
+}
+function compareExternal(a,b){
+  const lane=p=>p.events.hf?0:p.events.hot?1:p.events.radar?2:3;
+  const group=lane(a)-lane(b);
+  if(group)return group;
+  if(a.events.hf){
+    const votes=(b.events.hf.upvotes??-1)-(a.events.hf.upvotes??-1);
+    return votes||(a.events.hf.position??Infinity)-(b.events.hf.position??Infinity)||a.id.localeCompare(b.id);
+  }
+  if(a.events.hot)return (a.events.hot.position??Infinity)-(b.events.hot.position??Infinity)||a.id.localeCompare(b.id);
+  return 0; // Preserve every curated pick and stable discovery order.
+
+}
+let parts=new Map(), returnPoint=null;
+function setMode(quick,queue){
+  browsing=quick;
+  inIssue=queue;
+  $('#freshName').textContent=queue?'外部速读':'外部新增';
+  ++currentLoad;
+  ++queryId;
+  document.body.classList.remove('filtering','reading');
+  document.body.classList.toggle('digesting',quick);
+  document.body.classList.toggle('issue',queue);
+  $('#quick').classList.toggle('active',quick);
+  $('#libraryMode').classList.toggle('active',!queue&&state.view!=='today');
+  $('#today').classList.toggle('active',!queue&&state.view==='today');
+  updateToday();
+}
+function renderStories(reset){
+  const pos=reset?0:digest.scrollTop;
+  const previous=shiftDay(issue.value,-1);
+  stories.replaceChildren();
+  for(const outside of [false,true]){
+    const rows=filtered.filter(p=>!!p.origins===outside);
+    const button=$(outside?'#jump':'#topStories');
+    button.textContent=(outside?'外部速读  ':'今日精选  ')+rows.length;
+    if(!rows.length&&filtered.length){button.disabled=true;continue;}
+    button.disabled=false;
+    const group=el('div','issue-group');
+    group.id=outside?'outside':'featured';
+    const head=el('h2','',outside?'外部速读':'今日精选');
+    head.append(el('small','',(outside?previous:issue.value)+'  ·  '+rows.length+' 篇'));
+    group.append(head);
+    if(outside)group.append(el('div','subtitle','前一日 HF 收录与首次发现的外部论文 · 已去重'));
+    if(!rows.length)group.append(el('p','hint','没有符合条件的论文'));
+    const pending=el('details','waiting');
+    let missing=0;
+    rows.forEach((p,i)=>{
+      const card=story(p,i,parts.get(p.date)?.[p.report]);
+      if(!p.report&&!p.brief){pending.append(card);missing++;}
+      else group.append(card);
+    });
+    if(missing){
+      head.querySelector('small').textContent+='（含待补充 '+missing+' 篇）';
+      pending.prepend(el('summary','','待补充速览 · '+missing+' 篇'));
+      group.append(pending);
+    }
+    stories.append(group);
+  }
+  if(externalError)stories.append(el('p','hint','外部来源加载失败'));
+  digest.scrollTop=pos;
+}
+async function openIssue(){
+  setMode(true,true);
+  history.replaceState(null,'',location.pathname);
+  document.title='每日速读 · Ohana Research';
+  const request=currentLoad, day=issue.value, previous=shiftDay(day,-1);
+  state.days=0;
+  $('#date').value=day;
+  $('#issueDate').textContent=day;
+  stories.replaceChildren(el('p','hint','正在整理速读…'));
+  try{
+    const core=baseDays.has(day)?(await shard(day)).filter(p=>p.report)
+      .map(p=>({...p,sources:['arxiv']})).sort((a,b)=>rank(a,b,'priority')):[];
+    const outside=await externalDigest(previous,new Set(core.map(p=>p.id))).catch(()=>null);
+    const rows=[...core,...(outside||[])];
+    const snippets=new Map();
+    await Promise.all([...new Set(rows.filter(p=>p.report).map(p=>p.date))].map(async d=>{
+      snippets.set(d,await load('library/digest/'+d+'.json').catch(()=>null));
+    }));
+    if(request!==currentLoad)return;
+    parts=snippets;
+    externalError=!outside;
+    papers=rows.map((p,issueIndex)=>({...p,issueIndex,directions:topics(p)}));
+    const options=[...new Set(papers.flatMap(tags))].sort();
+    $('#tag').replaceChildren(new Option('全部研究标签',''),...options.map(v=>new Option(v,v)));
+    if(!options.includes(state.tag))state.tag='';
+    $('#tag').value=state.tag;
+    await filter(undefined,true);
+    if(returnPoint){
+      for(const id of returnPoint.expanded){
+        stories.querySelector('[data-paper="'+id+'"] .expand')?.click();
+      }
+      digest.scrollTop=returnPoint.offset;
+      returnPoint=null;
+    }
+  }catch{if(request===currentLoad)stories.textContent='加载失败，请切换日期重试。';}
+}
+function remember(){
+  returnPoint={offset:digest.scrollTop,day:issue.value,filters:{...state},query:search.value,
+    expanded:$$('.story .expand[aria-expanded=true]').map(b=>b.closest('.story').dataset.paper)};
+}
+function resume(){
+  if(browsing)return;
+  if(browsing)remember();
+  if(returnPoint){
+    Object.assign(state,returnPoint.filters);
+    issue.value=returnPoint.day;
+    search.value=returnPoint.query;
+  }else reset();
+  openIssue();
+}
+function library(today){
+  const query=search.value;
+  const prior={...state};
+  if(inIssue&&prior.source==='fresh')prior.source='all';
+  if(browsing)remember();
+  reset();
+  if(today){state.view='today';state.days='all';}
+  else if(inIssue){Object.assign(state,prior,{days:0});search.value=query;sourceMode(prior.source);}
+  setMode(false,false);
+  $('#date').value=state.days===0?issue.value:'';
+  refresh();
+}
+$('#quick').onclick=$('#returnQuick').onclick=$('#readerReturn').onclick=resume;
+$('#libraryMode').onclick=()=>library(false);
+$('#today').onclick=()=>library(true);
+issue.onchange=openIssue;
+$('#quickFilters').onclick=$('#filter').onclick;
+$('#topStories').onclick=()=>digest.scrollTop=0;
+$('#jump').onclick=()=>$('#outside')?.scrollIntoView();
+window.addEventListener('focus',()=>{
+  updateToday();
+  if(state.view==='today')filter();
+});
