@@ -14423,5 +14423,131 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "2f6873dde7dc999d50e5ebaf2bc5e406934e1dfd6370bb67c4fd7347bcf66f7d": {
+    "title_zh": "TouchICL：面向富接触机器人操作的高效且进化的触觉上下文学习",
+    "research_question": "现有基于视觉-语言模型（VLM）的机器人智能体在富接触任务中，虽具备触觉感知能力，但常将触觉作为被动输入，导致上下文密度失配、推理粒度僵化及接触响应滞后。本文旨在解决离散分块推理与连续高频接触动力学之间的架构不匹配问题，通过重构触觉信息的组织方式，提升闭环控制的效率与可靠性。",
+    "core_idea": "TouchICL 提出一种免训练框架，按物理角色组织触觉经验：1. **结构层面**，Contact-Aware Context Construction (CCC) 利用触觉形变和剪切线索分割演示片段，压缩自由空间运动并保留关键接触过渡，降低 Token 开销；2. **调度层面**，Adaptive Reasoning Granularity (ARG) 结合 CCC 生成的紧凑上下文与实时观测，动态切换粗粒度快速移动与细粒度精准对齐，减少冗余 VLM 调用；3. **执行层面**，引入局部高频触觉监控器，在异常时中断当前动作块，并配合可跨试次自我进化的触觉技能库（Self-Evolving Tactile Skills），实现主动探测与故障恢复。该方法在 UniVTAC、OpenViTac、TacMind 及真实世界任务中验证了其在成功率、推理效率和物理可靠性上的优势。",
+    "body_sha256": "58086c6abca0539a28eb64ceeafa48f9e0e0f57ca45586f39c133d3f53a2de09",
+    "checksum": "4078bb12db738697f4962fe79a89fc364d31f0179ee66fe927890c25fb16544f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12500,
+      "output_tokens": 308,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7f4f3e5b20406180956c5021458d32f3415f1ba8ca8fa0cdfcc6eff09535c085": {
+    "title_zh": "同伦类型论与初等 $\boldsymbol{\nfty}$-拓扑内语言猜想的 Lean 形式化证明",
+    "research_question": "本文旨在解决同伦类型论（HoTT）与初等 $\boldsymbol{\nfty}$-拓扑之间的内语言猜想。现有研究在将严格的类型论模型转化为 $\boldsymbol{\nfty}$-范畴语义时，面临如何从局部化的上下文中恢复严格替换结构、以及如何证明模型间翻译的映射空间与保持有限极限和依赖积的函子空间等价这一核心困难。特别是在形式化环境中，处理高阶同伦的一致性和有限性约束极具挑战。",
+    "core_idea": "作者利用 context localization 技术，证明了严格模型的 $\boldsymbol{\nfty}$-范畴在弱等价下的局部化与初等 $\boldsymbol{\nfty}$-拓扑的 $\boldsymbol{\nfty}$-范畴等价。核心思路包括：1. 提出“边界准则”，通过逐个检验单纯形的边界来验证映射空间的等价性，避免全局构造逆函子的复杂性；2. 引入“相对实现定理”，允许从给定的初等 $\boldsymbol{\nfty}$-拓扑图重建出具有足够 univalent universes 的严格模型图，并保证重建过程与原有模型在指定子图上相容；3. 利用有限近似准则，证明涉及有限个模型的边界测试足以确定整个局部化的性质，从而在 quasicategory 理论框架下直接完成证明，实现了 HoTT 语法与 $\boldsymbol{\nfty}$-拓扑语义的严格对应。",
+    "body_sha256": "b5f34fc49973778a44fd0a0033fea5c2e9c698f6846f15983191851123c5494a",
+    "checksum": "12d17aa4766874a8984d431d0b1aa4cd6c738307df9ae12a32e956e421148a82",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27890,
+      "output_tokens": 341,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b099322415bff51b721f08034e39634adb11d80cb89536888a6db8ffd5edb141": {
+    "title_zh": "ForceSteer：面向真实世界VLA强化学习的力引导噪声与柔顺控制",
+    "research_question": "在富接触操作任务中，利用强化学习优化预训练视觉-语言-动作（VLA）模型面临三大挑战：仅依赖视觉的噪声引导缺乏对细粒度接触动态的感知；在高维动作空间直接引导噪声导致探索效率低下；低频生成的动作块无法及时响应高频接触变化。本文旨在解决如何结合力反馈实现高效、安全的真实世界VLA策略优化问题。",
+    "core_idea": "作者提出ForceSteer框架，冻结预训练VLA模型，通过两个核心机制进行优化：首先，将近期力/扭矩历史编码并融入潜在噪声初始化，使噪声引导能感知接触状态；其次，引入自回归分块噪声生成机制，将高维噪声序列分解为连续低维块逐步预测，降低探索复杂度。在执行阶段，设计基于力的自适应柔顺控制策略，利用高频力反馈动态调整导纳控制器参数以应对接触变化。此外，构建包含惩罚过大交互力和剧烈波动的力感知奖励函数，并在SAC训练中联合优化噪声策略与阻尼网络，从而实现安全稳定的富接触操作。",
+    "body_sha256": "1d69ecfc4d7f908656d69a891505582e3192d957f9a9699b7744a7c66a44add7",
+    "checksum": "7eb8747a7ab13a944356f31481bf8016d7560d10ee8842984d119f9b0b15a967",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11397,
+      "output_tokens": 266,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "55e0434cc30c3cbcbb74c5a4cea95966fe9adcc5cb07ea203c6b03dbcd3d5d2a": {
+    "title_zh": "MAG：通过共享参数统一检索、重排序与搜索规划",
+    "research_question": "在多跳检索增强生成中，传统做法为检索、重排序和规划分配独立模型。本文探讨在共享同一套权重的前提下，各阶段能否通过差异化的输入信息和计算深度实现专业化分工。核心挑战在于解决多跳搜索中重排序器因仅接收原始问题而丢失桥接实体导致的效果下降，以及如何在单一模型内平衡不同任务对计算资源的需求，从而降低推理成本并维持高召回率。",
+    "core_idea": "作者提出 MAG 框架，基于 Qwen3.5-4B 模型，通过共享一套 LoRA 适配器参数，利用不同的网络层数和输入上下文来区分任务角色。具体而言，检索阶段仅使用前 4 层提取 token 嵌入并结合 BM25；过滤阶段使用 12 层快速筛选候选集；重排序与规划阶段则调用全部 32 层进行精细打分和决策。为解决信息缺失问题，重排序器不仅读取原始问题，还结合当前查询及记录已确立事实的“关系链”状态。这种设计允许浅层网络高效过滤大量候选，仅在必要时启用深层计算处理关键样本，既保留了多跳推理所需的桥接实体信息，又显著降低了显存占用和推理延迟。",
+    "body_sha256": "fad7dcbde08a24b5bb88cdac75f8ee579112cb4e0107ae5ff7b4cb753610f9bd",
+    "checksum": "4ce42095cf09b4c2f016a5cf66877b8b7a8e671fe02f31f9d5bf11004d521539",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13441,
+      "output_tokens": 291,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4dd246a152ddf3e21ccaa6bd8504e3ac572d8c29a4abb9c46f9d544e4cb75d73": {
+    "title_zh": "FP32 输入，1e-10 输出：晶圆级芯片上的共轭梯度法",
+    "research_question": "GPU 上求解大型稀疏矩阵的共轭梯度（CG）算法受限于内存带宽，每次迭代需从片外 HBM 读取所有矩阵元素。本文旨在探究当使用 Cerebras WSE-3 晶圆级芯片将矩阵常驻于片上 SRAM 时，能否在追求 FP64 精度（通过 FP64 迭代细化实现 $10^{-10}$ 真实残差）的场景下，相比 NVIDIA A100/H100/H200 和 AMD MI300A 获得实际加速，并量化其设置开销与盈亏平衡点。",
+    "core_idea": "作者设计了一个混合精度求解器：在 Cerebras CS-3 晶圆上运行 FP32 CG，矩阵以 CSR 格式分块存储在约 90 万个处理单元（PE）的本地 SRAM 中；而在晶圆旁的 CPU Worker 上执行 FP64 迭代细化，负责计算真实残差并更新解向量。这种架构消除了 GPU 每轮迭代的 HBM 访问瓶颈，仅传输向量数据。针对 SuiteSparse 中的七个大稀疏矩阵（2900万至7800万非零元），实验显示晶圆单次求解速度比 A100 快 2.2–4.3 倍，比 H200 快 1.2–2.3 倍。然而，晶圆需要极高的预处理成本（每个矩阵 98–198 秒的设置时间加上约 20 分钟的编译）。因此，该方案仅在需要对同一大型矩阵进行多次重复求解时才具有优势，对于小规模矩阵或单次求解则不如高端 GPU。研究还指出，优化设置流程而非迭代内核是提升实用性的关键杠杆。",
+    "body_sha256": "51a84673335c4f6070587959aa5eb73303ef089744d19bca56e123998d44408d",
+    "checksum": "c4267f49f2796338943952e3adc891ab568e4069b1b68f28451764b700ecc565",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19469,
+      "output_tokens": 416,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "86d85ca82971c3d52109c3c1fbb45f7f846b7b75f4000285788bd0f39d090a56": {
+    "title_zh": "凸区域上 Pólya 泛函的尖锐界",
+    "research_question": "本文旨在解决 van den Berg, Buttazzo 和 Pratelli 提出的关于有界凸区域上 Pólya 泛函 $\frac{\nabla_1(\nabla)T(\nabla)}{|\\nabla|}$ 的猜想。此前，对于 $n \\geq 3$ 维空间中的凸区域，该泛函的下界尚未被证明是尖锐的，且上界的证明依赖于较复杂的间接方法。现有研究在确定任意维度下该泛函的精确上下界及其极值情形时面临困难，特别是如何统一处理不同维度的几何约束以得到最优常数。",
+    "core_idea": "作者通过引入辅助函数并利用 torsion function 水平集的平均曲率建立积分恒等式来突破瓶颈。对于下界，利用 $\nabla u$ 的严格凹性构造特定辅助函数，结合分部积分导出包含平均曲率的项，进而获得 $T(\nabla)$ 与最大值 $M$ 及体积 $|\nabla|$ 之间的尖锐不等式，再结合 Payne 不等式闭合证明。对于上界，直接推导归一化体积函数 $V(t)$ 的微分不等式，据此构造基于 $V(t)$ 的 Rayleigh 商测试函数 $\nabla(u)$，避免使用二阶矩，从而更直接地估计特征值并确立上界。这一思路同时解决了高维下界猜想并简化了上界证明。",
+    "body_sha256": "47c520d322a905f9a7ccab7dcb608f46236781681c581c765e526a35a457dd21",
+    "checksum": "272afe53166ee99d7cdf8a52fc2b68cbe8aef625621c7f5bde365a54158dcbd9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11718,
+      "output_tokens": 341,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4b4f2ad4a36a919ca3c26acd786786a07902b3c2e6a896a411fa106e990cec95": {
+    "title_zh": "空间三体轨道的线性与KAM稳定性及其向不等质量的延拓",
+    "research_question": "牛顿三体问题中，等质量空间周期轨道的严格稳定性证明长期缺失。现有数值搜索虽发现大量候选轨道，但缺乏计算机辅助的严格认证，难以区分真稳定与极弱不稳定的“假阳性”，且无法确证KAM稳定性及在质量扰动下的持久性。本文旨在建立一套系统化框架，对Li & Liao目录中的185条候选轨道进行严格复核，并独立发现新轨道，以确立其线性及KAM稳定性，并进一步证明部分轨道在不等质量参数域内的线性稳定性持续存在。",
+    "core_idea": "作者构建了一个结合AI加速发现、严格数值认证与KAM理论的开源框架。首先，通过验证的多重打靶法（validated multiple shooting）利用守恒律闭合系统，从近似解中锁定精确周期轨道。其次，将线性化返回映射约化为六维辛商空间，通过对实三次多项式的符号测试严格认证Floquet乘子位于单位圆上，从而确立线性稳定性。接着，计算Birkhoff正规形式至三阶，获取扭转矩阵，并基于Shang的KAM定理验证非共振条件，证明不变环面的存在，确立KAM稳定性。最后，开发质量延拓方法，使用多项式模型在有限覆盖的质量参数单元上进行多重打靶，统一认证轨道存在性及谱稳定性随质量变化的持续性，明确标出稳定性边界。",
+    "body_sha256": "8a5fb81c3b7c8967124e88b460f2621dfab0e1ef6cc8e43ce762e471d1d81711",
+    "checksum": "a7929843398975387e11c81c60e0a46cbd3d48a1aaa0e95dcff7337d419f3abc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27187,
+      "output_tokens": 327,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "1d4d45640c296c3d3e66fee66ba3ee27dca216db430a505341b34c1fea3fad05": {
+    "title_zh": "像素之前的世界：面向文本到视频合成的智能体物理模拟",
+    "research_question": "现有文本到视频模型虽能生成逼真外观，但难以保证场景几何支持交互且运动符合物理规律。这是因为物体形状、材质属性及因果动力学等关键信息在视频中仅部分可见，无法从大规模数据中隐式习得。即使给定首帧，碰撞几何与受力情况仍不明确。本文旨在解决如何显式构建并验证一个可编辑的物理世界，以确保生成的视频忠实还原所请求的物理事件。",
+    "core_idea": "作者提出一种先构建后渲染的智能体框架。首先，根据文本提示生成包含几何、材质和物理角色的结构化场景描述（Scene DSL），并通过确定性验证器检查其有效性。接着，利用Genesis模拟器执行刚体、流体等物理仿真，视觉语言控制器审查仿真结果，若发现未实现预期事件或存在歧义，则通过修改场景实体或参数进行迭代修正，形成闭环优化。一旦仿真轨迹被接受，系统提取缓存的几何数据生成深度图、轮廓线和材质掩码作为控制信号。最后，将这些时空对齐的物理先验输入预训练视频模型VACE，在不额外训练的情况下合成最终视频，从而将显式物理动力学与生成式外观合成相结合。",
+    "body_sha256": "c253d1125690206e304c94b6463309e6f9e4e463bea7a47d63b7d597902b6154",
+    "checksum": "9ab91516f7f923f075a4c373234088e13da3cfc75a7c1e6d97cee351718b5dc0",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11846,
+      "output_tokens": 280,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d67664dfbb3ab346da939e0ad76c5e4d8682a461ba4c41f50c79e7c721b4f592": {
+    "title_zh": "dots.scribe 技术报告",
+    "research_question": "本文旨在解决多方语音转录中同时确定说话人、内容和时间的难题。现有端到端模型面临两大挑战：一是“重叠回避”，即因重叠语音占比小，模型为降低错误率而丢弃或串行化次要说话人；二是“短时到长时漂移”，缺乏显式时间锚点导致长录音中时间戳误差累积。dots.scribe 试图在单次推理中实现英汉双语的高精度说话人归属识别（SA-ASR），准确处理频繁换人和重叠语音。",
+    "core_idea": "作者提出 dots.scribe，一个基于 Qwen3-Omni-30B-A3B-Instruct 微调的统一端到端模型，耦合 0.65B 音频塔与 30B MoE 语言模型。核心改进包括：1）引入交错十进制时间戳，每 2 秒插入原生数字 token 作为绝对时间参考，无需扩充词表即可缓解长时间漂移；2）构建双轨合成数据管线，结合 LLM 脚本驱动的 TTS 仿真与真实单说话人片段拼接，覆盖密集重叠和多样声学场景；3）采用 GSPO-token 强化学习后训练，通过可验证的序列级奖励（涵盖 schema 有效性、转录精度、说话人归属及时间对齐）抑制重叠回避行为。评测上，统一了 600ms 停顿规范，并新增 ovF1 和 SOR@0.6s 指标以直接量化重叠处理能力，在 AMI、AliMeeting 等基准上实现了 SOTA 性能。",
+    "body_sha256": "b8c037f8a114d0376a15a83222c31621de879dd4ff871b90e3956c07651be227",
+    "checksum": "04e0b2569b78b27b6f2508a31965e444dd34584cf9c85da09b24c847e364eb39",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24417,
+      "output_tokens": 352,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
