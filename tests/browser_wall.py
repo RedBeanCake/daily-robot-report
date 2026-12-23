@@ -14,7 +14,30 @@ def check(browser, url, out, diagnose):
     name = browser.browser_type.name
     p = browser.new_page(viewport={"width": 1920, "height": 1000})
     p.goto(url, wait_until="networkidle")
+    # The digest is the default entry point; both modes share one local setting.
+    p.wait_for_selector("#featured .story")
+    p.wait_for_function("document.querySelector('#digest>.peek')?.naturalWidth > 0")
+    assert p.locator("#digest>.peek").count() == 1
+    assert p.locator("#digest>.peek").evaluate("i=>i.offsetWidth") > 480
+    assert p.locator("#digest>.peek").evaluate("i=>i.offsetWidth === i.offsetHeight")
+    assert p.locator("#digestWall").inner_text() == "隐藏背景"
+    top = p.locator("#digest>.peek").bounding_box()["y"]
+    p.locator("#digest").evaluate("e=>e.scrollTop=600")
+    assert p.locator("#digest>.peek").bounding_box()["y"] == top
+    p.locator("#digest").evaluate("e=>e.scrollTop=0")
+    p.click("#digestWall")
+    assert p.locator(".peek").count() == 0
+    assert p.locator("#wall").inner_text() == "显示背景"
+    p.reload(wait_until="networkidle")
+    p.wait_for_selector("#featured .story")
+    assert p.locator(".peek").count() == 0
+    p.locator("#featured .story .go").first.click()
     p.wait_for_selector("article h2")
+    assert p.locator("#wall").inner_text() == "显示背景"
+    p.click("#wall")
+    p.wait_for_function("document.querySelector('#reader>.peek')?.naturalWidth > 0")
+    assert p.locator("#digestWall").inner_text() == "隐藏背景"
+    assert p.locator("#digest>.peek").count() == 1
     p.evaluate("document.fonts.ready")
     clip = dict(x=1410, y=215, width=500, height=680)
 
@@ -24,7 +47,7 @@ def check(browser, url, out, diagnose):
     def changed(a, b):
         return sum(ImageChops.difference(a, b).convert("L").histogram()[5:])
 
-    print(name, browser.version, p.eval_on_selector(".peek", """i=>[i.naturalWidth,
+    print(name, browser.version, p.eval_on_selector("#reader>.peek", """i=>[i.naturalWidth,
         i.offsetWidth,i.offsetHeight,getComputedStyle(i).maskImage]"""))
     p.screenshot(path=out/f"{name}.png")
     on = snap("on")
@@ -42,7 +65,7 @@ def check(browser, url, out, diagnose):
     pixels = changed(on, off)
     print(name, "changed", pixels, flush=True)
     p.click("#wall")
-    p.wait_for_function("document.querySelector('.peek')?.naturalWidth > 0")
+    p.wait_for_function("document.querySelector('#reader>.peek')?.naturalWidth > 0")
     if diagnose:
         for label, css in {
             "layer": "#reader>.peek{z-index:0}article{position:relative;z-index:1}",
@@ -55,8 +78,22 @@ def check(browser, url, out, diagnose):
             style.evaluate("s=>s.remove()")
     else:
         assert pixels > 50000 and changed(snap("restored"), on) < 500
+    # A local custom image is shared as well, and removal restores both defaults.
+    photo = BytesIO()
+    Image.new("RGB", (32, 32), "blue").save(photo, format="PNG")
+    p.locator("#wallFile").set_input_files({"name":"wall.png","mimeType":"image/png","buffer":photo.getvalue()})
+    p.wait_for_function("document.querySelector('#digest>.peek.custom-wall')?.naturalWidth > 0")
+    assert p.locator("#reader").evaluate("e=>e.classList.contains('has-wall')")
+    p.click("#quick")
+    assert p.locator("#digestWall").inner_text() == "移除背景"
+    p.click("#digestWall")
+    p.wait_for_function("document.querySelector('#digest>.peek:not(.custom-wall)')?.naturalWidth > 0")
+    assert p.locator("#reader>.peek").count() == 1
     p.set_viewport_size({"width": 390, "height": 800})
     p.wait_for_selector(".peek", state="detached")
+    assert not p.locator("#digestWall").is_visible()
+    p.set_viewport_size({"width": 1920, "height": 1000})
+    p.wait_for_function("document.querySelector('#digest>.peek')?.naturalWidth > 0")
     p.close()
 
 

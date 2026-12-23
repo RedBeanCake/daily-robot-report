@@ -218,7 +218,17 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
 #returnQuick {margin-bottom:8px}
 .digesting main {grid-template-columns:var(--rail) minmax(0,1fr)}
 #digest {overflow:auto;background:white;position:relative;isolation:isolate}
-#digest:before {content:'';position:fixed;top:22%;right:0;width:min(36vw,480px);height:66%;background:url(reader.webp) center right/contain no-repeat;opacity:.052;pointer-events:none}
+/* Match the reader's mirrored square crop without shrinking a landscape to 480px. */
+#digest>.peek {
+  position:fixed;top:calc(50% + var(--bar)*.5);right:0;z-index:0;
+  width:min(70vw,calc((100dvh - var(--bar))*.82));height:auto;aspect-ratio:1;
+  object-fit:cover;object-position:76.786% center;
+  transform:translateY(-50%) scaleX(-1);pointer-events:none;opacity:.085;
+  -webkit-mask-image:linear-gradient(transparent,#000 10% 90%,transparent);
+  mask-image:linear-gradient(transparent,#000 10% 90%,transparent);
+}
+#digest>.peek.custom-wall {object-fit:contain;object-position:right center;transform:translateY(-50%)}
+.digest-bar #digestWall {position:absolute;right:22px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12px}
 .digest-bar {position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:20px;background:#fffffff7;border-bottom:1px solid var(--line)}
 .digest-bar button {padding:15px 4px;color:var(--accent);font-weight:600}
 .digest-bar time {color:var(--muted);font-size:13px}
@@ -248,7 +258,7 @@ article h2 {font-size:clamp(24px,2.25vw,34px);line-height:1.24;margin:14px 0;let
   .digesting main {grid-template-columns:1fr}
   .issue #readerReturn {display:flex}
   .issue #back {display:none}
-  #digest:before {display:none}
+  #digest>.peek,#digestWall {display:none}
   .digest-bar {gap:10px;font-size:13px}
   #stories {padding:0 17px 55vh}
   .issue-group h2 {margin-top:18px;font-size:20px}
