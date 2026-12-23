@@ -1,0 +1,180 @@
+"""Create the research projection from an already prepared, public reader."""
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from hashlib import sha256
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+
+from .cache import opened, revision
+from .facets import features, ROUTES, TOPICS
+from .memory import digest, encoded, extract, load, read, text
+from .relations import candidates, compare, select
+
+
+def annotations(book, papers):
+    """Fail closed on superseded notes or an ambiguous link. Never forward arbitrary fields."""
+    notes = {}
+    for key, entry in book.get('papers', {}).items():
+        p = papers.get(key.partition('v')[0])
+        if (not p or p.key != key or entry.get('report') != p.report or not entry.get('quote')
+                or entry['quote'] not in p.abstract
+                or not re.fullmatch(r'https://arxiv\.org/html/' + re.escape(key) + r'#[\w.-]+',
+                                    text(entry.get('html')))):
+            continue
+        fields = ('question', 'method', 'training', 'evaluation', 'limitations', 'locator', 'quote', 'html')
+        if all(isinstance(entry.get(k), str) for k in fields):
+            notes[p.id] = {k: entry[k] for k in fields}
+    pairs = []
+    for item in book.get('comparisons', []):
+        if item['a'] in notes and item['b'] in notes and item['a'] != item['b']:
+            fields = ('a', 'b', 'title', 'common', 'difference', 'caution', 'followup')
+            pairs.append({k: text(item.get(k)) for k in fields})
+    return notes, pairs
+
+
+def topics_for(facts, papers, book, notes):
+    topics = []
+    for topic, (title, question, description) in TOPICS.items():
+        reading = []
+        routes = []
+        for name, (parent, mechanism, limit) in ROUTES.items():
+            if parent != topic:
+                continue
+            ids = [k for k, x in facts.items() if name in x['routes']]
+            ids.sort(key=lambda k: (k in notes, bool(papers[k].report), papers[k].date, k), reverse=True)
+            if ids:
+                routes.append(dict(name=name, mechanism=mechanism, limit=limit, ids=ids))
+        if not routes:
+            continue
+        for step in book.get('reading', {}).get(topic, []):
+            pid = step['id']
+            if pid in notes and any(pid in r['ids'] for r in routes):
+                reading.append(dict(id=pid, why=text(step['why'])))
+        topics.append(dict(id=topic, title=title, question=question, description=description,
+                           reading=reading, routes=routes))
+    return topics
+
+
+def weekly(days, papers, pairs, facts, links):
+    """A retrospective by announcement, never a replay of ratings or historical knowledge."""
+    if not days:
+        return []
+    end = date.fromisoformat(days[-1])
+    weeks = []
+    while end.isoformat() >= days[0] and len(weeks) < 4:
+        start = (end - timedelta(days=6)).isoformat()
+        stop = end.isoformat()
+        coverage = sum(start <= d <= stop for d in days)
+        current = {k for k, p in papers.items() if p.eligible and start <= p.date <= stop}
+        items, seen = [], set()
+        for pair in pairs:
+            a, b = pair['a'], pair['b']
+            if (a not in current or not papers[b].eligible or papers[b].date > papers[a].date
+                    or a in seen or b in seen):
+                continue
+            items.append(dict(a=a, b=b, title=pair['title'], change=pair['difference'],
+                              caution=pair['caution'], followup=pair['followup']))
+            seen.update((a, b))
+        # Provide new, evidence-linked reading leads when editorial coverage is sparse.
+        used = set()
+        for a in sorted(current, key=lambda k: (papers[k].date, k), reverse=True):
+            if len(items) >= 6 or a in seen or not papers[a].report:
+                continue
+            for link in links.get(a, []):
+                b = link['id']
+                if (b in seen or not papers[b].eligible or papers[b].date >= start or not papers[b].report):
+                    continue
+                route = next((r for r in facts[a]['routes'] if r in facts[b]['routes'] and r not in used), None)
+                if not route:
+                    continue
+                _, mechanism, limit = ROUTES[route]
+                items.append(dict(a=a, b=b, title=route + ' · 对读线索',
+                                  change=mechanism + '可对照这篇新作与窗口前的工作，检查方法与实验条件。',
+                                  caution=link['caution'], followup=limit))
+                seen.update((a, b))
+                used.add(route)
+                break
+        caption = (f'按公告日回看，7 天内有 {coverage} 个公告日，{len(current)} 篇符合时间条件。'
+                   '仅选当日采集的主库初版，剔除已知补录。使用当前可读证据，未还原当时网页。'
+                   '覆盖与筛选存在差异，无法判断领域热度。')
+        weeks.append(dict(start=start, end=stop, coverage=caption, items=items))
+        end -= timedelta(days=7)
+    return weeks
+
+
+def analyze(papers, site, cache):
+    rev = revision('facets', 'memory')
+    pair_rev = revision('relations')
+    facts, details, keys = {}, {}, {}
+    for pid, p in sorted(papers.items()):
+        key = digest([rev, p.fingerprint()])
+        x, fields = cache.fetch('paper', key, lambda: [features(p), extract(p, site)])
+        facts[pid] = x
+        details[pid] = dict(fields, dates=p.dates, quote=x['quote'])
+        keys[pid] = key
+    edges = {}
+    for a, b in sorted(set(candidates(facts))):
+        key = digest([pair_rev, keys[a], keys[b]])
+        edge = cache.fetch('pair', key, lambda: compare(facts[a], facts[b]))
+        if edge:
+            edges[a, b] = edge
+    return facts, details, select(edges)
+
+
+def project(site, root, out, cache):
+    papers, days = load(site, root)
+    facts, details, links = analyze(papers, site, cache)
+    book = read(root, 'research_insights/reading.json')
+    notes, pairs = annotations(book, papers)
+    topics = topics_for(facts, papers, book, notes)
+    weeks = weekly(days, papers, pairs, facts, links)
+    shards = defaultdict(dict)
+    summaries = {}
+    for pid, p in papers.items():
+        x = facts[pid]
+        routes = x['routes']
+        parents = list(dict.fromkeys(ROUTES[r][0] for r in routes))
+        summaries[pid] = dict(id=pid, version=p.version, title=p.title, title_zh=p.title_zh, date=p.date,
+                              reader=p.reader, level=p.level, topics=parents, routes=routes, benchmarks=x['benchmarks'])
+        fields = details[pid]
+        if pid in notes:
+            fields.update(notes[pid], source='精读笔记 · 原文方法与实验，含分析判断')
+        fields['relations'] = links.get(pid, [])
+        shards[sha256(pid.encode()).hexdigest()[:2]][pid] = fields
+    out.mkdir()
+    for prefix, group in shards.items():
+        data = encoded(group)
+        filename = prefix + '-' + sha256(data).hexdigest()[:16] + '.json'
+        (out / filename).write_bytes(data)
+        for pid in group:
+            summaries[pid]['shard'] = filename
+    index = dict(schema=1, asOf=days[-1] if days else '', papers=summaries, topics=topics,
+                 comparisons=pairs, weeks=weeks)
+    (out / 'index.json').write_bytes(encoded(index))
+    return dict(papers=len(papers), eligible=sum(p.eligible for p in papers.values()), notes=len(notes),
+                topics=len(topics), links=sum(map(len, links.values())) // 2,
+                levels=dict(Counter(p.level for p in papers.values())), **cache.stats)
+
+
+def publish(site, root, cache_path=None):
+    """Stage files first. Mark the entry as available only after successful projection."""
+    site, root = site.resolve(), root.resolve()
+    if cache_path and any(cache_path.resolve().is_relative_to(p) for p in (site, root)):
+        raise ValueError('Keep the disposable cache outside the site and repository')
+    assets = ('insights.html', 'insights.js', 'insights.css')
+    with TemporaryDirectory(dir=site.parent) as tmp:
+        stage = Path(tmp)
+        for name in assets:
+            if (root / name).resolve() != root / name:
+                raise ValueError('Symlinked research asset')
+            shutil.copyfile(root / name, stage / name)
+        with opened(cache_path) as cache:
+            stats = project(site, root, stage / 'insights', cache)
+        index = read(site, 'library/index.json')
+        (stage / 'index.json').write_bytes(encoded(dict(index, insights=True)))
+        for name in ('insights', *assets):
+            (stage / name).replace(site / name)
+        (stage / 'index.json').replace(site / 'library/index.json')
+    return stats

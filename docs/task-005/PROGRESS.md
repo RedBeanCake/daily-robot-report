@@ -9,3 +9,9 @@
 - arxiv_collector 按公告和版本整合 RSS、recent、Atom。paper_library 与 library_daily 维护初筛、优先队列及 L2。正文和可复用解析缓存不在公开网页，仓库有结构化分析、部分锚点与内容寻址 Markdown。历史 editions 在 prepare_ohana 时按标题、摘要、版本、较新生产稿优先规则覆写投影。external_daily 的合并依赖 prepare()，新功能只接 CLI 站点出口，避免给外部采集的中间构建增加研究任务。
 - 98 篇主库当前版本高于 v1，原公告不等于当前内容出现日。12 月 11 日 records 中 86 条 backfill_only。Hot 有 partial，HF/Radar 的归属日可早于观测。采用按公告回看当前证据、保守筛除修订和迟录的周进展，拒绝推断热度、首创或因果。
 - 调研记录见 research.md。已预先独立划分 10 组参考查询，留出组与开发组不共享论文。先建立离线记忆、路线与候选，再评测、复核、改进、浏览器验证。WebKit 官方二进制域名被拒，正在验证 WebKitGTK 替代路径。
+
+## 2 · 首版离线投影
+
+- research_insights/memory.py 仅为当前公开行补同版本摘要、可核对时间与报告分栏。cache.py 的 SQLite 置于站点、仓库之外，分批落盘。facets.py 与 relations.py 通过场景、机制、词项倒排选候选，build.py 只按合格证据装配路线、周报和分片。scripts/prepare_ohana.py 命令行最后发布入口，prepare() 库函数不变。
+- 初次运行 `python scripts/prepare_ohana.py ../v1 --require-insights --insights-cache ../scratch/v1.sqlite`。2,404 篇均有摘要，1,198 篇符合周报时间口径，16 篇版本化精读、9 组对比，4 个专题。自动评估 27,829 对，保留 489 条。研究目录约 4.6 MiB。REARVIEW 的 streaming memory 与 WRP 的未来动力学曾漏掉，已增加描述变体。原文参考判断由隔离的第二个角色预先固定，不读取算法输出。
+- 待做：对冻结算法进行首次定量评估，审查误判和效率，改进增量及时间边界，在独立站点复测 Chromium 和 WebKitGTK，补回归、交付说明和 PR。
