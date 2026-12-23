@@ -1,0 +1,208 @@
+{
+  "research_types": [
+    "具身智能体",
+    "视觉语言模型",
+    "开放世界物体搜索",
+    "记忆与工具调用",
+    "推理效率"
+  ],
+  "abstract_zh": "未知环境中的具身搜索要求智能体在部分可观测和资源有限时推断目标可能在哪里。视觉语言模型（VLM）可以零样本提供这种推理，但每次决策都会产生一次模型调用，而调用成本会随智能体跨任务需要保留的证据增长。我们提出 PacedNav，一种搜索智能体，其持久的场景记忆同时充当长期记忆和它访问 VLM 的接口。VLM 在这个记忆的紧凑视图上推理、按需检索细节，并把高层动作组合成计划，因此它也决定何时再次被调用。在四个 VLM 上的 GOAT-Bench 中，PacedNav 以接近最小的 token 成本取得最高成功率；在使用便宜 20× 的 VLM 时，它仍超过在昂贵 VLM 上运行的先前零样本智能体。在 HM3D-OVON 上，它在未见类别上超过最强的训练策略。因此，高效且有效的 VLM 搜索不仅取决于语义推理，也取决于智能体如何表示和呈现其证据。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文处理未知室内环境里的连续物体搜索：机器人在一个 episode 内收到 5–10 个目标，只能从第一人称 RGB-D 和离散前进/转向中找位置，并在动作和模型调用预算内停到目标附近。难点不是 VLM 认不出物体，而是每次决策都要付 token：上下文必须携带已看过哪些房间、发现哪些物体，否则机器人会重复探索。",
+        "block_ids": [
+          "b000021",
+          "b000005",
+          "b000006"
+        ]
+      },
+      {
+        "text": "如果把所有历史都放进 VLM 上下文，第 n 次调用要重读前 n 步，成本随搜索长度接近平方增长；如果每个任务后清上下文，又丢失场景知识。PacedNav 要解决的技术问题因此是：如何把跨任务证据留在外部记忆里，只让 VLM 读紧凑摘要并按需取细节，同时让一次调用覆盖多个机器人动作。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的方法是 MSGNav、3D-Mem：保留场景图或快照并把物体证据给 VLM，但仍在调用频率和上下文大小之间取舍。PacedNav 把记忆分成两层：场景记忆存在 VLM 外，工作记忆只包含一张语义地图图像和一份简短文本地图。",
+        "block_ids": [
+          "b000009",
+          "b000060",
+          "b000035"
+        ]
+      },
+      {
+        "text": "这样 VLM 不再每次读全部观测，而是在需要时调用 recall/reveal/note 检索细节；它还可以把多个高层工具串成一条计划，例如比较候选、查路线、移动到目标，执行结束后才再看结果。作者主张这同时降低每次上下文和调用次数；实验支持在多个 VLM 上以更少或接近最少的 token 达到更高成功率。",
+        "block_ids": [
+          "b000038",
+          "b000051",
+          "b000010"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "PacedNav 不训练策略，也不微调 VLM；它复用预训练 YOLO-World、SAM 和多个价位 VLM。评测在 Habitat-Matterport 3D 场景上进行：GOAT-Bench 的 val_unseen 有 360 个跨任务搜索 episode，主要表格用每栋房 1 个 episode 的 36 个；HM3D-OVON 用 MTU3D 采样的 360 个单目标 episode，分成 seen、synonyms、unseen。",
+        "block_ids": [
+          "b000024",
+          "b000056",
+          "b000057",
+          "b000060"
+        ]
+      },
+      {
+        "text": "每次请求 VLM 时，working memory 只给模型当前任务、语义地图图像和文本地图。语义地图画出区域、frontier、物体颜色和轨迹，没变化就不重发；文本地图列出位姿、区域连接、每个区域下的 frontier 和笔记。VLM 需要判断某个候选时，再调用 recall 取局部条目，或 reveal 取归档帧；它还能用 note 写下“这里像厨房”等跨任务笔记。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000040",
+          "b000047",
+          "b000049"
+        ]
+      },
+      {
+        "text": "工具链让 VLM 自己控制节奏：一条回复里可连续选择 recall、path、move，本地代码按顺序执行并在移动中更新记忆，等整段结束后把精简结果返回给 VLM。任务结束后，VLM 先生成短 task note，下一个任务开新对话，只带新请求、task note 和自动物体清单，不继承整段历史。",
+        "block_ids": [
+          "b000051",
+          "b000045",
+          "b000040"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "PacedNav 是 training-free 搜索 agent，不进行监督学习或强化学习，也不微调 VLM；预训练组件包括 YOLO-World、SAM 和四个 VLM。评估数据是 Habitat-Matterport 3D 上的 GOAT-Bench val_unseen 与 HM3D-OVON test：前者每 episode 5–10 个请求，后者每 episode 一个目标，分为 seen/synonyms/unseen 各 120 个用于 PacedNav 对比。",
+        "block_ids": [
+          "b000021",
+          "b000024",
+          "b000056",
+          "b000057",
+          "b000058"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 GOAT-Bench 的 36 个每栋房样本上，用便宜 VLM 的 PacedNav 达到 68.6% SR，超过用昂贵 VLM 的 MSGNav 的 67.1%；同时总 token-equivalents 只有 5.1M 对 18.5M。",
+        "block_ids": [
+          "b000010",
+          "b000064"
+        ],
+        "task": "GOAT-Bench lifelong search",
+        "benchmark": "GOAT-Bench",
+        "metric": "SR",
+        "method": "PacedNav (gpt-6-luna)",
+        "baseline": "MSGNav (gpt-6.1-sol)",
+        "value": 68.6,
+        "baseline_value": 67.1,
+        "unit": "%",
+        "condition": "36 episodes, one per house; 总 token-equivalents 5.1M vs 18.5M"
+      },
+      {
+        "text": "同一 36 个 GOAT-Bench episode 上，使用 capable VLM 时 PacedNav 的 SR 为 82.4%，SPL 为 56.2%，高于 MSGNav 的 67.1% 和 45.4%；总 token-equivalents 为 3.5M 对 18.5M。",
+        "block_ids": [
+          "b000064"
+        ],
+        "task": "GOAT-Bench lifelong search",
+        "benchmark": "GOAT-Bench",
+        "metric": "SR",
+        "method": "PacedNav (gpt-6.1-sol)",
+        "baseline": "MSGNav (gpt-6.1-sol)",
+        "value": 82.4,
+        "baseline_value": 67.1,
+        "unit": "%",
+        "condition": "36 episodes, one per house; SPL 56.2% vs 45.4%; 总 token-equivalents 3.5M vs 18.5M"
+      },
+      {
+        "text": "在 HM3D-OVON 的 unseen 类别上，零样本 PacedNav 达到 49.2% SR，高于 MTU3D 训练策略的 40.8%；不过 MTU3D 在 seen 类别上更强，为 55.0% 对 47.5%。",
+        "block_ids": [
+          "b000080",
+          "b000081"
+        ],
+        "task": "HM3D-OVON object search",
+        "benchmark": "HM3D-OVON",
+        "metric": "SR",
+        "method": "PacedNav (gpt-6.1-sol)",
+        "baseline": "MTU3D",
+        "value": 49.2,
+        "baseline_value": 40.8,
+        "unit": "%",
+        "condition": "unseen category group, 120 episodes; zero-shot vs trained policy"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把 VLM 的外置记忆分成持久 scene memory 和小 working memory，并用 recall/reveal 做按需证据检索，可迁移到长时程 VLA 或 agent harness：当机器人要在多任务、多会话里保存经验时，关键不是把所有观测压进 prompt，而是设计一个能被工具查询的结构化记忆。",
+        "block_ids": [
+          "b000009",
+          "b000038"
+        ]
+      },
+      {
+        "text": "让高层策略一次性编排本地工具链，把一次模型调用覆盖多步低层动作，可用于测试时计算受限的移动操作策略，把昂贵推理集中在关键决策点。",
+        "block_ids": [
+          "b000051"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文明确研究 embodied object search、VLM agent memory 和 tool calling，属于具身智能体与 Agent 系统的核心问题。",
+      "block_ids": [
+        "b000003",
+        "b000021",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是把持久 scene memory 与紧凑 working memory 分离，并让 VLM 按需检索细节、一次编排多个本地工具。该机制可迁移到长时程机器人 Agent 或 VLA 的测试时记忆系统，用来在多次目标请求间保留空间证据而不让 prompt 无限膨胀；工具链也可用于减少昂贵大模型在低层动作上的调用。",
+      "block_ids": [
+        "b000009",
+        "b000035",
+        "b000051"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者自述：视觉记忆主要随已探索地面面积增长，更大建筑需要压缩或剪枝；方法假设静态场景和已知位姿，真实机器人定位漂移会错位帧和物体；只移动和观察，不能开抽屉或柜子；目前只在仿真中验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102",
+        "b000103"
+      ]
+    },
+    {
+      "text": "主要 GOAT-Bench 对比只在 36 个 episode 上进行，且消融中许多变化的 95% bootstrap 区间包含零，所以这些差异更适合作为趋势而非精确效应。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000083"
+      ]
+    },
+    {
+      "text": "NavHarness 的控制设置、相机和任务过滤与 PacedNav 不完全相同，论文单独列出该对比；不同 VLM、不同 benchmark 的数值不宜直接横向比较。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000060",
+        "b000066",
+        "b000076"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.35894",
+    "version": 1,
+    "input_sha256": "0d4bf55dcdbb3e3185b36ce4b2e7db6e9b21a654ab050d8c64c75f19a7a01338"
+  },
+  "schema_version": "ohana-v61"
+}

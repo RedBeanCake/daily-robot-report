@@ -1,0 +1,230 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLM 机器人策略",
+    "高效推理",
+    "投机解码",
+    "系统加速"
+  ],
+  "abstract_zh": "开放的视觉-语言模型（VLM）在 LIBERO、LIBERO-Pro、RoboDojo 和 RoboLab-120 等具身基准上作为机器人策略时表现出很强的性能和泛化能力。然而，它们往往想得太多：平均每个决策产生超过 3,200 个推理 token，即便在 GB300 上服务，每次动作也会带来超过 4 秒的延迟。在本报告中，我们提出 FlashRobo，一个让开放 VLM 策略近实时地思考并行动的通用框架。FlashRobo 包含三个组件：面向高效推理的后训练方案、训练专用 draft model 以进行 multi-token prediction 的方案，以及扩展到两张 GPU 的 decode megakernel。后训练使每回合生成 token 数降至基础策略的 0.66 倍，同时在四个基准和两种预算上平均将成功率提高 4.4 个百分点；draft model 使接受长度从 3.2 提高到 4.06；megakernel 使单次解码步骤耗时从 SGLang 的 8.2 ms 降到 4.6 ms。三者共同将 LIBERO 上单个决策的思考时间从 18.2 s 降到 1.3 s：VLM 策略以约 1 Hz 运行，并且一半 LIBERO 决策在保留完整思维链时耗时低于 0.75 s。我们发布整个流程，使其可应用于任何开放 VLM。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "FlashRobo 解决开放 VLM 直接做机器人操作策略时思考太慢的问题。策略每轮读相机图像和 arm state，先写长段推理，再输出一个 end-effector pose 和 gripper command。这样做能保留 VLM 对没见过的指令、物体和机械臂的泛化，但 PEAR-27B 默认一个决策写约 3.23k reasoning tokens，即使带 draft model 和 megakernel，单请求延迟也约 4.3 s，难以让机器人实时闭环。",
+        "block_ids": [
+          "b000014",
+          "b000016",
+          "b000029"
+        ]
+      },
+      {
+        "text": "延迟可写成 Ntok × tstep / a。这里三个问题相互牵连：模型 token 太多；通用 draft model 不匹配机器人空间推理和 JSON action，接受长度低；batch 1 时大量小 kernel launch/sync 拖慢解码。单纯截断推理可能牺牲少见但关键的成功轨迹，所以论文要同时少想、想得更可验证、解码更快。",
+        "block_ids": [
+          "b000018",
+          "b000064",
+          "b000071"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是把 manipulation 交给专用 VLA 或 WAM 的动作头，但作者保留通用 VLM，把操作当作普通 agent 任务，只压延迟不丢泛化。高效推理部分把奖励设计成同场景内比较：8 次 rollout 中，最短成功拿满 reward，更长成功按最短/当前长度扣分但有 floor；只有多数 rollout 成功时才启用长度惩罚，成功稀少的场景不罚，避免 rare long success 被压低。额外给每个决策加固定成本，防止把推理拆成更多轮。",
+        "block_ids": [
+          "b000047",
+          "b000051"
+        ]
+      },
+      {
+        "text": "解码部分不改 target 分布：小 draft model 一次提出 7 个 token，target 一次 forward 做 rejection sampling verify。作者认为通用文本 draft model 学不到机器人轨迹的分布，于是用 target 自己的成功和失败 rollout 训练 draft，让 draft 学会空间思维链到 JSON action 的转移。系统部分则把 target、draft 和 sampler 合并成一个 persistent megakernel，并扩到两 GPU，因为机器人单请求延迟瓶颈不只是算力，还有 kernel launch 开销。",
+        "block_ids": [
+          "b000062",
+          "b000064",
+          "b000073"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练后 policy 用 GRPO 优化这个 reward。每个 step 采 12 个场景、每场景 8 条 rollout，reward 由组内均值得到 advantage；更新只加 LoRA 到 attention 和 Gated DeltaNet projection。LIBERO 和 RoboDojo 分别设 per-decision cost 和 floor。draft model 先在 PEAR-27B 生成的 LIBERO rollouts 上训，再用 FlashRobo-27B rollouts 微调；label 来自 target 的 next-token distribution，损失直接对应期望接受 token 数。",
+        "block_ids": [
+          "b000047",
+          "b000053",
+          "b000064"
+        ]
+      },
+      {
+        "text": "推理时，target 收到当前帧、arm state 和未截断历史；draft 从 target hidden states 提出 block，target verify 后逐步写出完整 reasoning 和 JSON action；harness 执行 action，把新观测放回 context。部署时 target 用 NVFP4 weights、BF16 KV cache。MegaKernel-TP2 把每层 attention heads 和 MLP columns 切到两张 GPU，row-parallel 后用 NVLink 汇总 partial sum；output head、embedding 和 draft 在两卡复制，减少通信。",
+        "block_ids": [
+          "b000029",
+          "b000062",
+          "b000073",
+          "b000075"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座为 PEAR-27B。后训练只用训练任务的一部分：LIBERO 2000 个 episodes 取 1024 个，RoboDojo 328 个 layouts 取 256 个；GRPO + LoRA rank 64，76 steps，lr 2e-5，在 8 张 H100 上约 28 小时。draft model 第一阶段用 PEAR-27B 的 6490 个 LIBERO episodes、376M generated tokens 训 60000 steps，第二阶段用 FlashRobo-27B 的 296 个 episodes 训 3000 steps。评估覆盖四个 simulated benchmarks 和 64k、128k、256k generation budgets，同时包含 unseen task 和 unseen arm。",
+        "block_ids": [
+          "b000033",
+          "b000036",
+          "b000040",
+          "b000053",
+          "b000064"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO 上，三个组件合起来使单个决策的思考时间从 PEAR-27B 未加速的 18.2 s 降到 1.3 s，相对 PEAR 已发布部署仍快 3.4 倍。",
+        "block_ids": [
+          "b000083",
+          "b000022"
+        ],
+        "task": "LIBERO decision latency",
+        "metric": "thinking time per decision",
+        "value": 1.3,
+        "unit": "s",
+        "baseline": "PEAR-27B without acceleration",
+        "baseline_value": 18.2,
+        "condition": "LIBERO, full FlashRobo pipeline"
+      },
+      {
+        "text": "在四个基准与 64k/128k 两种预算的 8 组比较中，FlashRobo-27B 每回合生成 token 平均降到 PEAR-27B 的 0.66 倍，成功率平均高 4.4 个百分点，8 组中 7 组高于基线。",
+        "block_ids": [
+          "b000025",
+          "b000059"
+        ],
+        "task": "Average over four benchmarks and two budgets",
+        "metric": "success rate gain",
+        "value": 4.4,
+        "unit": "percentage points",
+        "baseline": "PEAR-27B",
+        "baseline_value": null,
+        "condition": "64k and 128k generation budgets; failures included"
+      },
+      {
+        "text": "在 128k budget 的 RoboLab-120 零样本 unseen arm/tasks 上，FlashRobo-27B 成功率 33.3%，高于 PEAR-27B 的 31.7% 和 π0.5 的 28.0%，说明缩短推理没有丢掉跨布局跨机械臂迁移。",
+        "block_ids": [
+          "b000095",
+          "b000088"
+        ],
+        "task": "RoboLab-120 zero-shot",
+        "metric": "success rate",
+        "value": 33.3,
+        "unit": "%",
+        "baseline": "π0.5",
+        "baseline_value": 28.0,
+        "condition": "128k budget; PEAR-27B 31.7%"
+      },
+      {
+        "text": "DFlash2 draft model 用目标策略 rollout 训练后，接受长度从 3.2 提到 4.06；MegaKernel-TP2 在 2×B300 上把单次 decoding step 从 SGLang 的 8.2 ms 降到 4.6 ms。",
+        "block_ids": [
+          "b000067",
+          "b000077"
+        ],
+        "task": "Decoding acceleration",
+        "metric": "acceptance length",
+        "value": 4.06,
+        "unit": "tokens per step",
+        "baseline": "PEAR-paper draft model",
+        "baseline_value": 3.2,
+        "condition": "2×B300, same NVFP4 weights and draft model; SGLang step time 8.2 ms"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借用的是 length-aware success-gated reward。对于任何需要长 CoT 的 agent 或 VLA，在“已经会做”的组里压长度、在 rare-success 组里不压长度，比全局长度惩罚更适合机器人任务，因为一次长推理成功可能就是唯一能救回该状态的路径。",
+        "block_ids": [
+          "b000047",
+          "b000051"
+        ]
+      },
+      {
+        "text": "另一处可借用的是用目标策略自己的 rollout 训 draft model，并让 loss 直接对应期望接受 token。这适合输出分布高度领域化的机器人动作、结构化 JSON 或未来可能出现的 WAM 推理服务，通用文本 drafter 往往接不住这些模式。",
+        "block_ids": [
+          "b000064",
+          "b000067"
+        ]
+      },
+      {
+        "text": "系统上，persistent megakernel + 双 GPU 张量并行对低 batch 具身控制有借鉴意义：机器人推理常常一次只等一个动作，瓶颈可能是大量小 kernel 的 launch/sync，而不是增加 batch size。",
+        "block_ids": [
+          "b000071",
+          "b000073"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究开放 VLM 作为通用机器人操作策略的近实时推理与执行，核心问题落在具身基础模型、VLA/VLM policy、agent 推理延迟和策略部署上，与研究兴趣高度匹配。",
+      "block_ids": [
+        "b000014",
+        "b000015",
+        "b000029",
+        "b000080"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出的三个机制都很具体：success-gated length reward 可迁移到需要保留稀有成功轨迹的 embodied CoT 压缩；用目标策略自身 rollout 训练 draft model 可迁移到领域化机器人动作或世界模型的投机解码；双 GPU persistent megakernel 可迁移到低 batch VLM policy 推理服务。",
+      "block_ids": [
+        "b000047",
+        "b000051",
+        "b000064",
+        "b000073",
+        "b000077"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "全部结果在仿真中验证，只覆盖一个 27B base policy 和每机器人两张 GPU，尚未做真实机械臂闭环部署。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000104"
+      ]
+    },
+    {
+      "text": "成功奖励只压整回合长度，不约束单个决策，仍有少数长决策拉高均值。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000100"
+      ]
+    },
+    {
+      "text": "episode context 不截断，prompt 变长会降低 draft acceptance 并增加 step time，长任务可能耗尽 generation budget。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102"
+      ]
+    },
+    {
+      "text": "在已训练任务上仍低于专用动作模型，LIBERO 上 FlashRobo-27B 为 74.3%，π0.5 为 96.9%。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000106",
+        "b000091"
+      ]
+    },
+    {
+      "text": "每次决策只输出一个 pose，推理频率和控制平滑未解耦，快速决策不必然带来连续平滑动作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000098"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.36461",
+    "version": 1,
+    "input_sha256": "9213e525270ab50503d493c402ec501994e7542d9e94530fd9db77b91492e2f2"
+  },
+  "schema_version": "ohana-v61"
+}

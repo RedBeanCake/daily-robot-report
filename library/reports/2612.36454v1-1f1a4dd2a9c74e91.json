@@ -1,0 +1,225 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人策略适配",
+    "经验回放",
+    "数据检索",
+    "时间对齐",
+    "少样本特化",
+    "具身智能"
+  ],
+  "abstract_zh": "当机器人通过回放过去经验来特化预训练策略时，回放样本应当与机器人正在做什么相匹配，而不只是与它看到什么相匹配。一种较新的经验回放方法为视觉-语言-动作（VLA）模型检索存储样本，使用冻结视觉嵌入之间的余弦相似度；因此，外观相似的同一操作不同阶段（例如接近物体和从物体撤离）可能相互检索到。我们提出 phase-aware replay，只改变用于排序回放候选的 key。为了把执行阶段和外观分离，一个因果时间编码器把过去视觉嵌入的短窗口映射为 temporal key，并在成功轨迹上用现有自监督视频对齐目标训练该编码器。检索再按视觉相似性和 temporal key 相似性的加权和排序存储样本，策略、适配目标、回放容量和推理过程保持不变。我们将 OpenVLA 适配到 LIBERO-Long 和 LIBERO-Spatial 的 10 个 held-out 任务，在外观和布局偏移下，将 phase-aware replay 与七个基线比较，包括 matched cosine retrieval、由流逝时间或 pooling 帧历史构建的 key，以及两个 reference conditions。实验中，5 个最近余弦邻居有 34% 来自不兼容阶段。Phase-aware replay 将阶段兼容邻居比例提高 16 个百分点，并在 12 条 target demonstrations 下，相比 matched cosine replay 将 macro target-domain success 提高 6.4 个百分点（paired 95% confidence interval [2.3, 10.5]），prior-domain success 下降 0.9 个百分点。结果表明，在视觉上相似帧会在任务不同阶段反复出现时，按执行阶段而非外观检索有助于低数据特化。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "预训练 VLA 在新光照、新布局下只有少量 target demonstrations 时，直接 LoRA 容易过拟合并遗忘旧任务；经验回放会把旧轨迹窗口混入适配批次。ExpReS-VLA 用单帧冻结视觉 embedding 的余弦检索，问题是不分执行阶段：接近物体和撤离物体画面很像，但专家动作相反，回放标签会跟 target sample 冲突。简单 elapsed time 或堆帧不能解决，因为速度会变、阶段可重复。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000033",
+          "b000042"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者只改检索 key，不改 policy/loss/inference。先用同一模板的成功轨迹对，以 Soft-DTW+C-IDM 自监督训练一个因果窗口 temporal encoder，让同一阶段在不同速度下 key 相近；适配时按视觉相似度和 temporal key 相似度加权选回放窗口。实验支持 phase-compatible P@5 从 66.0% 到 82.0%、ND=12 成功率 +6.4pp；但 OpenVLA-OFT 增益未达 H3，梯度冲突只是诊断。",
+        "block_ids": [
+          "b000006",
+          "b000008",
+          "b000052",
+          "b000062",
+          "b000068",
+          "b000071",
+          "b000113",
+          "b000116",
+          "b000118",
+          "b000124"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "视觉特征来自 OpenVLA 冻结编码器，每帧单位范数 e_t。temporal encoder 只看最近 W=8、间隔 Δ=4 的 e_t 窗口，线性投影到 128 维，两层不同 dilation 的因果时间卷积后取最后位置，输出 64 维单位范数 z_t；不用未来帧、动作、结果或阶段标签。训练时把同一模板两条成功轨迹重采样到最多 64 个有序步骤，用 Soft-DTW 对齐，加 C-IDM 防止 key 坍缩；训练完冻结。",
+        "block_ids": [
+          "b000055",
+          "b000058",
+          "b000064",
+          "b000065",
+          "b000066",
+          "b000067",
+          "b000068"
+        ]
+      },
+      {
+        "text": "每条 target sample 的候选来自同模板记忆，分数 S=(1-α)e_t·e_s+αz_t·z_s，α=0.5。成功/失败 buffer 各 shortlist top-5，再按温度 0.2 和 age 惩罚 0.1 抽 3 个成功、2 个失败窗口，一条轨迹最多一个。训练仍用 ExpReS-VLA 的 BC+THCL，只更新 LoRA；部署时丢掉记忆和 encoder，策略输入不变。",
+        "block_ids": [
+          "b000070",
+          "b000071",
+          "b000072",
+          "b000073",
+          "b000074",
+          "b000075",
+          "b000076",
+          "b000077",
+          "b000079",
+          "b000081"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "OpenVLA 已在 LIBERO-Long/LIBERO-Spatial 微调；20 个模板按开发/验证/测试拆分，held-out 指未参与 fψ 训练和超参选择。每个模板旧域记忆约 30 条人类示范和平均 22.4 条失败 rollout；新域用遥操作 4/12/24 条嵌套 target demos。temporal encoder 在开发轨迹上 AdamW、16 pairs、≤20 epoch；适配统一 LoRA rank 32、2000 步、batch 16。",
+        "block_ids": [
+          "b000093",
+          "b000094",
+          "b000096",
+          "b000097",
+          "b000098"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "检索质量：在 10 个 held-out 测试模板上，matched cosine 的 top-5 phase-compatible precision@5 为 66.0%，phase-aware replay 为 82.0%，提升 16 个百分点。",
+        "block_ids": [
+          "b000110",
+          "b000111",
+          "b000113"
+        ],
+        "benchmark": "LIBERO-Long / LIBERO-Spatial",
+        "task": "检索质量",
+        "metric": "phase-compatible precision@5",
+        "unit": "%",
+        "method": "Phase-aware replay",
+        "baseline": "Matched cosine replay",
+        "value": 82.0,
+        "baseline_value": 66.0,
+        "condition": "测试模板 top-5 短列表"
+      },
+      {
+        "text": "适配效果：ND=12、2000 步时，phase-aware replay 的 macro target-domain success 为 70.2±1.4%，matched cosine replay 为 63.8±1.5%，paired 95% CI [2.3, 10.5] 个百分点；prior-domain success 为 76.6±1.2% vs 77.5±1.1%，下降 0.9 个百分点，CI [-2.6, 0.8]。",
+        "block_ids": [
+          "b000115",
+          "b000116",
+          "b000119",
+          "b000120"
+        ],
+        "benchmark": "LIBERO-Long / LIBERO-Spatial",
+        "task": "目标域成功",
+        "metric": "macro target-domain success",
+        "unit": "%",
+        "method": "Phase-aware replay",
+        "baseline": "Matched cosine replay",
+        "value": 70.2,
+        "baseline_value": 63.8,
+        "condition": "12 target demos；5 seeds；10 templates"
+      },
+      {
+        "text": "跨 backbone：在 OpenVLA-OFT 上，phase-aware replay 为 88.7±1.2%，matched cosine replay 为 85.5±1.3%，paired difference 3.2 个百分点，95% CI [-0.8, 7.1] 包含 0。",
+        "block_ids": [
+          "b000093",
+          "b000118"
+        ],
+        "benchmark": "LIBERO-Long / LIBERO-Spatial",
+        "task": "目标域成功",
+        "metric": "target-domain success",
+        "unit": "%",
+        "method": "Phase-aware replay",
+        "baseline": "Matched cosine replay",
+        "value": 88.7,
+        "baseline_value": 85.5,
+        "condition": "OpenVLA-OFT；ND=12；H3 未满足"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最值得借用的是只改检索 key、不改策略输入的做法：当 VLA 适配里旧记忆和目标新数据共享任务模板，但同一画面会对应不同短期动作时，可以额外学习一个轻量历史窗口表示，和原视觉相似度一起给回放候选打分。这样选出来的回放样本更可能有相同动作标签，也能用 target/replay 梯度余弦作为干扰诊断。适合迁移到经验回放、机器人数据选择、少样本 VLA 特化；前提是存在可对齐的成功轨迹和足够同模板历史。",
+        "block_ids": [
+          "b000007",
+          "b000031",
+          "b000062",
+          "b000068",
+          "b000071",
+          "b000107",
+          "b000124"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确说明实验只在仿真中的两个 LIBERO 套件、10 个测试模板上进行，置信区间只描述这些模板，不能外推到一般操作任务；真实机器人会有速度变化、停顿、重抓握和缺少仿真谓词等问题。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000135"
+      ]
+    },
+    {
+      "text": "方法要求旧记忆中存在同模板轨迹，检索不跨模板；时间编码按单调对齐训练，重复或反向阶段可能产生模糊 key；失败轨迹只用于对比 loss，编码只在成功轨迹上训练；α 对所有模板共用。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000136"
+      ]
+    },
+    {
+      "text": "评估阶段的相位标签来自作者设计的阶段词表和仿真谓词，可能影响兼容率；梯度冲突诊断说明干扰减少，但没有证明这种干扰导致目标成功率下降；测试模板可能已被 OpenVLA checkpoint 在 LIBERO 微调中见过。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000137"
+      ]
+    },
+    {
+      "text": "从正文结果看，主要增益集中在高视觉别名模板，低别名模板只有 2.1±1.8 个百分点；OpenVLA-OFT 上 3.2 个百分点的差值没有超过基线不确定区间，说明当 backbone 已较强或适配难度较低时，改检索 key 的边际收益可能更小。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000117",
+        "b000118"
+      ]
+    },
+    {
+      "text": "论文没有比较查询时 DTW、相位级 replay 分配或最大干扰检索，因此无法判断学习 key 相对其它相位/干扰选择策略的优势边界。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000137"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接研究预训练 VLA 模型在少样本领域特化中的经验回放与检索，属于具身基础模型、策略学习和机器人数据适配的核心问题。",
+      "block_ids": [
+        "b000005",
+        "b000006",
+        "b000008",
+        "b000052",
+        "b000132"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出的对齐 temporal key 可作为轻量检索特征，迁移到 VLA replay selection、机器人经验筛选和少样本适配中的数据选择；机制具体，但验证限于 LIBERO 仿真和特定模板，跨 backbone 证据较弱。",
+      "block_ids": [
+        "b000062",
+        "b000068",
+        "b000071",
+        "b000124",
+        "b000132",
+        "b000136"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36454",
+    "version": 1,
+    "input_sha256": "29b388870615298ef8e1a119dc67788d78b97bed7d705f33cc9d9c33c13c9f98"
+  },
+  "schema_version": "ohana-v61"
+}

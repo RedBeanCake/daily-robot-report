@@ -1,0 +1,215 @@
+{
+  "abstract_zh": "哪些权重会让机器人策略在量化后失败，恢复这些权重时又何时能恢复任务成功率？我们在 LIBERO-Spatial 上用配对闭环 episode 测试 vision-language-action 策略，采用模拟的仅权重量化。在 Cosmos Policy 中，仅对 timestep embedder 做对称 per-channel 四位舍入，就在两个互不重叠的测试面板上把成功率从 97/100 降到 0/100。在一个 50 episode 面板上，只量化第一个 timestep projection 得到 0/50，只量化第二个得到 50/50。在参考精度下保留第一个 projection、量化其他 453 个可量化线性权重张量后，恢复为 48/50，而参考精度为 49/50。对全部 454 个张量做 grouped 四位舍入也达到 49/50。在 OpenVLA-OFT 中，保护 action-output projection 使四位成功率从 8/50 升至 49/50，但 per-channel 三位成功率仍为 0/50。在 Octo-Small 中，仅量化 output projection 就消除了成功率，而在四位 head 中恢复该 projection 后达到 23/50，参考精度为 35/50。这些结果说明，单独测试某一层和测量保护该层带来的收益回答的是不同问题。实验只在仿真中评估敏感性；部署速度和内存占用仍未测量。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是 VLA 策略低比特量化后的失败归因：一个 4 位或 3 位策略如果任务全失败，到底是动作头被扰动，还是输入、条件信号、中间层误差在闭环推理中反复复用后被放大。现有工作多提出量化器或分配器，但代理指标常把“某层单独量化会坏”和“在全模型里保护某层会救”混在一起，闭环轨迹还会互相影响，汇总成功率又会掩盖换了哪些 episode。",
+        "block_ids": [
+          "b000005",
+          "b000006",
+          "b000007",
+          "b000009",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者没有提出新的量化算法，而是把量化敏感性拆成“只扰动某块”和“在整体低比特背景中保护某块”两类配对实验：前者问这处权重是否足以造成失败，后者问把它的精度补回去是否能救任务。作者还强调结论必须绑定 checkpoint、比特宽、量化网格和作用范围，因为同层保护在 OpenVLA-OFT 的 W4 有效，在 per-channel W3 可能无效，而 group-128 W3 又有效。",
+        "block_ids": [
+          "b000009",
+          "b000012",
+          "b000030",
+          "b000055"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行方式是：取一个 VLA checkpoint，先规定哪些线性权重可量化；对某个实验条件做仅权重量化，把选中权重舍到目标位宽，再放回原 dtype 参与前向计算，激活不量化。随后在同一 LIBERO-Spatial 面板、同一任务初始状态上成对运行闭环 episode。只量化条件只扰动选中子集，保护条件则量化全部可量化权重但把选中子集留作参考精度。策略连续动作会使后续观测也分叉，所以论文统计每个 episode 的成功、失败、损失和新增，而不只看总成功率。",
+        "block_ids": [
+          "b000022",
+          "b000029",
+          "b000030",
+          "b000036"
+        ]
+      },
+      {
+        "text": "针对动作头差异，作者还做了 Octo head 替换：冻结 Octo-Small 的 backbone，把缓存出来的特征喂给 diffusion、flow 和 L1 三种重新训练的动作头，再只量化这些 head，看不同动作生成方式在相同 backbone 上是否对低比特权重更敏感。对 Cosmos，作者还看动作平均 RMS、采样器状态复放和夹爪动作符号，判断误差是否在第一次去噪调用就出现、是否会把夹爪推向错误阈值。",
+        "block_ids": [
+          "b000038",
+          "b000050",
+          "b000063"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练主要出现在控制实验中：作者冻结 Octo-Small step-60000 backbone，用 Spatial 演示缓存的 45,671 个窗口训练 30,000 步的 diffusion、flow 和 L1 三种动作头；L1 的 W3 恢复实验还比较了 group-128 RTN、GPTQ 校准和 QAT。其它策略只做推理权重量化评估，不重新训练。",
+        "block_ids": [
+          "b000038",
+          "b000063",
+          "b000071",
+          "b000074"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 Cosmos Policy 的 LIBERO-Spatial seed 7 面板、对称 per-channel W4 下，只量化 timestep map 中的 linear_1 成功数为 0/50，参考精度为 49/50；只量化 linear_2 为 50/50。",
+        "benchmark": "LIBERO-Spatial seed 7",
+        "task": "低比特 VLA 闭环任务成功率",
+        "metric": "成功次数/50",
+        "method": "per-channel W4，只量化 linear_1",
+        "value": 0,
+        "baseline": "bf16 reference",
+        "baseline_value": 49,
+        "unit": "成功次数/50",
+        "condition": "同一任务初始状态配对",
+        "block_ids": [
+          "b000048"
+        ]
+      },
+      {
+        "text": "在 OpenVLA-OFT 的 W4 全量线性权重量化中，仅把 fc2 动作输出投影留作高精度，成功数为 49/50，未保护时为 8/50。",
+        "benchmark": "LIBERO-Spatial",
+        "task": "低比特 VLA 闭环任务成功率",
+        "metric": "成功次数/50",
+        "method": "W4，保护 fc2",
+        "value": 49,
+        "baseline": "W4，不保护 fc2",
+        "baseline_value": 8,
+        "unit": "成功次数/50",
+        "condition": "配对 episode",
+        "block_ids": [
+          "b000053"
+        ]
+      },
+      {
+        "text": "在 OpenVLA-OFT 的 group-128 asymmetric W3 中，保护 fc2 的成功数为 50/50，未保护时为 36/50，说明保护动作输出投影的收益依赖量化网格。",
+        "benchmark": "LIBERO-Spatial",
+        "task": "低比特 VLA 闭环任务成功率",
+        "metric": "成功次数/50",
+        "method": "group-128 asymmetric W3，保护 fc2",
+        "value": 50,
+        "baseline": "group-128 asymmetric W3，不保护 fc2",
+        "baseline_value": 36,
+        "unit": "成功次数/50",
+        "condition": "相同 441 个量化张量",
+        "block_ids": [
+          "b000055"
+        ]
+      },
+      {
+        "text": "在重新训练的 Octo L1 head 中，backbone 保持高精度、仅量化 head 时，g128 GPTQ 的 W3 成功数为 43/50，参考精度为 41/50，per-channel RTN 为 0/50。",
+        "benchmark": "LIBERO-Spatial",
+        "task": "低比特 VLA head 量化成功率",
+        "metric": "成功次数/50",
+        "method": "Octo L1 head，g128 W3 GPTQ",
+        "value": 43,
+        "baseline": "Octo L1 head，bf16 reference",
+        "baseline_value": 41,
+        "unit": "成功次数/50",
+        "condition": "backbone 高精度，head-only 量化",
+        "block_ids": [
+          "b000072"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套“同 episode 配对、先测单块扰动、再测全量化背景中的保护收益”的诊断流程，可以迁移到 VLA 或世界模型策略的量化部署：它不只看某层误差或动作 MSE，而是把“坏源在哪里”和“多留几个比特是否值得”分开验证。尤其当失败来自 timestep 条件、语言前缀、动作投影这类会被反复复用的位置时，这种 scope-matched 实验能给精度分配和鲁棒性评估提供直接证据。",
+        "block_ids": [
+          "b000009",
+          "b000030",
+          "b000048",
+          "b000053",
+          "b000055",
+          "b000087"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 vision-language-action 机器人在低比特权重扰动下的闭环任务成功率和失败归因，属于具身策略模型与低比特部署评估的交叉问题。",
+      "block_ids": [
+        "b000005",
+        "b000009",
+        "b000022",
+        "b000038"
+      ]
+    },
+    "inspiration": {
+      "score": 3,
+      "reason": "论文的核心机制不是新模型，而是可借用的诊断实验设计：only/protect 配对闭环、按 checkpoint、位宽、网格和作用范围拆分敏感性。它可用于指导 VLA 量化精度分配，但尚未给出可直接训练或部署的算法。",
+      "block_ids": [
+        "b000009",
+        "b000030",
+        "b000053",
+        "b000055",
+        "b000087"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "research_types": [
+    "VLA",
+    "模型量化",
+    "闭环评估",
+    "鲁棒性诊断",
+    "具身策略"
+  ],
+  "limitations": [
+    {
+      "text": "作者明确说明主要实验是仿真中的 fake quantization，不测试真实 packed kernel、延迟、显存和机器人部署效果，因此只能评估敏感性，不能支持部署收益结论。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000029",
+        "b000092"
+      ]
+    },
+    {
+      "text": "作者指出所有充分性或保护收益都绑定具体 checkpoint、位宽、量化网格、作用范围和面板；同层保护在不同配置下可能有效、无效或只部分有效，不能外推成通用规律。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000030",
+        "b000091",
+        "b000092"
+      ]
+    },
+    {
+      "text": "论文自身分析显示，汇总成功数不能证明无损：OpenVLA W4 和 bf16 都是 41/50，但有 5 个旧成功失败、5 个旧失败成功，说明低比特可能改变失败模式而不改变总分。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081"
+      ]
+    },
+    {
+      "text": "pi_0.5 的 W3 结果与其他报告存在 0/200 与 30/50 的差距；作者审计后认为量化网格和动作 cadence 不能完全解释，保留为未解决的复现差异。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000080"
+      ]
+    },
+    {
+      "text": "从方法本身看，局部扰动、下游增益和信号复用的解释与案例一致，但论文没有证明它是普适预测器；动作头深度、语言前缀复用和夹爪锁定等机制仍主要靠具体干预观察。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000007",
+        "b000087",
+        "b000088"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.35884",
+    "version": 1,
+    "input_sha256": "248fad30de9e71be268576b25ad9a51c7781610d838cd3616dc4a284cec39d05"
+  },
+  "schema_version": "ohana-v61"
+}

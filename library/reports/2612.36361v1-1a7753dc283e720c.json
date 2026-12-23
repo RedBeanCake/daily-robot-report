@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "双臂操作",
+    "数据采集工具",
+    "数字孪生",
+    "策略评估",
+    "VLA",
+    "WAM",
+    "agentic robot",
+    "sim-to-real"
+  ],
+  "abstract_zh": "机器人学习的进展依赖采集示范和评估策略，二者在产出结果前都需要大量工程投入。我们提出 Raiden，一个面向双臂 YAM 机械臂的开源工具包，从数据采集和评估两侧降低这一成本。在数据采集方面，它处理相机标定、多模态感知和遥操作。在评估方面，它提供策略服务、受控初始条件、打分和统计严谨的比较。我们还提出其对应物 Raiden-Sim，它在工作站的数字孪生上原样运行同一套流水线，因此操作者无需真机即可采集示范，策略也可自动评估。我们发布已经调校到对应真实工作站的孪生体，以及一个包含九个双臂任务的基准，每个任务有 200 条遥操作示范。我们在全部九个任务上评估两个 vision-language-action 模型（VLAs）、两个 world-action models（WAMs）和一个 agentic vision-language model（VLM）系统，覆盖分布内与分布外，总计 3,150 次真实 rollout，每次都在仿真中从相同初始条件重复。在没有进行任何仿真微调或 co-training 的情况下，孪生体与真实评估高度一致，分布内初始条件的逐任务平均 Pearson r 为 0.82，分布外为 0.86。在所有任务汇总后，孪生体也将五个策略排成与真实评估相同的顺序。这表明 Raiden-Sim 可以在真机评估前识别最有希望的策略。除了评估之外，孪生体还能让慢速 agentic 系统为快速策略产生训练数据。对 agent 在仿真中成功的 rollout 微调 VLA，可将其真机成功率从 13% 提升到 30%，同时运行比 agent 快 9 倍。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向双臂 YAM 站的操作数据闭环：采集示范和评估 learned policies。难点不在某个模型结构，而在基础设施：一个 episode 需要先固定相机、估计外参、把 leader/follower 和三路视觉流同步；评估又要把模型部署成服务、把场景重置到可重复 IC、逐条打分，并在少量真机 rollout 下做统计比较。若缺少这些设施，同一任务上不同 policy 的真实差别容易被硬件设置、初始布局和噪声掩盖。",
+        "block_ids": [
+          "b000008",
+          "b000009"
+        ]
+      },
+      {
+        "text": "论文真正要回答的是：能否给双臂 YAM 提供一套从采集到评估都相同的开源管线，并让手工调过的数字孪生在不做 sim co-train 时预测真机排序；同时，孪生能否让慢但无需示范的 agentic VLM 产生训练数据，反哺快速 VLA。",
+        "block_ids": [
+          "b000010",
+          "b000012",
+          "b000014"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的 real-to-sim 评估会重建场景后 rank 真机训练的 policy，但通常要求每个 setup 重做 tune，或 co-train 仿真数据。作者把同一套 station interface 接到真机和仿真：teleop、record、serve、replay 的调用不区分硬件和数字孪生，于是真实评估和模拟评估共享同一批 IC、同一输入格式和同一打分规则。",
+        "block_ids": [
+          "b000010",
+          "b000019",
+          "b000037"
+        ]
+      },
+      {
+        "text": "关键改动是先保证物理可行性：先 replay 真实动作并单独测接触，确保真机上能成功的一步在孪生里也原则上能成功，再按 dev IC 微调参数；之后用同一规则自动打分。对于 agentic data，作者让 ASPIRE 在孪生里无人值守跑成功 episode，再把它们转回 LeRobot 示范格式，加入 pi0.5 微调。",
+        "block_ids": [
+          "b000041",
+          "b000075",
+          "b000076"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "真实站配两 6-DoF YAM 和四路相机。Raiden 管标定（FiDex/ChArUco）、遥操作（leader/SpaceMouse/VR + IK）、多深度后端和闭环评测；episode 存 RGB、rectified stereo、joints、calibration。policy 通过同一接口在真机或 sim 运行，人可随时 takeover，每一步都记录控制来源。",
+        "block_ids": [
+          "b000027",
+          "b000029",
+          "b000031",
+          "b000033",
+          "b000035"
+        ]
+      },
+      {
+        "text": "Raiden-Sim 只替换 arm/camera backend：物理用 MuJoCo，渲染可用 Cycles/Filament/OpenGL，camera pose 来自标定，资产来自扫描 CAD 加 Gaussian splat。调孪生时先 replay 示范和单接触，再在 dev IC 上跑 policy，改到硬件能成功的步骤在 sim 里也能成功。",
+        "block_ids": [
+          "b000037",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "基准有 9 个双臂任务，每任务 200 条成功 demo。IC 按物体 KDE 分 ID/OOD。每 policy 每任务从同一批 35 IC 分别跑真机和孪生；真机由人按 rubric 打分，sim 用 privileged state 自动答同一 rubric。论文用 rubric progress 算逐任务 Pearson r 和 MMRV。",
+        "block_ids": [
+          "b000044",
+          "b000047",
+          "b000049",
+          "b000050",
+          "b000053"
+        ]
+      },
+      {
+        "text": "Agent 蒸馏实验只在 SortUtensils：ASPIRE 用 ego RGB-D、标定和 end-effector state 调工具，在孪生 OOD IC 上运行；完全成功的 rollout 转成训练 episode。student 是已经 multi-task finetune 的 pi0.5，和真实 demo 一起继续训；control 只用真实 demo 同步长训。",
+        "block_ids": [
+          "b000061",
+          "b000075",
+          "b000076"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "四个 learned policies 先在 ABC-130K 和 MolmoAct2 约 163k episodes、4.3k h 上 pretrain，再在九任务 1,800 条真实 demo 上 multi-task finetune 10 epochs。pi0.5、Foundry-Qwen3VLA、Cosmos3-Edge-Policy 主要吃三 RGB、joint state 和语言；Flex-pi 还吃 depth 转的 pointmaps 和 DINOv3 features。ASPIRE 不训练，只换成 Raiden station interface。",
+        "block_ids": [
+          "b000055",
+          "b000057",
+          "b000059",
+          "b000061",
+          "b000063"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "分布内 35 IC/task，五个策略九任务平均的逐任务 sim-real Pearson r = 0.82，MMRV = 0.078（90% bootstrap 0.72–0.85）。",
+        "block_ids": [
+          "b000065",
+          "b000071"
+        ],
+        "metric": "mean per-task Pearson r",
+        "value": 0.82,
+        "condition": "in-distribution ICs, zero-shot Raiden-Sim vs real rubric progress"
+      },
+      {
+        "text": "分布外 IC 未参与调参，逐任务 Pearson r = 0.86，MMRV = 0.042；其中 ASPIRE 也没有用于孪生调参。",
+        "block_ids": [
+          "b000071"
+        ],
+        "metric": "mean per-task Pearson r",
+        "value": 0.86,
+        "condition": "out-of-distribution ICs, zero-shot Raiden-Sim vs real rubric progress"
+      },
+      {
+        "text": "九任务汇总后，孪生给出的策略顺序 Flex-pi > pi0.5 > Cosmos3-Edge-Policy > ASPIRE > Foundry-Qwen3VLA，与真机一致。",
+        "block_ids": [
+          "b000070"
+        ],
+        "condition": "pooled over nine tasks, mean rubric progress ranking"
+      },
+      {
+        "text": "SortUtensils 40 个真实 OOD IC，pi0.5 从只真实 demo 13%（5/40）升到加入 ASPIRE 成功模拟轨迹 30%（12/40），rubric progress 43%→68%，速度比 ASPIRE 快 9×。",
+        "block_ids": [
+          "b000076",
+          "b000078"
+        ],
+        "task": "SortUtensils",
+        "metric": "real success rate",
+        "value": 30,
+        "baseline": "pi0.5 finetuned on real demos only",
+        "baseline_value": 13,
+        "unit": "%",
+        "condition": "real robot, 40 OOD ICs, with ASPIRE simulated successes"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套“先让真机能成功的动作在仿真中原则上可成功，再按同接口零训练 rank policy”的调法，对 WAM/VLA 预实验有用：它不证明绝对成功率，但能把昂贵真机 rollout 变成候选模型筛选，前提是允许人工逐站 tune，并且任务有可执行 rubric。",
+        "block_ids": [
+          "b000041",
+          "b000072",
+          "b000073"
+        ]
+      },
+      {
+        "text": "慢 agentic VLM 在孪生中当 teacher、把成功轨迹蒸馏给快 policy 的数据回路，可迁移到缺少遥操作的任务：agent 负责长程规划和探索，fast policy 负责部署；前提是孪生能接受 agent 的工具接口，且 agent 在该任务上有一定成功率。",
+        "block_ids": [
+          "b000075",
+          "b000076",
+          "b000078"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明孪生是手工构建和调参，结果代表 careful real-to-sim matching 的 best case，不代表 automatic pipelines 当前能做到。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081"
+      ]
+    },
+    {
+      "text": "仿真分数系统性低于真机，尤其 contact-rich 步骤；因此孪生适合在同任务内比较 policy，不适合跨任务比绝对分。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000072",
+        "b000081"
+      ]
+    },
+    {
+      "text": "评估每任务只覆盖一个真实 station，跨物理站点的 policy ranking 未测；agent 蒸馏也只在 SortUtensils、只用 pi0.5 一个 student 验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000081"
+      ]
+    },
+    {
+      "text": "从方法设计看，sim-real agreement 依赖任务特定的 IC 生成、demo 分布和手工 rubric；对开放语义失败、视觉域偏移或需要触觉/力反馈的步骤，排序一致性可能更难保证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000049",
+        "b000072",
+        "b000088"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接围绕具身智能里 VLA、WAM、agentic robot 的训练数据采集和策略评估展开，并提供双臂 YAM 的数字孪生与 sim-real 对照协议，属于核心科研基础设施与范式。",
+      "block_ids": [
+        "b000011",
+        "b000012",
+        "b000044",
+        "b000055",
+        "b000061"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "具体机制有两处：一是同接口数字孪生加物理可行性调参，可在不做 sim co-train 时用于筛选 VLA/WAM；二是让慢 agentic system 在孪生中产生成功轨迹再蒸馏给快 policy，构成机器人数据生成回路。两者迁移路径清楚，但依赖手工调站和任务级 rubric。",
+      "block_ids": [
+        "b000041",
+        "b000073",
+        "b000076",
+        "b000078"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36361",
+    "version": 1,
+    "input_sha256": "2e9095650beb54e40272bb29282c2f8ba0b88d51514891649fe82cee0edeacfe"
+  },
+  "schema_version": "ohana-v61"
+}
