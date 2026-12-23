@@ -12,7 +12,10 @@ with sync_playwright() as pw:
         page.goto(sys.argv[1])
         f = page.locator
         expect(f("#outside .story")).to_have_count(122)
-        expect(f("#outside .waiting .story")).to_have_count(5)
+        expect(f("#outside .waiting .story")).to_have_count(0)
+        assert f("#outside .story").evaluate_all("""cards => cards.every(c =>
+            Array.from(c.querySelectorAll("p b"), b=>b.textContent).join(",")==="研究问题,核心思路")""")
+        expect(f("#outside .badge").filter(has_text="仅据摘要")).to_have_count(5)
         example = f('.story[data-paper="2612.31363"]')
         expect(example.locator("p b")).to_have_text(["研究问题","核心思路"])
         example.locator(".go").click()

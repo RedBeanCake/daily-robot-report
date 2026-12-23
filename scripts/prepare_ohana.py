@@ -1,4 +1,5 @@
 """Build the static reader's public files from a clean checkout, without running the pipeline."""
+from datetime import date as calendar_date, timedelta
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -263,6 +264,29 @@ def prepare(root, output):
                     check.setdefault("hot", snapshot.get("status"))
                     check["hotAt"] = snapshot.get("collected_at")
                 project(stage, rows, cache, checks=checks)
+                # A digest is dated one day after its external snapshot. Keep editorial
+                # sections out of the model cache and the normal library projection.
+                for overlay in (root / "data/external").glob("digest-????-??-??.json"):
+                    issue = calendar_date.fromisoformat(day(overlay.stem[7:]))
+                    path = stage / external / f"{issue - timedelta(days=1)}.json"
+                    if not path.exists():
+                        continue
+                    edits = read(overlay.relative_to(root).as_posix())
+                    items = json.loads(path.read_bytes())
+                    for item in items:
+                        if item.get("checkVersion") or item.get("brief_sections"):
+                            continue
+                        m = discovery["papers"][item["id"]].get("metadata")
+                        if not m:
+                            continue
+                        edit = edits.get(f"{item['id']}v{m['version']}")
+                        if not edit:
+                            continue
+                        text = item.get("brief") or m["abstract"]
+                        kind = "brief" if item.get("brief") else "abstract"
+                        if edit["source"] == kind and sha256(text.encode()).hexdigest() == edit["sha256"]:
+                            item["issue_brief"] = fields(edit, ("research_question", "core_idea", "title_zh", "source"))
+                    path.write_text(json.dumps(items, ensure_ascii=False))
                 (stage / external).replace(output / external)
                 (stage / index).replace(output / index)
         except Exception as error:
