@@ -20,6 +20,7 @@ from arxiv_collector import ARCHIVE, NEW, ArxivClient, collect, read_json, save_
 from paper_filter import FilterConfig, filter_papers, calculate_budget
 from paper_filter_v3 import HAN
 from paper_fulltext_fetch import FetchConfig, FetchError, accepted_document, acquire, private_cache, read_local_body
+from paper_document import PDF_PARSER_VERSION
 from paper_pdf_parser import PDFError, parse_pdf
 from paper_fulltext_parse_experiment import parse_outcome
 from paper_l2_analysis import V3, canonical_json, prepare_l2, unique_json_object
@@ -29,7 +30,7 @@ from paper_l2_model_experiment import (FINAL_PROFILE, atomic_json, dispatch, fol
 from paper_l2_stage1 import MODEL, analyze, editor_request
 import paper_l2_v61 as single
 from paper_l2_stage1 import check_request
-from paper_library import (SINGLE, FIRST, SECOND, Library, core_incomplete, digest, edit_path, editor_key, hashes,
+from paper_library import (SINGLE, FIRST, SECOND, Library, analysis_key_for_row, core_incomplete, digest, edit_path, editor_key, hashes,
                            reader_title, restore_report, save_report, source_binding, source_path, valid_source)
 from paper_signal_history import empty_state, load_state, sha
 from paper_signal_refresh import RefreshConfig, refresh
@@ -317,6 +318,7 @@ def stage1_jobs(lib, rows, archive, private):
                     if pdf:
                         lib.note("pdf_fallback", "parsed")
                     row["parser_version"] = request.parser_version
+                    row["first_key"] = analysis_key_for_row(row, lib.single)
                     row.pop("acquisition", None)
                     row.update(status="parsed", input_sha256=request.input_sha256, parse_hashes=request.parse_hashes)
                     entries.append((target, request))
@@ -426,7 +428,8 @@ def run_l2(lib, client, profile, secret, archive, private, limit, cost):
     if not rows:
         return
     private = private_cache(private)
-    lib.run.update(stage1_config=SINGLE if lib.single else FIRST, stage2_config=None if lib.single else SECOND)
+    config = dict(SINGLE, fallback_parser=PDF_PARSER_VERSION) if lib.single else FIRST
+    lib.run.update(stage1_config=config, stage2_config=None if lib.single else SECOND)
 
     def phase(stage, entries):
         def worker(name, entry):

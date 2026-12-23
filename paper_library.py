@@ -7,7 +7,7 @@ import re
 
 from arxiv_collector import ordered_candidates, read_json
 import paper_l2_v61 as single
-from paper_document import PARSER_VERSION
+from paper_document import PARSER_VERSION, PDF_PARSER_VERSION
 from paper_l2_analysis import V3, canonical_json, protocol_metadata
 from paper_l2_model_experiment import atomic_json, key
 from paper_l2_resilient import POLISH_PROMPT, POLISH_VERSION
@@ -28,6 +28,13 @@ SECOND = {"prompt": POLISH_VERSION, "sha256": sha(POLISH_PROMPT.encode()), "mode
 
 def digest(value):
     return sha(canonical_json(value).encode())
+
+
+def analysis_key_for_row(row, single_stage):
+    config = SINGLE if single_stage else FIRST
+    if single_stage and row.get("parser_version", "").startswith("pdf-text-"):
+        config = dict(config, parser=PDF_PARSER_VERSION)
+    return digest([key(row), row["content_hashes"], config])
 
 
 def hashes(paper):
@@ -333,7 +340,7 @@ class Library:
             existing_single = row.get("protocol") == single.VERSION
             if self.single != existing_single and report_valid(self, row):
                 continue
-            first = digest([key(row), row["content_hashes"], SINGLE if self.single else FIRST])
+            first = analysis_key_for_row(row, self.single)
             changed = row.get("first_key") != first
             # Preserve paid reports from supported older prompts; do not rescore or
             # re-analyze an already delivered version for a wording-only update.

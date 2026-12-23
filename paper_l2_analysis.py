@@ -119,7 +119,8 @@ def prepare_l2(document, target, *, markdown=None, protocol=VERSION, archive_abs
     url = document["source_url"]
     if document["parser_version"] == PDF_PARSER_VERSION:
         pinned = f"https://arxiv.org/pdf/{paper_id}v{version}"
-        valid_url = url in (pinned, pinned + ".pdf")
+        valid_url = (url in (pinned, pinned + ".pdf")
+                     and document["verification_basis"] == "explicit_version_declaration")
     else:
         valid_url = official_html_identity(url) == (paper_id, version)
     if (not hashes_valid(hashes) or type(version) is not int

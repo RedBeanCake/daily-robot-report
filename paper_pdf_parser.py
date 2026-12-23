@@ -4,12 +4,13 @@ import re
 import subprocess
 from tempfile import TemporaryFile
 
-from paper_document import BACK_HEADING, PDF_PARSER_VERSION, SCHEMA_VERSION, validate_document
+from paper_document import PDF_PARSER_VERSION, SCHEMA_VERSION, validate_document
 
 # Require the arXiv stamp format, not an incidental citation on the first page.
 STAMP = re.compile(r"(?im)^\s*arxiv:\s*(\d{4}\.\d{4,5}v\d+)\s*\[[a-z.\-]+\]")
-END = re.compile(r"^(?:(?:\d+|[IVX]+|[A-Z])[.:]?\s+)?(?:references|bibliography|"
-                 r"literature cited|works cited|参考文献)\s*[:.]?$", re.I)
+END = re.compile(r"^(?:(?:\d+|[IVX]+|[A-Z])[.:]?\s+)?(?:(?:references|bibliography|"
+                 r"literature cited|works cited|参考文献)\s*[:.]?$|(?:appendix|appendices|附录|补充材料|"
+                 r"supplement(?:ary|al)(?: material[s]?| information)?)\b)", re.I)
 
 
 class PDFError(ValueError):
@@ -46,8 +47,7 @@ def parse_pdf(raw, target, document):
     lines = []
     for line in text.replace("\f", "\n\n").splitlines():
         clean = " ".join(line.split())
-        if END.fullmatch(clean) or (BACK_HEADING.match(clean) and not re.search(
-                r"\b(references|bibliography)\b", clean, re.I)):
+        if END.match(clean):
             break
         lines.append(clean)
     body = "\n".join(lines).strip()

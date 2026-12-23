@@ -553,16 +553,16 @@ def read_local_body(cache, target, document, kind):
             or document.get("local_file_available") is not True or document.get("document_kind") != kind
             or not fits_target(document, identifier, version, sha256(title.encode()).hexdigest(),
                                sha256(abstract.encode()).hexdigest() if abstract else None)):
-        raise ValueError("No verified local document for this target")
+        raise ValueError(f"No verified local {kind.upper()} for this target")
     trusted_url(document["final_url"], kind, identifier)
     path, _ = cache_paths(cache, identifier, kind)
     if path.is_symlink() or not path.is_file():
-        raise ValueError("Local document file is missing or invalid")
+        raise ValueError(f"Local {kind.upper()} file is missing or invalid")
     with path.open("rb") as handle:
         content = handle.read(cap + 1)
     if (len(content) > cap or len(content) != document.get("bytes")
             or sha256(content).hexdigest() != document.get("sha256")):
-        raise ValueError("Local document does not match the acquired SHA-256")
+        raise ValueError(f"Local {kind.upper()} does not match the acquired SHA-256")
     return content
 
 
