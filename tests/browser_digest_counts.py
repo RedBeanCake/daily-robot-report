@@ -13,6 +13,12 @@ with sync_playwright() as pw:
         f = page.locator
         expect(f("#outside .story")).to_have_count(122)
         expect(f("#outside .waiting .story")).to_have_count(5)
+        example = f('.story[data-paper="2612.31363"]')
+        expect(example.locator("p b")).to_have_text(["研究问题","核心思路"])
+        example.locator(".go").click()
+        expect(f("article .report p b")).to_have_text(["研究问题","核心思路"])
+        f("#quick").click()
+        expect(f("#outside .story")).to_have_count(122)
         expect(f("#sources span")).to_have_text(["190", "68", "122", "36", "91", "0"])
         for digest in (True, False):
             if not digest:

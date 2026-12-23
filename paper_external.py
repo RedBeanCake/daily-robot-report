@@ -12,7 +12,10 @@ import re
 from paper_discovery import SCHEMA, metadata, unified, read_json, write_json
 from paper_signal_sources.resources import arxiv_identity, count
 
-PROMPT = Path(__file__).with_name("prompts").joinpath("external-brief-v1.md").read_text()
+PROMPTS = Path(__file__).with_name("prompts")
+PROMPT = (PROMPTS / "external-brief-v2.md").read_text()
+LEGACY_PROMPT = (PROMPTS / "external-brief-v1.md").read_text()
+OUTPUT_KEYS = ("title_zh", "research_question", "core_idea")
 MODEL = "qwen3.8-flash"
 CAP = 1024
 
@@ -21,9 +24,9 @@ def digest(value):
     return sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
-def binding(m):
+def binding(m, prompt=PROMPT):
     return digest([m["id"], m["version"], m["title_sha256"], m["abstract_sha256"],
-                   MODEL, False, CAP, PROMPT, "main-body-v1"])
+                   MODEL, False, CAP, prompt, "main-body-v1"])
 
 
 def valid_text(value):
@@ -32,11 +35,16 @@ def valid_text(value):
 
 
 def cached(cache, m):
-    record = cache.get(binding(m), {})
-    fields = {k: record.get(k) for k in ("title_zh", "brief", "body_sha256")}
-    if (digest(fields) == record.get("checksum") and valid_text(fields["title_zh"])
-            and valid_text(fields["brief"]) and re.fullmatch("[0-9a-f]{64}", fields["body_sha256"] or "")):
-        return fields
+    # Different keys keep both versions intact. A valid V1 is never a paid upgrade job.
+    for prompt, keys in ((PROMPT, OUTPUT_KEYS), (LEGACY_PROMPT, ("title_zh", "brief"))):
+        record = cache.get(binding(m, prompt))
+        if not isinstance(record, dict):
+            continue
+        fields = {k: record.get(k) for k in (*keys, "body_sha256")}
+        if (digest(fields) == record.get("checksum") and all(valid_text(fields[k]) for k in keys)
+                and isinstance(fields["body_sha256"], str)
+                and re.fullmatch("[0-9a-f]{64}", fields["body_sha256"])):
+            return fields
 
 
 def brief_profile():
@@ -126,7 +134,7 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
             if answer.finish_reason != "stop":
                 continue
             raw = json.loads(answer.message.content, object_pairs_hook=unique_json_object)
-            fields = {k: raw[k] for k in ("title_zh", "brief")}
+            fields = {k: raw[k] for k in OUTPUT_KEYS}
             if not all(valid_text(v) for v in fields.values()) or not safe_to_publish(fields, folded(body)):
                 continue
             fields["body_sha256"] = body_hash
@@ -185,7 +193,13 @@ def project(site, rows, cache, *, checks=None):
             item["published"] = m["published_at"]
             saved = cached(cache, m) if action == "brief_candidate" else None
             if saved:
-                item.update(title_zh=saved["title_zh"], brief=saved["brief"])
+                item["title_zh"] = saved["title_zh"]
+                if "brief" in saved:
+                    item["brief"] = saved["brief"]
+                else:
+                    # Keep the searchable text projection readable by older clients.
+                    item["brief_sections"] = {k: saved[k] for k in ("research_question", "core_idea")}
+                    item["brief"] = saved["research_question"] + "\n" + saved["core_idea"]
                 counts["published_briefs"] += 1
             if not orig:
                 item["textDay"] = item["discovered"][:10]

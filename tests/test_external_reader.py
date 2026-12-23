@@ -37,7 +37,7 @@ class Reader(TestCase):
             status="available", version_status="confirmed", accepted_for_analysis=True,
             sha256=sha256(BODY).hexdigest(), final_url=f"https://arxiv.org/html/{PID}v1",
             verification_basis="confirmed"))]})
-        self.message = SimpleNamespace(content='{"title_zh":"测试","brief":"中文速览"}')
+        self.message = SimpleNamespace(content='{"title_zh":"测试","research_question":"问题","core_idea":"核心思路"}')
         self.complete = Mock(return_value=SimpleNamespace(model=e.MODEL, usage=None, choices=[
             SimpleNamespace(finish_reason="stop", message=self.message)]))
 
@@ -61,14 +61,31 @@ class Reader(TestCase):
         self.assertEqual({x["event"]["source"] for x in events}, {"hf", "radar"})
         hot, = e.read_json(folder / "2026-12-15.json", [])
         self.assertEqual(hot["event"]["position"], 17)
-        self.assertEqual(hot["brief"], "中文速览")
+        self.assertEqual(hot["brief"], "问题\n核心思路")
+        self.assertEqual(hot["brief_sections"], {"research_question":"问题", "core_idea":"核心思路"})
         self.assertNotIn("Private body", "".join(p.read_text() for p in folder.glob("*")))
         self.assertNotIn("category", hot)
+
+    def test_v1_is_readable_without_regeneration(self):
+        fields = dict(title_zh="标题", brief="原始速览", body_sha256="a"*64)
+        self.cache[e.binding(META, e.LEGACY_PROMPT)] = dict(fields, checksum=e.digest(fields))
+        self.assertEqual(self.generate(), {})
+        self.fetch.assert_not_called()
+        self.complete.assert_not_called()
+        e.project(self.site, self.rows, self.cache)
+        hot, = e.read_json(self.root / "external/2026-12-15.json", [])
+        self.assertEqual(hot["brief"], "原始速览")
+        self.assertNotIn("brief_sections", hot)
+
+    def test_v2_requires_both_sections(self):
+        self.message.content = '{"title_zh":"标题","research_question":"问题","brief":"旧稿"}'
+        self.assertEqual(self.generate()[PID], "invalid_output")
+        self.assertFalse(self.cache)
 
     def test_cached_version_and_tampering(self):
         self.generate()
         self.assertIsNone(e.cached(self.cache, dict(META, version=2)))
-        self.cache[e.binding(META)]["brief"] = "变更"
+        self.cache[e.binding(META)]["core_idea"] = "变更"
         self.assertIsNone(e.cached(self.cache, META))
 
     def test_radar_history_keeps_zero_and_utc_days(self):
@@ -207,7 +224,7 @@ class Reader(TestCase):
         account.today["old"] = {"raw": "PRIVATE"}
         self.complete.return_value.model = "PRIVATE"
         self.complete.return_value.usage = SimpleNamespace(prompt_tokens=500, completion_tokens=50, raw="PRIVATE")
-        self.message.content = '{"title_zh":"测试","brief":"中文速览","extra":"PRIVATE"}'
+        self.message.content = '{"title_zh":"测试","research_question":"问题","core_idea":"核心思路","extra":"PRIVATE"}'
         with patch.object(daily, "ROOT", self.site), patch(
                 "paper_fulltext_fetch.read_local_html", return_value=BODY), self.assertRaises(CalledProcessError):
             daily.process(self.rows, self.site, account, Mock(side_effect=CalledProcessError(1, "git push")),
@@ -217,7 +234,7 @@ class Reader(TestCase):
             self.assertNotIn("PRIVATE", path.read_text())
             self.assertNotIn("Private body", path.read_text())
         cache = e.read_json(account.backup/"briefs.json", {})
-        self.assertEqual(e.cached(cache, META)["brief"], "中文速览")
+        self.assertEqual(e.cached(cache, META)["core_idea"], "核心思路")
         ledger = e.read_json(account.backup/"ledger.json", {})[DAY][PID]
         self.assertEqual(ledger["binding"], e.binding(META))
         self.assertAlmostEqual(float(ledger["charge"]), .000535)

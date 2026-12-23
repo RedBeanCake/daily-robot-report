@@ -215,6 +215,7 @@ async function addExternal(byId,days){
       if(!raw&&!extra.discoveryOnly){
         if(paper?.date===day){
           paper.brief=extra.brief;
+          paper.brief_sections=extra.brief_sections;
           paper.title_zh ||= extra.title_zh;
         }
         continue;
@@ -245,6 +246,7 @@ async function addExternal(byId,days){
       if(extra.checkVersion)paper.checkVersion=true;
       paper.title_zh ||= extra.title_zh;
       paper.brief=extra.brief;
+      paper.brief_sections=extra.brief_sections;
     }
   }
 }
@@ -398,7 +400,7 @@ function inSource(p,source){
     row.events={...p.events,radar:event};
     row.sources=[...new Set([...p.sources,'radar'])];
   }
-  if(mismatch)Object.assign(row,{checkVersion:true,report:null,brief:null,fulltext_rt:null});
+  if(mismatch)Object.assign(row,{checkVersion:true,report:null,brief:null,brief_sections:null,fulltext_rt:null});
   return row;
 }
 function sourceCounts(subset,filters){
@@ -795,7 +797,7 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    if(p.previewV2&&!p.checkVersion)renderBrief(info,p);
+    if(p.brief_sections&&!p.checkVersion)renderBrief(info,p);
     else if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
     else if(p.externalOnly){
       info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
@@ -1000,12 +1002,9 @@ const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice
 function renderBrief(item,p){
   for(const [key,label] of [['research_question','研究问题'],['core_idea','核心思路']]){
     const text=el('p');
-    text.append(el('b','',label),p.previewV2[key]);
+    text.append(el('b','',label),p.brief_sections[key]);
     item.append(text);
   }
-  const old=el('details','earlier');
-  old.append(el('summary','','对照旧版速览'),el('p','',p.brief));
-  item.append(old);
 }
 function story(p,index,parts){
   const item=el('section','story');
@@ -1017,7 +1016,7 @@ function story(p,index,parts){
     const suffix=source==='HF'&&votes!=null?' ↑ '+votes:source==='alphaXiv'&&pos!=null?' #'+pos:'';
     meta.append(el('span','badge blue',source+suffix));
   }
-  if(p.previewV2&&!p.checkVersion&&!p.report)meta.append(el('span','badge blue','新版速览'));
+  if(p.brief&&!p.report)meta.append(badge(p));
   if(p.report){meta.append(badge(p));scores(meta,p);}
   const star=el('button');
   const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
@@ -1056,7 +1055,7 @@ function story(p,index,parts){
       };
       item.append(expand);
     }
-  }else if(p.previewV2&&!p.checkVersion)renderBrief(item,p);
+  }else if(p.brief_sections&&!p.checkVersion)renderBrief(item,p);
   else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
   const go=el('button','go',p.report?'阅读全文分析 →':'查看论文信息 →');
   go.onclick=enter;
