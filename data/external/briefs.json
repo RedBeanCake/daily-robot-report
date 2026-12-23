@@ -14549,5 +14549,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "75b569ce7211452b6fce45a42a51e555e6db4945c60051ccec26d898af7f95a9": {
+    "title_zh": "关于 m-Kronecker quivers 和互质维数的 Córdova–Shao 代数性猜想",
+    "research_question": "本文旨在解决 Córdova–Shao 代数性猜想在 m-Kronecker quivers 且维度互质时的成立问题。具体而言，对于 $m$-Kronecker quiver 的 stable complex representations，其 moduli space 的 Euler characteristic 序列在斜率趋于有理数时存在渐近增长率函数 $F_m(r)$。现有理论虽已确立该极限的存在性，但证明 $\boldsymbol{\beta}$ 值为代数数极具挑战性。核心困难在于如何从离散的组合计数中提取出满足代数方程的生成函数，进而利用解析性质反推增长率的代数性。",
+    "core_idea": "作者通过构造有限系统的离散微分方程来突破这一瓶颈。首先，引入带颜色的分级路径（colored graded paths）及其根债务（root debt）概念，将 Euler characteristic 的计算转化为对特定连通有色计数的追踪。接着，定义计数矩阵并推导其满足的非线性递推关系，利用 Tang 的方法将其适配为有限个变量的系统。随后，结合 Notarantonio 和 Yurkevich 关于此类系统解的代数性定理，证明相关生成函数在形式幂级数环上是代数的。最后，通过分析这些代数生成函数的收敛半径，利用 Pringsheim 定理及 Gelfond-Schneider 定理等工具，严格证明了归一化对数增长率的指数值即为所求的代数数，从而验证了猜想。",
+    "body_sha256": "55e942ce79106870fb3a5bed66df2f99aad10cc1bf3bf5270790adf8c045346a",
+    "checksum": "4b65fde4fd0081479a0b39d46fcaffe312a364fc91ab52bb083170ac7e566680",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 174998,
+      "output_tokens": 346,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b4b5d115e52a4b7f9f8c3500d3417aee13362af5e4b25c2a96f724addcd5d5a6": {
+    "title_zh": "由自对偶弦构造六维超共形指标",
+    "research_question": "六维 (1,0) SCFT 本质上是强耦合的，缺乏拉格朗日描述，这使得直接计算其超共形指标极具挑战性。虽然已知这些理论在张量分支上是弱耦合的，且包含 BPS 自对偶弦，但如何将这些非局域的弦激发与局域场论贡献结合，以重构共形点处的完整指标，是一个未解决的问题。本文旨在提出一种基于张量分支数据的显式处方来计算这些指标。",
+    "core_idea": "作者将指标表示为红外自由规范群的矩阵积分。被积函数不仅包含张量分支无质量场的微扰贡献，还引入了在共形点处张力为零的 BPS 自对偶弦的贡献。具体而言，弦的贡献通过其世界面椭圆亏格（elliptic genera）加权求和体现。为了确定权重，作者先对张量标量进行积分，利用异常流入机制抵消世界面的 Casimir 能量因子，从而导出每个基本弦的缠绕权重。该处方在 $S^5 \\times S^1$ 上的路径积分中应用了 $SL(4,\\mathbb{Z})$ 变换，将三个固定点的贡献映射为单一的对偶块。最终，通过对规范整体性积分投影出规范单态，得到完整的超共形指标。该方法在 E-string、$(2,0)$ 理论和共形物质等模型中得到了验证，并通过 Higgs 分支流及降维紧致化进行了检验。",
+    "body_sha256": "76e73c387e7dff43be559e4ab19f49a77e22676bae273545d73139a8338100d4",
+    "checksum": "fc29be1a3ffb4682baed4847afbabba23a2ce56e90a3f91bb230053eb8b882bf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 56087,
+      "output_tokens": 346,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "65cca2aef3df7aa4515033e03aa08017719db3f3dfed6cf4a7f5c9a524673a8d": {
+    "title_zh": "牛顿法站在DMRG的肩膀上：二次收敛的张量网络算法",
+    "research_question": "在收缩无限二维张量网络或优化PEPS时，寻找边界MPS是计算瓶颈。现有主流算法如iDMRG、VUMPS和CTMRG均基于不动点迭代，仅具有线性收敛速度。其收敛速率受两个尺度限制：接近临界点时发散的相关长度，以及固定键维下保留与丢弃Schmidt系数间的微小间隙。这导致在物理最感兴趣的临界区域或高精度需求下，迭代次数随相关长度显著增加，效率低下。本文旨在解决这一收敛慢的问题，实现二次收敛。",
+    "core_idea": "作者提出Newton pulling-through算法，直接求解边界MPS满足的不动点方程残差为零的条件，而非通过启发式更新进行迭代。核心创新在于构造了一个预条件子（preconditioner）以解决Jacobian矩阵的病态问题。该预条件子显式处理了导致收敛慢的两个小尺度：一是通过Sylvester块近似逆来中和由截断误差引起的键维间隙；二是通过角点块（corner block）利用转移矩阵谱性质来抵消由有限相关长度倒数引起的奇异性。执行流程为：先用CTMRG等鲁棒方法获得中等精度的初始解，再切换至Newton法。每个Newton步需解大型线性系统，通过上述预条件子加速Krylov子空间求解器（如GMRES）。该方法使得残差及所有可观测量（包括能量和梯度）均以二次速率收敛至机器精度，显著减少了达到高精度所需的迭代步数，尤其在长程关联系统中优势明显。",
+    "body_sha256": "f2b99f2d07bac0cdf8cba36982aad96da4712ce8bcd949366796fc0112b295aa",
+    "checksum": "4d3aee65e824be9628169b4c688bd1f218187d749ff0d244764f60f759b5632b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24966,
+      "output_tokens": 361,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bbead433c27e2189ca822f03ddfa0085de6ad7cc32674cefb2d3da14bd1eb837": {
+    "title_zh": "快速旋转的Ellis–Bronnikov虫洞周围的周期轨道与引力波形：超越Kerr界限的喉部特征",
+    "research_question": "在引力波观测中，当外部几何几乎相同时，如何区分快速旋转的虫洞与Kerr黑洞？现有研究多关注静态或对称模型，缺乏对求解场方程且稳定性较好的快速旋转Ellis–Bronnikov (EB) 虫洞的系统分析。本文旨在解决此类虫洞虽超出Kerr自旋界限但外观近似极值Kerr时，其喉部结构如何改变轨道动力学并产生可观测的波形差异问题。",
+    "core_idea": "作者利用收敛谱方法求解带幻影标量场的广义相对论方程，构建J/M²>1的快速旋转EB虫洞解，并与同质量角动量的超旋Kerr时空及近极值Kerr进行对比。通过数值积分测地线运动，发现虫洞无捕获效应，束缚体可穿越喉部进入另一宇宙并返回，形成独特的“反弹”周期轨道族，这在Kerr及其孪生时空中均不存在。基于四极近似计算这些轨道的引力波形，分析LISA频段内的相位演化。结果显示，尽管远端差异微小，但在极端质量比旋进（EMRI）过程中，喉部导致的E(Ω)关系偏差累积显著相位差；即使使用超旋Kerr模板重新拟合质量和自旋，仍残留不可消除的失配度，从而证明可通过波形特征区分虫洞与黑洞。",
+    "body_sha256": "3d2f357436f8d313371ca6d3f94bf7760564c8fe3696304d483cde2ad73c4824",
+    "checksum": "599553695d8e86b48315f49f2ae703ce9d9423bd9ddf399bfc10ea9b2492e8de",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14049,
+      "output_tokens": 334,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ac10b768aa54f86e8d5dca6e9e9a51bbe81a7e2ec872254216c70691f300f014": {
+    "title_zh": "从失败中自我改进技能：学习恢复、记忆与进化",
+    "research_question": "智能体常因描述不清选错技能，或因指令模糊执行出错，但仅凭最终成败难以区分这两类错误。本文旨在解决如何利用同一恢复过程中的重试差异（如换技能成功或同技能修正后成功），精准定位问题根源，从而同时优化技能库内容与训练策略的信用分配机制。",
+    "core_idea": "SPIRE框架利用失败后的恢复轨迹来更新技能和策略。在Select-Execute-Reflect-Retry流程中，若通过更换技能成功，则依据证据修订原被忽略技能的描述；若坚持使用同一技能并修正错误，则完善其执行指令。同时，系统记录案例卡片供后续检索。在训练策略时，采用阶段感知的信用分配：根据选择质量变化奖励“替换”动作，根据重试结果奖励“保留”动作，并为初次执行和重试执行分别计算优势函数，避免单一最终奖励掩盖中间决策的正确性，从而实现技能库与策略的协同进化。",
+    "body_sha256": "d5b63a6b95c1f100bb7dd0a5d6969fcfcea48bd79ebc145c1a8969f53b839753",
+    "checksum": "e925dbdd121bbe60402955466cf4d80a0bebf7852a8f1e81d2c2e68b19c757b1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24153,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e69da7c56700fb647c4679906a3a825d12d5bcd89a3cdb851a651383dd6c2bfd": {
+    "title_zh": "LOGOS v1.5: 在统一基础模型中整合科学与自然语言",
+    "research_question": "现有科学大模型多局限于纯科学序列生成，缺乏自然语言交互接口，且未覆盖DNA/RNA等上游模态。若直接混合通用语料进行小参数规模训练，会因容量竞争导致科学任务性能显著下降；同时，自然语言中分散的结构化信息难以支撑精确的科学推理。本文旨在解决如何在单一自回归框架下，通过更大容量模型实现科学与自然语言的深度融合、双向对齐及显式推理，同时保留通用语言能力。",
+    "core_idea": "基于Qwen3.5-35B-A3B骨干网，构建包含DNA/RNA的统一离散词汇表。数据组织上设计四流结构：双向跨语言耦合流（采用“自然语言提示+<LOGOS>科学推理+可读答案”三段式格式）、独立通用语料流及原生科学序列流。训练采用两阶段策略：继续预训练确立双语平衡与表征，联合后训练激活能力。核心创新在于将科学语言从静态表示载体转化为显式推理介质，通过在<LOGOS>标签内进行结构化推导连接意图与结果，并引入科学自蒸馏机制，利用量化指标筛选高质量样本以突破静态标注限制，从而实现专家级科学能力与通用智能的共存。",
+    "body_sha256": "5878dfa481f5ce5dc386e52590ec6b85ee3e60f634363aa530a0126a86310e6d",
+    "checksum": "46175aab6d3cb8a143f279dfbd70af44ec1c6d4484f7d603566fb6f73f855842",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13805,
+      "output_tokens": 292,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e1a557aa305b83e3f97a85a13ca28164f5a21f275602ed5f92560789c10042c4": {
+    "title_zh": "通过剖分以极少或无量子比特开销实现容错逻辑测量",
+    "research_question": "在基于qLDPC码的容错架构中，传统代码手术（surgery）虽能测量高权重逻辑算符，但通常需引入大量辅助量子比特和额外稳定子检查，导致显著的硬件与时间开销。本文旨在解决如何在不增加辅助量子比特的前提下，通过“剖分”将目标逻辑算符分解为低权重片段并直接测量，从而在保持容错距离的同时大幅降低逻辑测量的资源消耗。",
+    "core_idea": "作者提出“剖分”视角，将目标逻辑Pauli算符分解为一组低权重的section checks，其乘积等于原算符。通过构造包含这些section checks和原码稳定子的deformed code（子系统码），利用morphing电路直接在现有数据量子比特上测量这些低权重片段，无需辅助量子比特。针对bivariate bicycle (BB) codes，特别是gross family，作者证明了存在特定的剖分方式使得deformed code的故障距离与原记忆码相当，且实现了minimally-invasive surgery。结合ILP自动调度框架优化morphing电路时序，确保在固定连接性约束下实现容错测量，并通过Pauli circuit noise模拟验证了该方法在零辅助量子比特开销下仍能获得优异的逻辑错误率。",
+    "body_sha256": "4a620508e704434cdc0ba9c1855b493f4b66215033e17c6293fc57fd807e8815",
+    "checksum": "73dcd6eb769918e87f8cd6ab30413c42c9db41aef0c24c64085c55801ea87f0e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 37150,
+      "output_tokens": 296,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "723ff35e744a9434899c72ec0d5ef7e3d81b24b83fa8a638a63a7c3840f1f085": {
+    "title_zh": "CARE3R：面向手术内窥镜的接触感知前馈式三维重建",
+    "research_question": "在手术内窥镜三维重建中，传统几何指标（如深度、位姿误差）往往无法反映器械尖端与组织间的毫米级间隙。现有模型即便整体重建精度高，仍可能将悬停的刀尖错误地放置在接触组织的位置，导致接触判别能力差。本文旨在解决这一“几何准确但接触不准”的问题，通过引入显式的接触监督机制，提升从单目RGB视频中进行器械-组织接触状态判别的能力。",
+    "core_idea": "作者首先构建了ESD-Contact数据集，利用同步的内窥镜视角和侧视视角记录离体猪胃内镜黏膜下剥离术（ESD），提供经过验证的接触/悬停标签及立体深度信息。在此基础上提出Contact-Aware Supervision (CAS) 方法：1. 利用侧视图的三角测量构造固定的垂直间隙目标，对悬停帧进行监督；2. 利用立体深度轮廓约束刀片形状，防止网络通过弯曲尖端而非移动整体来满足间隙要求；3. 在训练时将这些接触相关损失与常规几何损失联合优化。最终得到的CARE3R模型仅需单目RGB输入即可在前馈推理中预测度量尺度的点云、相机位姿及器械分割，显著提升了接触AUC，同时保持了几何重建精度。",
+    "body_sha256": "bc6834904b7d10609da9f84f5950aac97eb4855a5903adf6a512d003ef40c9b6",
+    "checksum": "91eaf0708bf1050f4f0a812d4ab831a028a53209e631700371d329ec476079cc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14268,
+      "output_tokens": 302,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "61280eaeb0f51e8abb232526b1bc440f1500a0d5ff9d708d5ee061dc771af05a": {
+    "title_zh": "AURA：具备摄影视觉思维能力的自主修图智能体",
+    "research_question": "专业图像修图是一个基于推理的序列化过程，摄影师需先分析场景语义、光照结构和深度线索来制定计划，再逐步应用全局色调分级和掩膜引导的局部校正。现有的多模态大模型（MLLM）驱动的修图智能体要么预测全局参数，要么响应用户指令，缺乏自主序列推理能力，且无法实现精细的局部控制。本文旨在解决现有方法无法模拟专家工作流、难以处理非语义区域定位以及缺乏高质量长轨迹训练数据的问题，提出一种能自主进行视觉思维链推理并执行专业级局部调整的修图智能体 AURA。",
+    "core_idea": "作者设计了 AURA 智能体，模仿专家摄影师的工作流。给定输入照片，AURA 首先评估场景形成整体修图计划，然后执行两步式调整：第一步建立全局色调基线，后续步骤根据计划对语义和非语义区域进行局部微调。核心创新在于“摄影视觉思维”机制，即每一步都将渲染后的中间图像作为视觉上下文反馈给模型，形成随图像演化的细粒度视觉思维链，以指导下一步决策。为支持这一流程，作者构建了首个由专家标注的长时域修图轨迹数据集，记录了从原始图像开始的逐步编辑操作及明确的艺术意图。在训练上，先通过监督微调学习修图轨迹结构，再利用 GRPO-retouching 强化学习阶段优化感知质量和工具调用准确性。此外，设计了一套兼容 Lightroom 的结构化掩膜工具套件，允许模型通过紧凑的参数化工具调用指定复杂的可组合区域，而非直接输出原始掩膜，从而实现对光路、构图几何等非语义区域的精准定位与调整。",
+    "body_sha256": "1822649577592426c5dd247b37106942eb3427966020188160454dc18f075f76",
+    "checksum": "003963ff4637c2b508e971f2ce8ed0e2a88ab997a5046ac214953763f90f1b2f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9969,
+      "output_tokens": 377,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0104eab98e323f0c0ee859a23c75522c2c2720f9daf3b78979a8a9b677a9bb72": {
+    "title_zh": "Everett 量子力学中没有超距作用：对 Norsen 的回应",
+    "research_question": "Travis Norsen 认为，在 Everett 多世界诠释（MWI）中引入非局域“beables”（如联合约化密度矩阵）会导致动力学局域性定义模糊，进而质疑 MWI 与相对论因果律的兼容性。他主张若允许跨越光锥边界的非局域实体存在，原有框架无法明确判定其是否构成超距作用。本文旨在反驳这一观点，论证作者先前提出的动力学局域性框架已内含解决该歧义的机制，无需额外假设即可维持 MWI 的局域性。",
+    "core_idea": "作者指出，Norsen 所依赖的 beables 概念在 MWI 本体论中是多余的，因为所有物理性质均随附于宇宙波函数。针对 Norsen 提出的关于非局域实体（如蛇形 beables）部分位于光锥内外的歧义，作者重申其框架中的“禁止干扰（no jamming）”原则：局域操作不得改变类空间隔区域间的关联。对于未来效应，只要非局域实体的某部分位于干预区域的未来光锥内，其描述可变，但这不构成超距作用，因为类空间隔处的局部测量结果及相互关联保持不变；对于过去原因，效应区域的描述完全由其过去光锥决定，因此外部非局域属性的变化不影响内部事件。通过直接基于时空区域波函数特征而非独立 beables 来定义动作与效应，该框架统一了看似矛盾的“宽松”与“严格”解读，证明了 MWI 在动力学上是局域的。",
+    "body_sha256": "4fa5e38755e7141b0bed4acf97b3f0d0284c600f84b463411ac2e867b17ed8f3",
+    "checksum": "0faed9304f0ae314c2787255693dd244efd4c38d978e88d3e2a771ba160920e1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 2995,
+      "output_tokens": 361,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
