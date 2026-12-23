@@ -790,7 +790,8 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
+    if(p.previewV2&&!p.checkVersion)renderBrief(info,p);
+    else if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
     else if(p.externalOnly){
       info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
       addAbstract(info,p);
@@ -991,12 +992,27 @@ $('#wallFile').onchange=async e=>{
 // Keep the same filtered reading queue in both layouts.
 const digest=$('#digest'), issue=$('#issue'), stories=$('#stories');
 const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+function renderBrief(item,p){
+  for(const [key,label] of [['research_question','研究问题'],['core_idea','核心思路']]){
+    const text=el('p');
+    text.append(el('b','',label),p.previewV2[key]);
+    item.append(text);
+  }
+  const old=el('details','earlier');
+  old.append(el('summary','','对照旧版速览'),el('p','',p.brief));
+  item.append(old);
+}
 function story(p,index,parts){
   const item=el('section','story');
   item.dataset.paper=p.id;
   const meta=el('div','meta');
   meta.append(el('strong','',String(index+1).padStart(2,'0')));
-  for(const source of p.origins||[])meta.append(el('span','badge blue',source));
+  for(const source of p.origins||[]){
+    const votes=p.events.hf?.upvotes, pos=p.events.hot?.position;
+    const suffix=source==='HF'&&votes!=null?' ↑ '+votes:source==='alphaXiv'&&pos!=null?' #'+pos:'';
+    meta.append(el('span','badge blue',source+suffix));
+  }
+  if(p.previewV2&&!p.checkVersion&&!p.report)meta.append(el('span','badge blue','新版速览'));
   if(p.report){meta.append(badge(p));scores(meta,p);}
   const star=el('button');
   const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
@@ -1035,7 +1051,8 @@ function story(p,index,parts){
       };
       item.append(expand);
     }
-  }else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
+  }else if(p.previewV2&&!p.checkVersion)renderBrief(item,p);
+  else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
   const go=el('button','go',p.report?'阅读全文分析 →':'查看论文信息 →');
   go.onclick=enter;
   item.append(go);
@@ -1065,9 +1082,21 @@ async function externalDigest(day,seen){
     const name=names[x.event?.source]||'外部新增';
     if(!p.origins.includes(name))p.origins.push(name);
     p.hf ||= hf;
-    if(x.checkVersion)p.brief=null;
+    if(x.checkVersion){p.brief=null;p.checkVersion=true;}
   }
-  return [...rows.values()].sort((a,b)=>Number(b.hf)-Number(a.hf));
+  return [...rows.values()].sort(compareExternal);
+}
+function compareExternal(a,b){
+  const lane=p=>p.events.hf?0:p.events.hot?1:p.events.radar?2:3;
+  const group=lane(a)-lane(b);
+  if(group)return group;
+  if(a.events.hf){
+    const votes=(b.events.hf.upvotes??-1)-(a.events.hf.upvotes??-1);
+    return votes||(a.events.hf.position??Infinity)-(b.events.hf.position??Infinity)||a.id.localeCompare(b.id);
+  }
+  if(a.events.hot)return (a.events.hot.position??Infinity)-(b.events.hot.position??Infinity)||a.id.localeCompare(b.id);
+  return 0; // Preserve every curated pick and stable discovery order.
+
 }
 let parts=new Map(), returnPoint=null;
 function setMode(quick,queue){
@@ -1100,7 +1129,17 @@ function renderStories(reset){
     group.append(head);
     if(outside)group.append(el('div','subtitle','前一日 HF 收录与首次发现的外部论文 · 已去重'));
     if(!rows.length)group.append(el('p','hint','没有符合条件的论文'));
-    rows.forEach((p,i)=>group.append(story(p,i,parts.get(p.date)?.[p.report])));
+    const pending=el('details','waiting');
+    let missing=0;
+    rows.forEach((p,i)=>{
+      const card=story(p,i,parts.get(p.date)?.[p.report]);
+      if(!p.report&&!p.brief){pending.append(card);missing++;}
+      else group.append(card);
+    });
+    if(missing){
+      pending.prepend(el('summary','','待补充速览 · '+missing+' 篇'));
+      group.append(pending);
+    }
     stories.append(group);
   }
   if(externalError)stories.append(el('p','hint','外部来源加载失败'));
