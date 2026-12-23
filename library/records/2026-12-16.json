@@ -2278,62 +2278,42 @@
   },
   {
     "id": "2612.24820",
-    "version": 2,
+    "version": 3,
     "title": "Smoke Before Fire: Sequential VLA Failure Detection for Timely Robot-Use Agent Intervention",
     "content_hashes": {
       "title_sha256": "ddc028ccbdceb88179c77f189aa37653b8fe10d8063a864ff6b47f3126bab03d",
       "abstract_sha256": "a58d338ba92ea7cc2d80e9abe48e67395beb5a20c59fd2e20a152c8e3012a1f9"
     },
     "date": "2026-12-16",
-    "archive": "2026-12-22",
+    "archive": "2026-12-23",
     "tags": [
-      "Agent系统"
+      "Agent系统/策略评估"
     ],
     "status": "l1",
     "l1": {
       "id": "2612.24820",
       "title": "Smoke Before Fire: Sequential VLA Failure Detection for Timely Robot-Use Agent Intervention",
       "exclude_reason": "",
-      "inspiration_reason": "",
+      "index": 2,
+      "inspiration": 4,
+      "excluded": false,
+      "inspiration_reason": "基于序贯变化点检测的轻量级监控机制，可为Agent系统中的VLA执行提供实时故障预警与干预触发信号，增强自主系统的鲁棒性和闭环恢复能力。",
       "uncertainty_reason": "",
       "relevance": 4,
       "uncertain": false,
-      "index": 7,
-      "inspiration": 3,
-      "excluded": false,
-      "title_zh": "ReSET：基于顺序变化点检测的VLA故障监测",
-      "topic": "Agent系统",
-      "contribution": "提出轻量级因果监视器ReSET，利用有序动作块演化与超鞅正则化进行故障检测，支持上层智能体及时介入以改善闭环恢复。",
+      "title_zh": "用于及时机器人代理干预的VLA顺序故障检测",
+      "topic": "Agent系统/策略评估",
+      "contribution": "提出ReSET方法，利用序贯变化点检测和超鞅正则化训练因果监控器，仅使用二元标签即可在未见任务上稳定检测冻结VLA策略的早期失败，支持上层Agent及时介入恢复。",
       "field_warnings": [],
       "category": "A",
       "decision": "core_relevant",
       "recommended": true,
       "model": "qwen3.8-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-22T15:55:57.069651+00:00",
-      "announcement_date": "2026-12-22",
+      "screened_at": "2026-12-23T08:21:35.386571+00:00",
+      "announcement_date": "2026-12-23",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-22",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      4,
-      3,
-      0,
-      0,
-      324,
-      "2612.24820"
-    ]
+    }
   },
   {
     "id": "2612.24804",

@@ -10758,53 +10758,40 @@
   },
   {
     "id": "2612.25707",
-    "version": 1,
-    "title": "Separating Benign Micro-Slip from Grasp Failure: Cross-Gripper FiLM Tactile-Wrist Fusion and Cost-Aware Reflex Control under Stribeck Contact",
+    "version": 2,
+    "title": "Separating Benign Micro-Slip from Grasp Failure with Tactile-Wrist Fusion",
     "content_hashes": {
-      "title_sha256": "69d8c77c6fdc80fac227618e8a53b9ce71aa932fadac39b0a9e2b64262960463",
-      "abstract_sha256": "c58313374dda55aa123102639c9ea7a7efa2f3a6754d9ae92ece9da00346fef2"
+      "title_sha256": "041895a2a12040419c0bb682e090a0b7fbb7345036d3c3184b0bac5ac4a3c7e1",
+      "abstract_sha256": "41ba1dcefdd547f36ea1f91225d57e0d25fed8406cca90e4dd2fde5862621819"
     },
     "date": "2026-12-17",
-    "archive": "2026-12-17",
+    "archive": "2026-12-23",
     "tags": [],
     "status": "l1",
     "l1": {
       "id": "2612.25707",
-      "title": "Separating Benign Micro-Slip from Grasp Failure: Cross-Gripper FiLM Tactile-Wrist Fusion and Cost-Aware Reflex Control under Stribeck Contact",
-      "index": 8,
-      "inspiration_reason": "",
-      "uncertain": false,
-      "inspiration": 1,
-      "relevance": 2,
+      "title": "Separating Benign Micro-Slip from Grasp Failure with Tactile-Wrist Fusion",
       "exclude_reason": "",
-      "uncertainty_reason": "",
+      "index": 3,
+      "inspiration": 2,
       "excluded": false,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "relevance": 2,
+      "uncertain": false,
       "title_zh": null,
       "topic": null,
-      "contribution": "研究指尖触觉传感器区分良性微滑移与抓取失败的问题。通过触觉剪切滞后检测器和FiLM融合技术，结合成本感知反射控制，在MuJoCo仿真中捕获了53.4%的抓取失败，并将滑移 crushing 率从26.7%降低至24.0%。",
+      "contribution": "结合触觉与腕部信息区分良性微滑移与抓取失败，对比FiLM融合与拼接特征及PPO控制策略在仿真中的检测精度与救援效果。",
       "field_warnings": [],
       "category": "D",
       "decision": "low_priority",
       "recommended": false,
-      "model": "qwen3.7-flash",
+      "model": "qwen3.8-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-17T08:05:39.859675+00:00",
-      "announcement_date": "2026-12-17",
+      "screened_at": "2026-12-23T08:21:35.386571+00:00",
+      "announcement_date": "2026-12-23",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-17",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": null
+    }
   },
   {
     "id": "2612.25705",
@@ -11105,62 +11092,40 @@
   },
   {
     "id": "2612.25689",
-    "version": 1,
+    "version": 2,
     "title": "Surviving the Delay Cliff in Continuous Control RL: When Smooth Open-Loop Smith Prediction Beats Recurrent Policies and Neural Filtering",
     "content_hashes": {
       "title_sha256": "ccf4fe85ba737c030dbb6e63e09c8a3863cd1b3e92e40782327cda904c10a991",
-      "abstract_sha256": "9b3dcb930bfc9793ca0f8a8dd1e70fb0c4e8f97834d3284b3782e08c7fbcacf3"
+      "abstract_sha256": "05aeeaf08b34eef2fd38214d0df9eca981ee28add3f73fc663121bced6ae7bfb"
     },
     "date": "2026-12-17",
-    "archive": "2026-12-17",
-    "tags": [
-      "策略学习"
-    ],
+    "archive": "2026-12-23",
+    "tags": [],
     "status": "l1",
     "l1": {
       "id": "2612.25689",
       "title": "Surviving the Delay Cliff in Continuous Control RL: When Smooth Open-Loop Smith Prediction Beats Recurrent Policies and Neural Filtering",
-      "index": 1,
-      "inspiration_reason": "提出通过残差耦合正则化增强开环预测在观测噪声和延迟抖动下的鲁棒性，该机制可迁移至具身Agent的感知-动作闭环控制中，提升模型对动态环境不确定性的适应能力。",
-      "uncertain": false,
-      "inspiration": 4,
-      "relevance": 3,
       "exclude_reason": "",
-      "uncertainty_reason": "",
+      "index": 4,
+      "inspiration": 2,
       "excluded": false,
-      "title_zh": "连续控制RL中的延迟悬崖与正则化开环预测",
-      "topic": "策略学习",
-      "contribution": "比较PPO、TD3等策略在延迟下的表现，提出匹配正则化的开环预测方法，通过动作残差耦合增强对噪声和重力变化的鲁棒性。",
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "relevance": 2,
+      "uncertain": false,
+      "title_zh": null,
+      "topic": null,
+      "contribution": "研究连续控制RL在多步延迟下的性能崩塌问题，发现开环Smith预测优于闭环神经滤波，并揭示观测归一化前注入噪声对鲁棒性的关键影响。",
       "field_warnings": [],
-      "category": "B",
-      "decision": "technical_inspiration",
-      "recommended": true,
-      "model": "qwen3.7-flash",
+      "category": "D",
+      "decision": "low_priority",
+      "recommended": false,
+      "model": "qwen3.8-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-17T08:05:38.947765+00:00",
-      "announcement_date": "2026-12-17",
+      "screened_at": "2026-12-23T08:21:35.386571+00:00",
+      "announcement_date": "2026-12-23",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-17",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": [
-      4,
-      3,
-      0,
-      0,
-      503,
-      "2612.25689"
-    ]
+    }
   },
   {
     "id": "2612.25656",

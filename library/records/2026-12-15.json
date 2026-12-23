@@ -6332,53 +6332,42 @@
   },
   {
     "id": "2612.22294",
-    "version": 1,
+    "version": 2,
     "title": "CoMaR: Collecting Contact Map Representation for Cross-Embodiment Dexterous Manipulation",
     "content_hashes": {
       "title_sha256": "4041d6f341842539ddfb7cb063dc5911cab9462169fc963180e202111c6351cb",
       "abstract_sha256": "e41d7001838799ee330297b7aab4eece35888a16942783eec71f2f986a98cfdb"
     },
     "date": "2026-12-15",
-    "archive": "2026-12-15",
-    "tags": [],
+    "archive": "2026-12-23",
+    "tags": [
+      "具身智能/数据表示"
+    ],
     "status": "l1",
     "l1": {
       "id": "2612.22294",
       "title": "CoMaR: Collecting Contact Map Representation for Cross-Embodiment Dexterous Manipulation",
-      "excluded": false,
-      "uncertain": false,
-      "index": 3,
-      "inspiration": 2,
       "exclude_reason": "",
-      "inspiration_reason": "",
-      "relevance": 3,
+      "index": 1,
+      "inspiration": 4,
+      "excluded": false,
+      "inspiration_reason": "接触图表征（CoMaR）作为形态无关的动作接口，可迁移至跨具身VLA或世界模型中，解决不同机器人手部几何差异导致的动作对齐难题，提升策略泛化能力。",
       "uncertainty_reason": "",
-      "title_zh": null,
-      "topic": null,
-      "contribution": "提出形态无关的接触图表示（CoMaR），编码时空接触信息以解决灵巧手跨形态操作的数据对齐难题。",
+      "relevance": 4,
+      "uncertain": false,
+      "title_zh": "用于跨具身灵巧操作的接触图表征收集",
+      "topic": "具身智能/数据表示",
+      "contribution": "提出形态无关的接触图表征（CoMaR），通过可穿戴系统采集高精度3D接触位置、法向和力，构建统一基准并开源大规模数据集，以解决人-机手形态差异导致的操作演示迁移困难。",
       "field_warnings": [],
-      "category": "C",
-      "decision": "general_or_uncertain",
-      "recommended": false,
-      "model": "qwen3.7-flash",
+      "category": "A",
+      "decision": "core_relevant",
+      "recommended": true,
+      "model": "qwen3.8-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-15T21:14:07.793618+00:00",
-      "announcement_date": "2026-12-15",
+      "screened_at": "2026-12-23T08:21:35.386571+00:00",
+      "announcement_date": "2026-12-23",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": null
+    }
   },
   {
     "id": "2612.22290",
