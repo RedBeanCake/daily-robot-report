@@ -15,7 +15,7 @@ class PublicSiteTests(TestCase):
         self.site = self.root / "_site"
         self.run = "20261209T141712-" + "a" * 32 + ".json"
         self.report = "2612.12345v1-" + sha256(b"public report").hexdigest()[:16] + ".md"
-        for name in ("index.html", "library.js", "library.css", "reader.webp", "avatar.png", "archive/old.html"):
+        for name in ("index.html", "library.js", "library.css", "reader.webp", "background-anpu.webp", "background-mikasa.webp", "background-qin.webp", "avatar.png", "archive/old.html"):
             self.put(name, "public")
         self.put("history.html", "[old](archive/old.html)")
         self.put("data/legacy-filters.json", {"2026-12-09": [self.run]})
@@ -43,7 +43,9 @@ class PublicSiteTests(TestCase):
         prepare(self.root, self.site)
         files = {p.relative_to(self.site).as_posix(): p.read_text()
                  for p in self.site.rglob("*") if p.is_file()}
-        self.assertEqual(len(files), 15)
+        self.assertEqual(len(files), 18)
+        for name in ("background-anpu.webp", "background-mikasa.webp", "background-qin.webp"):
+            self.assertIn(name, files)
         self.assertIn("avatar.png", files)
         self.assertNotIn("PRIVATE", "".join(files.values()))
         self.assertEqual(files["library/reports/" + self.report], "public report")
