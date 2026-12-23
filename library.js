@@ -164,7 +164,7 @@ function eventLabel(e){
   return 'Radar 加入 '+e.day+(e.rating==null?'':' · 评分 '+e.rating);
 }
 function displayDay(p){
-  if(state.source==='fresh')return p.discovered.slice(0,10);
+  if(!inIssue&&state.source==='fresh')return p.discovered.slice(0,10);
   return p.events?.[state.source]?.day||p.rangeDay||p.date;
 }
 // Membership follows the platform day. Dynamic fields belong to one UTC snapshot.
@@ -374,6 +374,7 @@ const facets={
   source:(p,value)=>{
     if(value==='radar')return Boolean(p.rollingRadar||p.events?.radar);
     if(p.radarOnly)return false;
+    if(inIssue&&value==='fresh')return Boolean(p.origins);
     if(value==='fresh')return state.days===null?p.discovered?.slice(0,10)===dates[0]:p.firstSeenInRange;
     if(value==='hot'&&state.days===null&&latestHotAt)return p.events?.hot?.at===latestHotAt;
     return value==='all'||p.sources.includes(value);
@@ -401,14 +402,15 @@ function inSource(p,source){
   return row;
 }
 function sourceCounts(subset,filters){
-  const pool=subset.filter(p=>facets.topic(p,filters.topic)&&facets.view(p,filters.view));
+  // Match the target view, including its implicit level and version checks.
   for(const button of $$('#sources [data-source]')){
     const source=button.dataset.source;
-    const rows=pool.filter(p=>facets.source(p,source));
-    const n=rows.filter(p=>inSource(p,source).report).length;
+    const level=currentLevel(filters.view,source);
+    const target={...filters,source,level};
+    const count=subset.filter(p=>facets.source(p,source)&&matches(inSource(p,source),target,'source')).length;
     const field=button.querySelector('span');
-    field.replaceChildren(el('strong','',String(n)),'（'+rows.length+'）');
-    field.title='有效精讲 '+n+' 篇，全部 '+rows.length+' 篇';
+    field.textContent=count;
+    field.title=levelNames[level]+' · '+count+' 篇';
   }
 }
 function sourceNote(){
@@ -417,6 +419,9 @@ function sourceNote(){
   const newest=radar.map(e=>e.day).sort().pop();
   const stamp=check.radar&&Date.parse(check.at)<Date.parse(end)+86400000&&check.at||radar.map(e=>e.at).filter(Boolean).sort().pop();
   const notes=[];
+  if(state.source==='fresh')notes.push('按 Ohana 首次发现日期');
+  if(!state.level&&currentLevel(state.view,'all')!==currentLevel(state.view,'hf'))
+    notes.push('主库默认看 L2，外部默认看全部');
   if(singleDay())notes.push('Radar 单列近7日精选');
   if(state.days===null)notes.push('外部新增、Hot 仅计最新');
   if(state.source==='radar'){
@@ -451,7 +456,7 @@ async function filter(preferred,reset=false) {
   }
   const [scope,title]=sources[state.source];
   const latest=state.days===null&&['fresh','hot'].includes(state.source);
-  $('#scope').textContent=scope;
+  $('#scope').textContent=inIssue?'每日速读 · '+issue.value:scope;
   if(latest)$('#scope').textContent+=' · '+(state.source==='fresh'?dates[0]:latestHot||'暂无观测');
   const pending=$('#pendingExternal');
   pending.hidden=!externalSource()||!pending.textContent;
@@ -483,7 +488,7 @@ async function filter(preferred,reset=false) {
     subset=subset.filter(p=>hits.has(p));
   }
   sourceCounts(subset,filters);
-  if(inIssue)$('#sourceNote').textContent='仅统计本期收录的论文';
+  if(inIssue)$('#sourceNote').textContent='各平台可能重叠，合计已去重。';
   else sourceNote();
   subset=subset.filter(p=>facets.source(p,state.source)).map(p=>inSource(p,state.source));
   for(const [name,match] of Object.entries(facets)){
@@ -626,7 +631,7 @@ function card(p){
 function url(p){
   const result=new URL(location.pathname,location.href);
   result.searchParams.set('date',state.source==='radar'&&singleDay()?dateRange()[0]:displayDay(p));
-  if(externalSource())result.searchParams.set('source',state.source);
+  if(externalSource()&&!(inIssue&&state.source==='fresh'))result.searchParams.set('source',state.source);
   result.searchParams.set('paper',pid(p));
   return result;
 }
@@ -1102,6 +1107,7 @@ let parts=new Map(), returnPoint=null;
 function setMode(quick,queue){
   browsing=quick;
   inIssue=queue;
+  $('#freshName').textContent=queue?'外部速读':'外部新增';
   ++currentLoad;
   ++queryId;
   document.body.classList.remove('filtering','reading');
@@ -1137,6 +1143,7 @@ function renderStories(reset){
       else group.append(card);
     });
     if(missing){
+      head.querySelector('small').textContent+='（含待补充 '+missing+' 篇）';
       pending.prepend(el('summary','','待补充速览 · '+missing+' 篇'));
       group.append(pending);
     }
@@ -1198,6 +1205,7 @@ function resume(){
 function library(today){
   const query=search.value;
   const prior={...state};
+  if(inIssue&&prior.source==='fresh')prior.source='all';
   if(browsing)remember();
   reset();
   if(today){state.view='today';state.days='all';}
