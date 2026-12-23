@@ -1,0 +1,234 @@
+{
+  "research_types": [
+    "VLA 运行时监控",
+    "具身 Agent 接管",
+    "弱监督时序变点检测",
+    "在线安全评估",
+    "动作 chunk 表示学习"
+  ],
+  "abstract_zh": "冻结的 vision-language-action（VLA）策略的早期失败检测，仍是让上层 robot-use agent（RUA）及时介入的关键难题：现有监控器要么依赖单调累积，要么依赖随时间变化的 conformal bands，在未见过任务上容易漂移或失稳。相比之下，顺序变点检测可以累积持续异常，并在短暂误警后自动重置。受此启发，作者提出 ReSET（Resetting Sequential Evidence Testing），一个轻量级因果监控器，只使用 episode 级二值监督，跟踪有序 action chunk 的演化。ReSET 训练一个三分支相对序列模型，采用长度归一化终端目标和超级鞅正则；部署时运行自重置的 Shiryaev–Roberts 递推，并使用由留一任务内校准得到的固定阈值。实验覆盖三个 VLA、三个基准的七个 cohort，显示每个 fold 训一个 ReSET 模型，就能在及时性和稳定性上超过强监控基线；它触发的 RUA 接管也显著提升告警 episode 的闭环恢复，在 token 成本降低 3.5× 的情况下，使 LIBERO-10 520-step success 相比 native VLA 提升 +5.0 pp、相比 Hide-and-Seek 提升 +10.5 pp。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是：在不微调冻结 VLA 的前提下，只用 episode 成功/失败两级标签，训练一个在线轻量监控器，在 unseen robot tasks 上尽早发现即将失败的 action chunks，并决定是否交给上层 RUA。难点在于，VLA 在分布偏移下常常“安静地失败”，等 episode 结束才暴露就太晚；而 VLM/RUA 每步调用又太慢太贵。",
+        "block_ids": [
+          "b000008",
+          "b000024"
+        ]
+      },
+      {
+        "text": "现有 weakly supervised monitors 有两个缺口：一是把多步 action latents mean-pool 或只看单个 token，丢掉了 chunk 内部动作顺序和跨 replanning 步的漂移；二是在线统计量偏向两端——SAFE-like 单调累积会把成功长 rollout 的耗时推成假警报，Hide-and-Seek-like 逐步瞬时打分又难以把持续小异常累积起来，还容易被短暂 jitter 干扰；time-varying conformal bands 在未 seen 任务时长和动力学变化时不稳定。",
+        "block_ids": [
+          "b000009",
+          "b000010",
+          "b000056"
+        ]
+      },
+      {
+        "text": "因此真正要解决的技术问题是：如何从 ordered action-chunk latents 学到每步有正负含义的 log-evidence，使持续异常能复合、瞬时虚警能衰减；同时只用开发集成功 rollout 的统计量校准一个跨任务稳定阈值，避免每个 benchmark 单独调 band。",
+        "block_ids": [
+          "b000010",
+          "b000035",
+          "b000054"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是在 VLA 动作 latent 上训练 step-level probe，再用累积分数或 conformal threshold 告警。ReSET 改变的是表示和决策：保留 final denoising latents 的顺序，把当前 chunk、相对初始 chunk 的偏移、相对上一步的变化拼在一起，让因果递归网络输出每步 log-evidence 增量。",
+        "block_ids": [
+          "b000010",
+          "b000028",
+          "b000034"
+        ]
+      },
+      {
+        "text": "作者用 self-resetting Shiryaev–Roberts 代替“只加不减”或“孤立打分”：R_t=(R_{t-1}+1)e^{ell_t}，负增量会把过去积累的证据带下来，持续正增量会指数放大。这样既能早触发，又不会被单次抖动或长成功轨迹拖住。",
+        "block_ids": [
+          "b000010",
+          "b000039",
+          "b000042"
+        ]
+      },
+      {
+        "text": "为了让 episode-level 标签足够，训练不直接惩罚原始 R_T，而是用 R_t/t 的长度归一化分数，并加两类正则：让成功步平均 e^{ell_t} 不高于 1，压制成功 episode 内的分数尖峰。部署时改用 stationary S_t 对固定阈值，避免 -log t 延迟后期告警；阈值只由开发集成功峰值分位数并设 h>=0 的下界校准。",
+        "block_ids": [
+          "b000044",
+          "b000048",
+          "b000050",
+          "b000054"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "运行时，每收到一个多步动作 chunk，ReSET 先取 frozen VLA 最后一次 denoising 的有序 latents Z_t（H=10 或 32，每个 1024 维）。Z_t 只用训练 episode 前 12 个决策步的统计量做标准化，避免超时尾部改变尺度。然后共享线性层把每个 token 压到 8 维，并按时间顺序摊平成 h_t。输入 x_t 由三部分组成：h_t、h_t-h_1、h_t-h_{t-1}，分别表示当前计划、相对任务开始的总漂移、相对上一步的局部重规划变化。",
+        "block_ids": [
+          "b000024",
+          "b000030",
+          "b000031",
+          "b000034"
+        ]
+      },
+      {
+        "text": "x_t 进入单层 causal LSTM，推理时缓存 hidden state；线性读出 u_t 后变成有界增量 ell_t=2 tanh(u_t)。有界设计有两个作用：限制单步 outlier，使证据增长可控；负值允许统计量在短暂 false scare 后衰减。训练时用 q_t=S_t-log t 作为长度归一化分数，以失败/成功 episode 的终端 q_T 做 BCE，并对成功 rollout 施加 mass/prefix 正则，确保正常动作下证据大致 neutral。",
+        "block_ids": [
+          "b000035",
+          "b000044",
+          "b000046",
+          "b000047",
+          "b000048"
+        ]
+      },
+      {
+        "text": "部署和训练解耦：线上使用 S_t=log R_t，由 logaddexp(0,S_{t-1})+ell_t 更新，不做长度归一化。第一次 S_t>h 时，当前 chunk 不执行，控制交给 RUA；RUA 可继续 VLA、做有限 3D-grounded recovery，再返回 frozen VLA。阈值 h 在开发任务内用 8 折 inner leave-one-task-out 校准：每个成功 rollout 的峰值 M_i 取 1-alpha 分位数，alpha=0.20，按任务均分权重，最后设 h=max(0,q)。这样成功轨迹即使后期分数下降，只要峰值越过阈值也算误报，因此阈值直接针对峰值控制误警。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000054",
+          "b000055",
+          "b000056",
+          "b000058"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型基座是三个冻结 VLA：pi0.5、FastWAM、FasterWAM。监控器参数约 1.1M，不微调 VLA。训练数据来自 LIBERO-10、LIBERO-Plus、RoboTwin 2.0 50-task、VLABench-10 的 20,500 rollouts，只使用 episode-level success/failure 标签，没有 step-level failure onset。每个外层 fold 在 development tasks 上训练一个 ReSET，再用 8 折 inner leave-one-task-group-out 校准阈值；评测任务与训练任务零重叠。",
+        "block_ids": [
+          "b000011",
+          "b000044",
+          "b000061"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "七个 benchmark–policy cohorts 的 unseen-task online failure detection 中，ReSET floor0 的 FPR 12.7%、bACC 89.3%、TWA 69.6%；Hide-and-Seek 为 37.3%、78.0%、60.4%。10 万次 task-cluster bootstrap 下，TWA 和 FPR 的改进 p≤0.0046 和 p≤0.0057。",
+        "block_ids": [
+          "b000011",
+          "b000061",
+          "b000063",
+          "b000064"
+        ],
+        "benchmark": "seven benchmark-policy cohorts",
+        "task": "unseen-task online failure detection",
+        "method": "ReSET (floor0)",
+        "baseline": "Hide-and-Seek",
+        "metric": "bACC",
+        "value": 89.3,
+        "baseline_value": 78.0,
+        "unit": "%",
+        "condition": "20,500 rollouts; FPR/TWA reported alongside"
+      },
+      {
+        "text": "LIBERO-10 pi0.5 closed-loop RUA takeover，200 paired scenes、shared 520-step budget：ReSET-RUA（np20+youden）成功率为 82.5%，Native pi0.5 为 77.5%，相比提升 +5.0 pp（p=0.0129）；相比 Hide-and-Seek FCP 的 72.0% 提升 +10.5 pp（p=0.0015），token cost 50.9M 对 176.9M。",
+        "block_ids": [
+          "b000083",
+          "b000084",
+          "b000087"
+        ],
+        "benchmark": "LIBERO-10",
+        "task": "closed-loop RUA takeover",
+        "method": "ReSET-RUA (np20+youden)",
+        "baseline": "Native pi0.5",
+        "metric": "success rate",
+        "value": 82.5,
+        "baseline_value": 77.5,
+        "unit": "%",
+        "condition": "200 paired scenes; 520-step budget"
+      },
+      {
+        "text": "RoboTwin-50 pi0.5 队列中，ReSET 的 bACC 96.8%、TWA 75.5%、FPR 5.8%；论文报告其 bACC 和 TWA 分别比 Hide-and-Seek 高 19.0 pp 和 16.2 pp。",
+        "block_ids": [
+          "b000065"
+        ],
+        "benchmark": "RoboTwin-50",
+        "task": "unseen-task failure detection with pi0.5",
+        "method": "ReSET (floor0)",
+        "baseline": "Hide-and-Seek",
+        "metric": "bACC",
+        "value": 96.8,
+        "baseline_value": null,
+        "unit": "%",
+        "condition": "TWA 75.5%, FPR 5.8%; relative gains reported in text"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这套 self-resetting SR + success-peak neutral floor 可迁移到其他只有终局标签、但需要在线早报警的系统，例如 agent tool-use、长程任务执行、WAM/VLA rollout safety。关键前提是把“异常”投影成可正可负的逐段 log-evidence，并用 development successes 控制峰值误警，而不是用 unseen test labels。",
+        "block_ids": [
+          "b000010",
+          "b000039",
+          "b000044",
+          "b000054"
+        ]
+      },
+      {
+        "text": "Ordered relative chunk encoding 也提示：对生成式动作模型做监控时，不应只 pooled latent；当前计划与第一步/上一步的差值，比单个分数更能刻画执行过程中的 plan drift。",
+        "block_ids": [
+          "b000028",
+          "b000034"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，监控器只靠 episode-level failure labels，没有物理故障发生时间的 ground-truth；极端 unseen-task shift 下校准方差仍可能上升；实际部署还需真机验证和更快的 contact-rich RUA skills。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000092"
+      ]
+    },
+    {
+      "text": "主要证据来自物理仿真：LIBERO、RoboTwin 2.0、VLABench，未展示真机。成功率高的长轨迹或低成功占比任务下，检测质量对阈值和成功峰值分布更敏感；VLABench-10 上长度控制的 Eq-12 仅 49.0%，说明早期长 horizon 排序仍困难。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000061",
+        "b000065",
+        "b000094"
+      ]
+    },
+    {
+      "text": "即便 ReSET 能降低 FPR，floor0 在最长时间成功 quartile 的 FPR 仍达 27.2%，np20+youden 为 16.7%。低调用闭环结果也依赖 np20/youden、k-step persistence 和 RUA triage 共同作用，而不是单靠 SR 完全消除假警。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000068",
+        "b000070"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向冻结 VLA 的运行时失败检测和上层 RUA 接管，属于具身基础模型、agent harness、策略评估和在线安全监控的核心问题。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000018"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "有序相对动作 latent 编码、自重置 Shiryaev–Roberts 证据累积、success-peak neutral-floored LOTO 校准三者构成可迁移的弱监督在线变点检测机制，能用于只有终局标签的 VLA/WAM/agent rollout 监控。",
+      "block_ids": [
+        "b000010",
+        "b000039",
+        "b000054",
+        "b000064",
+        "b000087"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.24820",
+    "version": 3,
+    "input_sha256": "78f1e90b9b3b5ee319ae68d349da89da9d694ff5685d5d9e79df053e80fd71e5"
+  },
+  "schema_version": "ohana-v61"
+}
