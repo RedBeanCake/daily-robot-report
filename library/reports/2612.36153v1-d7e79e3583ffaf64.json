@@ -1,0 +1,236 @@
+{
+  "research_types": [
+    "VLA",
+    "测试时扩展",
+    "动作验证",
+    "视觉提示",
+    "视觉 token 剪枝"
+  ],
+  "abstract_zh": "测试时扩展（TTS）近期成为在不进行昂贵微调的情况下提升视觉-语言-动作（VLA）模型的一种强大范式。然而，现有 TTS 方法通常依赖训练外部验证器，或严格局限于自回归动作解码器。为解决这些限制，我们提出基于似然的视觉提示（Likelihood-Based Visual Prompting, LVP），这是一个无需训练、无需验证器的测试时扩展框架，并揭示通用 VLA 策略可以作为其自身的内在验证器。LVP 首先通过透视感知动作投影，将动作候选直接投影到二维图像空间，把未来轨迹和夹爪位姿作为结构化视觉提示叠加在图像上。然后我们将动作验证重新表述为一个评估式视觉问答（VQA）任务。通过让 VLA 以选择题形式（例如把动作从“Poor”到“Excellent”进行评分）评估被视觉提示后的动作质量，我们利用模型内部的条件 token 似然计算期望动作质量分数，用于候选排序。此外，我们引入注意力引导的 token 剪枝机制，以缓解处理多样本视觉提示带来的计算开销。通过利用动作提议阶段生成的视觉注意力图，LVP 在验证阶段动态丢弃与任务无关的视觉 token。实验表明，LVP 在不同模拟和真实世界基准上提升了基于自回归以及 diffusion/flow-matching 的 VLA 模型。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向 VLA 操作模型部署时的稳定性问题：策略在长序列或分布偏移下容易出错，测试时采样多个动作后需要一个可靠的选择机制。已有方法多训练外部 value、VLM verifier 或辅助分类器，一旦环境超出 verifier 分布就泛化不佳；另一类自不确定性方法依赖动作 token 的离散概率，往往要求微调，或只能用于自回归解码器，难扩展到 diffusion/flow 动作头。论文真正要解决的是：在不训练、不引入外部评分器、也不受动作解码器类型限制的条件下，让同一个冻结 VLA 能给自己的候选动作打分并择优执行。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的核心转换是不在动作参数空间评分，而是把候选动作画回相机图像，变成 VLM 熟悉的视觉推理输入。候选的平移轨迹和夹爪朝向被渲染成二维叠加层，然后用 Poor、Fair、Good、Excellent 之类选项问模型这条动作好不好。由于所有 VLA 都有语言解码器，选项 token 的相对概率可直接组成连续效用，无需 value head，因此对自回归和 diffusion/flow 动作模型统一适用。为降低多候选评估开销，作者还复用动作生成阶段的注意力，并加入 overlay 差异 mask，只保留与任务和视觉提示相关的 token。",
+        "block_ids": [
+          "b000008",
+          "b000022",
+          "b000040",
+          "b000009",
+          "b000046",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理时，给定观测图像 I 和指令 g，冻结策略 pi_theta 先采样 N 个动作候选 a_i。动作通常包含末端执行器六自由度增量和夹爪状态；系统通过运动学链积分出未来三维位姿，再经相机外参和投影矩阵映射到图像平面，画出未来轨迹和末端朝向的 RGB 三轴坐标。这样原始低维动作变成像素级空间提示，便于利用底层 VLM 的视觉-语义定位能力。",
+        "block_ids": [
+          "b000024",
+          "b000026",
+          "b000033",
+          "b000035",
+          "b000036",
+          "b000038"
+        ]
+      },
+      {
+        "text": "对每个带提示的图像 I_i，模型用语言解码头回答由任务指令、overlay 说明和选项列表构成的选择题。只取这些选项 token 的 next-token logits，做局部 softmax，得到各质量选项的条件概率；再按预设分值求期望效用 S(a_i)。最后执行 S 最大的候选。整个过程不更新 VLA 权重，不训练 verifier，也不访问外部奖励模型。",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044"
+        ]
+      },
+      {
+        "text": "多候选验证会增加视觉 token 序列长度。LVP 在首次动作生成时记录动作 token 对视觉 token 的注意力，跨层聚合成显著性 mask，选出 top 任务相关 token；由于 overlay 是动作生成后才画上的，又用带提示前后视觉嵌入的 L2 差异 mask 强制保留提示区域，最后取并集作为剪枝输入。正文报告生成阶段保持约 240–262 ms，N=16 时验证延迟由 811 ms 降到 359 ms。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000049",
+          "b000051",
+          "b000075"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "LVP 本身 training-free、verifier-free：不微调策略，不训练 reward head。仿真使用自回归 MolmoAct 的 zero-shot 和 RT-1 fine-tuned checkpoint，以及 flow-matching GR00T N1.7/MolmoAct2；其中 GR00T N1.7 使用官方 checkpoint 复现。真机 UR10e 上用 GR00T N1.7 在 96 个演示（每任务 24 个）上训练，四个任务各 24 次 rollout，推理时 LVP 设置 N=4、M'=8。",
+        "block_ids": [
+          "b000056",
+          "b000060",
+          "b000061",
+          "b000065",
+          "b000066"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "SimplerEnv Google Robot + MolmoAct（RT-1 fine-tuned）：LVP 剪枝版平均成功率 81.5%，基线 71.6%，提升 +9.9；其中 Open/Close drawer 从 60.0% 提升到 77.3%（+17.3）。",
+        "block_ids": [
+          "b000056",
+          "b000058"
+        ],
+        "benchmark": "SimplerEnv Google Robot",
+        "task": "pick coke can / move near / open-close drawer",
+        "method": "MolmoAct + LVP Pruned",
+        "baseline": "MolmoAct RT-1 fine-tuned",
+        "metric": "Success Rate",
+        "value": 81.5,
+        "baseline_value": 71.6,
+        "unit": "%",
+        "condition": "RT-1 fine-tuned base policy"
+      },
+      {
+        "text": "SimplerEnv + GR00T N1.7 flow-matching：LVP full tokens 平均成功率 60.0%，基线 55.0%（+5.0）；RoboMonkey trained verifier 只有 44.8%，说明不训练的外部 verifier 可能因域外泛化变差。",
+        "block_ids": [
+          "b000059",
+          "b000060"
+        ],
+        "benchmark": "SimplerEnv",
+        "task": "spoon / carrot / eggplant / cube",
+        "method": "GR00T N1.7 + LVP Full tokens",
+        "baseline": "GR00T N1.7",
+        "metric": "Success Rate",
+        "value": 60.0,
+        "baseline_value": 55.0,
+        "unit": "%",
+        "condition": "WidowX"
+      },
+      {
+        "text": "LIBERO-Plus-Long OOD + GR00T N1.7：layout 扰动下 LVP 剪枝版成功率 57.7%，基线 47.4%，提升 +10.3；camera 扰动 full tokens 从 33.4% 到 39.9%（+6.5），支持空间对齐改善。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "benchmark": "LIBERO-Plus-Long",
+        "task": "long-horizon manipulation under seven perturbations",
+        "method": "GR00T N1.7 + LVP Pruned",
+        "baseline": "GR00T N1.7",
+        "metric": "Success Rate",
+        "value": 57.7,
+        "baseline_value": 47.4,
+        "unit": "%",
+        "condition": "layout perturbation"
+      },
+      {
+        "text": "UR10e real-world GR00T N1.7：无扰动四任务平均成功率从 50.0% 提升到 68.8%（+18.8）；layout/camera 扰动下分别 46.9% vs 31.3%、33.3% vs 21.9%，说明 training-free 自验证能迁移到真机闭环。",
+        "block_ids": [
+          "b000065",
+          "b000067"
+        ],
+        "benchmark": "UR10e real-world",
+        "task": "PnPLemonPlate / StackCube / PressStapler / HangTape",
+        "method": "GR00T N1.7 + LVP",
+        "baseline": "GR00T N1.7",
+        "metric": "Success Rate",
+        "value": 68.8,
+        "baseline_value": 50.0,
+        "unit": "%",
+        "condition": "unperturbed"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "视觉化动作提示加模型自身 token 似然做零样本评分，适合任何需要给生成计划排序但缺可靠 reward model 的具身系统：可把计划的状态变化，如轨迹、物体位姿、界面或仿真画面，渲染到视觉输入，再让基础模型自评。它把验证从训练动作价值函数改为利用预训练 VLM 的空间推理先验。",
+        "block_ids": [
+          "b000008",
+          "b000022",
+          "b000040"
+        ]
+      },
+      {
+        "text": "第二阶段提示 token 保留 mask 与第一阶段注意力显著性 mask 的并集剪枝，可迁移到多候选世界模型、视频生成或 agent memory 评估：先用生成阶段 attention 估计任务相关 token，再用输入编辑差异 mask 防止新提示被剪掉。",
+        "block_ids": [
+          "b000046",
+          "b000051",
+          "b000075"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出 LVP 的最高候选选择成功率仍显著低于 Oracle（55.0% vs 86.3%），说明似然评分不是完美验证器，候选池变大时误选噪声候选的风险增加；作者建议用基于评分的软采样而非硬 argmax 来改善。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000077",
+        "b000081"
+      ]
+    },
+    {
+      "text": "从表格可见，剪枝不一定总是优于全 token：SimplerEnv MolmoAct 零样本 Move near 剪枝版较基线下降 3.4%，GR00T 在 Eggplant 等任务上剪枝版低于 full tokens；negligible loss 的结论更依赖平均指标和具体预算选择。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000003",
+        "b000056",
+        "b000059"
+      ]
+    },
+    {
+      "text": "真机证据规模有限：仅 UR10e 四个任务、24 次 rollout、12 个初始场景、96 个演示训练的 GR00T N1.7；虽然无扰动提升 18.8%，但跨机器人本体、长时程和复杂语义任务仍待验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000065",
+        "b000066",
+        "b000067"
+      ]
+    },
+    {
+      "text": "方法依赖 VLA 语言解码器输出选项概率，且验证 prompt 包含任务指令、overlay 说明和预设选项；正文未系统讨论选项措辞、评分权重 W、不同 tokenizer 或语言输出校准对排序可靠性的影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000030",
+        "b000040",
+        "b000042"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 测试时扩展、动作候选重排序、策略自评和跨解码器泛化，属于具身基础模型与策略学习中的核心问题。",
+      "block_ids": [
+        "b000001",
+        "b000003",
+        "b000006",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其机制具体：把动作候选投影成视觉 overlay，用冻结 VLA 的 VQA token 似然形成零样本 verifier，并用 proposal attention 与 prompt-difference 双重 mask 做 token 剪枝。这些思路可迁移到其他计划评估、世界模型候选筛选和长上下文多候选验证，但论文主要在 VLA 操作任务中验证，迁移仍需进一步证明。",
+      "block_ids": [
+        "b000008",
+        "b000022",
+        "b000040",
+        "b000046",
+        "b000051",
+        "b000081"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.36153",
+    "version": 1,
+    "input_sha256": "b2f68ad28785ca2e8983a53f6426e2bb04df7f1063346374580eab32c283ccf5"
+  },
+  "schema_version": "ohana-v61"
+}

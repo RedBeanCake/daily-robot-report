@@ -1,0 +1,270 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA",
+    "世界模型",
+    "流式机器人策略",
+    "闭环动作生成",
+    "推理加速",
+    "测试时计算扩展"
+  ],
+  "abstract_zh": "基于流的机器人策略能够生成高质量动作，但迭代去噪限制了闭环响应速度。现有方法通过减少计算来加速生成，但会牺牲通用性或质量。我们转而在单次前向计算中扩大测试时计算量，并行去噪多个时间步。然而，这种并行与去噪的序列性质相冲突。我们的关键洞见是把顺序去噪过程摊平到多次重规划步中，从而在每次前向计算中并行计算连续的动作 chunk。本文提出 OneFlow，一个面向任意预训练流式机器人策略的单次动作生成通用框架。具体而言，OneFlow 维护一组处于错开噪声水平的动作 chunk 的滚动流水线。在每次重规划时，它通过单次前向计算并行推进这些 chunk，并将最后一个 chunk 完全去噪用于执行。随着执行推进，OneFlow 引入 streaming alignment，使 chunk 沿前移的动作时域滑动，并引入 parallel reconstruction，用最新观测更新它们。为进一步加速推理，我们引入面向并行去噪流水线优化的系统级执行引擎。在 RoboTwin、SimplerEnv 和 RoboMimic 上的实验表明，对于 flow-matching policies、vision–language–action models 和 world action models，OneFlow 在单次前向计算下能够追平甚至超过多步任务性能。配合执行引擎，OneFlow+ 相比原生实现可实现最高 30 倍端到端动作生成加速，将 GR00T N1.7 的延迟降至 9.77 ms，Fast-WAM 降至 16.62 ms。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究基于流模型的机器人策略如何在闭环操作中更快生成动作。预训练策略通常要输出 H×d 的 action chunk，并用 Euler 采样从噪声状态一步步去噪到动作；机器人执行前 E 个动作后才获得新观测并重规划。这个 N 次串行网络调用会让策略来不及响应动态和接触丰富的场景。已有加速要么减少采样步数，引入离散误差；要么蒸馏，需要针对模型训练；要么缓存复用，误差随激进重用累积。因此论文要解决的技术问题是：如何让任意 pretrained flow policy 在不重训练的前提下，把一次重规划的 N 次 forward 压成一次 batched forward，同时保留多步去噪的质量。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000025",
+          "b000026",
+          "b000028",
+          "b000008"
+        ]
+      },
+      {
+        "text": "困难的核心是去噪本身有前后依赖，不能简单并行；但 receding-horizon 执行又使相邻动作窗口重叠 H-E 步。作者需要同时处理两个冲突：单轮内 N 个时间步不能直接并行，跨轮之间旧动作 chunk 又会随着 horizon 前移而错位。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000029"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的思路不是减少测试时计算，而是把串行去噪摊平到多次重规划中。每次重规划不再从头生成完整轨迹，而是维护 N+1 个完整 action chunk，它们分别处于不同噪声水平。单次 batched forward 同时给这些 chunk 预测速度，最后那个接近 clean 的 chunk 直接执行。这样，时间步之间的顺序依赖被转移到 replanning steps 之间：高噪声 chunk 由较早观测塑形，低噪声 chunk 被最新观测逐步细化。",
+        "block_ids": [
+          "b000009",
+          "b000033",
+          "b000011"
+        ]
+      },
+      {
+        "text": "为了让保存下来的旧 chunk 能继续用，论文加了两个机制：streaming alignment 按已执行动作把 chunk 沿时域平移并补齐新尾段；parallel reconstruction 用同一观测一次性修正中间 chunk，使后续 replanning 不是重复旧估计，而是基于最新环境继续推进。消融显示，如果只保留源状态和 endpoint、不保留中间 chunk，Google Robot VA 成功率从 75.9% 降到 29.0%；禁用 streaming alignment 或 parallel reconstruction 也会显著掉点，说明对齐和中间状态更新是闭环质量的关键。",
+        "block_ids": [
+          "b000010",
+          "b000034",
+          "b000046",
+          "b000092",
+          "b000093"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "基线是原生 flow sampling：策略网络输入中间动作 chunk、噪声时间 t 和观测 o，输出速度 v；更新式为 X_{i+1}=X_i+h_i v，因此要得到 X_N 需要 N 次 forward。OneFlow 初始化时仍用这个原生采样得到 X_0 到 X_N，并把它们放进一个滚动流水线。之后每个 replanning step k 维护 X_0^k 到 X_N^k，其中 X_i^k 只有一个噪声水平 t_i，因此可以直接喂给未修改的预训练策略。第 k 轮先执行 X_N^k 的前 E 个动作，并保存其余中间 chunk 给下一轮。",
+        "block_ids": [
+          "b000024",
+          "b000025",
+          "b000026",
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "streaming alignment 负责解决“上一轮 chunk 的时间轴已经过期”。如果上一轮执行了 E 个动作，本轮就把剩余 H-E 个动作向左侧平移，并为新出现的 E 个位置补噪声。源状态 Z_k 由上一轮 Z_{k-1} 的剩余部分接上 fresh epsilon 组成。对于第 i 个中间 chunk，作者先从最后一个动作里减去它对应噪声尺度的源残差 R_{k-1,i}，再把 R 复制到新增 E 个位置，并加上同一 r_i epsilon_k。所有 chunk 共用同一个 epsilon_k，因此源边界 C_0^k 仍然等于 Z_k，同时每个新增位置保持对应 chunk 自己的噪声尺度。",
+        "block_ids": [
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044"
+        ]
+      },
+      {
+        "text": "parallel reconstruction 负责让最新观测进入所有中间 chunk。对齐后得到 C_i^k，一次 batched forward 对所有 C_i^k 预测速度，并估算每个候选从当前位置到完全去噪后的 endpoint D_i=C_i+r_i V_i。作者不是让每个 D_i 独立插值，而是从 X_0'=C_0 出发，按 X_{i+1}'=X_i'+h_i/r_i(D_i-X_i') 推进，也就是用更新后的前一步状态向该步的 endpoint 移动一小段。展开后，每个 X_i' 都是源 Z 和一组 endpoint D_j 的线性组合，权重只取决于 denoising 时间网格，可预先算成 lower-triangular matrix，用一次矩阵乘重建所有 chunk。由于 r_N=0，最终动作 chunk 等于 D_{N-1}。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000049",
+          "b000051",
+          "b000052"
+        ]
+      },
+      {
+        "text": "OneFlow+ 是带系统级执行引擎的版本。它利用 rolling pipeline 的两个特点：初始化后 tensor shapes 固定，且同一轮 batched chunks 共享同一个观测。运行时用 CUDA graphs 捕获和回放计算图、复用 buffer、减少 CPU-GPU 传输；只依赖 denoising grid 的量提前计算；观测相关的 conditioning feature 每轮只算一次；最后对 batched 算子做融合和 autotune。这样在 native initialization 之后，每个 replanning step 的 denoising-network forward passes 数 NFE=1。",
+        "block_ids": [
+          "b000055",
+          "b000056",
+          "b000068"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "OneFlow 本身不训练新策略，而是 training-free 地复用预训练 checkpoint。实验覆盖三类模型：RoboMimic 上带 MLP backbone 的 flow-matching policy，SimplerEnv 上的 Xiaomi Robotics 0 和 GR00T N1.7，以及 RoboTwin 2.0 上的 Fast-WAM 和 OpenWAM。仿真设置中 RoboMimic 使用 H,E=16,4，VLA 使用 8,1，WAM 使用 32,8；denoising interval 数 N 分别为 FM 8、XR0 5、GR00T 4、WAM 10。真实世界部分只报告 GR00T N1.7 的四个任务，每方法 50 个 episode，Hockey 每 episode 面对 10 个来球。",
+        "block_ids": [
+          "b000064",
+          "b000068",
+          "b000070",
+          "b000056"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboTwin 2.0 上，Fast-WAM 用 OneFlow 的 50 个任务平均成功率为 91.0%，略高于十步 Native 的 89.4%，而一步 Native 只有 40.8%，支持 OneFlow 在单次 batched forward 下保留甚至提升多步生成质量。",
+        "benchmark": "RoboTwin 2.0",
+        "task": "Fast-WAM",
+        "metric": "success rate",
+        "value": 91.0,
+        "baseline": "ten-step Native",
+        "baseline_value": 89.4,
+        "unit": "%",
+        "condition": "50 tasks under clean and randomized settings; H=32, E=8, N=10",
+        "block_ids": [
+          "b000060",
+          "b000075",
+          "b000068"
+        ]
+      },
+      {
+        "text": "在 SimplerEnv 的 GR00T N1.7 上，Google Robot VA 条件下 OneFlow 成功率为 67.3%，而同样限制为一次 pass 的 ParaSolver/ParaDiGMS 只有 23.2%，说明单纯并行采样不足以利用旧 chunk 的滚动状态。",
+        "benchmark": "SimplerEnv",
+        "task": "GR00T N1.7 on Google Robot VA",
+        "metric": "success rate",
+        "value": 67.3,
+        "baseline": "ParaSolver/ParaDiGMS one-pass",
+        "baseline_value": 23.2,
+        "unit": "%",
+        "condition": "one-pass denoising budget",
+        "block_ids": [
+          "b000064",
+          "b000066",
+          "b000075"
+        ]
+      },
+      {
+        "text": "OneFlow+ 在 VLA 和 WAM 上相对 Native 实现带来 10.3 到 30.3 倍端到端动作生成加速，其中 GR00T N1.7 的中位动作生成延迟降至 9.77 ms，Fast-WAM 降至 16.62 ms。",
+        "benchmark": "Action-generation latency",
+        "task": "VLA and WAM end-to-end inference",
+        "metric": "speedup",
+        "value": 30.3,
+        "baseline": "Native",
+        "unit": "×",
+        "condition": "A100, batch size 1, median after warmup; best reported speedup",
+        "block_ids": [
+          "b000072",
+          "b000084",
+          "b000056"
+        ]
+      },
+      {
+        "text": "真实世界 GR00T N1.7 打冰球任务中，OneFlow+ 的回球率为 66%，Native 为 6%；在 RTX 4090 上模型推理中位延迟从 46.99 ms 降到 11.97 ms，显示低延迟对动态响应有直接帮助。",
+        "benchmark": "Real-world manipulation",
+        "task": "Hockey with GR00T N1.7",
+        "metric": "puck return rate",
+        "value": 66,
+        "baseline": "Native",
+        "baseline_value": 6,
+        "unit": "%",
+        "condition": "100 pucks per episode, 50 episodes per method, RTX 4090",
+        "block_ids": [
+          "b000070",
+          "b000088",
+          "b000089"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "滚动流水线本身很有借鉴价值：对于 VLA、WAM 或通用机器人策略，只要任务采用 receding-horizon action chunk 执行，就可以把多步 flow/diffusion denoising 从单轮内依赖改成跨观测依赖。这适合需要“边执行边继续精化”的场景，比如视频-动作联合生成中，用后续帧对尚未完成的多模态 action trajectory 做增量修正。",
+        "block_ids": [
+          "b000009",
+          "b000011",
+          "b000033"
+        ]
+      },
+      {
+        "text": "parallel reconstruction 的矩阵化展开也值得迁移：它把“最新观测只更新 endpoint”的朴素做法改成“用 endpoint 估计反向传播修正中间 latent/action states”。在长上下文策略生成、多 chunk 动作规划或 world model 中，如果未来观测会重叠、且希望保持固定推理预算，这种用预计算权重一次性重建中间状态的思路可能很有用。",
+        "block_ids": [
+          "b000046",
+          "b000052",
+          "b000084"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接面向具身基础模型中的闭环动作生成：flow-based robot policies、VLA 和 WAM 的 inference latency，以及 test-time computation scaling，正好处于机器人操作策略、世界模型和生成式动作表示的核心交叉点。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000060",
+        "b000097"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文实际提出了可复用的推理机制：rolling pipeline 维持多个噪声水平的 action chunks，streaming alignment 处理动作 horizon 前移，parallel reconstruction 把最新观测的修正写回中间 chunk，并用固定形状 batched forward 和 CUDA graph 等系统优化降低延迟。这些机制可能迁移到 VLA/WAM 的闭环生成、世界模型视频-动作联合采样，以及其他采用重规划重叠窗口的测试时扩展问题；其合理性在于这些模型同样有 receding-horizon 执行和相邻 horizon 重叠，因此可以把串行 denoising 改造成跨 replanning 的并行流水线。",
+      "block_ids": [
+        "b000009",
+        "b000010",
+        "b000033",
+        "b000046",
+        "b000052",
+        "b000084"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "OneFlow 的“一次 forward”发生在初始化之后：第一轮仍需要原生多步采样来填满 pipeline。因此在冷启动、重规划次数很少、或观测到来频率低于去噪步数的场景里，首步延迟并不会消失。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000033",
+        "b000068"
+      ]
+    },
+    {
+      "text": "方法假设存在明显的 receding-horizon 重叠，即 1≤E<H，且后续 observation 不会使旧 action chunk 的中间状态迅速失效。正文没有系统报告 E 接近 H、动作 horizon 很短、长观测延迟或剧烈外部干扰时的退化情况。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000027",
+        "b000028",
+        "b000033"
+      ]
+    },
+    {
+      "text": "真实世界证据集中在 GR00T N1.7 的四个动态任务，每任务 50 个 episode，能够说明延迟下降带来响应提升，但对跨 embodiment、长程任务、多接触序列和更强干扰下的泛化仍不充分。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000088",
+        "b000089"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文没有给出各预训练 checkpoint 自身的训练数据来源和规模；论文重点是 training-free inference，只说明复用已有策略权重。"
+    },
+    "results": {
+      "status": "insufficient_evidence",
+      "reason": "正文给出主要表格文字结果，但表格完整数值未全部解析为可核对字段；本报告只依据可见文本中的明确数字。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "正文没有独立的技术迁移实验，只报告原任务上的推理结果；启发基于其方法机制和已验证的闭环策略场景外推。"
+    }
+  },
+  "paper": {
+    "id": "2612.37079",
+    "version": 1,
+    "input_sha256": "1d4f740dea261fdd23aa98bdb0f23de144ea1b19972a9e57ee1ce17b2865a705"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,207 @@
+{
+  "research_types": [
+    "VLA",
+    "Agent Harness",
+    "机器人操作",
+    "语音交互",
+    "基准数据集",
+    "递归自我改进"
+  ],
+  "abstract_zh": "当用户通过语音修改正在进行的任务时，机器人必须从之前动作留下的状态继续规划，并在不重置环境的情况下切换任务。现有的视觉-语言-动作（VLA）任务切换方法通常缺少语音交互，而音频条件机器人系统也难以充分考虑交互历史和物理约束。我们提出 Talk2Switch 基准，包含用于非重置任务切换的 LIBERO-Goal-Switch 和用于语音交互的 Audio-Switch。我们定义指令成功率（Instr. SR），衡量修订后的目标是否达成以及所有指定执行约束是否满足；还定义交互成功率（Inter. SR），衡量任务管理动作或对语音请求的回答是否正确。我们提出 SHINE（Scene-memory Harness for Interaction and Non-reset Execution），这是一个交互式 agent harness，其中措辞、规划、验证和恢复 agent 使用各自角色提示词和共享的时间索引场景记忆来引导 VLA 执行器。我们进一步开发了递归自我改进（RSI）流程，通过失败反馈改进 demonstration collection，为让 VLA 执行器适应非重置任务切换提供数据。在使用微调后的 pi0.5 执行器时，SHINE 在 LIBERO-Goal-Switch 上相比原始 pi0.5 将 Instr. SR 绝对提升 63.83 个百分点。在 Audio-Switch 上，相比 ASR+Agent 语音交互基线，SHINE 将 Inter. SR 绝对提升 41.19 个百分点。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究用户在机器人操作进行中用语音修改任务：系统要从上一动作留下的状态继续，不能重置环境，还要满足新目标和约束。现有 VLA task-switching 主要接文本指令、评测目标到达；audio-conditioned policy 能听语音并停下或换任务，但说不清哪些物体位移、夹取状态、夹具状态要恢复或保留。于是机器人可能只把新目标做完，却违背“放回原位、别碰某物、按顺序”等契约。难点是把语音修订、交互历史和物理状态约束转成可验证、可恢复的非重置执行。",
+        "block_ids": [
+          "b000008",
+          "b000021",
+          "b000022",
+          "b000009",
+          "b000010",
+          "b000017"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把交互理解和控制拆开：SHINE 用版本化任务管理保存当前/待定任务，再用四类分工 agent 做指令归一、子目标排序、阶段验证和失败纠正；它们共享带时间索引的场景记忆，能解析“放回开始时那里”这类历史引用。数据侧用 RSI 改进采集：冻结 VLA，按契约路由采集动作，把失败证据经校验后变成采集器补丁和 skill notes，再产出可训练的 demonstration。这样 harness 负责“该做什么、是否真做到”，微调 VLA 负责连续动作执行。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000048",
+          "b000053",
+          "b000039",
+          "b000040",
+          "b000041"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "Talk2Switch 把修订任务写成契约：目标谓词加恢复、保留、顺序等约束。每个 episode 先执行原任务前缀，在指定中间阶段留下 switch state，再无重置继续。LIBERO-Goal-Switch 分六类：直接换目标、夹中换目标、状态保持、物体恢复、夹具回滚、有序组合；Audio-Switch 测暂停继续、延迟任务、上下文引用、澄清确认等语音行为。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000027",
+          "b000029",
+          "b000018"
+        ]
+      },
+      {
+        "text": "运行时，Qwen-Omni 把语音转为请求，任务管理器只接受已澄清任务并拒绝过期计划。时间索引记忆保存开始、中断、当前时刻的对象位置、关系和已验证进度；Planning Agent 给出子目标及引用实体、点位、时间源，Reference Binder 用记忆或点 Grounding 把“那里”“之前”绑定成可执行目标。",
+        "block_ids": [
+          "b000046",
+          "b000048",
+          "b000053",
+          "b000050",
+          "b000051"
+        ]
+      },
+      {
+        "text": "pi0.5 或 SmolVLA 执行器接收观测、完整任务、绑定后的子目标，输出动作 chunk。验证先做夹爪、物体关系、稳定等规则检查，必要时视觉复核；完成事件更新记忆并触发下一段。卡住时恢复 agent 请求补观测或有限纠正动作，再由验证决定继续、恢复或重规划。训练侧重点是采集和校验 demonstration，推理侧则用这些技能接口驱动微调 VLA。",
+        "block_ids": [
+          "b000041",
+          "b000053",
+          "b000040",
+          "b000044"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验使用 LIBERO 场景和原始 LIBERO 数据混合切换 demonstration。基础切换数据 616 条，Hard-Aug 增补 128 条困难配置，共 744 条；每条标注子目标，需要坐标时写入当前子目标的数字文本。pi0.5 与 SmolVLA-450M 微调 30k steps，原始 LIBERO 与切换数据比例 1:3。SHINE 的角色 agent 使用 Qwen3.8-27B，语音侧使用 Qwen-Omni；采集过程中 VLA 保持冻结，RSI 只更新 collector 与记忆。",
+        "block_ids": [
+          "b000039",
+          "b000041",
+          "b000059",
+          "b000040"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "LIBERO-Goal-Switch：直接执行 pi0.5 的整体 Instr. SR 为 9.74%，SHINE 使用 Hard-Aug pi0.5 后为 73.57%，绝对提升 63.83 个百分点；同组 Target SR 从 18.64% 升到 81.43%。",
+        "block_ids": [
+          "b000042",
+          "b000065",
+          "b000003"
+        ],
+        "benchmark": "LIBERO-Goal-Switch",
+        "task": "非重置任务修订",
+        "metric": "Instr. SR",
+        "method": "SHINE + Hard-Aug pi0.5",
+        "baseline": "直接执行 pi0.5",
+        "value": 73.57,
+        "baseline_value": 9.74,
+        "unit": "%",
+        "condition": "Hard-Aug pi0.5 执行器，整体 1,540 集"
+      },
+      {
+        "text": "Audio-Switch Goal Revision：SHINE 的 Inter. SR 为 95.00%，ASR+Agent 为 6.67%；后者虽获得 oracle coordinates 和 stage completion feedback，仍难正确处理目标修订。",
+        "block_ids": [
+          "b000060",
+          "b000057"
+        ],
+        "benchmark": "Audio-Switch",
+        "task": "Goal Revision 语音交互",
+        "metric": "Inter. SR",
+        "method": "SHINE",
+        "baseline": "ASR+Agent",
+        "value": 95.0,
+        "baseline_value": 6.67,
+        "unit": "%",
+        "condition": "目标修订类别"
+      },
+      {
+        "text": "真实 Franka 文本修订：六类 Macro Instr. SR 从 pi0.5 的 24.2% 提高到 SHINE pi0.5 的 60.0%，Target SR 从 30.8% 到 65.8%；夹具回滚和有序组合仍只有 35% 和 30%。",
+        "block_ids": [
+          "b000062",
+          "b000077",
+          "b000075"
+        ],
+        "benchmark": "Real-world Franka",
+        "task": "文本指导的非重置任务切换",
+        "metric": "Instr. SR",
+        "method": "SHINE pi0.5",
+        "baseline": "pi0.5 直接执行",
+        "value": 60.0,
+        "baseline_value": 24.2,
+        "unit": "%",
+        "condition": "六类 Macro，每类 20 次"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可迁移的机制是时间索引场景记忆和角色分工验证。长程机器人 agent 常把指令、观测、工具结果都堆进单一上下文，历史越久越难分辨实体和时刻；本文把对象位置、关系、验证进度按 episode start、interruption、current 分开，并在消融中显示原始历史检索比 Full 低 9.16 个百分点。对需要跨轮指代和物理状态追踪的 VLA 或 WAM agent，这一结构有直接借鉴价值；其可迁移前提是存在可校验子目标模板或动作接口。",
+        "block_ids": [
+          "b000048",
+          "b000061",
+          "b000070",
+          "b000053"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "有序组合仍困难，仿真中 SHINE 的有序组合 Instr. SR 只有 33.33%，真实机器人夹具回滚和有序组合也只有 35% 和 30%；作者认为更长子目标序列和更复杂过程约束尚未充分解决。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065",
+        "b000077",
+        "b000079"
+      ]
+    },
+    {
+      "text": "正文真实机器人实验主要使用文本指令，语音指令的真实结果没有在主表给出；因此语音到物理执行的闭环在真实场景中的稳定性仍缺少直接主证据。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000075",
+        "b000077"
+      ]
+    },
+    {
+      "text": "主表收益来自 SHINE harness 与 Hard-Aug 微调 executor 的组合；虽然消融比较了 agent 架构，但对 harness、fine-tuning 和 Hard-Aug 数据三者的贡献分解仍不够直接。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000042",
+        "b000065",
+        "b000061",
+        "b000059"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 VLA 操作策略、交互 agent harness、场景记忆、非重置任务切换和语音基准，属于具身 agent 与 VLA 的核心问题。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000044",
+        "b000024"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际提出时间索引场景记忆、角色分工验证与恢复、以及带校验门的 RSI 数据采集流程；这些机制可用于需要跨轮历史和物理状态追踪的长程 agent/VLA。消融显示结构化记忆优于原始历史检索，迁移逻辑具体。",
+      "block_ids": [
+        "b000048",
+        "b000061",
+        "b000070",
+        "b000040",
+        "b000041"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.37610",
+    "version": 1,
+    "input_sha256": "902bb3b64f45c117c9054aa782648e48c7e215145f506b3a20e9c50ae095b44e"
+  },
+  "schema_version": "ohana-v61"
+}

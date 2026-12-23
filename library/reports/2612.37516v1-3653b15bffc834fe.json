@@ -1,0 +1,226 @@
+{
+  "research_types": [
+    "具身Agent评测",
+    "递归自我改进",
+    "Agent Harness",
+    "机器人操作Benchmark",
+    "基础模型策略评估"
+  ],
+  "abstract_zh": "Robot-Use Agents（RUAs）把基础模型与包含代码、技能和记忆的软件 harness 配对，使其通过物理试错迭代自我改进。现有机器人 benchmark 主要在单一固定 harness 下比较模型，或在单一系统中考察自我改进，留下竞争 harness 如何迁移到其练习环境之外这一开放问题。我们提出 RUA-Arena，一个面向具身递归自我改进的 harness 中心 benchmark，在三个基础模型上比较七个 harness，覆盖四个机器人和八个室内场景，总计从 539 个已验证实例中采出 4,410 个评测 episode。在 Practice → Freeze → Transfer 协议下，六个自适应 harness 和一个 zero-shot baseline 在场景、物体、任务规则、指令和本体的五类定向变化及一个组合变化上进行评测，观测仅限 RGB，验证相互隔离。我们的评测显示，在有能力的基座模型上自我改进迁移很强，最佳自适应 harness 达到 68.9% 的 held-out success，但在较弱模型上停滞。领先 harness 也会随基座模型和墙钟时间约束变化。项目页和榜单见 https://xwzhang221.github.io/RUA-Arena/。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文问的是：具身 Agent 的 harness 在开发任务上反复试错后，留下的代码、技能和记忆能否在新环境里继续有效。现有做法往往让每个 self-improving harness 各跑自己的任务、基座和预算，所以很难区分是模型强、练习强，还是 harness 真会迁移；固定练习也容易背下坐标、物体尺寸或某个机器人轨迹。",
+        "block_ids": [
+          "b000010",
+          "b000011"
+        ]
+      },
+      {
+        "text": "同时，特权仿真状态和测试时反馈会让成功率虚高。因此 benchmark 需要把基座、RGB 接口和工具预算固定，把实践和分布外测试分开，才能评价 embodied recursive self-improvement。",
+        "block_ids": [
+          "b000011",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把 harness 本身作为被测变量：先让每个 harness 在同样 K=6 次 dev rollout 中利用二进制完成反馈更新持久产物，再冻结，所有保留集只做一次零样本 rollout。这样 Dev 分数衡量同预算拟合，OOD Macro 衡量冻结产物泛化。",
+        "block_ids": [
+          "b000026"
+        ]
+      },
+      {
+        "text": "协议进一步用六类变化拆开迁移来源：Scene、Object、Task Rule、Instruction、Embodiment 以及把它们叠加的 Compositional；RGB-only、无 depth/privileged state、离线轨迹物理判定和只读哈希产物减少作弊；AT-SR 与 SPL_t 把长反思计入成本。",
+        "block_ids": [
+          "b000028",
+          "b000033",
+          "b000047"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "RUA-Arena 有 30 个任务家族、539 个实例，单臂从 Franka Panda 转到 UR5e，双臂从 Dual ARX X5 转到 Dual I2RT YAM。代理看到 front/wrist RGB、相机内外参和本体状态，输出 end-effector commands，模拟器负责运动学，因此冻结产物可跨本体执行。",
+        "block_ids": [
+          "b000030",
+          "b000032"
+        ]
+      },
+      {
+        "text": "Practice 阶段，RPent 和 SEEK 主要保存记忆或可执行过程，ENPIRE、ASPIRE、EmbodiedEvo、RoboRSI 修改代码或技能；它们可在每次 rollout 后更新 prompt、代码、skill、memory，最多 K=6，早期通过两个不同 seed 就停。Zero-Shot 不保留状态也不实践。",
+        "block_ids": [
+          "b000036",
+          "b000026"
+        ]
+      },
+      {
+        "text": "Transfer 阶段，产物只读，每个实例单次 rollout，上限 35 个末端命令和墙钟时间。成功由 final-state predicate 加 trajectory-level physical validity 离线判定；论文报告 GPT-6.3 Astra 和 Gemini 4 Neon 上 7.6% 的原始通过被剔除。指标包括六类 OOD 的 Macro、Dev-OOD gap、相对 Zero-Shot 的 Δ_RSI，以及 AT-SR(600) 和 SPL_t。",
+        "block_ids": [
+          "b000033",
+          "b000038",
+          "b000042",
+          "b000047"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "论文不训练基础模型；Gemini 4 Neon、GPT-6.3 Astra、GPT-6-Luna 固定为 pinned base，medium reasoning、关闭 fast decoding。可改变的是 harness 的非参数产物，来自 Dev split 的 30 个家族、每家族 K=6 次 rollout；正式评测每 harness 210 episodes，每模型 1470，总 4410，另留 hidden OOD pool。",
+        "block_ids": [
+          "b000038",
+          "b000030"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 GPT-6.3 Astra 的 180 个 held-out episodes 上，EmbodiedEvo 的 OOD Macro 为 68.9%，Zero-Shot 为 13.3%，RPent 为 67.2%。",
+        "block_ids": [
+          "b000039",
+          "b000052"
+        ],
+        "benchmark": "RUA-Arena",
+        "task": "held-out transfer across six shifts",
+        "condition": "GPT-6.3 Astra, OOD Macro",
+        "metric": "OOD Macro",
+        "method": "EmbodiedEvo",
+        "value": 68.9,
+        "unit": "%",
+        "baseline": "Zero-Shot",
+        "baseline_value": 13.3
+      },
+      {
+        "text": "在 GPT-6-Luna 上，最佳自适应 harness EmbodiedEvo 的 OOD Macro 仅 2.2%，Zero-Shot 为 1.7%，所有 harness 都未超过 2.2%。",
+        "block_ids": [
+          "b000039",
+          "b000052"
+        ],
+        "benchmark": "RUA-Arena",
+        "task": "held-out transfer across six shifts",
+        "condition": "GPT-6-Luna, OOD Macro",
+        "metric": "OOD Macro",
+        "method": "EmbodiedEvo",
+        "value": 2.2,
+        "unit": "%",
+        "baseline": "Zero-Shot",
+        "baseline_value": 1.7
+      },
+      {
+        "text": "换到 Gemini 4 Neon 后，领先者从 EmbodiedEvo 变为 ENPIRE：ENPIRE 的 OOD Macro 为 48.3%，EmbodiedEvo 为 43.3%，RPent 为 41.1%。",
+        "block_ids": [
+          "b000039",
+          "b000053"
+        ],
+        "benchmark": "RUA-Arena",
+        "task": "held-out transfer across six shifts",
+        "condition": "Gemini 4 Neon, OOD Macro",
+        "metric": "OOD Macro",
+        "method": "ENPIRE",
+        "value": 48.3,
+        "unit": "%",
+        "baseline": "EmbodiedEvo",
+        "baseline_value": 43.3
+      },
+      {
+        "text": "考虑 600 秒墙钟后，GPT-6.3 Astra 上时间感知领先者反转：RPent 的 AT-SR(600) 为 46.5，EmbodiedEvo 为 42.3。",
+        "block_ids": [
+          "b000039",
+          "b000059"
+        ],
+        "benchmark": "RUA-Arena",
+        "task": "time-aware held-out evaluation",
+        "condition": "GPT-6.3 Astra, AT-SR(600)",
+        "metric": "AT-SR(600)",
+        "method": "RPent",
+        "value": 46.5,
+        "unit": "0–100 分",
+        "baseline": "EmbodiedEvo",
+        "baseline_value": 42.3
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "Practice/Freeze/Transfer 和只读哈希产物可以搬到文本 Agent、代码 Agent 或工具 Agent 的 self-improvement 评测：固定基座和预算，先更新记忆、skill 或 code，再冻结并做 held-out，避免用测试时写文件或重试来虚高。",
+        "block_ids": [
+          "b000026",
+          "b000033"
+        ]
+      },
+      {
+        "text": "RGB-only 加 end-effector command 的接口抽象，以及 AT-SR/SPL_t 时间计费，适合比较跨本体机器人策略或 VLA harness：它把感知特权、本体差异和反思时长都变成受控变量，更接近可部署成本。",
+        "block_ids": [
+          "b000032",
+          "b000047"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自述评测限于模拟 tabletop manipulation，只有两对源到目标机器人本体，没有真实硬件和移动操作。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065"
+      ]
+    },
+    {
+      "text": "时间感知上的名次反转受样本量限制，论文也把它描述为 suggestive rather than conclusive。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000059"
+      ]
+    },
+    {
+      "text": "标准 Instruction 评测只用直接改写，语言分布比更间接指令温和，可能低估指令泛化难度。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000056"
+      ]
+    },
+    {
+      "text": "双臂任务上的优势部分来自任务域构成，不完全说明双臂协调能力本身。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "论文提出评测协议，未训练基础模型；所谓训练只是 harness 的非参数实践与冻结设置。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 embodied recursive self-improvement 对 robot-use agent harness 的评测，与 Agent 系统、工具调用、技能记忆和具身策略评估的核心兴趣高度相关。",
+      "block_ids": [
+        "b000003",
+        "b000010",
+        "b000015"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "它提出的固定基座、同预算实践、冻结产物、受控 OOD 扰动和时间计费机制，可直接迁移到 Agent harness、技能库或 VLA 策略的自我改进评测中，用来区分拟合能力和真实泛化能力。",
+      "block_ids": [
+        "b000026",
+        "b000033",
+        "b000047"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.37516",
+    "version": 1,
+    "input_sha256": "f3399d2bfdcf3b4dfcf0b6640b4a3532c61fa04468384512493a9c19e7689398"
+  },
+  "schema_version": "ohana-v61"
+}

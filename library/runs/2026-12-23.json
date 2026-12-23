@@ -1,6 +1,67 @@
 {
   "date": "2026-12-23",
-  "selected": [],
+  "selected": [
+    "2612.37738v1",
+    "2612.37206v1",
+    "2612.37187v1",
+    "2612.36153v1",
+    "2612.35965v1",
+    "2612.35592v1",
+    "2612.37516v1",
+    "2612.36781v1",
+    "2612.37754v1",
+    "2612.36837v1",
+    "2612.37657v1",
+    "2612.37610v1",
+    "2612.37227v1",
+    "2612.37123v1",
+    "2612.37079v1",
+    "2612.36972v1",
+    "2612.36783v1",
+    "2612.36753v1",
+    "2612.36600v1",
+    "2612.36341v1",
+    "2612.36161v1",
+    "2612.36576v1",
+    "2612.36391v1",
+    "2612.35966v1",
+    "2612.36440v1",
+    "2612.36281v1",
+    "2612.22294v2",
+    "2612.24820v3",
+    "2612.29411v2",
+    "2612.28310v2",
+    "2612.30258v2",
+    "2612.30218v2",
+    "2612.32909v2",
+    "2612.37619v1",
+    "2612.37544v1",
+    "2612.37438v1",
+    "2612.37328v1",
+    "2612.37306v1",
+    "2612.37273v1",
+    "2612.37232v1",
+    "2612.36514v1",
+    "2612.36513v1",
+    "2612.36489v1",
+    "2612.36454v1",
+    "2612.36361v1",
+    "2612.36206v1",
+    "2612.36183v1",
+    "2612.36166v1",
+    "2612.36088v1",
+    "2612.35975v1",
+    "2612.35894v1",
+    "2612.35884v1",
+    "2612.36461v1",
+    "2612.35514v1",
+    "2612.23913v1",
+    "2612.24836v1",
+    "2612.23105v1",
+    "2612.22624v1",
+    "2612.17896v1",
+    "2612.18077v1"
+  ],
   "sent": false,
   "new": [
     "2612.22294",
@@ -162,6 +223,20 @@
       "failed": 0,
       "api_requests": 15,
       "retries": 1
+    },
+    "acquisition": {
+      "partial": 26,
+      "not_available": 3,
+      "available": 1
+    },
+    "parse": {
+      "parsed": 27
+    },
+    "stage1": {
+      "requests": 12,
+      "api_ms": 1931030,
+      "partial": 7,
+      "complete": 5
     }
   },
   "l1_request_limit": 50,
@@ -175,6 +250,37 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 7,
-  "readable": 0
+  "pending": 48,
+  "readable": 12,
+  "signals": "partial",
+  "stage1_config": {
+    "prompt_version": "ohana-v61",
+    "prompt_sha256": "a2fe52b9a7837599ee99206f66bd6e8b60d8de83f643d60a5c36bb30dd95f788",
+    "parser": "html-parser-v1",
+    "model": "qwen3.8-flash",
+    "cap": 32768,
+    "thinking": "default"
+  },
+  "stage2_config": null,
+  "acquisition": [
+    {
+      "http_requests": 31,
+      "retries": 0,
+      "downloaded_bytes": 14632137,
+      "elapsed_seconds": 452.487626,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
+    }
+  ],
+  "l2": {
+    "paid_requests_attempted": 12,
+    "retry_requests": 0,
+    "outputs_charged_or_reserved": 180288,
+    "cost_charged_or_reserved_cny": "0.6702536",
+    "known_estimated_cost_cny": "0.6702536",
+    "requests_in_flight": 0,
+    "peak_requests_in_flight": 6,
+    "stop_reason": null
+  }
 }
