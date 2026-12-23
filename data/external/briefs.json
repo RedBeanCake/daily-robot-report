@@ -14689,5 +14689,117 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "ed03bdfbd51e234f5834dff01e24b7bbb4aca620e7930fbe47cdd5a0be12375d": {
+    "title_zh": "超越类别标签：面向对撞机基础模型的丰富生成器监督",
+    "research_question": "在LHC对撞机物理中，尽管基于JetClass-II等大规模模拟数据的监督预训练已展现出强大性能，但现有方法通常仅利用离散的衰变类别标签。这种做法忽略了生成器记录中包含的丰富粒子级信息（如中间共振态、具体运动学分布），导致模型难以从冻结表征中提取类内细微的物理差异。本文旨在解决如何有效利用这些超越类别标签的生成器级信息，以学习更具物理可解释性和下游任务适应性的喷注表征。",
+    "core_idea": "作者提出Sophon++，在保留原有188类分类目标的基础上，引入了一种标签感知的对比学习目标。该模型使用两个Particle Transformer编码器分别处理重建喷注（RECO）和生成器级粒子描述（GEN）。通过扩展InfoNCE损失，Sophon++不仅匹配具体的RECO-GEN实例对，还通过参数s控制同类别内的均匀匹配权重，从而对齐两者表征。理论上，作者建立了这种对比匹配与监督分类之间的似然比联系，证明对比分数经重加权后可恢复分类判别式。实验表明，Sophon++在保持原分类精度的同时，显著提升了冻结表征对类内物理信息（如b夸克角分离、WW衰变构型）的可访问性，并在弱监督异常检测中提高了灵敏度。此外，该框架还可统一用于基于似然的回归任务。",
+    "body_sha256": "61ff3c1a54c977a7e8b90855b9daf620d1869306d409a5fdeadee32a41489c33",
+    "checksum": "6af8cf86aa9c283719ee76b767870b4c7304ff19aa214a64c4b480c2e8162f90",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14050,
+      "output_tokens": 322,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d0f33abf70f5ccae5c27c8ea757391dfc2183791e651d150c669dc7a86ebdefe": {
+    "title_zh": "Basil 1B：以资源高效训练构建推理扩散语言模型",
+    "research_question": "现有小型扩散语言模型虽能并行解码，但若要具备推理能力，通常需依赖数万亿 token 预训练或从自回归模型转换而来，计算成本高昂。本文旨在探索在有限预算下（约 1900 GPU 小时、89B token），如何从零开始端到端训练一个 10 亿参数的 block diffusion 模型，使其掌握数学与代码推理能力，并解决小模型在模仿长思维链时易陷入重复循环的问题。",
+    "core_idea": "作者提出 Basil 1B，采用 uniform-state 扩散机制与 block factorization，结合 looped depth 和 latent self-conditioning 架构。核心创新在于后训练策略：首先，用短且经过验证的解法替代长蒸馏轨迹进行 SFT decay，避免模型因无法复现大模型的复杂推理步骤而陷入重复；其次，引入 Clipped GDSD 强化学习及多领域专家模型，并通过 norm-matched SVD merge 合并专家权重，防止更新幅度过大导致性能崩溃；最后，利用 Temporal Self-Distillation (TSD) 使模型能在单次前向传播中提交多个 token，显著提升推理速度。评测显示，该模型在 GSM8K、MATH-500 等基准上媲美更大规模的扩散模型，且解码速度快数倍。",
+    "body_sha256": "238af12a0237e3ee6665dcc57b29138d9e3d7860385201e3231eb8934843313c",
+    "checksum": "a371616be569c07bfcde3aa8f5901a31d3092254b6b67d27119f1a8bded755e9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 42213,
+      "output_tokens": 313,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7924bf9097f947beeed591c512ed30f8e1ab12b1ed1618412d08b5fdaf11b30d": {
+    "title_zh": "双黑洞系统的 Eikonal 共振",
+    "research_question": "孤立黑洞的 eikonal 对应关系将不稳定光子轨道与准正规模联系起来，但在双黑洞系统中，由于几何缺乏对称性和可积性，且存在多族非圆形的周期性零测地线，传统方法难以直接推广。本文旨在解决在双黑洞并合前阶段，如何从描述整体几何的不稳定轨道中提取集体共振频率，并验证这种局部轨道性质能否有效刻画双黑洞系统对外部扰动的响应。",
+    "core_idea": "作者采用 Majumdar-Papapetrou (MP) 解作为等质量极端带电双黑洞的静态玩具模型，聚焦于小间距极限下包围两个黑洞的非圆形子午面周期轨道（D-orbit）。首先，通过微扰展开解析推导该轨道的周期和 Lyapunov 指数；其次，利用不依赖全局可积性的 Birkhoff Normal Form (BNF) 半经典方法，计算与该轨道关联的 eikonal 共振谱，证实其实部和虚部分别由轨道频率和 Lyapunov 指数决定。为检验物理意义，作者进一步分析 MP 时空中的无质量标量扰动，利用小间距导致的长度尺度层级，构造包含 D-orbit 的外区有效势，并通过 WKB 近似独立复现了相同的共振谱。这表明在特定时间窗口内，D-orbit 的性质能主导双黑洞系统的集体环铃响应。",
+    "body_sha256": "0bae591856c335d8244ab8fc933f642233a08704cdc7b8de4b4e1e83ef6dadf1",
+    "checksum": "da791380b586cb0830d46a7a7894eeae5a6c921a37bfb56ce9bc86532dfbde9e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 42114,
+      "output_tokens": 319,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ca0a9730d87ef456fee9f1aa0d34dd57e6ac3cb683e11fa77a62a90d6d9e1e98": {
+    "title_zh": "AnyEnhance2：控制生成自由度以实现忠实且通用的音频修复",
+    "research_question": "通用音频修复旨在用单一模型恢复语音、歌唱和音乐，但生成模型固有的创造性自由易导致幻觉（即输出看似合理却无原始信号支撑）。现有方法在两个阶段失控：一是后训练时统一优化奖励，导致各域饱和速度不同，过拟合损害保真度；二是推理时使用 Classifier-free Guidance (CFG)，其空条件参考丢弃了关键输入证据，难以兼顾感知质量与内容准确性。本文旨在解决多域联合训练中的奖励失衡及推理引导对结构对齐的忽视问题。",
+    "core_idea": "作者提出 AnyEnhance2，一个 500M 参数的 flow-matching 模型，通过两项机制控制生成自由度。首先，引入 Headroom-Anchored RL 进行后训练：监测每个域内 top-q 奖励与均值的差距（headroom），当差距扩大表明奖励信号不可靠时，自动将该域的更新目标从强化学习平滑切换至监督微调锚点，防止过饱和导致的保真度退化。其次，提出 Condition-Swap Guidance (CSG) 用于推理：摒弃 CFG 的空条件，改为置换输入自身条件段的时序构造负参考。这使得引导方向聚焦于修正时间对齐错误而非丢弃内容，从而在提升感知质量的同时显著降低词错率。该组合策略在六个测试集上将 MOS 从 2.55 提升至 4.12，并在音乐修复中取得最佳频谱保真度。",
+    "body_sha256": "7cf41e84f12130882baade790b04e9528d80ff392fbddc20497c9d363ecd0dcf",
+    "checksum": "a8d9f280ab6efb9b6207878a3180aa5e9816caf6f1e2dcda2944ab8f02ac1b5a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18289,
+      "output_tokens": 334,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "df7ff847b8898c47d664d38163621c883e55b3ba7581dee56e81c0aa7026aa61": {
+    "title_zh": "Body-of-Thought：基于全身物理推理的代理编程基准测试",
+    "research_question": "现有编码代理在桌面或移动操作任务中表现良好，但在需要协调动态平衡、接触动力学及长视距规划的类人机器人全身物理推理任务上能力不明。本文旨在解决两大问题：一是量化代理在模拟环境中对控制抽象和工具的依赖程度及其物理泛化局限；二是探索如何利用真实硬件执行反馈闭环修正模拟开发方案，以弥合仿真与现实间的差距并实现稳健部署。",
+    "core_idea": "作者提出 Body-of-Thought (BoT) 框架，包含 BoTBench 基准与 BoTSys 部署系统。BoTBench 在 IsaacLab 中构建20个涉及非抓取操作和工具使用的类人任务域，通过固定预算沙箱评估代理在访问不同层级控制器（如 SONIC）及 RL 训练器时的表现，发现代理主要依赖预置运动控制器组合技能，且生成的方案易过拟合特定物理引擎导致跨仿真泛化失败。针对此缺陷，BoTSys 设计模块化 ROS2 架构，将只读的感知/路由节点与可编辑的推理/技能库解耦。在 Unitree G1 上实施“实-仿-实”迭代协议：利用真实执行中的 ROS bag 数据反向修正模拟环境参数或策略逻辑，再重新部署验证。该思路证明，相较于零样本迁移，基于真实反馈的迭代式测试时优化是解决长视距全身物理推理落地的关键。",
+    "body_sha256": "fce52053e141ab961b3c5ef020837e8b5d23dcedd20c003a226cb3a692c5bb76",
+    "checksum": "b001878d82494dc1d283cc6151f034d90299d0008d794d18c94bf3d418125c19",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 6079,
+      "output_tokens": 333,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ce5a91d09213ed1a2a81188a39e6dcc9133a362640da817bd44001d3336e9d57": {
+    "title_zh": "DeepSWE-Pro：编码智能体能否完成具有相互依赖需求的长周期任务？",
+    "research_question": "现有软件工程基准难以评估编码智能体处理具有深层依赖和共享约束的长周期任务的能力。主要困难在于：公开任务存在数据污染风险；仅靠代码行数或轨迹长度无法刻画工程难度与需求结构的复杂性；缺乏能区分单项功能通过但整体交互失败的细粒度验证机制。本文旨在构建一个包含227个原创、多语言、高依赖深度任务的基准，以精准评估智能体在满足相互依赖需求时的真实表现及失败原因。",
+    "core_idea": "作者提出 DeepSWE-Pro 基准，核心改进包括三方面：首先，采用“自动生成+人工审核+执行验证”的迭代流水线构建227个原创任务，覆盖94个仓库和22种语言，确保无数据污染且具备可复现的执行环境。其次，建立细粒度特征框架，从算法推理等五个维度量化工程难度，并通过功能单元、依赖深度等六个指标描述长周期结构，特别强调跨功能的共享约束。最后，设计关联具体需求的细粒度行为验证器，不仅检查单项功能（F2P）和回归测试（P2P），还显式验证多个行为交互时的共享约束是否被违反。评测显示，最高 pass@1 仅为 49.78%，且发现依赖深度并非难度的唯一决定因素，算法推理要求更高导致解决率下降；许多近失案例虽通过单项检查，但在行为交互时违反共享约束。",
+    "body_sha256": "3ccf882e8ffacda09270d4ff6940bc7ec9992a6c7afd297880798dd1509f8135",
+    "checksum": "48d615374e0cbbb6bf754a01e4cabc49a694ab574ca8801629794b479273b5bf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12629,
+      "output_tokens": 337,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "db658ee2151529b3a859744839b1615ca1a25e0581814265f90088e7207cd74a": {
+    "title_zh": "无需全局谨慎捷径的证据锚定",
+    "research_question": "在多模态问答中，模型需依据证据作答或在证据缺失时拒答。现有方法虽使用反事实最小对进行监督微调（SFT），但因正负样本共享上下文，梯度高度共线，导致交叉熵损失产生“全局谨慎捷径”，使模型过度拒答可回答的问题并漏检细微缺失；而仅做组内对比又因基线漂移破坏单阈值部署能力。本文旨在解决这一优化几何困境，实现稳健的证据锚定与选择性拒答。",
+    "core_idea": "作者提出 WITNESS 框架，将自回归第0步似然分解为条件内容学习与独立的决策门控。它保留标准的答案生成损失以维持 QA 性能，但用平衡的反事实及跨问题边距池替换易引发偏差的点式门控。该池通过双遍调度在常数显存下计算精确梯度，理论上消除了全局偏移的影响并限制了每问基线的零空间扩散。实验在纯文本（Qwen2.5, OLMo）和音视频（Qwen2.5-Omni）基准上验证，WITNESS 显著降低了多跳问答中的错误拒答率，提升了低假阳性率下的召回，并在数据不平衡场景下保持鲁棒性，同时避免了 DPO 或 RL 的高计算开销。",
+    "body_sha256": "afc0b74db4c23206f904e24cb2fcc459afb7c2f31f27e3c39a44f877f98845d2",
+    "checksum": "4aa21375ec35d8bfc053eacd551339913fefec14d5fd27eb1f0d75375167dfad",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22247,
+      "output_tokens": 305,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b563a94c0f1bb06d9e87b18472a251a59d895c95ef0592634cd9aa0975b25aa3": {
+    "title_zh": "PurpAgent：将安全推理集成到编码智能体中",
+    "research_question": "现有编码智能体虽能实现功能正确的代码，但常引入隐蔽的安全漏洞。当前独立的事后安全审查流程存在三大痛点：一是漏洞在后期修复成本高；二是审查者缺乏原始编码上下文，难以提出保持功能不变的修复方案；三是依赖昂贵的闭源前沿模型。本文旨在解决如何在有限的执行预算内，通过无缝集成安全推理，让开源小模型也能在编码过程中实时识别并修复安全问题，同时保证功能正确性。",
+    "core_idea": "作者提出 PurpAgent Harness，将安全推理作为编码智能体的默认组件而非事后步骤。其核心是将仓库证据转化为显式的“安全义务”（Security Obligations），直接注入原始编码轨迹以指导验证和修复。具体流程包括：首步审查识别安全边界，生成补丁后进行独立的最终补丁审查，构建覆盖账本并输出结构化安全义务，最后由原编码智能体基于完整历史上下文进行修复。为摆脱对昂贵模型的依赖，作者构建了包含良性及对抗性变体的合成数据集，通过相互监督微调（Mutual SFT）训练单一开源模型 PurpAgent 27B，使其原生具备编码与安全审查双重能力。评测显示该方法在 SusVibes 上显著提升了联合通过率，并在第三方红队测试中增强了鲁棒性。",
+    "body_sha256": "4771b56f52936ff716a92e334fe9ea1b686baca03a8d719086c1f9404e8a4d5e",
+    "checksum": "f14681cf4d540ad2d263e23fb6da4e93a40a668524cd0b208d72b819de86e18f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12050,
+      "output_tokens": 299,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
