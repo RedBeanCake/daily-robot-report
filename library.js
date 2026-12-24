@@ -698,6 +698,80 @@ function renderReport(node,md){
     parent.append(p);
   }
 }
+// The manifest contains versioned local image digests, never URLs supplied by a paper.
+function placeEvidence(node,p,data){
+  if(data.schema!==1||data.report!==p.report||!p.report.startsWith(pid(p)+'-'))return;
+  const sections={idea:['核心思路','Core Idea'],method:['技术方法','Methods'],result:['实验结果','Results']};
+  const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
+  const children=[...node.children];
+  for(const v of [...data.plates].reverse()){
+    const names=sections[v.role];
+    if(!names||!Number.isInteger(v.n)||!(v.n>0&&v.n<=24)||!Number.isInteger(v.page)||!(v.page>0&&v.page<=24))continue;
+    let target=children.find(h=>h.tagName==='H5'&&h.querySelector('small')?.textContent===names[1])||
+      children.find(h=>h.tagName==='H4'&&h.textContent===names[0]);
+    for(let i=0;i<v.n&&target;i++){
+      target=children[children.indexOf(target)+1];
+      if(target?.tagName!=='P'){target=null;break;}
+    }
+    if(!target)continue;
+    const label=(v.code.startsWith('tab')?'表 ':'图 ')+v.code.slice(3);
+    const source=link('原文第 '+v.page+' 页 ↗','https://arxiv.org/pdf/'+pid(p)+'#page='+v.page);
+    const figure=el('figure','plate'),top=el('div','plate-top');
+    const title={idea:'主图',method:'方法图',result:'实验对照'}[v.role];
+    figure.dataset.code=v.code;
+    top.append(el('b','',label),el('strong','',title),source);
+    figure.append(top);
+    target.after(figure);
+    if(v.status!=='image'||!(data.private||licences[data.license])||
+        v.images?.length!==2||!v.images.every(key=>/^[a-f0-9]{64}$/.test(key))){
+      figure.classList.add('plate-link');
+      continue;
+    }
+    const src=i=>'library/plates/'+v.images[i]+'.png';
+    const width=(v.box[2]-v.box[0])*4;
+    const open=el('button','plate-image');
+    open.setAttribute('aria-label','放大'+label+' '+title);
+    const image=el('img');
+    image.loading='lazy';image.alt=v.caption;image.width=width;image.height=(v.box[3]-v.box[1])*4;
+    image.src=src(0);
+    open.append(image);
+    const bottom=el('figcaption','plate-bottom'),credit=el('details');
+    const expand=el('button','','放大原图 ↗');
+    credit.append(el('summary','',data.private?'本地校样 · 查看原注':'原页裁切 · 原注与署名'),
+      el('div','',v.caption));
+    if(licences[data.license]){
+      credit.append(el('div','',data.authors.join(', ')),link(licences[data.license],
+        'https://creativecommons.org/'+data.license+'/'));
+    }
+    bottom.append(credit,expand);
+    figure.append(open,bottom);
+    image.onerror=()=>{open.remove();expand.remove();};
+    open.onclick=expand.onclick=()=>{
+      const dialog=el('dialog','plate-dialog');
+      dialog.setAttribute('aria-label',label+' '+title);
+      const bar=el('div','plate-top'),close=el('button','','关闭'),zoom=el('button','','放大');
+      const panel=el('div','plate-panel'), full=el('img');
+      full.src=src(1);full.alt=v.caption;
+      panel.style.setProperty('--pixel-width',String(width));
+      full.onerror=()=>{panel.replaceChildren(link('图像暂不可用，打开论文原页 ↗',source.href));};
+      panel.append(full);
+      bar.append(el('strong','',label+'　'+title),zoom,close);
+      dialog.append(bar,panel);
+      document.body.append(dialog);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      dialog.addEventListener('keydown',e=>e.stopPropagation());
+      close.onclick=()=>dialog.close();
+      const narrow=matchMedia('(max-width: 680px)').matches;
+      zoom.onclick=full.onclick=()=>{
+        const enlarged=panel.classList.toggle(narrow?'readable':'is-big');
+        zoom.textContent=enlarged?(narrow?'看全图':'适应屏幕'):'放大';
+        panel.scrollLeft=panel.scrollTop=0;
+      };
+      dialog.showModal();
+      if(narrow)zoom.click();
+    };
+  }
+}
 async function paperInfo(node,p){
   node.append(el('h4','','论文信息'),el('p','','来源 · '+[...new Set([...(p.externalOnly?[]:['arxiv']),...(p.observedSources||p.sources)])].map(k=>names[k]).join(' / ')),
     el('p','',p.externalOnly?'首次发现 · '+p.discovered:'公告日期 · '+p.date),el('p','','论文标识 · '+pid(p)+'（当前阅读版本）'));
@@ -786,6 +860,11 @@ async function show(p){
       if(n!==currentRead)return;
       scores(meta,p);
       renderReport(info,md);
+      if(p.plates){
+        load('library/plates/'+p.report+'.json').then(data=>{
+          if(n===currentRead)placeEvidence(info,p,data);
+        }).catch(()=>{}); // Optional illustrations must never replace a readable report.
+      }
       // Display the existing Core Idea verbatim. Never generate a replacement.
       const idea=[...info.children].find(h=>h.tagName==='H5'&&h.querySelector('small')?.textContent==='Core Idea');
       if(idea?.nextElementSibling?.matches('p.bullet')){
@@ -799,7 +878,7 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    if(p.brief_sections&&!p.checkVersion)renderBrief(info,p);
+    if(digestPair(p))renderBrief(info,p);
     else if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
     else if(p.externalOnly){
       info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
@@ -821,7 +900,7 @@ async function show(p){
     tabs.append(button);
     if(tabs.children.length===1)button.click();
   }
-  tab(p.report?'L2 阅读报告':p.brief?'外部速览':p.externalOnly?'原文摘要':'L1 初筛',info);
+  tab(p.report?'L2 阅读报告':(p.brief||digestPair(p))?'外部速览':p.externalOnly?'原文摘要':'L1 初筛',info);
   if(p.brief&&!p.externalOnly&&!p.report)tab('L1 初筛',el('div','report'),panel=>screening(panel,p));
   if(original)tab('完整分析',el('div','report'),panel=>{
     for(const child of original.children){
@@ -1055,10 +1134,21 @@ $('#wallFile').onchange=async e=>{
 // Keep the same filtered reading queue in both layouts.
 const digest=$('#digest'), issue=$('#issue'), stories=$('#stories');
 const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+function digestPair(p){
+  if(!p.checkVersion && p.brief_sections?.research_question?.trim() &&
+      p.brief_sections?.core_idea?.trim() &&
+      p.brief_sections.research_question.trim()!==p.brief_sections.core_idea.trim())return p.brief_sections;
+  if(p.library_excerpt?.edition===pid(p))return p.library_excerpt;
+}
 function renderBrief(item,p){
+  const pair=digestPair(p);
+  if(pair.excerpt){
+    const source=pair.edition?'本库 '+pair.edition+' · 摘要摘录':pair.source==='abstract'?'摘要原文摘录':'原速览摘录';
+    item.append(el('div','subtitle',source+(pair.title_as_question?' · 以标题标示研究主题':'')));
+  }
   for(const [key,label] of [['research_question','研究问题'],['core_idea','核心思路']]){
     const text=el('p');
-    text.append(el('b','',label),p.brief_sections[key]);
+    text.append(el('b','',label),pair[key]);
     item.append(text);
   }
 }
@@ -1072,7 +1162,7 @@ function story(p,index,parts){
     const suffix=source==='HF'&&votes!=null?' ↑ '+votes:source==='alphaXiv'&&pos!=null?' #'+pos:'';
     meta.append(el('span','badge blue',source+suffix));
   }
-  if(p.brief&&!p.report)meta.append(badge(p));
+  if((p.brief||digestPair(p))&&!p.report)meta.append(badge(p));
   if(p.report){meta.append(badge(p));scores(meta,p);}
   const star=el('button');
   const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
@@ -1086,7 +1176,7 @@ function story(p,index,parts){
   title.append(open);
   item.append(meta,title);
   if(p.title_zh)item.append(el('div','subtitle',p.title_zh));
-  if(p.report){
+  if(p.report&&parts?.question?.[0]&&parts?.idea?.[0]){
     const more=[];
     for(const [key,label] of [['question','研究问题'],['idea','核心思路']]){
       if(!parts?.[key])continue;
@@ -1111,7 +1201,7 @@ function story(p,index,parts){
       };
       item.append(expand);
     }
-  }else if(p.brief_sections&&!p.checkVersion)renderBrief(item,p);
+  }else if(digestPair(p))renderBrief(item,p);
   else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
   const go=el('button','go',p.report?'阅读全文分析 →':'查看论文信息 →');
   go.onclick=enter;
@@ -1135,11 +1225,12 @@ async function externalDigest(day,seen){
         sources:[],events:{},firstSeenInRange:x.discovered?.slice(0,10)===day});
     }
     const p=rows.get(x.id);
-    if(x.issue_brief&&!p.report&&!p.checkVersion&&!x.checkVersion&&!p.brief_sections){
+    if(x.issue_brief&&!p.checkVersion&&!x.checkVersion&&(!digestPair(p)||digestPair(p).edition)){
       p.brief_sections=x.issue_brief;
       p.title_zh ||= x.issue_brief.title_zh;
       p.brief ||= [x.issue_brief.research_question,x.issue_brief.core_idea].join('\n');
     }
+    if(x.library_excerpt?.edition===pid(p))p.library_excerpt=x.library_excerpt;
     if(x.event){
       p.sources.push(x.event.source);
       p.events[x.event.source]=historicalEvent(x.event,day)||{source:x.event.source,day};
@@ -1200,7 +1291,7 @@ function renderStories(reset){
     let missing=0;
     rows.forEach((p,i)=>{
       const card=story(p,i,parts.get(p.date)?.[p.report]);
-      if(!p.report&&!p.brief){pending.append(card);missing++;}
+      if(!p.report&&!p.brief&&!digestPair(p)){pending.append(card);missing++;}
       else group.append(card);
     });
     if(missing){

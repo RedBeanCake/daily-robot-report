@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "report": "2612.28519v1-a2e48a66fb84adf6.md",
+  "pdf": "0b8bdd257b042f78b0430c48ef9592f846adadd590a492b0556a30182539f90a",
+  "plates": [
+    {
+      "page": 5,
+      "code": "fig3",
+      "role": "idea",
+      "n": 1,
+      "box": [
+        52,
+        68,
+        561,
+        216
+      ],
+      "images": [
+        "8bb4ac0defcb8ce06f847d3db2ddadd56a294dee521920e5155f0c34e714738b",
+        "1bfa6e15d21dc0f6585a8a9c62acb49cb66e47ed4f3d046c0ccbcbf5dc8d5aef"
+      ],
+      "status": "image",
+      "caption": "Figure 3. Budget-adaptive inference in CoWM. The framework supports three inference modes with different computational requirements. The action mode generates N proposals using S flow steps. Prediction uses a single proposal (N = 1, K = 0). Selection evaluates multiple predicted futures using the goal cost J and selects the lowest-cost proposal (N > 1, K = 0). Refinement further applies K bounded gradient-based updates of the selected sequence (N > 1, K > 0). All DiT blocks share parameters."
+    },
+    {
+      "page": 7,
+      "code": "tab2",
+      "role": "result",
+      "n": 3,
+      "box": [
+        52,
+        229,
+        561,
+        389
+      ],
+      "images": [
+        "9edff91abb4f71de372155f47cb210d5f688259dd496e838e8834d8c53b841a0",
+        "563ab9c61eff3d6f202d7d8989f5ddb5441ee531637f96191a9cf0bafa342ec8"
+      ],
+      "status": "image",
+      "caption": "Table 2. Decision latency (ms). Mean latency across the four standard tasks, with ten warm-up calls followed by 250 timed calls per task. ∗ Ten timed calls per task due to latencies exceeding 20 s."
+    }
+  ],
+  "private": false,
+  "license": "licenses/by/4.0",
+  "authors": [
+    "Xin Wen",
+    "Jiahua Ma",
+    "Wangxin Liu",
+    "Ruimao Zhang"
+  ]
+}
