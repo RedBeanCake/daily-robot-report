@@ -1,0 +1,220 @@
+{
+  "research_types": [
+    "robot-use agents",
+    "decision models",
+    "reinforcement learning",
+    "vision-language action",
+    "efficient inference",
+    "sim-to-real"
+  ],
+  "abstract_zh": "机器人操作智能体（RUA）像 computer-use agent 操作电脑那样操作机器人：视觉语言模型观察相机图像并决定下一步动作。然而，近期 RUA 在每次动作前都要推理数千个 token，即使使用数据中心 GPU，一轮也要数秒。我们提出 JevBot，一个建立在决策模型上的 RUA：该模型不生成文本；每一轮在一次前向传播中回答关于机械臂下一个关键帧的八个选择题，随后由运动规划器把机械臂移动过去。为了训练这种不推理的模型，我们提出 robot-use reinforcement learning（RURL）：在从演示提取的关键帧上进行监督训练之后，模型在仿真中通过自己的 rollout 学习，奖励为二值任务奖励。在 RLBench-18 上，JevBot 在单张 A800 上达到 59.1% 的成功率，每轮耗时 0.331 s；在真实机器人上，不使用任何真机数据也能在 120 次试验中成功 100 次。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究 robot-use agent：让视觉语言模型看相机图、决定机械臂下一步动作。近期方法每步先生成长链思考，再写出机械臂各量的改变，所以单张 A800 上 PEAR xhigh 一轮要 217 s、生成 2445 token；推理变短又可能掉成功率，控制因此慢，RL 也要为大量文本 token 反传。",
+        "block_ids": [
+          "b000011",
+          "b000013",
+          "b000053",
+          "b000083"
+        ]
+      },
+      {
+        "text": "真正要解决的是：下一步动作只是几个连续量的离散选择，不应自回归写长文本；但固定选项模型需要一种能利用环境成功或失败奖励的训练方式，且动作粒度太细会让 episode 过长、稀疏奖励更难优化。",
+        "block_ids": [
+          "b000012",
+          "b000034",
+          "b000068"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 reasoning RUA 在每轮生成 JSON 动作，再由逆解和控制执行；它把动作表达当长文本问题。JevBot 改成决策模型：每轮一次前向为下一 keyframe 的每个分量选 bin，由外部 motion planner 执行；模型不生成思考也不生成动作文本。",
+        "block_ids": [
+          "b000008",
+          "b000011",
+          "b000034",
+          "b000040"
+        ]
+      },
+      {
+        "text": "为训练这种非自回归策略，作者先让模型从演示 keyframe 学会可达动作，再让它在仿真里用自己的 rollout 优化任务成功。关键是把多轮 agent RL 的 credit 放到固定选项上：同任务同初始状态成组采样，用组内归一化的成功 advantage 和 clipped ratio 更新，避免每轮生成上千 token。",
+        "block_ids": [
+          "b000043",
+          "b000046",
+          "b000051"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "JevBot 用 Matilda Decision v1 的多模态主干，把原 readout 换成 keyframe head。输入最后一位置的 hidden state 后，8 个线性分类头分别给 x、y、z、roll、pitch、yaw、gripper 和 collision-ignore 的选项打分；一个 keyframe 的概率是 8 个 softmax 的乘积，因此一次前向得到完整动作分布。",
+        "block_ids": [
+          "b000024",
+          "b000030",
+          "b000032"
+        ]
+      },
+      {
+        "text": "每轮请求包含四路 256×256 RGB 视角，以及 JSON 状态：任务指令、keyframe 序号、测得末端位姿、夹爪宽度、最近三帧 keyframe；状态不给目标物体或成功信号。动作是绝对末端 keyframe：1 m 工作空间内每轴 200 个 bin，每个欧拉角 144 个 bin，再选夹爪是否打开和是否允许规划器忽略碰撞。模型给出 bin 后，外部 planner 走路径并执行夹爪；无路径则停在原地，最多 25 个 keyframe。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000040"
+        ]
+      },
+      {
+        "text": "SFT 从演示提取 keyframe，保留能被 planner 回放且仍成功的帧，再对 8 个分类头做 cross entropy。RL 时策略对每个问题从 top-5 bin 采样，模拟环境只在 episode 末给 0 或 1 reward；同一任务和初始状态采 8 条 rollout，用 GRPO 组内 advantage 归一化，丢弃全成功或全失败组，并用 DAPO 非对称 clip 更新。推理只保留最近三 keyframe，输入长度约 0.6k token，不随 episode 增长。",
+        "block_ids": [
+          "b000044",
+          "b000046",
+          "b000051",
+          "b000053"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "JevBot 从 Matilda Decision v1 初始化，在 RLBench-18 仿真中训练；SFT 和 RURL 都只更新主干上的 LoRA 以及 keyframe head。SFT 用每任务 1000 条演示，回放后得到约 97k 个 keyframe，4 张 B200 训练 8.5 小时。RURL 在同样 4 张 B200 上运行 40 次更新，约 9 小时；每个更新至少使用 16 组、每组 8 条且 advantage 非零的 episode。真实机器人实验前，先在标定过的 RM75 数字孪生上用 6240 条仿真演示适配，没有使用真机演示。",
+        "block_ids": [
+          "b000042",
+          "b000057",
+          "b000082"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RLBench-18 上，JevBot 的 18 任务平均成功率为 59.1%（四个测试种子、每任务 25 集；标准差约 1.6%），高于同组 robot-use agent 表中 PEAR 的 19.56% 和 Fast-RUA 的 18.22%。",
+        "task": "RLBench-18",
+        "benchmark": "RLBench-18",
+        "metric": "average success rate",
+        "value": 59.1,
+        "baseline": "PEAR",
+        "baseline_value": 19.56,
+        "unit": "%",
+        "condition": "mean over 18 tasks, 25 episodes per task, four evaluation seeds",
+        "block_ids": [
+          "b000015",
+          "b000060",
+          "b000062"
+        ]
+      },
+      {
+        "text": "单张 A800 上，JevBot 每轮推理耗时中位数 0.331 s，输入 601 token、生成 0 token；PEAR xhigh 每轮 217 s 且生成 2445 token，PEAR low 为 54.5 s，Fast-RUA 为 8.21 s。",
+        "task": "inference round",
+        "benchmark": null,
+        "metric": "time per round",
+        "value": 0.331,
+        "baseline": "PEAR xhigh",
+        "baseline_value": 217,
+        "unit": "s",
+        "condition": "one A800, median of 10 forwards after 3 warmups; excludes simulation and motion planning",
+        "block_ids": [
+          "b000015",
+          "b000053",
+          "b000083",
+          "b000085"
+        ]
+      },
+      {
+        "text": "不采集真机数据，仅在 RM75 数字孪生适配后，JevBot 在真实 RM75 上 120 次试验成功 100 次（83.3%）；四个物体分别成功 24/30 cube、26/30 carrot、22/30 banana、28/30 chili。",
+        "task": "real-robot pick trials",
+        "benchmark": null,
+        "metric": "successful trials",
+        "value": 100,
+        "baseline": null,
+        "baseline_value": null,
+        "unit": "trials",
+        "condition": "4 objects, 30 trials per object, no real-robot data used for training; success means lift target and not drop",
+        "block_ids": [
+          "b000003",
+          "b000082"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "最有启发的是用决策模型直接输出结构化动作：对动作空间有明确 bin 或枚举的 embodied agent，可以把语言生成头换成多个分类头，一次前向得到动作分布，降低延迟、固定输入长度，也让 policy gradient 只作用于动作选项而非长思考文本。",
+        "block_ids": [
+          "b000013",
+          "b000032",
+          "b000053",
+          "b000085"
+        ]
+      },
+      {
+        "text": "RURL 的组内 advantage、非零 advantage 组过滤和按 p(1-p) 采样任务，可迁移到稀疏二值奖励的 tool-use 或机器人 policy RL，尤其是输出为固定选项序列而任务成功在 episode 末才给出的场景；但它对需要连续精细控制或 3D 结构的目标选择仍可能不足。",
+        "block_ids": [
+          "b000046",
+          "b000051",
+          "b000062"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "直接研究 robot-use agent、具身策略、强化学习与高效推理，并给出仿真和真机验证，落在具身智能和 Agent 系统的核心问题。",
+      "block_ids": [
+        "b000010",
+        "b000013",
+        "b000046"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出固定选项动作头和单前向决策模型，替代 reasoning RUA 的自回归文本动作输出；RURL 又给出稀疏任务奖励下训练选项策略的具体 RL 配方。这些机制可能迁移到 VLA、tool-using agent 和具身基础模型中，用于降低动作解码成本并改善结构化动作 RL；迁移合理性来自输入长度固定、动作梯度稀疏、无需生成长文本。",
+      "block_ids": [
+        "b000013",
+        "b000032",
+        "b000046",
+        "b000053"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "模型只输出离散 keyframe，且主要使用 RGB，在需要厘米以下对齐或多相似目标选择的任务上失败较多，例如 Insert Peg 2.0%、Place Cups 2.0%、Stack Blocks 2.0%、Stack Cups 0.0%。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000062",
+        "b000071"
+      ]
+    },
+    {
+      "text": "动作执行依赖外部运动规划器和机器人控制器；若规划器找不到路径，机械臂会停在原地继续 episode，模型本身没有显式规划失败恢复或碰撞安全策略。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000040"
+      ]
+    },
+    {
+      "text": "作者明确说明只在仿真和有监督真机试验中评估，部署仍需人工监督并保留机器人控制器的安全限制。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000091"
+      ]
+    },
+    {
+      "text": "sim-to-real 仍先依赖标定的 RM75 数字孪生和仿真数据适配，且真机仅四个物体、共 120 次，未证明跨任务或跨本体泛化。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000082"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.38446",
+    "version": 1,
+    "input_sha256": "392646b6a1fde75e414fcb39bc44e100843986fd86302d304a355c03a62e9599"
+  },
+  "schema_version": "ohana-v61"
+}
