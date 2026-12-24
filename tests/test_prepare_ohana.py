@@ -219,6 +219,13 @@ class PublicSiteTests(TestCase):
         self.assertNotIn("external_days", json.loads((self.site/"library/index.json").read_text()))
         self.assertFalse((self.site/"library/external").exists())
 
+    def test_publication_requires_valid_external_layer(self):
+        with self.assertRaisesRegex(ValueError, "Missing external"):
+            prepare(self.root, self.site, require_digest=True)
+        self.put("data/external/discovery.json", "broken json")
+        with self.assertRaisesRegex(RuntimeError, "External digest validation failed"):
+            prepare(self.root, self.root/"another", require_digest=True)
+
     def test_external_partial_writes_never_published(self):
         from unittest.mock import patch
         self.put("data/external/discovery.json", {})

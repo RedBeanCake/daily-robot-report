@@ -1,0 +1,24 @@
+name: Restore and enrich report illustrations
+description: Reuse only verified public assets. Only the library run may request new versioned PDFs.
+inputs:
+  fetch:
+    description: Maximum new paper attempts, zero by default
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: gh-pages
+        path: .previous-plates
+        persist-credentials: false
+        sparse-checkout: |
+          /library/plates/
+        sparse-checkout-cone-mode: false
+    - name: Validate assets and attach to exact reports
+      shell: bash
+      env:
+        PLATE_LIMIT: ${{ inputs.fetch }}
+      run: |
+        umask 077
+        python3 -m scripts.plates _site --previous .previous-plates/library/plates --fetch "$PLATE_LIMIT"
