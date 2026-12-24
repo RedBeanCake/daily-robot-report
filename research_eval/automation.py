@@ -31,9 +31,9 @@ def trial(site, request_file=None, answer_file=None):
         with opened(db) as cache:
             facts, details, _ = analyze(papers, site, cache)
 
-        def run(label, rows, **kw):
+        def run(label, rows, *, database=db, **kw):
             start = perf_counter()
-            with opened(db) as cache:
+            with opened(database) as cache:
                 items = generate(rows, facts, details, curated, cache, **kw)
                 print(label, len(items), round(perf_counter()-start, 3), dict(cache.stats))
             return items
@@ -44,6 +44,17 @@ def trial(site, request_file=None, answer_file=None):
         after = run('after', papers)
         print('added', [(p['a'], p['b'], p['title']) for p in after if p not in before])
         assert after == run('unchanged', papers)
+
+        # Restrict only the analysis inputs, keeping feature extraction and editorial
+        # exclusions constant. The new day's rerun must equal a full reconstruction.
+        day = max((p.date for p in papers.values() if p.eligible), default=None)
+        if day:
+            daily = Path(tmp) / 'daily.sqlite'
+            previous = {k: p for k, p in papers.items() if not p.eligible or p.date < day}
+            previous_items = run('prior-day', previous, database=daily)
+            final = run(day, papers, database=daily)
+            assert final == after and final[:len(previous_items)] == previous_items
+            print('daily additions', [(p['a'], p['b']) for p in final[len(previous_items):]])
 
         batch = []
         def export(payload):
