@@ -1,0 +1,260 @@
+{
+  "abstract_zh": "正如人类社会生活中那样，城市人行道上的大多数平滑运动是连续且可允许的，而安全行为取决于排除少数离散的不可允许动作。从演示中学习这些边界需要广泛覆盖罕见遭遇，而在线语言智能体只能通过消耗推理时间来处理陌生场景，与此同时交通仍在流动。我们提出 Code of Conduct（CoCo），这是一种 Code-Only-as-Policy 框架，其中离线编码智能体通过递归自我改进修改可执行函数，以覆盖常见规范和边缘情况。在街道上，这些离散技能预测空隙占用、验证地面支撑并约束连续规划器，且不调用在线语言模型。为了测试交互式行为准则，我们提出 CityNav，一个共享时钟基准，覆盖不同交通和天气下的拥挤人行道、交叉路口和共享街道。在 CityNav 上，CoCo 达到 33.60% 安全成功率，比最强在线视觉语言智能体高出 2.10 倍，而每步计算仅为其 27%。在稀疏目标下，CoCo 比 FlowPilot 高出 3.73 倍；同一技能库可零样本迁移到 ABotN-Bench 的真实重建场景，其中它在户外 PointBench 上达到 89.8% 成功率，超过 ABot-N0 并接近 ABot-N1。这些结果将 Code-Only-as-Policy 确立为具身城市导航中更通用、可解释、更安全的范式。",
+  "research_types": [
+    "具身城市导航",
+    "Code-as-Policy",
+    "递归自我改进",
+    "视觉-语言智能体",
+    "社会导航基准",
+    "约束式局部规划"
+  ],
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究具身城市社会导航：机器狗或人形平台在人行道、路口和共享街道上按目标或路线前进，不仅要避免碰撞，还不能闯红灯、漏停车、闯入车道或在行人群体中造成明显的社交违规。困难来自连续动作和离散规范的耦合：绝大多数绕行路径是平滑的，但一次侧跨进入车道、一次抢过斑马线，就是不可允许的离散事件。",
+        "block_ids": [
+          "b000009",
+          "b000104"
+        ]
+      },
+      {
+        "text": "现有路线各有失效场景。端到端导航模型把轨迹规律和规则边界压进同一组权重，出现违规时难以定位修改；在线 VLM agent 在陌生场景才推理，调用间隔约 0.8 秒，而行人和车辆继续移动，语义决策还可能在两次调用之间保持开环。论文要解决的是：怎样离线覆盖罕见长尾边界，同时在线以控制频率执行可审计约束。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000117",
+          "b000119"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有方法是大模型在线读场景并直接给动作或 waypoint。作者改成 Code-Only-as-Policy：可执行函数只判断离散事件是否触发，并修改局部规划器的小规模参数，如限速、侧向偏置、是否停车、可走通道和探索温度；连续几何轨迹仍交给 arc planner。",
+        "block_ids": [
+          "b000012",
+          "b000034",
+          "b000050",
+          "b000059"
+        ]
+      },
+      {
+        "text": "这种拆分基于两点直觉：一是城市规范更像离散的 admissibility test，一条规则常能约束一大片平滑路径，只在边界处变化；二是持久历史决定合规性，例如是否已经完整停过比是否减速过更重要。作者于是把长尾覆盖交给离线 coding agent 的递归自我改进，并用 paired replay 验证后才入库，测试时零语言模型调用。",
+        "block_ids": [
+          "b000011",
+          "b000032",
+          "b000033",
+          "b000065",
+          "b000070"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "在线每帧把 RGB、metric depth、2D LiDAR、odometry/IMU 和 goal 更新为持久状态，包括自由空间、行人和车辆 tracks、路线进度、接近斑马线状态、停车线和语义可行区。停车线由 Grounding DINO 检标志，再结合斑马线油漆、信号灯亮灯和里程计跟踪；语义分割使用 Mask2Former，代价只惩罚从人行道踏入车道，事后走回人行道不额外罚。",
+        "block_ids": [
+          "b000038",
+          "b000040",
+          "b000041"
+        ]
+      },
+      {
+        "text": "对候选侧向偏移，技能把机器人和行人的位置沿前进距离同步预测到一定 horizon，得到时间维度的 clearance margin；再把机器人 footprint 的横向轨迹投到 metric depth 判断地面支撑。支撑不足时外扩受限，但向中心线回收的偏移仍被允许，避免只凭水平空隙做不安全绕行。",
+        "block_ids": [
+          "b000045",
+          "b000047"
+        ]
+      },
+      {
+        "text": "34 个技能按优先级串成可审计管线。每步从标称参数重算，passing、yielding、速度限制和通道约束等函数更新速度上限、社会半径、侧向偏置、corridor slack、温度或停车标志；限速取单调最小值，高优先级可覆盖侧偏或强制停车。候选侧偏由 displacement、clearance、ground risk、semantic cost 和偏好 buffer 共同打分；若所有偏移都低于安全间隔且等待未超时，则请求临时停。",
+        "block_ids": [
+          "b000050",
+          "b000052",
+          "b000054",
+          "b000056",
+          "b000119"
+        ]
+      },
+      {
+        "text": "arc planner 随后在候选弧线中评估路线跟踪、障碍间隔、曲率和平滑代价，必要时按温度采样探索分支，并用承诺惩罚减少绕对称障碍时的左右摇摆。独立的 kinematic safety shield 每步拿最新扫描、接近速度和 tracks 复核，必要时覆盖速度或刹车。离线改进时，当前库先跑开发轨迹，trace 汇总为失败证据，coding model 一次只改一个技能的 predicate、update 和 priority；候选库在固定 validation journeys 上做同种子 paired replay，通过效用提升和回归预算才接受。",
+        "block_ids": [
+          "b000059",
+          "b000061",
+          "b000064",
+          "b000066",
+          "b000069",
+          "b000071",
+          "b000072"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "CoCo 的导航控制器不是端到端训练出来的动作网络，而是可编辑源代码技能库。可见正文说明编辑在 separate development routes 进行，测试时部署库保持冻结；CityNav 的 134 个 district 按整体划分 train/validation/test，500 个 held-out journeys 用于评估。",
+        "block_ids": [
+          "b000090",
+          "b000119"
+        ]
+      },
+      {
+        "text": "感知和规划依赖预训练或现成模块：Grounding DINO 做开放词表检测，Mask2Former 使用 Mapillary Vistas 训练语义分割，再配合 A* 路线搜索、arc planner 和 kinematic safety shield。可见正文未给出 coding model 的具体名称、迭代轮数、阈值或全部代码细节。",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000059",
+          "b000064"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 CityNav 的 500 个 held-out test journeys 上，CoCo 达到 33.60% safe success 和 60.09% route progress；与最强在线 vision-language agent Qwen3.8-27B with Plan 的 16.00% safe success 相比高 2.10×，每步计算时间为 69.69 ms 对 258.83 ms，约为后者 27%。",
+        "block_ids": [
+          "b000005",
+          "b000015",
+          "b000121"
+        ],
+        "method": "CoCo",
+        "baseline": "Qwen3.8-27B with Plan",
+        "benchmark": "CityNav",
+        "task": "urban social navigation",
+        "metric": "Safe success rate",
+        "value": 33.6,
+        "baseline_value": 16.0,
+        "unit": "%",
+        "condition": "500 held-out test journeys; shared arc planner and onboard sensor interface"
+      },
+      {
+        "text": "在 sparse goals 条件下，CoCo 的安全成功率相对 FlowPilot 提升 3.73×；可见正文只给出倍数，未给出该条件下的双方原始绝对值。",
+        "block_ids": [
+          "b000005",
+          "b000015"
+        ],
+        "method": "CoCo",
+        "baseline": "FlowPilot",
+        "benchmark": "CityNav",
+        "task": "sparse-goal urban navigation",
+        "metric": "Safe success improvement factor",
+        "value": 3.73,
+        "unit": "×",
+        "condition": "under sparse goals"
+      },
+      {
+        "text": "同一技能库在无任务特定导航预训练的情况下 zero-shot 迁移到 ABotN-Bench 的真实街道重建场景，户外 PointBench success 达到 89.8%，比 ABot-N0 高 12.9 个百分点，并接近 ABot-N1 的 92.9%。",
+        "block_ids": [
+          "b000005",
+          "b000015"
+        ],
+        "method": "CoCo",
+        "baseline": "ABot-N1",
+        "benchmark": "ABotN-Bench",
+        "task": "outdoor PointBench",
+        "metric": "Success",
+        "value": 89.8,
+        "baseline_value": 92.9,
+        "unit": "%",
+        "condition": "zero-shot transfer with identical skill library"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对低延迟具身 agent，可把离散规范做成 priority-ordered code skills，在线只向局部 planner 下发少量可审计参数；离线由 coding agent 根据 structured failure traces 修边界。这适合已有稳定 state schema 和局部几何规划器的系统。",
+        "block_ids": [
+          "b000012",
+          "b000050",
+          "b000052",
+          "b000066",
+          "b000069"
+        ]
+      },
+      {
+        "text": "RSI 编辑可借鉴固定种子的行为可达性分解：先估计编辑条件出现的机会，再看命令是否真的改变，最后用净结果判断好坏，而不是只看触发频率。这适合需要防止修好一条技能却暗中破坏其他任务路径的自主改进 agent。",
+        "block_ids": [
+          "b000071",
+          "b000076",
+          "b000083",
+          "b000084",
+          "b000085"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接面向具身 agent 在城市环境中的动作策略和离线 RSI：用可执行代码表达社会规范边界，并在共享时钟交互基准中测试导航行为。其核心与 code-as-policy、agent 自我改进、具身导航和 VLM 延迟瓶颈都直接相关。",
+      "block_ids": [
+        "b000009",
+        "b000012",
+        "b000014",
+        "b000066",
+        "b000086"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "可迁移机制有两个：一是把长尾规则写成可编辑代码技能，在线只更新 planner 约束以消除语言模型调用延迟；二是用同种子 paired replay 和 utility/regression budget 验收 RSI 编辑，并按触发机会、命令分歧、净影响估计编辑的行为范围。这能用于 agent harness 的工具策略编辑、自主代码修复和需要审计动作边界的具身系统；前提是存在稳定状态接口、可重放环境和局部规划器。",
+      "block_ids": [
+        "b000012",
+        "b000065",
+        "b000070",
+        "b000071",
+        "b000076",
+        "b000083",
+        "b000084"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "输入正文在 5.2 开头截断，未看到完整 Table 5.2、5.4–5.7 消融和全部实验数值；因此本摘要只采用摘要、引言和可见 5.2 段落中的数字，不声称已核实完整实验或消融。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000112",
+        "b000121"
+      ]
+    },
+    {
+      "text": "作者自述局部平滑性并非无条件成立：行人突然反向、或状态抽象丢失是否已完整停车等历史差异时，精确事件预测会失败，政策需要额外记忆或更保守的停止。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000032",
+        "b000033"
+      ]
+    },
+    {
+      "text": "CoCo 的 CityNav safe success 绝对值为 33.60%，说明交互式社会导航仍具挑战；相对在线 VLM 的优势明显，但并不表示长尾街道场景已经可靠解决。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000121"
+      ]
+    },
+    {
+      "text": "论文声称同一库可 zero-shot 迁移到 ABotN-Bench 的真实重建场景，但可见正文没有展示真实机器人物理闭环部署；迁移到 3D 重建或基准场景不等于真实动力学、传感器退化和社会互动全部通过。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000015",
+        "b000016"
+      ]
+    },
+    {
+      "text": "离线 RSI 的关键实现细节在可见正文中不完整：coding model 具体名称、训练或推理配置、迭代轮数、验收阈值 δ 和 b、以及全部 34 个技能内容均未展开；因此难以判断其对非城市导航任务的可复制成本。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000067",
+        "b000070",
+        "b000119"
+      ]
+    }
+  ],
+  "paper": {
+    "id": "2612.38342",
+    "version": 1,
+    "input_sha256": "764caf3fd2e16d9efcb675a0a4ce7ea15d6bab6880b0d50d32a61e4918de9e5b"
+  },
+  "schema_version": "ohana-v61"
+}

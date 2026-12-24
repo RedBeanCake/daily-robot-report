@@ -1,0 +1,257 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "视觉语言动作策略",
+    "世界动作模型",
+    "测试时引导",
+    "动作条件生成"
+  ],
+  "abstract_zh": "通用机器人策略常常生成遵循训练场景中学到的动作分布的动作，即使当前观察不同。我们观察到一个有趣现象：这样的策略已经在 text-to-vision attention 中定位了与动作相关的视觉区域，但生成动作对这些区域的条件化不足。为了让动作落地到这些区域，我们提出 ContrastFlow，一种 test-time 方法，不需要额外训练，也不需要辅助模型。ContrastFlow 屏蔽被注意到的视觉 token 以获得来自策略本身的负参考，并在 flow integration 过程中放大带与不带这些 token 的速度预测之间的对比。我们证明 ContrastFlow 在 LIBERO-PRO 的分布外测试和 RoboLab 的 120 个任务的模拟中显著改进了视觉语言动作模型 pi0.5 和世界动作模型 Cosmos3。在四个细粒度操作任务的真实世界评估中，我们的方法提升了五个模型（pi0.5、MolmoAct2、Anchor-Align、Cosmos3-Edge、Qwen-GR00T）跨越三种架构的性能，同时推理开销很小。我们进一步通过详细分析表明，ContrastFlow 将动作计划推向目标，并将其方差减少约一半。Project page: contrastflow.github.io",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究通用机器人策略在场景变化后仍按当前视觉证据执行动作的问题。典型失败是训练里物体放在旧位置，测试时盘子和杯子交换；策略动作仍伸向盘子旧位置，而不是它已经注意到的新位置。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000039"
+        ]
+      },
+      {
+        "text": "困难来自模仿学习形成的行为先验：视觉注意已经跟住子目标，但 action velocity 对这些区域利用不足，动作输出仍受训练布局支配。需要解决的是 test-time 如何强化动作对当前视觉证据的依赖，且不用重训、不用检测器。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是 guidance，例如 classifier-free guidance 比较条件预测和无条件预测并放大差异。通用策略通常没有训练过动作分支的无条件参考，而且去掉语言只强化指令，不能解决看得到目标但不按目标动的问题。",
+        "block_ids": [
+          "b000009",
+          "b000015"
+        ]
+      },
+      {
+        "text": "ContrastFlow 从策略自身取负参考：用 text-to-vision attention 找出高注意视觉 token，把它们的 embedding 屏蔽掉，再比较原预测和屏蔽预测。速度差代表被注意证据对动作的推动量，放大加回后让动作更依赖当前场景。消融显示遮随机或低注意 token 没有同样收益，支持证据定位。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000025",
+          "b000058"
+        ]
+      },
+      {
+        "text": "它和指令上的 classifier-free guidance 可以叠加，因为一个强化要做什么，一个强化当前物体在哪里。",
+        "block_ids": [
+          "b000044"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "方法面向 MoT 式流策略：相机图、指令和机器人状态进入 vision-language tower，得到视觉 token；action expert 在噪声动作块 Aτ 和流时间 τ 上预测速度，再用 Euler 步积分出动作 chunk。ContrastFlow 不改模型权重，只在推理时多做一次 masked forward。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000022",
+          "b000008"
+        ]
+      },
+      {
+        "text": "每次重规划先算文本 token 到视觉 token 的注意力，按头和指令 token 平均，再过滤 attention sink：去掉跨场景都亮的固定位置，并把孤立亮点平滑成邻域均值。剩余分数排序后，只遮蔽前一部分视觉 token 的输入 embedding，形成负观察。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000034",
+          "b000025"
+        ]
+      },
+      {
+        "text": "对同一个 Aτ 和 τ，冻结策略分别输出原观察速度 v 和遮蔽后的 v_-。Guided velocity 取 v + omega(v-v_-) 替换积分速度。真实机器人为了降低延迟，用上一重规划步的注意力建 mask，并把两次预测放在一个 batch 里跑。",
+        "block_ids": [
+          "b000026",
+          "b000028",
+          "b000029",
+          "b000070",
+          "b000079"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "ContrastFlow 本身不训练，作用在已有流式策略 checkpoint 上。模拟里 pi0.5-DROID 零样本跑 RoboLab-120，每任务 10 episodes；pi0.5 遮蔽 15% token，RoboLab 用 omega=1、LIBERO-PRO 用 omega=2。Cosmos3 在 RoboLab 用 omega=1、rho=30%，在 LIBERO-PRO 用 omega=3、rho=5%。",
+        "block_ids": [
+          "b000008",
+          "b000040",
+          "b000023"
+        ]
+      },
+      {
+        "text": "真实 xArm7 上四个精细操作任务使用 omega=1、rho=10%，并在 MolmoAct2、Anchor-Align、Cosmos3-Edge、Qwen-GR00T 等模型上验证。",
+        "block_ids": [
+          "b000070",
+          "b000076",
+          "b000078"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "RoboLab-120 零样本模拟中，pi0.5 的总体成功率从 27.1% 提高到 33.7%。",
+        "block_ids": [
+          "b000023",
+          "b000040",
+          "b000042"
+        ],
+        "benchmark": "RoboLab-120",
+        "task": "zero-shot manipulation",
+        "metric": "success",
+        "method": "ContrastFlow + pi0.5",
+        "baseline": "pi0.5",
+        "value": 33.7,
+        "baseline_value": 27.1,
+        "unit": "%",
+        "condition": "overall, 10 episodes/task"
+      },
+      {
+        "text": "LIBERO-PRO 位置交换套件中，pi0.5 的总体成功率从 26.9% 提高到 33.1%。",
+        "block_ids": [
+          "b000023",
+          "b000043"
+        ],
+        "benchmark": "LIBERO-PRO",
+        "task": "position-swap out-of-distribution manipulation",
+        "metric": "success",
+        "method": "ContrastFlow + pi0.5",
+        "baseline": "pi0.5",
+        "value": 33.1,
+        "baseline_value": 26.9,
+        "unit": "%",
+        "condition": "overall"
+      },
+      {
+        "text": "真实 Cable Insertion 的目标移动 OOD 条件中，pi0.5 成功率从 0% 提高到 70%。",
+        "block_ids": [
+          "b000067",
+          "b000072"
+        ],
+        "benchmark": "real-world xArm7",
+        "task": "Cable Insertion",
+        "metric": "success",
+        "method": "ContrastFlow + pi0.5",
+        "baseline": "pi0.5",
+        "value": 70.0,
+        "baseline_value": 0.0,
+        "unit": "%",
+        "condition": "target shift"
+      },
+      {
+        "text": "真实 Cable Insertion 中，MolmoAct2 的成功率从 60.0% 提高到 88.6%，说明方法可迁移到不同 VLA 架构。",
+        "block_ids": [
+          "b000076",
+          "b000078"
+        ],
+        "benchmark": "real-world xArm7",
+        "task": "Cable Insertion",
+        "metric": "success",
+        "method": "ContrastFlow + MolmoAct2",
+        "baseline": "MolmoAct2",
+        "value": 88.6,
+        "baseline_value": 60.0,
+        "unit": "%",
+        "condition": "overall real-world"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个机制适合已有可用注意力、但动作或未来帧生成容易受先验牵动的 VLA/WAM：把高注意区域当成可屏蔽的证据集，从原预测和屏蔽预测的差值里提取证据方向，再注入 flow integration，而不需要额外 grounding head 或检测器。",
+        "block_ids": [
+          "b000008",
+          "b000010",
+          "b000031"
+        ]
+      },
+      {
+        "text": "另一个可借鉴点是用 original 和 masked 预测之间的共享方向来压噪声响应方差：两者方向接近，相减会消掉一部分共同随机性，让动作 chunk 更一致。对多噪声初始化下轨迹发散的 flow 策略可能有用，前提是 attention mask 真能跟住子目标。",
+        "block_ids": [
+          "b000066",
+          "b000056"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 pi0.5、Cosmos3 等通用 VLA/WAM 策略在 OOD 场景中的动作条件化不足，并提出 test-time guidance，覆盖具身基础模型、动作生成、策略学习和测试时自适应等核心方向。",
+      "block_ids": [
+        "b000006",
+        "b000008",
+        "b000011",
+        "b000014"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "ContrastFlow 实际提出用策略自身 text-to-vision attention 构造视觉负参考，并在 action velocity field 中放大速度差；这一机制可迁移到 VLA、WAM 或视频-动作联合模型中需要增强视觉落地、降低动作 chunk 方差的生成式策略，且消融和偏差/方差分析支撑了迁移逻辑。",
+      "block_ids": [
+        "b000008",
+        "b000010",
+        "b000044",
+        "b000058",
+        "b000066"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "方法依赖 text-to-vision attention 能稳定定位子目标；如果指令、视角或物体类别超出策略注意分布，mask 可能遮住错误区域，导致引导方向也错。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000034",
+        "b000054",
+        "b000058"
+      ]
+    },
+    {
+      "text": "适用面主要覆盖暴露清晰视觉 token 和 flow-matching velocity 的 MoT 式策略；对没有类似注意力结构、或 mask 输入 embedding 后表征严重退化的架构，论文未充分验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000014",
+        "b000020",
+        "b000078"
+      ]
+    },
+    {
+      "text": "论文称推理开销很小，但真实部署仍需要自定义 attention kernel，并用上一重规划步的注意力近似当前 mask，这会带来工程门槛和子目标突变时的潜在滞后。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000079"
+      ]
+    },
+    {
+      "text": "结果改善明显，但长时序和精细控制仍远未解决：LIBERO-PRO Long 下 pi0.5 仅 11.8%，真实 Titration 总体 50.0%。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000023",
+        "b000067",
+        "b000077"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.27445",
+    "version": 2,
+    "input_sha256": "2b4e27a058a98a57691eda830bf3613f436b02a4f9325c72ed3c65ec0e3052d2"
+  },
+  "schema_version": "ohana-v61"
+}

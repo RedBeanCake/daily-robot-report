@@ -1,0 +1,240 @@
+{
+  "research_types": [
+    "具身操作",
+    "世界模型",
+    "VLA策略",
+    "选择性预测",
+    "仿真评估"
+  ],
+  "abstract_zh": "抓取移动物体的机器人必须按夹爪到达时物体所在的位置行动，而不是相机上一次看到的位置。近期一个用于 vision-language-action（VLA）策略的 latent world model 会预测冻结策略会消费的 visual tokens，并在多份采样预测之间的 variance 超过阈值时停止向前预测。这种 variance 对所有 token 等权，而策略的动作对某些 token 远比对其他 token 敏感，因此低 variance 的预测仍可能改变动作。作者提出 action-risk halting：保持预测模型和策略不变，只替换接受预测的规则。为估计一个预测会不会改变动作，作者在仿真中训练一个轻量 risk head，并在 held-out episodes 上标定；它从推理时可见的统计量预测“策略在预测上的动作”与“策略在真实未来观测上的动作”是否相差超过容差。horizon selector 会持续延长预测，直到这个校准风险超过阈值；如果没有接受任何 horizon，则退回当前观测。作者用 OpenVLA 策略在 12 个模拟动态操作设置中评估 action-risk halting，并与 7 个 baseline（包括 matched variance halting 和直接采样动作不一致）比较。实验中，latent variance 对动作误差排序能力较弱（Spearman correlation 0.31），risk head 相比 calibrated variance 把检测高误差预测的 AUROC 从 0.71 提升到 0.79。在相同 horizon cap 和 deadline 下，action-risk halting 相比 matched variance halting 将 macro task success 提高 6.8 个百分点（paired 95% confidence interval [3.2, 10.4]），静态场景成功率仅下降 0.6 点。结果提示：用预测对动作的预期影响、而不是用 latent uncertainty 来接受预测，有助于使用冻结策略的动态操作。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文处理动态操作：机器人抓传送带或滚动物体时，相机看到的 V_t 到夹爪真正执行动作已有延迟，所以用 AHEAD 预测策略会消费的 future visual tokens，再让冻结 OpenVLA 动作。难点是决定预测滚多远、什么时候接受。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000029"
+        ]
+      },
+      {
+        "text": "AHEAD 的停止规则看多份预测的 latent variance，等权所有 token；但动作主要依赖目标和夹爪附近 token，低 variance 也可能使动作偏离真值，高 variance 也可能只在无关背景上，导致接受坏预测或过早放弃好预测。技术问题是推理时低成本判断某 horizon 的预测是否会让冻结策略的动作超出容忍误差。",
+        "block_ids": [
+          "b000008",
+          "b000051"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "AHEAD 每步采样 token-space forecast，用样本方差越过阈值就停。作者只改接受预测的规则：若策略在 X_t(k) 上的动作与在真实 V_{t+k} 上动作差过 δ，或任一夹爪开关不同，就是坏预测。仿真可拿真值打标，再训练小 MLP 从推理可见统计预测坏概率。",
+        "block_ids": [
+          "b000007",
+          "b000009",
+          "b000039",
+          "b000043"
+        ]
+      },
+      {
+        "text": "温度标定后用阈值限制接受样本中的坏预测比例；horizon selector 延滚预测直到风险超阈值，再选最接近控制延迟的可接受 horizon，全拒则用当前观测。这样接受标准从模型自一致性变成对策略动作的实际影响，且不需改变预测模型或策略。",
+        "block_ids": [
+          "b000057",
+          "b000076"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "F 以 V_t 和光流估计的 motion descriptors 为输入，对 k=1..K 给 S 个采样预测，并通过 alignment 得到可喂给策略的 forecast grid X_t(k)。离线标注时，回放轨迹直到 V_{t+k} 已知，用同一 q_t 和随机种子让 OpenVLA 分别读 X 和 V，计算按动作归一化尺度后的误差 E；E>δ 或夹爪命令不同就记为坏预测。标签不进入推理。",
+        "block_ids": [
+          "b000035",
+          "b000039",
+          "b000040",
+          "b000043",
+          "b000060"
+        ]
+      },
+      {
+        "text": "风险特征只取推理可得量：选中 token 的 variance 均值与 0.5/0.9/1.0 分位、预测和当前 token 的平均位移、目标平均速度与加速度、horizon、saliency 统计，以及 mean-pooled forecast grid 和它与当前网格差异的 PCA 投影。它们分别描述模型自身分歧、目标区域变化和运动外推难度。",
+        "block_ids": [
+          "b000062",
+          "b000064"
+        ]
+      },
+      {
+        "text": "小型两层 MLP 预测坏概率，并辅助回归 log(1+E)，用交叉熵加 Huber loss 训练。随后在独立 episodes 上做 temperature scaling，选择最大阈值 τ，使接受预测的坏率经验上≤α。推理时记录图像到首次执行的延迟 L，折算成控制步 lead time κ；从 k=1 逐步外推，只要校准风险≤τ 就记为可接受，遇到超阈值、到达 K 或逼近 deadline 就停，并在已接受 horizon 中取最接近 κ 的一个；若没有可接受 horizon，则退回当前观测 V_t。",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000070",
+          "b000073",
+          "b000076",
+          "b000077"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练只用 AHEAD 仿真的 1200 条当前观测 rollout，按物体实例、场景模板和父轨迹切分 train/dev/calib/test，避免泄漏；每条取 20 个决策步、5 个 horizon，约 12 万标签预测，24% 为坏。OpenVLA 和 AHEAD forecast model 冻结；风险 MLP 3 seeds 训练。实验设置 δ=0.05、选择性风险 α=0.10，闭环评测每个方法 1200 paired episodes。",
+        "block_ids": [
+          "b000088",
+          "b000090",
+          "b000074"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 12 个核心动态设置、K=5、每步 deadline 300 ms 下，action-risk halting 的宏成功率 63.1±1.0%，matched variance halting 为 56.3±1.4%，配对提升 6.8 个百分点（95% CI [3.2,10.4]）。",
+        "block_ids": [
+          "b000103",
+          "b000104"
+        ],
+        "benchmark": "AHEAD dynamic manipulation suite",
+        "task": "dynamic manipulation closed-loop success",
+        "metric": "macro success",
+        "method": "Action-risk halting",
+        "baseline": "Matched variance halting (B2)",
+        "value": 63.1,
+        "baseline_value": 56.3,
+        "unit": "%",
+        "condition": "12 core settings; K=5; Δ=300 ms; paired seeds"
+      },
+      {
+        "text": "离线测试中，latent variance 与动作误差的 Spearman 只有 0.31；action-risk halting 检测坏预测的 AUROC 0.79±0.002，高于 calibrated variance 的 0.71。",
+        "block_ids": [
+          "b000098",
+          "b000099"
+        ],
+        "benchmark": "AHEAD dynamic manipulation suite",
+        "task": "bad-forecast detection",
+        "metric": "AUROC",
+        "method": "Action-risk halting",
+        "baseline": "Calibrated variance (B4)",
+        "value": 0.79,
+        "baseline_value": 0.71,
+        "unit": "score",
+        "condition": "held-out test split; mean±SEM over 3 risk-head seeds"
+      },
+      {
+        "text": "在覆盖率 0.62 对齐时，matched variance halting 接受预测中的坏率为 0.16，action-risk halting 为 0.11±0.002，相对降低约 31%（95% CI [22,39]%）。",
+        "block_ids": [
+          "b000100",
+          "b000101"
+        ],
+        "benchmark": "AHEAD dynamic manipulation suite",
+        "task": "selective forecast acceptance",
+        "metric": "selective risk",
+        "method": "Action-risk halting",
+        "baseline": "Matched variance halting (B2)",
+        "value": 0.11,
+        "baseline_value": 0.16,
+        "unit": "rate",
+        "condition": "coverage C=0.62"
+      },
+      {
+        "text": "静态场景中，action-risk halting 成功率 77.8±1.5%，仅比当前观测策略 78.4±2.0% 低 0.6 个百分点，差异不显著（95% CI [-2.1,0.9]）。",
+        "block_ids": [
+          "b000106",
+          "b000107"
+        ],
+        "benchmark": "AHEAD dynamic manipulation suite",
+        "task": "static manipulation success",
+        "metric": "success",
+        "method": "Action-risk halting",
+        "baseline": "Current observation (B0)",
+        "value": 77.8,
+        "baseline_value": 78.4,
+        "unit": "%",
+        "condition": "static counterparts; paired seeds"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "当世界模型生成的 observation 或 latent representation 要交给冻结 VLA 或规划器时，可用这类 action-risk head 代替 latent uncertainty：先定义下游动作差异，再用小网络从廉价特征打分并校准阈值，适合实时控制预算紧的场景。",
+        "block_ids": [
+          "b000009",
+          "b000057"
+        ]
+      },
+      {
+        "text": "也可用于 action chunk 选择、模型回退和部署监测：风险阈值能给出经验可控的拒用率；但每个 policy/forecast model pair 需重新标定，跨任务 shift 时需验证。",
+        "block_ids": [
+          "b000076",
+          "b000119"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "全部实验在仿真中完成，固定相机、刚体和已知控制时序；真实机器人缺少真未来标签且有传感器噪声与延迟，sim-to-real 未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000116"
+      ]
+    },
+    {
+      "text": "标签衡量冻结策略在预测和真实未来上的动作一致性，不等同于动作能完成任务；δ 的选择只在一个容差下报告。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000117"
+      ]
+    },
+    {
+      "text": "校准依赖与仿真任务同分布的 held-out episodes，对象、运动或场景 shift 下没有分布无关保证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000118"
+      ]
+    },
+    {
+      "text": "风险头绑定 OpenVLA、AHEAD forecast model 和 encoder tap，更换任一组件都需要重新标注和训练。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000119"
+      ]
+    },
+    {
+      "text": "离线 AUROC 0.79 仍有限，样本动作不一致基线离线略高但实时超时，说明可部署性对额外前向很敏感。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000099",
+        "b000104",
+        "b000093"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文主要研究 latent world model 为冻结 VLA 策略提供 future tokens 时如何接受预测，直接落在具身操作、世界模型驱动策略和选择性预测的交叉处。",
+      "block_ids": [
+        "b000006",
+        "b000007",
+        "b000051"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "实际机制是：用真实未来动作差异打标签，训练轻量 MLP 从推理时统计量预测某个 forecast 是否会改变冻结策略动作，再温度校准并作为 horizon 接受阈值。可迁移到 WAM/VLA、动作规划或模型回退中判断何时相信预测；迁移合理性在于下游策略只看动作是否被预测改变，而不是模型内部 variance。",
+      "block_ids": [
+        "b000009",
+        "b000057",
+        "b000076",
+        "b000101"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.38688",
+    "version": 1,
+    "input_sha256": "d2b8029302584b1e34e730a519efe9c8b7598ddeed1c87adeeb198587a6f9cff"
+  },
+  "schema_version": "ohana-v61"
+}
