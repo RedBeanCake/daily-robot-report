@@ -71,3 +71,40 @@ class Integrity(TestCase):
             self.assertFalse(daily.pending([item], {}, account))
             item['external']['metadata'] = dict(self.m,version=2)
             self.assertEqual(daily.pending([item], {}, account), [item])
+
+    def test_filtered_conflict_keeps_the_verified_edition(self):
+        day = '2026-12-19'
+        days = self.root / 'library/days'
+        days.mkdir()
+        archive = self.root / 'data/arxiv'
+        archive.mkdir(parents=True)
+        (days/(day+'.json')).write_text(json.dumps([dict(id=self.pid, title=self.m['title'], version=1)]))
+        (archive/(day+'.json')).write_text(json.dumps(dict(papers=[self.m])))
+        row = dict(self.item, libraryDay=day, brief_sections=self.edit,
+                   event=dict(source='hf', version=2))
+        problems, items = self.run_issue([row])
+        self.assertFalse(problems)
+        self.assertEqual(items[0]['library_excerpt']['edition'], self.pid+'v1')
+        self.assertEqual(items[0]['brief_sections'], self.edit)
+        (archive/(day+'.json')).write_text(json.dumps(dict(papers=[dict(self.m, version=2)])))
+        self.assertTrue(self.run_issue([row])[0])
+
+    def test_edition_edits_are_traceable(self):
+        source = Path(__file__).resolve().parents[1] / 'data/external'
+        registry = json.loads((source / 'discovery.json').read_bytes())['papers']
+        cache = json.loads((source / 'briefs.json').read_bytes())
+        edits = json.loads((source / 'digest-2026-12-23.json').read_bytes())
+        self.assertEqual(sum(v['source'] == 'brief' for v in edits.values()), 177)
+        self.assertEqual(sum(v['source'] == 'abstract' for v in edits.values()), 9)
+        for key, edit in edits.items():
+            pid, version = key.split('v')
+            m = registry[pid]['metadata']
+            if int(version) != m['version']:
+                continue  # The live index can advance since the pinned snapshot.
+            saved = ext.cached(cache, m) or {}
+            text = saved.get('brief') if edit['source'] == 'brief' else m['abstract']
+            if text and sha256(text.encode()).hexdigest() == edit['sha256']:
+                self.assertTrue(checked_edit(edit, text, edit['source']))
+                if edit['source'] == 'brief':
+                    self.assertIn(edit['core_idea'], text)
+            self.assertTrue(complete(edit))

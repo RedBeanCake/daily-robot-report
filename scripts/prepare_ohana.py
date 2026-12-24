@@ -281,6 +281,10 @@ def prepare(root, output, *, require_digest=False):
                 raise RuntimeError("External digest validation failed. Keep the previous site.") from error
             shutil.rmtree(output / "library/external", ignore_errors=True)
             print(f"::warning::External layer skipped ({type(error).__name__}); publishing core library only.")
+    seed = root / "library/plates"
+    if seed.is_dir():
+        from scripts.plates import build
+        build(output, sources=[seed])
     print(f"Prepared {len(archives)} historical reports and {len(dates)} abstract archives.")
 
 

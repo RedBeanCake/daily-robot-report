@@ -447,3 +447,26 @@ body[data-active-theme=anpu-immersive] #digest>.peek.anpu,body[data-active-theme
 body[data-active-theme=anpu-immersive] #reader>.peek.anpu{opacity:.16}
 body[data-active-theme=anpu-immersive] .quick-theme{color:#456686!important;border-color:#d2deeb!important;background:#edf3f9!important}
 body[data-active-theme=anpu-immersive] .quick-theme[aria-pressed=true]{color:#fff!important;background:#386d9f!important;border-color:#386d9f!important}
+
+.plate{margin:19px 0 25px;max-width:100%;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+.plate-top,.plate-bottom{display:flex;gap:10px;align-items:center;line-height:1.5;text-align:left;flex-wrap:wrap}
+.plate-top strong,.plate-bottom details{flex:1;min-width:120px}
+.plate-top b{background:#e7effc;color:#275792;font-size:12px;padding:2px 8px;border-radius:4px}
+.plate-top a,.plate-bottom button{color:var(--accent);font-size:12px;font-weight:600;text-decoration:none}
+.plate .plate-image{margin:12px auto 10px;display:block;border:1px solid #dae2ed;width:100%;border-radius:6px;padding:0;overflow:hidden;cursor:zoom-in;background:#fff}
+.plate img{width:100%;height:auto;display:block;margin:auto}
+.plate-link{margin:8px 0 16px;padding:7px 0;border-top:none}
+.plate-bottom{font-size:13px;line-height:1.75}
+.plate-dialog{padding:0;background:#fff;color:#14304b;border:none;width:min(96vw,1450px);max-width:none;max-height:95dvh;border-radius:10px;margin:auto;box-shadow:0 30px 60px #11253d40}
+.plate-dialog::backdrop{background:#071b33bd}
+.plate-dialog .plate-top{border-bottom:1px solid #dfe6f2;padding:12px 18px}
+.plate-dialog button{padding:6px 10px;font-size:13px;border-radius:5px;background:#eef3fa;color:#225596}
+.plate-panel{max-height:calc(94dvh - 100px);overflow:auto;overscroll-behavior:contain}
+.plate-panel img{display:block;width:100%;max-height:calc(94dvh - 104px);object-fit:contain;cursor:zoom-in}
+.plate-panel.is-big img{width:auto;max-height:none;max-width:none;cursor:zoom-out}
+@media(max-width:620px){.plate-top{gap:6px;font-size:13px}.plate-top a{font-size:11px}.plate-bottom{display:block}.plate-bottom button{display:block;margin-top:7px;padding:3px 0}.plate-dialog .plate-top{padding:10px;gap:5px}}
+.plate-panel.readable img{width:min(1080px,calc(var(--pixel-width, 1080) * 1px));max-width:none;max-height:none;cursor:zoom-out}
+
+.plate-bottom details{overflow-wrap:anywhere;margin:0}
+.plate-bottom summary{cursor:pointer}
+.plate-dialog .plate-panel img{border-radius:0}

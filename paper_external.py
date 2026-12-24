@@ -135,7 +135,9 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
                 continue
             raw = json.loads(answer.message.content, object_pairs_hook=unique_json_object)
             fields = {k: raw[k] for k in OUTPUT_KEYS}
-            if not all(valid_text(v) for v in fields.values()) or not safe_to_publish(fields, folded(body)):
+            if (not all(valid_text(v) for v in fields.values())
+                    or fields["research_question"].strip() == fields["core_idea"].strip()
+                    or not safe_to_publish(fields, folded(body))):
                 continue
             fields["body_sha256"] = body_hash
             cache[binding(t)] = dict(fields, checksum=digest(fields), model=reply.model,

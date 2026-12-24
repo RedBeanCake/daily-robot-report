@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "report": "2612.14078v1-b566deb231f8ad90.md",
+  "pdf": "fa176247cc827f064415b86b9bbd17b15ba743fefa81695d9d49926e5a48e881",
+  "plates": [
+    {
+      "page": 1,
+      "code": "fig1",
+      "role": "idea",
+      "n": 1,
+      "box": [
+        52,
+        263,
+        560,
+        502
+      ],
+      "images": [
+        "8621e0bc600a981d35a70ebd95b0df0088d4f543e07b01a9db581389e71c2be5",
+        "f9e5e7620605c141ce0eac8010be1370730add40874d4f368de3b921a2239428"
+      ],
+      "status": "image",
+      "caption": "Figure 1. Overview of GPS-VLA. GPS-VLA solves long-horizon, memory-dependent tasks requiring both fine-grained perceptual memory and high-level symbolic memory. As we can see, finding which cup hides the cube requires symbolic memory, whereas following a path requires finer perceptual memory. We show that clever conditioning and strong grounding help GPS-VLA achieve high performance across varying memory-dependent tasks. Illustrated tasks: VideoUnmaskSwap (top) and RouteStick (bottom) from the RoboMME benchmark."
+    },
+    {
+      "page": 7,
+      "code": "tab1",
+      "role": "result",
+      "n": 1,
+      "box": [
+        52,
+        67,
+        561,
+        302
+      ],
+      "images": [
+        "f5ef41ff5c85af75113339d53d7be7368d24113e2aaa6f341d99fcd833f3423b",
+        "81ec3d336c46e09ad56677fdf88db01a57a8332ac9706aca2cdd01005551c2c2"
+      ],
+      "status": "image",
+      "caption": "Table 1. RoboMME per-task success (%), test split, 50 episodes per task, grouped into the benchmark’s four memory suites; task abbreviations as in [9]. Data multipliers are relative to the benchmark demonstrations. GPS-VLA uses at most 512 memory tokens. SimpleMemVLA, listed separately, uses a different VLM backbone and feeds the full timestamped video history as context."
+    }
+  ],
+  "private": false,
+  "license": "licenses/by/4.0",
+  "authors": [
+    "Kumar Manas",
+    "Sanjay Haresh",
+    "Pankhuri Vanjani",
+    "Zhuoyue Li",
+    "Rudolf Lioutikov",
+    "Georgia Chalvatzaki"
+  ]
+}
