@@ -1,5 +1,9 @@
 # Ohana 研究洞察 · Task 005
 
+**[第二轮交付与实际页面](round2.md)** · [新专题实验](discovery.md) · [周报与历史记录](history.md) · [新样本逐对结果](round2.tsv)
+
+本页保留首轮专题、精读案例和截图。最新的 L2 条目、自动对照、独立评估、成本与运行命令见第二轮交付。
+
 **从一条研究判断回到两篇原文。** 本次以 [main 的 f12ad28](https://github.com/RedBeanCake/daily-robot-report/commit/f12ad288b0aa03b1f14eb10d07363a63d51c8f23) 为数据截面，最新主库公告日为 2026 年 12 月 23 日。分支 `feat/research-insights` 可离线构建，正式站点未部署。
 
 [本周对读与原文表格](cases.md) · [评估与复现](validation.md) · [调研及方案比较](research.md) · [独立评审依据](review.md) · [阶段记录](PROGRESS.md)
