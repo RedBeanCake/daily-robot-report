@@ -1,0 +1,275 @@
+{
+  "research_types": [
+    "VLA",
+    "机器人操作策略",
+    "三维度量几何接地",
+    "SE(3)等变表示",
+    "跨视角鲁棒性"
+  ],
+  "abstract_zh": "近期视觉-语言-动作（VLA）模型的进展使机器人智能体能够将多模态理解与精确动作执行结合起来。然而，现有 3D VLA 模型很少在策略推理过程中保持度量几何。点云主要只被用来渲染多视角图像，之后推理在 RGB token 上进行，这使得 3D 感知与动作预测之间留下几何瓶颈。本文提出 StateVLA，一个以几何为基础的 VLA 模型，通过一个持久 3D 状态接口弥合这一差距。从校准的多视角 RGB-D 观测出发，StateVLA 将视觉-语言特征提升到融合点云上，并用层次化几何结构丰富这些特征。因此，语义仍附着在其度量支撑上。由于任务身份和场景几何在相机与物体运动下的变换方式不同，这个状态被分解为相机不变的 task tokens 和一个 SE(3)-等变的几何场，从而支持稳健的任务识别和与变换一致的动作接地。一个从粗到细的 point-action decoder 随后在目标的全局度量工作空间中完成接地，并从围绕航点的几何中细化末端执行器位姿。这样，在哪里动作、如何动作都来自同一个几何表示，而不是来自图像平面投影。StateVLA 在三个基准测试和真实机器人部署中建立了新的最高成功率，提升了对视角变化的鲁棒性以及对未见任务的泛化能力。代码可在 https://github.com/peacelwh/StateVLA 获取。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是语言机器人操作：输入多相机 RGB-D 和指令，输出末端位姿、夹爪状态和碰撞标志。",
+        "block_ids": [
+          "b000022",
+          "b000024"
+        ]
+      },
+      {
+        "text": "RVT、RVT-2、BridgeVLA 等做法先用点云渲染多视角正交图像，再让 VLM 在图像 token 上推理，最后把预测反投影回 3D。点云只是临时画图工具，推理中不能持续查询；换视角时投影位置、可见性和遮挡会变，同一物理状态可能得到不同动作，导致插取、对齐等需要精确空间关系的操作失败。",
+        "block_ids": [
+          "b000011",
+          "b000018"
+        ]
+      },
+      {
+        "text": "真正要解决的是：把度量几何保留为持久状态，同时区分“任务是什么”和“几何在哪里、怎么随场景变”。任务语义要对视角变化保持稳定，动作相关几何要随 workspace 坐标一起旋转和平移。",
+        "block_ids": [
+          "b000012",
+          "b000030"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有方法是重建点云后渲染成多视图 RGB，再接预训练图像骨干。作者不把几何降格为渲染素材，而是把 PaliGemma 的视觉和指令特征直接绑到融合点云上，使语义始终挂在带坐标、法向和颜色的几何支撑上。",
+        "block_ids": [
+          "b000003",
+          "b000033",
+          "b000038"
+        ]
+      },
+      {
+        "text": "因为相机换视和物体相对运动影响的层面不同，作者把持久点状态拆成两部分：camera-invariant task tokens 负责识别要做的交互，SE(3)-equivariant geometric field 负责保存可变换的 workspace 几何。之后 decoder 先在全局 metric 候选区选作用点，再围绕该点用局部几何细化位姿。",
+        "block_ids": [
+          "b000012",
+          "b000013",
+          "b000020"
+        ]
+      },
+      {
+        "text": "实验能直接支持的是视角鲁棒性和几何泛化提升；等变性和任务不变性主要来自架构约束和训练目标，并非任意场景下都能精确保持。",
+        "block_ids": [
+          "b000046",
+          "b000050",
+          "b000072"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理时先读取多视角 RGB、深度、相机内参和外参。PaliGemma 对每个视角得到与图像位置对齐的特征，对指令得到 query feature。有深度的像素按外参反投影到 robot workspace，同一局部 support 的颜色、法向、距离和视觉特征按入射角加权融合，形成带坐标的点集合。",
+        "block_ids": [
+          "b000024",
+          "b000033",
+          "b000036",
+          "b000038",
+          "b000041"
+        ]
+      },
+      {
+        "text": "点集合送入多尺度几何网络：scalar 通道保存不变语义和局部形状，vector 通道保存法向、相对方向和 workspace axes 等方向量。网络只在不变量上计算系数，再把方向量按等变线性组合传下去。state encoder 用指令条件 query 只对 scalar 聚合出 task tokens，丢弃全局朝向；geometric field 继续保留每个点的位置 p、scalar h 和 vector U。",
+        "block_ids": [
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000044",
+          "b000045",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "关系不是第三个状态，而是按需从 task tokens、geometric field 和指令 query 中读出 invariant descriptors。粗阶段先在 16^3 候选格中构造表面格和自由格，未知格排除，允许接近点不在物体表面。对每个候选点，聚合邻近 scalar、距离、vector 在相对方向上的投影、workspace 坐标偏移以及到夹爪的偏移，得到候选描述符，再与 task tokens 和 relation descriptors 做 attention，softmax 后选择最高分候选作为 waypoint。",
+        "block_ids": [
+          "b000047",
+          "b000051",
+          "b000056",
+          "b000057",
+          "b000059",
+          "b000060",
+          "b000081"
+        ]
+      },
+      {
+        "text": "细阶段在 waypoint 附近重新编码局部点，按 invariant descriptors 给 support 分配权重。平移估计加权 (delta_i + m_i)，其中 m_i 由 local vector U_i、相对方向、法向 n_i 和 workspace axes 组合，系数都从 invariant descriptor 预测；测试时只保留权重最大 support 周围 2 cm 的点。姿态先用 workspace frame 乘 Euler 角，三个角分别自回归分到 72 个 5° bin，同时预测夹爪状态和碰撞标志。训练时用 BC 监督完整 keyframe action，并加上相机一致性、rigidity 和局部几何保持三个辅助目标。",
+        "block_ids": [
+          "b000062",
+          "b000064",
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000072",
+          "b000074"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "模型基座为 PaliGemma-3B，从 BridgeVLA 预训练权重初始化，heatmap head 提供额外 support feature。SigLIP 和 token embeddings 冻结，Gemma 层和 state modules 用 AdamW 训练；RLBench 和 COLOSSEUM 跑 20000 steps，GemBench 跑 8050 steps，batch size 160，backbone lr 8e-5，state modules lr 2e-4，warmup 500 后 cosine decay。训练数据是 RLBench 18 个 Franka 任务，每任务 100 条 expert demos，四个 calibrated RGB-D；COLOSSEUM 增加 14 种分布偏移；GemBench 使用 16 个训练任务和 44 个 held-out tasks，基于七类可复用动作 primitive。",
+        "block_ids": [
+          "b000080",
+          "b000081",
+          "b000072"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RLBench 的 18 个 Franka 操作任务上，StateVLA 的平均成功率为 89.3%，高于 BridgeVLA 的 88.2%，平均排名为 1.78。",
+        "benchmark": "RLBench",
+        "metric": "Average success rate",
+        "task": "18 Franka manipulation tasks",
+        "method": "StateVLA",
+        "baseline": "BridgeVLA",
+        "condition": "simulated multi-task evaluation",
+        "value": 89.3,
+        "baseline_value": 88.2,
+        "unit": "%",
+        "block_ids": [
+          "b000075",
+          "b000084"
+        ]
+      },
+      {
+        "text": "在 COLOSSEUM 的 14 个扰动场景中，StateVLA 的平均成功率为 71.0%，高于 BridgeVLA 的 64.0%；全扰动场景从 18.7% 提升到 42.6%，camera pose 场景从 73.8% 提升到 75.0%。",
+        "benchmark": "COLOSSEUM",
+        "metric": "Average success rate",
+        "task": "14 generalization scenarios",
+        "method": "StateVLA",
+        "baseline": "BridgeVLA",
+        "condition": "distribution shifts including viewpoint and appearance changes",
+        "value": 71.0,
+        "baseline_value": 64.0,
+        "unit": "%",
+        "block_ids": [
+          "b000077",
+          "b000086"
+        ]
+      },
+      {
+        "text": "在 GemBench held-out 任务上，StateVLA 的平均成功率为 52.1%，高于 BridgeVLA 的 50.0%；L2 达到 67.0%，L3 达到 45.5%，L4 从 BridgeVLA 的 0.0% 提高到 3.4%，但仍低于 3D-LOTUS++ 的 17.4%。",
+        "benchmark": "GemBench",
+        "metric": "Held-out average success rate",
+        "task": "44 held-out compositional tasks",
+        "method": "StateVLA",
+        "baseline": "BridgeVLA",
+        "condition": "primitive reuse and compositional generalization",
+        "value": 52.1,
+        "baseline_value": 50.0,
+        "unit": "%",
+        "block_ids": [
+          "b000076",
+          "b000085"
+        ]
+      },
+      {
+        "text": "真实机器人实验中，StateVLA 在 UR5e 上完成视角变化、杂乱、物体匹配、堆叠和铰接任务等场景；正文展示的是定性成功轨迹，未给出成功率、试验次数或统计置信区间。",
+        "benchmark": "real-robot manipulation",
+        "metric": "qualitative completion",
+        "task": "viewpoint changes, clutter, stacking, articulated objects",
+        "method": "StateVLA",
+        "baseline": null,
+        "condition": "UR5e with two calibrated RGB-D cameras",
+        "value": null,
+        "baseline_value": null,
+        "unit": null,
+        "block_ids": [
+          "b000088"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把持久 3D state 拆成 camera-invariant task tokens 和 SE(3)-equivariant geometric field，适合迁移到需要跨相机视角保持目标一致、同时动作要随 workspace 坐标一起旋转平移的 VLA 或机器人策略；前提是有可靠的标定观测或显式 metric state。",
+        "block_ids": [
+          "b000012",
+          "b000046",
+          "b000047"
+        ]
+      },
+      {
+        "text": "coarse-to-fine 在全局候选格中选 waypoint、再在局部点云上细化位姿，可以为长时程具身任务提供“先选子目标、再定接触姿态”的组合方式；若迁移到潜空间世界模型或动作条件视频生成，可借鉴不变描述符隔离语义和几何，但需要在非操作场景中另行验证。",
+        "block_ids": [
+          "b000056",
+          "b000062",
+          "b000067"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "GemBench L4 成功率只有 3.4%，明显低于 3D-LOTUS++ 的 17.4%，说明 keyframe 策略在长时程组合任务上仍需要显式子目标分解。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000085"
+      ]
+    },
+    {
+      "text": "RLBench 中 Insert Peg 成功率 72.0%，低于 BridgeVLA 的 88.0%；Place Cups 成功率 48.0%，也低于 BridgeVLA 的 58.4%，说明高接触约束和小对象放置仍是难点。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000084"
+      ]
+    },
+    {
+      "text": "论文所述等变性建立在固定点支撑和校准融合上；深度误差、采样密度和融合离散化仍会引入偏差，所以它更像受架构和训练推动的性质，不是无条件保证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000050"
+      ]
+    },
+    {
+      "text": "当单个物体相对场景运动时，作者明确不用全局 group action 处理，而是重算局部 field 和跨物体关系，说明严格 SE(3) 表示不覆盖任意局部物体运动。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000030"
+      ]
+    },
+    {
+      "text": "真实机器人结果主要是图示和定性描述，没有给出可比较的成功率、试验次数和统计检验，实际泛化强度弱于仿真基准。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000088"
+      ]
+    }
+  ],
+  "missing_information": {
+    "results": {
+      "status": "not_reported",
+      "reason": "正文报告了仿真成功率和消融，但真实机器人部分只给出定性任务完成，没有成功率、试验次数或统计检验。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接处理 VLA 的几何接地、跨视角一致性和 3D 动作预测，核心问题落在具身基础模型与机器人操作策略上。",
+      "block_ids": [
+        "b000008",
+        "b000013",
+        "b000092"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "持久 3D state、camera-invariant task tokens、SE(3)-equivariant geometric field 和 coarse-to-fine point-action decoder 都可迁移到跨视角机器人策略、空间智能和动作接地问题；不过实验只在 manipulation 基准验证，尚未证明可推广到更宽的具身世界模型。",
+      "block_ids": [
+        "b000012",
+        "b000047",
+        "b000056"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.34336",
+    "version": 2,
+    "input_sha256": "21dd57682c5495dce02dae82ee23b35f54f45229d53bec4bb2545fe2272d33f4"
+  },
+  "schema_version": "ohana-v61"
+}
