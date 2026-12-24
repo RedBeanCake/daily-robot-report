@@ -1,0 +1,233 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "机器人强化学习",
+    "Agent 系统",
+    "VLA 后训练",
+    "仿真评估"
+  ],
+  "abstract_zh": "在通用机器人策略上做强化学习有望提升操作能力，但受限于样本效率：RL 学习者必须通过昂贵且缺少先验的探索，发现如何修正自身次优行为。与此同时，现代基础模型可以提供关于成功行为和反事实动作的丰富先验，正好补上 RL 自身缺少的知识。我们提出一个新框架，把这些先验转化为动作层面的 RL 引导。rollout 失败后，一个使用工具的推理 agent 分析轨迹，找出哪些状态上的动作可以改进，并为这些状态生成动作建议。这些诊断与训练异步并行，不阻塞在线 rollout。我们通过一个软模仿目标把建议动作加入策略训练，并与 RL loss 一起使用，使后续探索偏向 agent 的建议。我们在十项 LIBERO 操作任务上评估，在 400-episode 交互预算内，本方法达到最强纯 RL 基线 6.9 倍的归一化成功吞吐。此外，该 RL 框架优于直接模仿 agent 建议，尤其在 agent 较弱时。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向 pretrained VLA 的在线强化学习改进：基座 pi0.5 在 LIBERO 十个 out-of-distribution 任务上几乎不会做，400 episode 内主要靠标量 reward 和随机探索修正失败，样本效率非常低。困难来自 RL 本身不理解 RGBD 轨迹和反事实动作，只知道某个 chunk 的回报差，却不知道哪里偏了、下一步该改成什么。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000042",
+          "b000041"
+        ]
+      },
+      {
+        "text": "已有方法通常让 agent 直接控制机器人，或在失败时阻塞 rollout 进行现场干预；前者在线推理慢、效率低，后者把大模型延迟接入控制环。作者真正要解决的是：如何把 foundation model 的动作先验变成不阻塞在线采数、又能被策略优化筛选的训练信号。",
+        "block_ids": [
+          "b000010",
+          "b000019"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者不先让 agent 现场接管机器人，也不把建议动作直接执行；而是先让当前策略跑完失败 episode，再让推理 agent 事后查看完整轨迹，在 chunk 边界挑出可改进状态，输出短期目标末端位姿和夹爪状态，再转换为动作 chunk 建议。这样 agent 的思考时间不进在线 rollout，可以多个 episode 并行诊断。",
+        "block_ids": [
+          "b000023",
+          "b000025",
+          "b000034"
+        ]
+      },
+      {
+        "text": "这些建议作为软锚点进入 actor loss：有 proposal 时，策略被拉向 proposal；没有 proposal 时，策略只被拉向冻结 base policy 的参考 chunk。critic 继续基于真实 rollout 回报更新，因此策略能采纳有用的建议，也能在建议变差时偏离它，而不是照单全收。",
+        "block_ids": [
+          "b000034",
+          "b000036",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行侧保留冻结的 pi0.5，它给出参考动作 chunk tilde a；再训练一个小型 refinement policy pi_theta，输入当前状态 s 和参考 chunk，输出实际执行的动作 chunk a。warmup 阶段直接执行 pi0.5；之后执行 pi_theta 修正后的 chunk。每个决策步输出长度为 10 的 7 维动作块。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000041"
+        ]
+      },
+      {
+        "text": "失败 episode 结束后，agent 读取任务指令、两个视角的 RGBD 流、命令动作日志、末端位姿轨迹和相机标定等只读文件。它可以运行 Python 做数值计算，用 locate_object 得到物体掩码和三维点，用 plan_grasp 生成六自由度抓取候选，再用 overlay_points、visualize_gripper_pose 和 visualize_traj 检查目标点与夹爪位姿是否落到画面中的合理位置。",
+        "block_ids": [
+          "b000024",
+          "b000026",
+          "b000027"
+        ]
+      },
+      {
+        "text": "agent 最终选出一部分 chunk-boundary states，在这些状态上给出建议动作 chunk ahat。建议不会实际执行，而是异步写入 replay buffer。多个失败 episode 的诊断可并行进行，因此大模型推理不会卡住在线 rollout 和策略更新。",
+        "block_ids": [
+          "b000025",
+          "b000034"
+        ]
+      },
+      {
+        "text": "策略更新时，critic Q 在 chunk-level 上回归 TD target；actor loss 是回报项加一个状态相关的克隆项：如果当前状态有 agent proposal，就最小化 beta_prop 乘 ||a_theta - ahat||^2；否则最小化 beta_base 乘 ||a_theta - tilde a||^2。beta_prop 比 beta_base 更大，使 proposal 更强地引导探索，但 Q 梯度仍可把策略推离低回报建议。",
+        "block_ids": [
+          "b000033",
+          "b000036",
+          "b000037"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是 OpenPI 的 pi0.5 LIBERO checkpoint，它是 flow-matching VLA，已在除目标 LIBERO-90 任务之外的 LIBERO 套件上训练，对十个目标任务 out-of-distribution。RL 阶段使用 LIBERO 仿真交互、reward、base reference chunk 和 agent proposal 作为训练信号；每个任务 400 episode 预算，episode 上限 400 environment steps。诊断平均每次产生 36K output tokens，但异步并行执行，部署时策略不再使用 agent。",
+        "block_ids": [
+          "b000042",
+          "b000041",
+          "b000057"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在十项 LIBERO 任务、每任务 400 episode 在线预算下，本文方法平均归一化成功吞吐为 0.96，去掉 agent proposal 的 RL Token 基线为 0.14，提升约 6.9 倍。",
+        "block_ids": [
+          "b000049"
+        ],
+        "benchmark": "LIBERO",
+        "task": "十项 hard LIBERO-90 任务",
+        "metric": "归一化成功吞吐",
+        "method": "RL + Agent Proposal",
+        "baseline": "RL Token",
+        "value": 0.96,
+        "baseline_value": 0.14,
+        "unit": "无量纲",
+        "condition": "400 episode 预算，六 seed 平均"
+      },
+      {
+        "text": "在同一强 agent 和相同交互预算下，本文方法平均归一化成功吞吐为 0.96，直接模仿 agent proposal 的 DAgger 基线为 0.71。",
+        "block_ids": [
+          "b000049"
+        ],
+        "benchmark": "LIBERO",
+        "task": "十项 hard LIBERO-90 任务",
+        "metric": "归一化成功吞吐",
+        "method": "RL + Agent Proposal",
+        "baseline": "DAgger + Agent Proposal",
+        "value": 0.96,
+        "baseline_value": 0.71,
+        "unit": "无量纲",
+        "condition": "400 episode 预算，Fable 5.1 agent"
+      },
+      {
+        "text": "当引导 agent 换成较弱的 Opus 4.8 时，本文 RL 的平均成功率为 0.58，直接模仿同一 agent proposal 的 DAgger 只有 0.26，说明 RL 能从不完美的建议中继续纠偏。",
+        "block_ids": [
+          "b000052"
+        ],
+        "benchmark": "LIBERO",
+        "task": "平均任务成功率",
+        "metric": "成功率",
+        "method": "RL + Agent Proposal",
+        "baseline": "DAgger + Agent Proposal",
+        "value": 0.58,
+        "baseline_value": 0.26,
+        "unit": "ratio",
+        "condition": "Opus 4.8 agent"
+      },
+      {
+        "text": "在 400 steps 评测预算内，训练后的本文策略成功率为 0.88，作为零样本 agent 控制参照的 CaP-Agent0 成功率为 0.00；CaP-Agent0 需要放宽到 5000 steps 才达到 0.51。",
+        "block_ids": [
+          "b000053"
+        ],
+        "benchmark": "LIBERO",
+        "task": "平均任务成功率",
+        "metric": "400 steps 内成功率",
+        "method": "本文策略",
+        "baseline": "CaP-Agent0",
+        "value": 0.88,
+        "baseline_value": 0.0,
+        "unit": "ratio",
+        "condition": "400 steps 内成功；CaP-Agent0 另报告 5000 steps 结果"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA 在线 RL 后训练而言，最有迁移价值的接口是“失败 rollout 的事后状态条件化诊断”：agent 不接管控制，只在若干 chunk-boundary states 给出动作 chunk 作为软锚点，异步写回 replay buffer。这适合真实机器人交互成本高的场景，因为昂贵推理被移出了控制环。",
+        "block_ids": [
+          "b000034",
+          "b000021"
+        ]
+      },
+      {
+        "text": "“软 BC anchor + critic rejection”也能用于 agent 自我修正和测试时自适应：大模型提供反事实动作建议，在线策略通过真实回报决定是否跟随。该思路可迁移到世界模型或策略学习里，作为筛选大模型建议的机制，而不是让大模型直接生成可执行动作。",
+        "block_ids": [
+          "b000036",
+          "b000037"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者明确把真机迁移列为未来工作，说明当前主要证据来自 LIBERO 仿真，而不是物理机器人上的 RL 改进。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000066"
+      ]
+    },
+    {
+      "text": "实验集中在十项 hard LIBERO-90 任务和 400 episode 预算，未给出跨 benchmark、长训练预算或真实机器人部署的失败率、诊断误差和恢复成本。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000041",
+        "b000042"
+      ]
+    },
+    {
+      "text": "agent proposal 从未被直接执行，其正确性依赖离线轨迹和多工具推理；RL 能在建议较差时偏离，但论文没有分析 proposal 错误时可能带来的探索偏置或训练不稳定。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000034",
+        "b000037"
+      ]
+    },
+    {
+      "text": "正文给出了诊断 token 量并声称异步不阻塞 rollout，但没有完整报告训练阶段的墙钟时间、agent API 成本或不同诊断并行度对吞吐的影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文主要研究问题是在线强化学习如何提升 pretrained VLA 机器人策略，同时用基础模型 agent 产生动作层面反事实建议，直接落在具身基础模型、机器人 RL 后训练和 agent 系统的交叉方向。",
+      "block_ids": [
+        "b000008",
+        "b000011",
+        "b000021",
+        "b000041",
+        "b000042"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "可借鉴的具体机制是：失败 rollout 结束后由多工具 agent 离线挑选状态、生成 action chunk proposal，再把这些 proposal 作为状态相关软 BC 锚点加入 actor loss，同时保留 critic 对真实回报的惩罚。该机制可能迁移到 VLA 样本效率低、测试时自适应或 agent 自我修正问题中，因为大模型负责给出候选修正，实际策略仍通过交互回报决定是否采纳。",
+      "block_ids": [
+        "b000034",
+        "b000036",
+        "b000037"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.38679",
+    "version": 1,
+    "input_sha256": "5eeb0a2b99402f0cc1aae092ab3d6924ec4cce1811cd7253937fb982b697491e"
+  },
+  "schema_version": "ohana-v61"
+}

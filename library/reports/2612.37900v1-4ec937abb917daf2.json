@@ -1,0 +1,223 @@
+{
+  "research_types": [
+    "世界模型",
+    "模型预测控制",
+    "非自回归动力学预测",
+    "时间序列谱表示",
+    "具身规划"
+  ],
+  "abstract_zh": "用于规划的潜空间世界模型在时间上被网格锁死：一个在 frameskip 5 下训练的自回归预测器只会在其 5 帧网格上输出潜变量，而一次性并行预测所有动作前缀潜变量也会落回相同的动作块边界，因此当控制器在更细的时间尺度上重规划时只能取整或插值。我们提出 Spectral WM，它在一次前向传播中把整个未来潜变量 chunk 输出为时域 DCT 系数，且系数固定在窗口完整原始帧分辨率的基上，即给出的是曲线而非一连串跳步；因此在任意原始帧偏移处读取状态只需一次逆推变换，代价相同。一个 Spectral WM checkpoint 无需重新训练即可部署，在重规划从每 25 帧细化到每 1 帧时仍保持成功率，并在每帧重规划时平均领先最强的自回归 off-grid 策略 +5.8 个百分点。同一主干搭配普通五潜变量头与线性插值（Direct）达到与 Spectral WM 相同的 91.8，且 off-grid 潜变量误差更低，因此鲁棒性来自一次性 chunk 预测；DCT 曲线以相同代价增加了原生 off-grid 读取，但在成功率上没有可测量的提升。在同一个评测框架中于 on-grid 节奏重跑，Spectral WM 在每个 planner 和 cadence block 中都在五个预测器里平均表现最好，与 Direct 处于种子噪声之内；在 Standard CEM 下，它相对发布的 Fast-LeWM checkpoint 的优势在跨环境合并后显著，但在多数环境中单独并不显著。它比 LeWM 规划快约 3.6 倍。细节奏重规划还要求评分截止帧是静止的：若截止帧随规划推进而移动，则会让 LeWM 和 Fast-LeWM 在最差 cadence 上损失 8–64 个百分点。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是 latent world model 配 CEM/MPC 的视觉控制规划：CEM 采样动作 chunk，预测器把当前 z_t 推到未来状态，再用 goal cost 给候选打分。困难在于预测器被时间网格锁住：LeWM 这类自回归模型在 frameskip 5 的 hop 上训练，只输出每 5 帧一个 latent；Fast-LeWM 虽然一次预测动作前缀 latent，但结果仍落在动作块边界。控制器若要每帧或每 2 帧重规划，就拿不到精确截止帧的状态，只能取整或线性插值。",
+        "block_ids": [
+          "b000007",
+          "b000012",
+          "b000005",
+          "b000009"
+        ]
+      },
+      {
+        "text": "这不只是数值插值问题：AR 每个候选要多次串行 rollout，规划慢；off-grid 读取又把模型没训练过的时间偏移交给启发式处理，可能破坏计划评估。作者要解决的是让同一个 predictor 在不重新训练的情况下支持任意 raw-frame cadence，并保持或降低 per-plan cost；实验里还要求评分截止帧固定，否则细节奏重规划本身会污染 success 比较。",
+        "block_ids": [
+          "b000007",
+          "b000031",
+          "b000009",
+          "b000033"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法是逐步 rollout，或并行输出离散 grid states。作者改成一次前向预测整个 H=5 action tokens、N=25 raw frames 窗口内未来 latent 轨迹的时间 DCT 系数，且系数固定到原始帧分辨率的 canonical basis。于是模型给出的不是几个离散 hop，而是一条可连续读取的曲线；任意 offset 的状态都来自同一组系数的逆推变换。",
+        "block_ids": [
+          "b000007",
+          "b000012",
+          "b000013",
+          "b000017"
+        ]
+      },
+      {
+        "text": "方法有两层动机：one-shot chunk prediction 去掉串行 rollout；fixed DCT basis 让 off-grid state 变成原生读取，而不是事后 heuristic。实验把贡献拆开：细节奏鲁棒性主要来自一次性预测整段 chunk；Direct 用同一主干只预测五个 grid latent 再线性插值，也能在 f=1 与 Spectral WM 打平。因此 DCT 曲线提供了同等代价下的精确读取，但没有可测得的额外成功率增益。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000033",
+          "b000005"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "输入阶段沿用 LeWM 的 frozen ViT-Tiny encoder：观测被编码为 z_t 属于 R^192；一个规划窗口包含 H=5 个 action tokens，对应 N=25 个 raw frames。Spectral WM 是一个 10.1M 参数的 causal transformer，接收当前 latent z_t 和候选动作 chunk a_1:H，在单次前向中输出 K=4 个时间 DCT 系数，每个系数为 192 维，整体形状为 K×192。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000013",
+          "b000014"
+        ]
+      },
+      {
+        "text": "在 CEM 打分时，给定第 n 个 raw-frame offset，模型用或thonormal DCT-II basis 做逆推变换，得到 zhat_{t+n+1}=sum_k phi_k(n) Chat_k。因为 basis 固定到 N=25，不论控制器要求每 25、5、2 还是 1 帧重规划，读取都来自同一组系数；额外成本只是一次 predictor forward 加少量乘加。训练目标是把真实 latent 窗口投影到 DCT 系数上，用 frequency-weighted coefficient MSE 加 reconstruction MSE；默认 reconstruction 只在 5-frame grid 上监督。",
+        "block_ids": [
+          "b000015",
+          "b000016",
+          "b000017",
+          "b000020"
+        ]
+      },
+      {
+        "text": "规划器接口保留 LeWM 的 goal-distance cost 和 CEM，但比较两种动作采样：Standard CEM 直接采样原始动作 chunk；Spectral CEM 每维只采样前 3 个动作 DCT 系数，再逆推成平滑动作序列。Spectral WM 的作用主要出现在候选打分阶段：把原本需要多次 AR rollout 的 latent 预测换成一次 chunk 预测，并允许在任意截止帧读取状态。",
+        "block_ids": [
+          "b000019",
+          "b000012",
+          "b000017",
+          "b000022"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主干来自 LeWM 设置：使用 frozen encoder 和官方四环境评测协议，在 cached latents 上训练 predictor；窗口为 H=5 action tokens、N=25 raw frames、K=4。正文没有报告训练样本规模或完整超参；推理时直接把训练好的 checkpoint 换入 planner，不针对新 cadence 重新训练。",
+        "block_ids": [
+          "b000022",
+          "b000011",
+          "b000012",
+          "b000020"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在四个 LeWM 环境、Standard CEM 下用种子 42 评测，Ours + Standard CEM 平均成功率为 88.0%，被替换的 LeWM 为 85.8%；每个候选成本评估只调用预测器 1 次，相对 LeWM 快约 3.6 倍。",
+        "block_ids": [
+          "b000022",
+          "b000024",
+          "b000029",
+          "b000012"
+        ],
+        "baseline": "LeWM",
+        "baseline_value": 85.8,
+        "benchmark": "Two-Room, Cube, Reacher, Push-T average",
+        "condition": "seed 42, four LeWM environments, Standard CEM, baseline rows quoted rather than recomputed",
+        "metric": "success rate",
+        "task": "LeWM latent planning",
+        "unit": "%",
+        "value": 88.0
+      },
+      {
+        "text": "同一个 checkpoint 不再重新训练，只把重规划 cadence 从每 25 帧细化到每 1 帧时保持成功率；在 f=1 的平均 success 比最强自回归 off-grid 策略高 5.8 个百分点。",
+        "block_ids": [
+          "b000005",
+          "b000009",
+          "b000031",
+          "b000033"
+        ],
+        "baseline": "最强自回归 off-grid 策略，主要是 LeWM + interpolation",
+        "baseline_value": null,
+        "benchmark": "LeWM 四环境平均",
+        "condition": "no retraining, replanning every raw frame f=1, Standard CEM, stationary deadline",
+        "metric": "success difference",
+        "task": "cadence-free replanning",
+        "unit": "pp",
+        "value": 5.8
+      },
+      {
+        "text": "若评分截止帧随规划推进而移动而不是静止，LeWM 和 Fast-LeWM 在其最差 cadence 上会损失 8–64 个百分点成功率，说明细节奏重规划实验必须先固定 scoring deadline。",
+        "block_ids": [
+          "b000005",
+          "b000031",
+          "b000035"
+        ],
+        "baseline": "静止 scoring deadline",
+        "baseline_value": null,
+        "benchmark": "LeWM 与 Fast-LeWM",
+        "condition": "receding scoring deadline, worst cadence below f=25",
+        "metric": "success drop",
+        "task": "fine-cadence MPC protocol",
+        "unit": "pp",
+        "value": 64
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借鉴的机制是把整段未来 latent trajectory 压缩成固定时间 DCT 系数，一次预测、任意 offset 读取。这个表示适合迁移到 action-conditioned world model planning 或 VLA-style policy MPC：当候选轨迹需要在不同采样频率或不同截止帧上打分时，可以减少 AR rollout 延迟，并让 planner 直接读到中间状态。前提是动作或潜变量轨迹确实集中在少数低频成分，且窗口长度和 basis 可以固定。",
+        "block_ids": [
+          "b000013",
+          "b000017",
+          "b000029",
+          "b000018"
+        ]
+      },
+      {
+        "text": "另一个具体启发是协议设计：细节奏 replanning 必须比较 stationary scoring deadline，否则移动目标会混淆 cadence 能力和目标定义本身。对策略评估 benchmark，可把 fixed deadline 和 moving deadline 作为显式消融，尤其是每帧或高频率重规划场景。",
+        "block_ids": [
+          "b000031",
+          "b000033",
+          "b000035"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是 latent world model + MPC 规划器的时间分辨率和预测接口，直接属于世界模型驱动的策略规划与具身控制评估。",
+      "block_ids": [
+        "b000007",
+        "b000012",
+        "b000022"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "作者实际提出 one-shot DCT latent trajectory prediction 和固定 N=25 的连续时间读取；这对 VLA/WAM planning 中降低 rollout latency、支持 dense cadence scoring 有具体迁移价值。论文也证明 success 增益主要来自 one-shot prediction，而非 DCT 本身，因此迁移合理性需要绑定低频轨迹、固定截止帧和短窗口条件。",
+      "block_ids": [
+        "b000013",
+        "b000017",
+        "b000029",
+        "b000033",
+        "b000008"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者自述 Spectral WM 的 DCT 曲线没有提高 success：Direct 能匹配，且 off-grid latent error 更低；K=4 在 Two-Room 只保留约 53% 能量，谱低秩假设不是所有环境都强；四个环境接近饱和，150 episodes 只能分辨约 7pp，很多小差距只在合并环境后显著，严格 time-critical 任务未测试。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000035",
+        "b000018",
+        "b000026",
+        "b000033"
+      ]
+    },
+    {
+      "text": "从全文可见证据看，实验范围仍较窄：四个 LeWM 环境、一个预测器 checkpoint、少量训练种子，baseline rows 有部分是 quoted 而非同一 harness 重算；success 与 off-grid latent error 不完全一致，细节奏鲁棒性主要证明 one-shot prediction 足够，尚未证明谱曲线在更强动力学或长时程任务上的价值。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000022",
+        "b000024",
+        "b000026",
+        "b000033"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文只说明使用 cached latents、默认 reconstruction grid、K=4 和 LeWM 优化流程，但没有给出训练样本规模、episode 数量、优化步数或完整超参数。"
+    }
+  },
+  "paper": {
+    "id": "2612.37900",
+    "version": 1,
+    "input_sha256": "6d9a51555af47f4d684f5e3833abdffe5e8d800815172e8aebe3622c11545f70"
+  },
+  "schema_version": "ohana-v61"
+}

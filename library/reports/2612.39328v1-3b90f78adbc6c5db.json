@@ -1,0 +1,263 @@
+{
+  "research_types": [
+    "机器人操作策略",
+    "JEPA表征学习",
+    "模仿学习",
+    "策略评估与消融分析",
+    "世界模型"
+  ],
+  "abstract_zh": "表征塌缩是训练联合嵌入预测架构（JEPA）的核心挑战。LeWorldModel（LeWM）使用随机投影等向高斯正则化（SIGReg）来防止塌缩。更紧的高斯匹配是否能带来更适合操作任务的视觉特征，仍然不清楚。我们研究一个在机器人示教上预训练的紧凑 LeWM 变体。在四种适配设置下，更紧的高斯匹配或更高的有效秩都不能一致地预测更好的控制。在微调过程中保留 SIGReg 会改善匹配，但在三次训练 run 中都降低了成功率。在三个任务上的配对试验表明，projector 适配主要影响接触阶段，而完整适配主要改善接触之后的完成。为了让视觉 encoder 端到端适配，我们设计了一个紧凑 action head，把连续两帧观察与一个单独的任务 token 结合起来，并通过 conditional mixer 解码动作 chunk。端到端训练 1700 万参数的 base policy，使 40 个 LIBERO 任务的平均成功率从冻结特征的 54.77% 提升到 86.82%，而 OFT-style regression（5800万）为 83.08%，flow matching（8300万）为 81.13%。加入 history reader 和 gripper reader 后，完整策略在主协议下达到 91.54%，在一个单独的全数据实验中达到 95.25%。在三个 Piper 任务上，它在 120 次试验中成功 101 次，而 PSG-JEPA baseline 为 83 次。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究基于 LeWorldModel 的紧凑 JEPA encoder 能否直接支撑机器人操作策略。现有 SIGReg 把特征匹配到各向同性高斯附近，但这只描述整体分布几何，不保证策略能区分会改变下一步动作的关键状态；例如夹爪是否跨过碗沿，决定下一步是该闭合还是先移动。",
+        "block_ids": [
+          "b000007",
+          "b000008",
+          "b000016"
+        ]
+      },
+      {
+        "text": "因此要解决的是：哪些特征变化真的对应控制增益？不同层的 action-gradient 适配如何影响接触、抬升和完成？以及怎样用一个紧凑动作头让视觉 encoder 端到端参与动作预测。",
+        "block_ids": [
+          "b000011",
+          "b000013"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的 LeWM/PSG-JEPA 用预测损失和 SIGReg 学视觉特征，再接 OFT 或 action head 出动作。作者不只看高斯距离或有效秩，而是固定动作头接口，只改变可训练视觉层和是否保留 SIGReg，并用 LIBERO 闭环轨迹按接触、抬升、完成阶段配对拆解失败。",
+        "block_ids": [
+          "b000011",
+          "b000017",
+          "b000041",
+          "b000053",
+          "b000081"
+        ]
+      },
+      {
+        "text": "关键改动是任务条件化的 compact action head：两个连续观察 token 提供短时序，task token 告诉目标是什么，conditional mixer 并行解码 8 步动作；history/gripper readers 再分别补近期命令和夹爪先验，避免把不同增益混进一个大解码器。",
+        "block_ids": [
+          "b000035",
+          "b000038",
+          "b000042",
+          "b000051",
+          "b000093"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每步把外置图和腕部图拼在一起，经 ViT-Tiny 与 CLS projector 得 z_t，再拼接 proprio p_t 成 o_t，决策时取最近两帧。预训练沿用 LeWM：用历史观察和动作预测下一嵌入，损失为预测项、SIGReg 和物理监督（状态、相邻动作、多滞后的位置差）；控制阶段去掉预测器和辅助头。",
+        "block_ids": [
+          "b000027",
+          "b000028",
+          "b000029",
+          "b000030",
+          "b000031",
+          "b000032",
+          "b000033"
+        ]
+      },
+      {
+        "text": "动作头把 f_o(o_{t-1})、f_o(o_t) 和 task embedding 三个 token 输入 transformer。当前观察 token 经 MLP 变成 condition c_t，conditional mixer 用 learned position queries 并行输出 8 个臂关节和夹爪命令。训练用 BC 的 L1 loss，默认 action head 与 encoder 端到端更新，并分别测 frozen、projector、last block+projector、full fine-tuning。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "Base 冻结后再加两个 reader：每个 snapshot 含观察和已执行 normalized commands；query 来自最近两帧加 task ID，attention 带 age encoding。history reader 只修正 condition，gripper reader 只改夹爪通道并加首个 chunk 的张开偏置。history 先按 BC 拟合，gripper 再用 BCE 拟合；执行时一次输出 8 个命令，reset 清空历史。",
+        "block_ids": [
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000052"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "ViT-Tiny 在 LIBERO 1693 段示教上预训练 40 epoch，SIGReg 用 1024 个随机投影和 17 个积分节点，并加物理头。policy 阶段用全量示教训练 30 epoch，三个训练种子；reader 各 5 epoch。全数据检查用重建后的 2000 段示教重训 predictive 和 base，history/gripper 加长训练后得 95.25%。",
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000060",
+          "b000096",
+          "b000097"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "40 个 LIBERO 任务上，frozen 成功 54.77%，full fine-tuning 成功 86.82%（配对差 +32.05 pp，95% CI 16.53–47.57），但 full 的 SIGReg score 为 2.448、有效秩 74.17，都不优于 frozen 的 1.205 和 92.56。",
+        "benchmark": "LIBERO",
+        "task": "40 known tasks",
+        "metric": "Success rate",
+        "method": "Full fine-tuning Base",
+        "value": 86.82,
+        "unit": "%",
+        "baseline": "Frozen features",
+        "baseline_value": 54.77,
+        "condition": "Primary evaluation seed; paired across training seeds",
+        "block_ids": [
+          "b000053",
+          "b000060",
+          "b000066"
+        ]
+      },
+      {
+        "text": "保留 SIGReg 微调把 success 从 BC only 的 86.82% 降到 81.38%，三次训练 run 全降；同时 SIGReg score 从 2.448 降到 1.121。",
+        "benchmark": "LIBERO",
+        "task": "40 known tasks",
+        "metric": "Success rate",
+        "method": "BC + SIGReg",
+        "value": 81.38,
+        "unit": "%",
+        "baseline": "BC only",
+        "baseline_value": 86.82,
+        "condition": "Same policy architecture; three training seeds",
+        "block_ids": [
+          "b000059",
+          "b000068",
+          "b000069"
+        ]
+      },
+      {
+        "text": "Spatial 0/7/9 配对轨迹显示，projector 把 contacts 从 193 增到 404、completions 从 149 增到 306；full fine-tuning 达 450 contacts 和 442 completions。projector 相对 frozen 的净增 157 completions 中 144 来自一方接触；last block 到 full 的净增 124 中 102 来自双方都接触。",
+        "benchmark": "LIBERO",
+        "task": "Spatial 0, 7, 9",
+        "metric": "Completions per policy",
+        "method": "Projector adaptation",
+        "value": 306,
+        "unit": "count",
+        "baseline": "Frozen features",
+        "baseline_value": 149,
+        "condition": "450 trials per policy; matched starts and training runs",
+        "block_ids": [
+          "b000061",
+          "b000082",
+          "b000083",
+          "b000084"
+        ]
+      },
+      {
+        "text": "17M Base 平均成功 86.82%，高于 58M OFT-style regression 的 83.08% 和 83M flow matching 的 81.13%（Base 优势 CI 包含 0）；加 history/gripper readers 主协议 91.54%，Piper 上 101/120 次成功，高于 PSG-JEPA 的 83/120。",
+        "benchmark": "LIBERO",
+        "task": "40 known tasks",
+        "metric": "Success rate",
+        "method": "Base + H + G",
+        "value": 91.54,
+        "unit": "%",
+        "baseline": "OFT-style regression",
+        "baseline_value": 83.08,
+        "condition": "Main protocol; Piper separate physical arm comparison",
+        "block_ids": [
+          "b000079",
+          "b000087",
+          "b000088",
+          "b000101"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "把特征好坏从 SIGReg/有效秩换成动作梯度影响层和闭环失败阶段，可用于 VLA/JEPA policy 选择适配范围：若策略常在接近/接触失败，优先调投影；若接触后失败，则需让 encoder 深层参与动作学习。",
+        "block_ids": [
+          "b000066",
+          "b000071",
+          "b000081",
+          "b000083"
+        ]
+      },
+      {
+        "text": "task token + 两帧 + conditional mixer 可作为小模型操作读出：任务 token 解决同景不同动作，learned queries 并行出 chunk；history/gripper reader 可作为模块化残差修正。",
+        "block_ids": [
+          "b000035",
+          "b000038",
+          "b000042",
+          "b000051"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者认为结论只在一种 in-domain 初始化、固定相机、单一 visual vector、已知 task ID 和统一训练配置下成立，并且没有测试 LoRA 等低秩适配。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000107"
+      ]
+    },
+    {
+      "text": "主要 LIBERO 比较使用 40 个任务、三个训练种子和少量评估种子，SIGReg 保留实验的成功率下降虽在三个 run 都出现，但平均配对差的 95% CI 包含 0。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000070",
+        "b000066"
+      ]
+    },
+    {
+      "text": "Patch-query 控制同时改变 pooling interface 和参数量，只能作为旁证；action-head 对比中 Base 对 OFT 和 flow matching 的优势 CI 也包含 0。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000067",
+        "b000087"
+      ]
+    },
+    {
+      "text": "Piper 比较里 PSG-JEPA 与本文策略在图像处理、解码器和夹爪宽度建模上都不同，作者不能把早期夹爪未张开失败单独归因到 gripper reader。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000102"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 JEPA 视觉表征如何用于机器人操作策略训练与评估，涉及 LIBERO 和 Piper 上的动作学习、视觉适配和策略性能分析，属于具身策略与表征学习的重点方向。",
+      "block_ids": [
+        "b000011",
+        "b000053",
+        "b000098",
+        "b000099"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其具体机制有明确迁移价值：一是用动作梯度作用层和闭环失败阶段诊断 JEPA/VLA 特征，而不是只看 SIGReg 或有效秩；二是用 task token、连续两帧和 conditional mixer 解码动作 chunk，再分别加 history/gripper reader。这些可帮助后续机器人策略选择适配范围、设计轻量动作头，并在多目标操作里分离任务条件、时序和夹爪控制。",
+      "block_ids": [
+        "b000066",
+        "b000071",
+        "b000083",
+        "b000038",
+        "b000042"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.39328",
+    "version": 1,
+    "input_sha256": "2acdedcc5efd84ee6e867d5070a46e3524c943cb5da3c1b589119112efa8fe31"
+  },
+  "schema_version": "ohana-v61"
+}

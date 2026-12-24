@@ -1,0 +1,271 @@
+{
+  "research_types": [
+    "人形运动跟踪",
+    "世界模型",
+    "模型基强化学习",
+    "策略学习",
+    "课程学习"
+  ],
+  "abstract_zh": "我们提出 MimicNow，一个人形动作跟踪框架，能在单块消费级 GPU 上训练 15 分钟，并在仿真中零失败跟踪全部 129,514 个 BONES-SEED 片段。虽然近期跟踪器已覆盖大多数动作，但完整覆盖仍然昂贵：SuperMimic 达到零失败需要 19.6 GPU-hours，而现有方法训练 15 分钟后平均仍会失败 18 到 496 个片段。要在几分钟内消除这些剩余失败很困难，因为失败片段会随随机种子变化，导致反复进行全库物理评估太慢；同时学到的世界模型在自接触附近退化，破坏基于梯度的策略更新。MimicNow 用同一个世界模型应对两个瓶颈。世界模型引导的课程以比物理仿真快 10 倍以上筛选全库，并将 Thompson 采样与 carry-state resets 和精确反射等变性结合，针对反复出现的失败。由机器人碰撞几何构造的可靠区域屏障在接触前惩罚逼近，把想象更新限制在模型准确的区域。在单张 RTX 5090 上运行十次 15 分钟训练后，MimicNow 在仿真中实现 0/129,514 失败（比 SuperMimic 少用 78.4 倍 GPU-hours），并在多个动作上 zero-shot 迁移到物理 Unitree G1。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是人形机器人全身动作跟踪：给定 BONES-SEED 这类包含 129,514 个参考片段的动作库，策略每步根据本体感知历史和即将出现的参考帧输出关节目标，让机器人在物理仿真中完整执行每个片段。这里的失败判定很严格，只要根高度或骨盆倾斜误差在任意时刻超过阈值，该 clip 就算失败。",
+        "block_ids": [
+          "b000007",
+          "b000017"
+        ]
+      },
+      {
+        "text": "难点不在“覆盖大部分动作”，而在最后那批稀疏失败。15 分钟训练已经能把大部分片段跑通，但失败片段会随随机种子变化，没有固定难例可提前加权；如果靠物理仿真反复跑全库定位它们，时间又远超训练预算。另一方面，学到的世界模型能给出快速想象 rollout 和 BPTT 梯度，但在自接触附近预测动作影响变差：模型可能允许一条腿穿过另一条腿，而物理仿真会阻断碰撞并导致摔倒，策略更新因此被错误梯度带偏。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000021",
+          "b000037"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是像 SuperMimic 那样训练一个可微世界模型，用它在想象轨迹中做基于梯度的策略更新，再配合大规模并行物理采样；但全库物理评估的昂贵成本和世界模型在接触附近的不准确仍使 15 分钟零失败很困难。作者的主张是让同一个世界模型同时承担两项相对安全的职责：快速粗筛可能失败的片段，以及在受限区域内提供策略梯度。",
+        "block_ids": [
+          "b000011",
+          "b000013",
+          "b000023"
+        ]
+      },
+      {
+        "text": "第一项职责是 world-model-guided curriculum：先用世界模型在全库上跑近似轨迹，把可能失败和接近失败的片段以高召回挑出来，再用物理仿真的真实结果通过 Thompson sampling 决定反复练哪段，从而把预算集中到真正反复失败的位置。carried-state resets 让策略从之前带跟踪漂移的状态继续练习，而不是从中段标准姿态重新起步；exact reflection equivariance 把左右镜像动作绑定，避免一侧成功、镜像侧失败。第二项职责是 reliable-region barrier：利用机器人已知的自碰撞几何，在肢体真正接触前就惩罚过小间距，使 BPTT 梯度主要落在世界模型还能准确预测动作影响的区域。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000025",
+          "b000029",
+          "b000031",
+          "b000032",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "训练阶段先从物理仿真 replay buffer 中的 transition 学习世界模型 f_phi 和 value function V_psi。策略更新不是直接完整执行长轨迹，而是从缓存状态开始，在冻结的 f_phi 中做 H 步 imagined rollout：状态按 f_phi 推进，动作由当前 policy 生成，再沿轨迹对 tracking reward、soft survival probability 和 value 做 BPTT。",
+        "block_ids": [
+          "b000018",
+          "b000019",
+          "b000020"
+        ]
+      },
+      {
+        "text": "课程筛选会周期性冻结当前 policy 和世界模型，不额外调用物理仿真，直接在 f_phi 中并行 rollout 整个 BONES-SEED 库。短片段从头跑，长片段切成重叠窗口。每个窗口用预测终止误差峰值和体位 RMS 误差峰值合成风险分，并故意使用低于终止线的阈值，以尽量不漏掉真实失败。被标记的窗口连同其左右镜像加入候选池；物理仿真中最近失败过的片段也保留在池中。每个候选段维护指数衰减的 fall 与 trial 计数，Thompson sampling 根据真实仿真结果提高反复失败段落的优先级，并降低误报片段的优先级。",
+        "block_ids": [
+          "b000026",
+          "b000027",
+          "b000028",
+          "b000029"
+        ]
+      },
+      {
+        "text": "为了让晚发失败能被重复练习，物理仿真会在 segment boundary 缓存机器人状态和上一步动作；后续选中该段时，从缓存的 carry state 直接续跑，使策略重新遇到已积累的跟踪漂移。只有没有缓存时才退回带扰动的参考姿态。策略输出采用精确镜像等变：原观测和镜像观测各经过一次标准网络，再把镜像动作反映回原坐标系，这样任意梯度更新都会同时作用到原动作和镜像动作。",
+        "block_ids": [
+          "b000031",
+          "b000033",
+          "b000034"
+        ]
+      },
+      {
+        "text": "可靠区域屏障预训练轻量 signed-distance 网络，近似机器人碰撞几何中的肢体距离。在想象 rollout 每一步，屏障用 hinge penalty 惩罚低于间隙阈值的身体部件对，并将这个惩罚作为负项加到想象中 reward 上，但不改变 critic 或评估指标。Unitree G1 实现中，两腿最小间距用 5 cm 边缘和 10x 权重，其他肢体对用 1 cm 边缘，且各项惩罚被裁剪，避免屏障项压过 tracking gradient。最终评估使用 actor EMA 权重，并在开启自碰撞的物理仿真中从头到尾执行每个片段。",
+        "block_ids": [
+          "b000040",
+          "b000042",
+          "b000047"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练数据是 129,514 个 BONES-SEED 重定向片段，物理环境为 MuJoCo Warp（通过 Newton）并开启 self-collisions。每个 15 分钟 run 在单张 RTX 5090 上从进程启动到最终 checkpoint 端到端计时；主结果用十次独立 run，基线多为五次 seed。MimicNow 沿用 SuperMimic 类世界模型策略学习流程，但加入周期全库筛选、Thompson sampling、carried-state resets、精确镜像等变、碰撞间隙屏障，以及用于评估的 actor EMA。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000042"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 129,514 个 BONES-SEED 片段、开启自碰撞的 MuJoCo Warp 评估中，MimicNow 的十次 15 分钟单 RTX 5090 运行均为 0/129,514 失败，每次 0.25 GPU-hours；同预算下六类 15 分钟基线平均仍失败 18.0 至 495.8 个片段，而 SuperMimic 的零失败记录耗时 19.60 GPU-hours。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000049"
+        ],
+        "task": "full-library humanoid motion tracking",
+        "benchmark": "BONES-SEED",
+        "method": "MimicNow (15 min)",
+        "baseline": "15-minute baselines",
+        "metric": "Failed clips per run",
+        "value": 0,
+        "baseline_value": 18.0,
+        "unit": "clips",
+        "condition": "10 independent runs on 1x RTX 5090, self-collisions enabled"
+      },
+      {
+        "text": "在同样 BONES-SEED 全库仿真结果中，MimicNow 的 mean normalized return 为 0.954，高于六个 15 分钟基线中最高的 0.952，并接近 SuperMimic 使用 9.8 小时后的 0.964。",
+        "block_ids": [
+          "b000046",
+          "b000049"
+        ],
+        "task": "full-library humanoid motion tracking",
+        "benchmark": "BONES-SEED",
+        "method": "MimicNow (15 min)",
+        "baseline": "nabla PO (15 min)",
+        "metric": "Mean normalized return",
+        "value": 0.954,
+        "baseline_value": 0.952,
+        "unit": null,
+        "condition": "15-minute single-GPU runs"
+      },
+      {
+        "text": "在共享 GPU 上，MimicNow 用冻结世界模型做一轮全库筛选耗时 28.9 s，而完整物理仿真全库评估为 314.5±4.8 s；第 1 轮标记分数最高的 12.6% 片段，能覆盖物理仿真中 332 个真实失败的 97%，基于训练历史排序最多只能覆盖 27%。",
+        "block_ids": [
+          "b000054",
+          "b000058"
+        ],
+        "task": "world-model-guided failure screening",
+        "benchmark": "BONES-SEED",
+        "method": "MimicNow world-model screening",
+        "baseline": "training-history ranking",
+        "metric": "Screening recall",
+        "value": 97,
+        "baseline_value": 27,
+        "unit": "%",
+        "condition": "Round 1 screening at about 8.5 min"
+      },
+      {
+        "text": "在相同 MuJoCo Warp 评估中，加入 reliable-region barrier 后，129,514 个片段的自接触步频率从 w/o barrier 的 13.75±1.42% 降到 0.24±0.02%；同时局部 MPJPE 从 19.4 mm 增加到 21.4 mm。",
+        "block_ids": [
+          "b000053"
+        ],
+        "task": "full-library tracking with self-collisions",
+        "benchmark": "BONES-SEED",
+        "method": "MimicNow",
+        "baseline": "w/o reliable-region barrier",
+        "metric": "Self-contact step frequency",
+        "value": 0.24,
+        "baseline_value": 13.75,
+        "unit": "%",
+        "condition": "5-seed means"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对于大规模机器人策略学习或 VLA/WAM 评测，可以借用“便宜模型高召回粗筛 + 昂贵环境结果校正优先级”的组合：先用冻结世界模型快速标记可能失败的 episode 或片段，再用少量物理/真实环境反馈通过 Thompson sampling 降低误报、保留反复失败位置。它适合失败稀疏、跨随机种子变化、全量评估成本过高的场景；前提是有可并行 rollout 的 learned model，且真实验证结果能反馈到采样优先级。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000029"
+        ]
+      },
+      {
+        "text": "对于接触丰富或容易穿模的策略想象训练，可以把已知几何边界变成 soft clearance barrier，而不是等碰撞发生后再加惩罚，从而把 BPTT 或梯度路径约束到模型可信区域。这个思路可能迁移到操作策略中的自身肢体避碰、外部物体间隙约束，或世界模型 rollout 的安全过滤；但需要已知且可微或近似可微的距离场，并且任务不依赖故意接触。",
+        "block_ids": [
+          "b000037",
+          "b000040"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，reliable-region barrier 依赖预先计算的机器人自碰撞几何；若扩展到了解不到的外部物体或非结构化地形，需要感知条件给出的间隙估计。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000072"
+      ]
+    },
+    {
+      "text": "作者指出，如果动作需要故意的肢体接触，就必须针对特定 link pairs 选择性放宽间隙惩罚，否则当前屏障会把这些动作也抑制掉。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000072"
+      ]
+    },
+    {
+      "text": "正文的主要“零失败”指标是开启自碰撞的物理仿真中，按 root-height 和 pelvis-tilt 终止误差判定的 clip 级失败；它并不等价于完整轨迹质量，mean normalized return 也可能掩盖尾部失败。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000017",
+        "b000049"
+      ]
+    },
+    {
+      "text": "实机证据主要是单个 15 分钟 MimicNow policy 在 Unitree G1 上 zero-shot 展示多个动态和恢复动作，正文没有给出多轮、多样本下的定量成功率。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000069"
+      ]
+    },
+    {
+      "text": "评估中有 305 个片段因初始腿部间距不足或重定向网格重叠而由 MimicNow 调整初始姿态，基线则沿用各自原生初始化和仿真流程；这使得部分“零失败”证据同时包含策略训练和评估初始化处理。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000047",
+        "b000062"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_applicable",
+      "reason": "训练数据、硬件、评估预算和主要训练组件已在正文给出；按用户要求不引用附录或参考文献列表。"
+    },
+    "results": {
+      "status": "not_applicable",
+      "reason": "主表、筛选耗时、筛选召回和自接触率实验已在正文中提供。"
+    },
+    "inspiration": {
+      "status": "not_applicable",
+      "reason": "可迁移机制和适用条件可以从正文方法与实验消融中归纳。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究人形机器人全身动作跟踪策略，并用世界模型、BPTT、课程采样、碰撞几何屏障和跨随机种子失败定位来改进策略学习效率；这落在具身基础模型、世界模型驱动策略学习和模型基强化学习的核心范围。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000008",
+        "b000013",
+        "b000018"
+      ]
+    },
+    "inspiration": {
+      "score": 5,
+      "reason": "论文提出了两个具体且可迁移的机制：一是用冻结世界模型对大规模 episode 库做高召回粗筛，再用物理仿真结果经 Thompson sampling 校正采样优先级；二是用已知碰撞几何构造 soft clearance barrier，把基于梯度的想象更新限制在世界模型可靠区域。前者可用于世界模型评估、机器人数据筛选、跨具身模仿中的罕见失败定位；后者可用于接触丰富操作策略或世界模型 rollout 中的可信区域约束。正文在 BONES-SEED 全库筛选、自接触率和策略可靠性实验中给出了直接支持，但向操作策略等其他场景迁移仍是待验证的可能性。",
+      "block_ids": [
+        "b000008",
+        "b000009",
+        "b000029",
+        "b000037",
+        "b000040",
+        "b000054",
+        "b000058",
+        "b000066"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.39768",
+    "version": 1,
+    "input_sha256": "ee2c5bae6e084dc00d06918b480ef1521440438d4608589a11e48e4e521cadb8"
+  },
+  "schema_version": "ohana-v61"
+}

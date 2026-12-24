@@ -1,0 +1,276 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "VLA",
+    "跨具身机器人操作策略",
+    "文本化动作表示",
+    "高效自回归解码",
+    "策略学习"
+  ],
+  "abstract_zh": "多模态大语言模型（MLLMs）在直接从专家演示中学习机器人操作技能方面显示出巨大潜力。然而，将这一方法扩展到不同具身形态面临若干挑战，包括异质动作空间、稠密轨迹中的冗余监督，以及自回归动作生成的计算代价。我们提出 MARPLE，一个通过下一路点预测学习机器人策略的统一框架。MARPLE 使用同步欧氏距离（SED）选择保留演示运动时序的路点。通过将绝对末端执行器位姿和关节目标表示为数字文本，MARPLE 可以利用模型的原生词表和语言建模头，同时从机器人演示和视觉-语言数据中学习。在推理时，Previous-Action Drafting（PAD）复用上一动作的 token 进行投机解码，无需额外训练或单独的草稿模型。经过三个 epoch 的联合微调后，单个 27B 模型在 LIBERO、RoboTwin Clean 和 RoboCasa-GR1 上分别达到 93.5%、76.4% 和 55.8% 的成功率。PAD 可将动作生成加速至多 8.95 倍。在 9B 规模上，联合训练策略在全部五项评测上都优于专门策略，平均提升 2.1 个百分点。增加 3B tokens 的真实世界演示和视觉-语言数据后，五项分数进一步提升，相对专门策略的平均增益达到 4.3 个百分点。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是用 MLLM 或 VLM 作为机器人操作策略：给定任务指令、摄像头图像、当前机器人状态，以及一段说明机器人类型和控制接口的文字，模型输出下一步控制目标。已有方法开始尝试直接用 VLM 的原生词表把动作写成文本，但跨不同机器人时遇到三类问题：不同具身的关节数、控制接口和坐标含义不同；稠密演示相邻帧高度相似，监督很冗余；高维连续动作写成文本后 token 数很多，自回归生成又慢又贵。作者要解决的核心问题，是能否不加专用动作头、不扩词表，就用同一个语言建模目标学习多种机器人，并减少训练和推理浪费。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000012",
+          "b000031"
+        ]
+      },
+      {
+        "text": "其中时间性困难比单纯“降采样”更麻烦：即使夹爪走的路径接近直线，速度也可能先快后慢；双臂任务中，一只手的等待和另一只手的移动有相对时序。均匀子采样会错过这些变化，只做空间上的轨迹简化也可能丢掉时间上的速度结构。于是训练样本要么很多、要么代表性差。论文真正的技术点不是简单减少动作数量，而是让稀疏路点仍然对应原始演示的时间尺度。",
+        "block_ids": [
+          "b000013",
+          "b000039"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是把机器人命令直接作为文本动作预测，而不是接连续控制头。MARPLE 的基本思路是沿用这个“文本动作接口”，但改变监督密度和生成流程：把连续轨迹压缩成绝对路点，用 VLM 的普通 next-token prediction 训练；再用上一动作的 token 作为投机解码草稿，降低文本动作的自回归延迟。这样，机器人演示和视觉-语言数据可以在同一个模型、同一套词表和同一个语言建模头上联合训练。",
+        "block_ids": [
+          "b000010",
+          "b000014",
+          "b000037"
+        ]
+      },
+      {
+        "text": "针对异质动作空间，作者没有强行把所有机器人映射到同一个固定长度动作向量。方法上分成两套文本：末端位姿采用公共空间约定，例如每个手的位置、单位四元数方向和 gripper 开度；关节动作则保留每个机器人原本的控制维度。训练时还会用一段自然语言说明告诉模型当前机器人的坐标系和控制含义。绝对目标而不是相对位移，使“到达同一个位置”不必依赖起点差异，便于处理不同时间间隔的路点预测。",
+        "block_ids": [
+          "b000012",
+          "b000033",
+          "b000034"
+        ]
+      },
+      {
+        "text": "针对密集轨迹冗余，作者把路点选择看成时间感知的轨迹简化：在原始时间戳上检查，如果从当前路点到下一路点之间线性插值、SLERP 插值和 gripper 插值都能满足误差上限，就允许跨越这一段时间；否则必须增加路点。它优化的不是“路径是否短”，而是“按时间重建动作是否足够准”。因此一个路点段覆盖的时间越长，训练样本越少，但每个样本监督的目标更关键。",
+        "block_ids": [
+          "b000013",
+          "b000039",
+          "b000041",
+          "b000043",
+          "b000045"
+        ]
+      },
+      {
+        "text": "针对动作文本太长导致解码慢，作者观察到连续绝对动作文本之间重复很高：如果只有一只手移动，另一只手的全部数字可能几乎完全一样；即使移动，开头几位也常常不变。由于字段顺序和小数位数固定，这些重复会落在相同 token 位置上。PAD 因此把上一动作当作当前动作草稿，用最新观测并行验证，不需要另训 draft model 或加辅助头。",
+        "block_ids": [
+          "b000014",
+          "b000056",
+          "b000057"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "模型输入包括任务指令、图像、当前机器人状态和机器人控制说明，输出是下一个绝对运动目标的文本。动作被展平成固定顺序的十进制数字，保留四位小数，然后交给 VLM 原生 tokenizer。训练目标是标准语言建模损失：给定多模态输入 x 和动作文本 token 序列 y，最大化每个 token 的条件概率。因为语言模型本身接受变长序列，所以 LIBERO 的 8 维末端动作、RoboTwin 双臂的 16 维目标、RoboCasa-GR1 的 29 维关节动作可以由同一个 LM head 生成，也能和 VQA 等视觉-语言样本一起训练。",
+        "block_ids": [
+          "b000032",
+          "b000035",
+          "b000036",
+          "b000037",
+          "b000075"
+        ]
+      },
+      {
+        "text": "动作表示分 joint 和 EEF 两类。joint 动作直接写机器人原生关节角和 gripper 或手指配置；EEF 动作写每个末端执行器相对基座或躯干的位置、朝向和 gripper 开度。绝对 joint 配置通过正向运动学对应一个绝对 EEF 位姿，所以同一运动既可以保留具身特有结构，又能放在共享几何空间里解释。对真实机器人数据，作者先在绝对关节空间选路点，再用 FK 得到对应 EEF 位姿，让同一段观测同时有 joint 文本目标和 EEF 文本目标。",
+        "block_ids": [
+          "b000033",
+          "b000034",
+          "b000070"
+        ]
+      },
+      {
+        "text": "路点选择以原始轨迹 a_k、t_k 为基础。对于候选段 i 到 j，模型在中间每个记录时间 t_k 上插值出重建动作，其中位置做线性插值，朝向做最短弧 SLERP，gripper 开度做线性插值。误差用同步欧氏距离衡量，并取整段最大误差 E(i,j)。如果最大误差不超过容差，这一段就可以只用一个下一目标监督。优化目标是保留首尾点的前提下让分段数 K 最小。实现上把每个采样帧看作顶点，可行段连 unit-cost 边，再用动态规划求从 0 到 T 的最少段数并回溯路点。",
+        "block_ids": [
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043",
+          "b000044",
+          "b000045",
+          "b000047",
+          "b000049"
+        ]
+      },
+      {
+        "text": "从路点得到训练样本时，每个样本的输入是一段运动开始处的多模态观测，目标文本是该段终点处的绝对动作。推理时不需要按原始时间戳逐步预测：VLM 只给出下一个绝对目标，控制器根据当前状态插值执行，然后重新观察图像和机器人实际状态。这样时间信息主要用于数据准备，执行闭环仍由真实状态驱动。",
+        "block_ids": [
+          "b000052",
+          "b000054"
+        ]
+      },
+      {
+        "text": "PAD 在解码当前动作时维护前缀长度 m。第一次动作仍自回归生成并缓存为 u。生成后续动作时，模型直接从 u 的相同位置提出最多 B 个 token，作为 v_{m+1:m+b} 的草稿；VLM 用最新观测做一次并行验证，接受与自己预测一致的最长前缀。如果第 m 个位置出现 mismatch，模型输出自己的纠正 token，丢弃本批剩余草稿，然后 m 更新到已输出长度，再从上一动作的下一位置继续起草。若最终 logits 一致，PAD 的 greedy 输出和普通自回归一致。",
+        "block_ids": [
+          "b000058",
+          "b000059",
+          "b000060"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座主要是 Qwen3.5-9B 和 Qwen3.8-27B。机器人数据覆盖 LIBERO、RoboTwin 2.0 和 RoboCasa-GR1，分别对应单臂、双臂灵巧操作和 GR1 人形灵巧操作；RoboTwin 训练同时使用 Clean 和 Randomized 演示。主实验对三个机器人数据集和通用视觉-语言数据进行三 epoch 联合微调。更大规模实验额外在联合微调前加入 2.5B tokens 的真实机器人演示，来自 DROID、ABC-130K 和 Galaxea R1-Lite，再加 0.5B tokens 的视觉-语言数据，包括 RefCOCO、FineVision 和 SpatialReasoner。对真实演示，作者用 SED 在绝对关节空间选路点，再通过 FK 生成 EEF 目标，从 26,896 条轨迹构造约 107 万对 joint/EEF 监督。",
+        "block_ids": [
+          "b000065",
+          "b000069",
+          "b000070",
+          "b000075",
+          "b000077"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "单个 MARPLE-27B checkpoint 经过三 epoch 联合微调后，在 LIBERO 上闭环成功率为 93.5%，在 RoboTwin Clean 上为 76.4%，在 RoboCasa-GR1 上为 55.8%，说明一个 VLM checkpoint 可以同时控制单臂、双臂和灵巧人形操作三种不同动作空间。",
+        "block_ids": [
+          "b000015",
+          "b000076",
+          "b000077"
+        ],
+        "benchmark": "LIBERO, RoboTwin Clean, RoboCasa-GR1",
+        "task": "cross-embodiment robot manipulation",
+        "metric": "success rate",
+        "value": null,
+        "unit": "%",
+        "condition": "one jointly fine-tuned MARPLE-27B checkpoint controls all three embodiments"
+      },
+      {
+        "text": "9B 实验中，三个机器人分别训练 specialist 的五项平均成功率为 61.44%，而单个联合策略提高到 63.50%，平均增益 2.06 个百分点；再加上 3B tokens 的真实演示和视觉-语言数据后，五项平均进一步升到 65.74%，相对独立 specialist 的平均增益达到 4.30 个百分点，且 LIBERO、LIBERO-Plus、RoboTwin 和 GR1 五项均提升。",
+        "block_ids": [
+          "b000067",
+          "b000069",
+          "b000071"
+        ],
+        "benchmark": "LIBERO, LIBERO-Plus, RoboTwin Clean, RoboTwin Randomized, RoboCasa-GR1",
+        "task": "9B joint vs specialist training",
+        "metric": "mean success rate over five evaluations",
+        "value": 65.74,
+        "unit": "%",
+        "baseline": "three separately trained specialists",
+        "baseline_value": 61.44,
+        "condition": "Qwen3.5-9B base; joint fine-tuning plus more-data variant with 2.5B robot-demo tokens and 0.5B VL tokens"
+      },
+      {
+        "text": "在 RoboTwin Clean 上单独训练 27B 策略时，SED 路点预测三 epoch 只用 1,083 次优化更新、耗时 9 h 19 min，达到 78.8% 成功率；均匀采样 8-action chunk 一个 epoch 需要 3,858 次更新、耗时 29 h 18 min，但成功率只有 60.4%。这说明按时间保留路点能同时减少训练更新并提高最终控制性能。",
+        "block_ids": [
+          "b000080",
+          "b000081"
+        ],
+        "benchmark": "RoboTwin Clean",
+        "task": "training efficiency of waypoint selection",
+        "metric": "success rate",
+        "value": 78.8,
+        "unit": "%",
+        "baseline": "uniform sampling with 8-action chunks",
+        "baseline_value": 60.4,
+        "condition": "27B model trained on RoboTwin alone; same hardware and 32K-token sequence packing"
+      },
+      {
+        "text": "在 RoboTwin Clean 上，同一个 MARPLE-27B checkpoint 从 AR 解码改为 PAD 后，中位动作生成延迟从 4,366 ms 降到 488 ms，加速 8.95 倍，成功率保持 76.4%。LIBERO 和 RoboCasa-GR1 上也分别得到约 3.04 倍和 5.74 倍加速，成功率相对 AR 的差值只在 -0.1 到 +0.5 个百分点之间。",
+        "block_ids": [
+          "b000089",
+          "b000092"
+        ],
+        "benchmark": "RoboTwin Clean",
+        "task": "action generation latency with PAD",
+        "metric": "median action generation latency",
+        "value": 488,
+        "unit": "ms",
+        "baseline": "autoregressive decoding",
+        "baseline_value": 4366,
+        "condition": "jointly trained MARPLE-27B checkpoint; draft length B = 32; timing excludes sensing and motion execution"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "PAD 这个机制值得借用的地方，不是“投机解码”本身，而是利用机器人动作文本的结构：绝对目标、固定字段顺序和连续动作之间大量重复，使上一动作可以成为当前动作的天然草稿。若遇到自回归 VLA、长 action chunk 或文本化动作策略在推理时 token 过多、控制延迟过高，可以尝试用相似的历史输出起草并让主模型并行验证。前提是动作表示要足够稳定，重复值能落在相似 token 位置，否则草稿命中率会下降。",
+        "block_ids": [
+          "b000056",
+          "b000057",
+          "b000060"
+        ]
+      },
+      {
+        "text": "SED 路点选择对机器人演示数据工程有借鉴价值。很多策略只按空间误差或固定时间间隔抽 keyframe，容易破坏速度轮廓和双臂同步。如果任务依赖接触、等待、让位或双手相对时序，就可以把原始时间戳上的插值误差作为选点约束，让一个稀疏动作监督覆盖一段物理上可线性近似的时间。这个思路也能用于 action token 压缩、长程操作数据去冗余，或世界模型中按时间预算选择未来动作关键状态。",
+        "block_ids": [
+          "b000013",
+          "b000039",
+          "b000041",
+          "b000043"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者自己指出，当前实验主要在仿真中完成，并且只统计动作生成时间，没有测量真实机器人上从观测到运动的完整延迟，也没有分析接触阶段的路径跟踪误差。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000097"
+      ]
+    },
+    {
+      "text": "跨具身正迁移目前主要在 9B 上得到较完整支持；更大规模的 MARPLE-27B、更多具身形态以及未见过的 embodiment transfer 仍是未来工作，论文没有给出稳定 scaling 结论。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000096"
+      ]
+    },
+    {
+      "text": "27B 的 RoboTwin specialist 在 Clean 和 Randomized 上的平均略高于 joint policy，说明联合训练收益不一定随模型规模或某个 benchmark 的数据分布变化而保持，尤其双臂任务上共享可能引入竞争。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000077",
+        "b000094"
+      ]
+    },
+    {
+      "text": "绝对动作文本依赖固定坐标约定、字段顺序、四位小数和统一 SED 容差。论文没有充分对比不同单位、精度或容差下的鲁棒性，因此这些超参数可能影响跨数据集部署。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000033",
+        "b000035",
+        "b000044",
+        "b000045"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究 MLLM/VLM 作为机器人操作策略、跨具身动作统一、文本化动作生成和联合策略训练，主要问题落在具身基础模型与机器人操作策略学习这一重点方向。",
+      "block_ids": [
+        "b000007",
+        "b000011",
+        "b000012",
+        "b000017"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的 SED 时间感知路点选择和 PAD 上一动作草稿投机解码是具体机制，而不是泛泛使用 Transformer。前者可迁移到机器人演示稀疏化、关键帧选择和动作 token 压缩，尤其适合速度变化和双臂同步重要的长程操作；后者可迁移到高维文本动作块的自回归解码提速，适用于 VLA 或文本化策略在推理延迟受限时的执行优化。迁移逻辑成立，因为两个机制直接对应动作数据中的时序冗余和控制文本中的 token 重复，并且论文在 LIBERO、RoboTwin 和 RoboCasa-GR1 上验证了训练效率与延迟收益。",
+      "block_ids": [
+        "b000013",
+        "b000014",
+        "b000039",
+        "b000057",
+        "b000081",
+        "b000089"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.39169",
+    "version": 1,
+    "input_sha256": "47ff75247baa234de48ba6c3ed37f7527a341c785686ca158175a14e86cfef50"
+  },
+  "schema_version": "ohana-v61"
+}

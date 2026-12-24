@@ -1,0 +1,292 @@
+{
+  "research_types": [
+    "失败监控",
+    "世界动作模型",
+    "机器人策略评估",
+    "推理加速鲁棒性",
+    "闭环测试方法"
+  ],
+  "abstract_zh": "一个自主行动的机器人应该察觉自己快要失败。世界动作模型是一类新型机器人策略，在输出每个动作的同时，也会想象机器人接下来会看到什么，并估计任务进展得如何。我们问：这些副产品能否用来预警失败。单独看每个信号都只是弱警示。WAM-Guard 读取其中三个信号（估计进度上升了多少、模型想象的变化有多大、以及模型内部特征看起来怎样），把它们放到同一个尺度上并取平均。我们冻结这一设计，然后在新起始状态下进行闭环测试，使用 Cosmos Policy 在十个长程操作任务和七个设置中验证，包括该策略的更快版本和压缩版本。WAM-Guard 区分失败与成功的表现优于它的每一个单独信号（平均 AUROC 为 0.795，最佳单信号为 0.725）。在 10% 误报率下，它平均捕获 51% 的失败，而单信号为 37%；第二个差距只在更大的次要样本中才确定。原因很简单：这些信号犯的错误几乎互不相关，而且最佳信号会随测试改变，因此取平均是更安全的选择。我们还报告测试机器人策略的实践经验，包括只改变随机噪声就足以让每八个 episode 中有一个的成功或失败结果翻转。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的是世界动作模型策略在执行时的失败监控：机器人在 LIBERO 长程操作任务中连续行动，监控器只使用策略自己产生的信息，判断当前 episode 是否会失败并尽早报警。困难在于 Cosmos Policy 这类模型虽然每步同时给出动作、下一视角想象和 value，但 value 单独并不能可靠区分成功与失败；世界模型还可能乐观地想象成功，导致机器人实际卡住时监控器看不出来。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000014"
+        ]
+      },
+      {
+        "text": "实际部署时，WAM 因为推理慢，常会采用少去噪步、缓存、低精度权重或更差的相机输入。这些变化会移动内部特征和 value 的分布，使原本校准好的 feature probe 阈值失效；而且哪一个单信号最可靠会随设置翻转。若只押注一个信号，测试集一换就可能选到最弱信号。",
+        "block_ids": [
+          "b000009",
+          "b000026",
+          "b000062"
+        ]
+      },
+      {
+        "text": "因此论文真正要解决的技术问题是：不额外跑模型，如何把 WAM 自带的几个弱信号组合成一个更稳定的失败分数，并在新起始状态、少步推理、缓存、低精度和图像退化条件下仍能区分失败与成功。",
+        "block_ids": [
+          "b000008",
+          "b000004",
+          "b000013",
+          "b000028"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "常见的单一做法是在模型内部特征上训练小分类器，判断当前状态是否像已见过的失败状态；这种做法需要标注，而且推理改动后容易漂移。作者的思路不是寻找一个万能信号，而是把几个失败机制不同的弱信号合成一个监控分数，利用它们犯不同错误的特点互补。",
+        "block_ids": [
+          "b000016",
+          "b000008"
+        ]
+      },
+      {
+        "text": "WAM-Guard 从一次策略前向中取三类证据：value rise 表示任务进度是否没有继续上升；imagined change 表示模型是否预期接下来画面几乎不变；feature probe 表示当前内部状态是否接近训练过的失败状态。三者都统一为分数越高越可能失败。",
+        "block_ids": [
+          "b000015",
+          "b000016"
+        ]
+      },
+      {
+        "text": "作者进一步主张，这些信号的错误近乎不相关：在成功和失败 episode 中，两两最大相关只有 0.30；同时最佳单信号会随测试翻转，因此等权平均比选某个“最强信号”更稳。针对推理改动导致的 probe 漂移，他们提出用无标签前后运行检测报警率变化，并在必要时校正 probe 读数，而不重新标注。",
+        "block_ids": [
+          "b000058",
+          "b000062",
+          "b000026"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "执行时，每个 query 输入当前相机图像和任务指令，Cosmos Policy 从噪声经 5 步去噪同时得到 16 个动作、下一视角和 value；机器人执行这 16 个动作后再次查询。监控器直接读取这次推理产生的中间结果，不额外跑一遍模型。",
+        "block_ids": [
+          "b000014",
+          "b000004"
+        ]
+      },
+      {
+        "text": "value rise 是当前 query 的 value 减去 episode 开始的 value，增幅小说明任务没有明显推进；imagined change 是想象的腕相机下一视角与当前视角的差异，再对 episode 至今取平均，平均变化小说明模型认为接下来几乎不会动；feature probe 是内部特征上的小线性分类器，分数高表示当前状态像失败状态。",
+        "block_ids": [
+          "b000016"
+        ]
+      },
+      {
+        "text": "三个信号量纲不同，所以先用原策略校准集上的均值和标准差化为 z-score，再等权平均得到 S。S 超过阈值 tau 就报警。tau 用成功校准 episode 的 conformal rule 定到约 10% false alarms，也就是让大约 90% 成功 episode 不触发。",
+        "block_ids": [
+          "b000020",
+          "b000021",
+          "b000024"
+        ]
+      },
+      {
+        "text": "当策略改成少步、缓存、低精度或缩小输入后，监控器会在改动前后跑无标签 episode，只看 feature probe 自身的报警率是否移动。若至少移动 7 percentage points，就把 probe 的读数平移和缩放回原分布；value rise 和 imagined change 不做修正，然后继续用同一套平均分数和阈值在闭环新起始状态上评测。",
+        "block_ids": [
+          "b000026",
+          "b000031",
+          "b000034"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座是公开的 Cosmos Policy checkpoint，这是在 LIBERO 上微调过的 2B 视频模型。监控器只在原策略和 exploration 数据上校准：feature probe 使用 100 条带成功/失败标签的原始策略 episode 训练；标准化均值、方差和报警阈值也在原策略的成功校准 episode 上确定，随后冻结。",
+        "block_ids": [
+          "b000014",
+          "b000016",
+          "b000020",
+          "b000024"
+        ]
+      },
+      {
+        "text": "评测使用 LIBERO 的十个长任务，并把第三人称相机移动 16.5 cm 以增加失败率。confirmation 每个设置有 200 个新的起始状态，其中一半只用于漂移检查，主分析使用另外 100 个且不再拟合或修复；exploration 每个设置约 300 集，用于早期选择信号和阈值。",
+        "block_ids": [
+          "b000030",
+          "b000031",
+          "b000034"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在七个设置的平均 AUROC 中，WAM-Guard 为 0.795，最佳单信号 value rise 为 0.725。",
+        "block_ids": [
+          "b000038",
+          "b000039"
+        ],
+        "benchmark": "LIBERO",
+        "task": "长程操作任务闭环失败监控",
+        "condition": "主 confirmation 分析，七个设置平均",
+        "metric": "AUROC",
+        "method": "WAM-Guard",
+        "baseline": "value rise",
+        "value": 0.795,
+        "baseline_value": 0.725,
+        "unit": null
+      },
+      {
+        "text": "在每个设置都把报警阈值校准到 10% false alarms 时，WAM-Guard 平均捕获 51% 的失败，最佳单信号 value rise 捕获 37%。",
+        "block_ids": [
+          "b000040"
+        ],
+        "benchmark": "LIBERO",
+        "task": "长程操作任务失败检测",
+        "condition": "主 confirmation 分析，10% false alarms",
+        "metric": "failures caught",
+        "method": "WAM-Guard",
+        "baseline": "value rise",
+        "value": 51,
+        "baseline_value": 37,
+        "unit": "%"
+      },
+      {
+        "text": "在只包含少步推理、缓存和低精度权重的三种高效设置上，WAM-Guard 的平均 AUROC 为 0.791，最佳单信号为 0.729。",
+        "block_ids": [
+          "b000045"
+        ],
+        "benchmark": "LIBERO",
+        "task": "高效推理设置下的失败监控",
+        "condition": "三种高效推理设置平均",
+        "metric": "AUROC",
+        "method": "WAM-Guard",
+        "baseline": "最佳单信号",
+        "value": 0.791,
+        "baseline_value": 0.729,
+        "unit": null
+      },
+      {
+        "text": "当沿用原始策略 exploration 阶段设好的阈值时，WAM-Guard 的 false alarms 为 11% 并捕获 50% 的失败；feature probe 的 false alarms 为 32% 并捕获 59% 的失败。",
+        "block_ids": [
+          "b000049"
+        ],
+        "benchmark": "LIBERO",
+        "task": "固定阈值下的失败捕获与误报",
+        "condition": "报警阈值只在原始策略上设定一次并保留",
+        "metric": "failures caught",
+        "method": "WAM-Guard",
+        "baseline": "feature probe",
+        "value": 50,
+        "baseline_value": 59,
+        "unit": "%"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 VLA 或 WAM 这类已经能输出动作、价值估计和想象未来帧的策略，可以先挖掘这些中间产物作为低成本健康信号，而不是额外训练一个大监控模型；尤其在机器人策略本身推理慢、闭环测试预算紧张时，把多个自产生信号标准化后平均，可能比单看 value 或单训 probe 更稳。",
+        "block_ids": [
+          "b000004",
+          "b000013",
+          "b000021"
+        ]
+      },
+      {
+        "text": "论文用改动前后无标签 episode 的报警率变化来检测 feature probe 是否漂移，并只对 probe 做 shift/rescale，这个思路可迁移到量化、缓存、少步采样后的策略监控；它不要求重新标注失败数据，适合部署后无法频繁重标但能收集少量 unlabeled 运行记录的场景。",
+        "block_ids": [
+          "b000026",
+          "b000009",
+          "b000076"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "只在一个策略、一个 LIBERO 任务套件和仿真环境中验证，没有真机结果。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "失败主要由第三人称相机移动产生，其他失败原因可能偏好不同信号，结论未必覆盖抓取、碰撞、语义错误等更广情况。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "漂移检查只看 probe 的报警率，会漏掉某些“报警率没变但失败捕获变差”的监控退化，并且需要改动后的无标签运行数据。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "主分析每个设置只有约 72 到 87 个仍在运行的 episode，样本较小，阈值和失败捕获估计有噪声。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "没有与完整发表系统作为基线比较，主要比较对象是单个信号，其中一个只是 SAFE 风格 probe。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "低精度权重是模拟量化，缓存是作者自己的简单实现，不一定反映生产推理系统的实际分布。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "实验只测是否发现失败，不测报警后停止机器人能否减少实际损害或恢复成功率。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000087"
+      ]
+    },
+    {
+      "text": "在 10% false alarms 下，WAM-Guard 相对 value rise 的主要样本优势区间包含 0，只有在更大的 200 起始状态次要分析中才更确定。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000040"
+      ]
+    },
+    {
+      "text": "在沿用原始阈值时，feature probe 比 WAM-Guard 捕获更多失败，但误报高很多；因此“在所有实际阈值下都胜过每个单信号”的严格目标没有被完全满足。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000049"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "论文直接研究世界动作模型策略的闭环失败监控与策略评估，属于具身基础模型、世界模型、机器人策略安全和评估相关方向；它不是新的 VLA/WAM 本体训练方法，但解决的是这类模型部署中的可靠性判断问题。",
+      "block_ids": [
+        "b000007",
+        "b000013",
+        "b000030",
+        "b000085"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出两个可迁移机制：一是把 WAM/VLA 策略已经产生的 value、想象未来帧和内部特征标准化后平均，作为低额外成本失败监控；二是用无标签前后运行的报警率变化检测 probe 漂移，并只校正 feature probe。对量化、缓存、少步推理后的基础模型策略健康监控有具体借鉴价值，但仍需在真机和更广策略族上验证。",
+      "block_ids": [
+        "b000004",
+        "b000021",
+        "b000026",
+        "b000076"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.38068",
+    "version": 1,
+    "input_sha256": "2f28bdec36d72cd9e550212e14453be91db97375c152930dfd27e468a8e3cfef"
+  },
+  "schema_version": "ohana-v61"
+}

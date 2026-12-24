@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "具身智能体",
+    "长程机器人操作",
+    "上下文管理",
+    "记忆机制",
+    "KV 缓存优化",
+    "强化学习策略"
+  ],
+  "abstract_zh": "由基础模型驱动的具身智能体已成为可泛化机器人操作的主流范式。然而，长时程操作会累积冗余的多模态上下文，导致难以承受的 token 成本、较高时延以及任务性能下降。现有面向 LLM Agent 的上下文管理方法依赖压缩，以便为开放式未来请求保留宽泛历史。相比之下，具身智能体执行固定物理任务，只需要稀疏的任务关键线索；对其进行摘要会带来不必要的时延和信息失真。为此，我们提出选择式关键信息管理（SKIM），一个为冻结具身智能体构建紧凑决策状态的自适应框架。SKIM 不是压缩完整轨迹，而是分别对视觉观测、文本计划、动作反馈和经验记忆打分，并通过累计得分覆盖率阈值选择关键记录。在免训练核心之外，一个轻量强化学习策略进一步在每一步跨任务和关键执行阶段调整这些阈值。实验表明，SKIM 在长时程仿真任务中减少 53.0% 输入 token、降低 24.4% 时延，同时将平均成功率提高 8.3 个百分点；在真实世界中，平均成功率从 58.3% 提高到 71.7%，输入 token 减少 73.0%，时延降低 55.0%，展示了高效且可扩展的长时程操作。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文处理的是冻结具身 Agent 在长程桌面操作中的上下文爆炸。多视角观测、文本计划、动作反馈和经验记忆不断累加，使每次调用基础模型的输入越来越长；结果是 token 成本上升、推理变慢，并且旧而冗余的记录会冲淡与下一步动作相关的证据，在动态场景里甚至错过动作窗口。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "作者进一步指出问题不在要不要管理历史，而在怎样管理。LLM Agent 常为开放式用户意图做摘要或压缩，需要保留宽泛历史；机器人固定任务具有近 Markovian 动力学，很多已完成子任务已经体现在当前画面中，真正需要保留的是被遮挡物体的旧位置、阶段区分、累计进度和失败教训等稀疏线索。若直接压缩，摘要本身增加延迟，还可能丢掉细粒度视觉信息；若用滑窗或固定保留条数，又会因不同模态有效时长不同而误删关键证据；若频繁改变历史位置，还会破坏前缀 KV cache。",
+        "block_ids": [
+          "b000007",
+          "b000009"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "核心思路是把上下文管理从写一份历史摘要改成为当前决策挑几条原记录。SKIM 保留当前观测完整，不动 frozen agent 内部，只在外部选择历史记录，并把它们放在稳定前缀之后，形成短而可信的决策状态。这样既减少 token，又避免摘要造成的细节丢失。",
+        "block_ids": [
+          "b000010"
+        ]
+      },
+      {
+        "text": "作者还把设计拆成三个相互咬合的点：按模态分别打分和覆盖选择，承认视觉、文本、动作、记忆的信息价值不同；用缓存感知的前缀布局，让系统指令和工具定义固定在最前，动态选择内容往后放，从而复用 KV cache；用自适应阈值或轻量策略决定每一步每种模态应覆盖多少，解决任务阶段变化时固定阈值不够用的问题。",
+        "block_ids": [
+          "b000010",
+          "b000009",
+          "b000034"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "每一步，Agent 直接拿当前观测 o_t。SKIM 维护四份历史：图像、文本计划、动作反馈、经验记忆，以及稳定前缀，里面放静态任务指令、工具定义和目标。选择模块根据当前阈值从历史中挑最小一组记录，渲染模块把稳定前缀、挑中记录和当前观测按顺序拼成上下文，再交给冻结 agent 生成动作；执行后的观测和反馈进入下一轮历史。",
+        "block_ids": [
+          "b000022",
+          "b000023",
+          "b000032"
+        ]
+      },
+      {
+        "text": "打分不是全局压一遍，而是每个通道按自身特点算。图像记录看目标相关性和新颖性：前者用嵌入相似度比较图像关联命令与任务目标，后者看它与同相机前一帧有多不一样。文本计划看目标相关性、与既有计划的不重复程度、以及是否关联重要执行结果，并用相关性门控新颖性，避免一条无关新计划仅因新就入选。动作反馈主要看命令或状态变化和失败、结果转折。记忆条目拿它与最近计划比相关性。",
+        "block_ids": [
+          "b000025",
+          "b000026",
+          "b000027",
+          "b000028"
+        ]
+      },
+      {
+        "text": "选择时，SKIM 把每个通道的记录按分数从高到低排，保留到累计分数达到阈值规定的比例为止；分数接近时偏向更新记录，阈值为一则全保留，为零或不存历史则全丢。渲染时把经验记忆放在静态前缀后、交互历史前，并去掉冗余 metadata，但保留时间顺序和工具调用与结果的配对。这样前缀不变，后面的变化不会让前缀 KV cache 失效；同时保留调用结果对应关系，避免代码或动作反馈被拆乱。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000031",
+          "b000032"
+        ]
+      },
+      {
+        "text": "SKIM-Zero 直接用预设阈值；SKIM-Adapt 则把当前历史、上一步阈值、最近选择统计编成状态向量，用轻量 MLP 输出当前步图像、文本、动作三个动态阈值，记忆阈值另行固定。策略只在 episode 结束后拿到奖励：成功时奖励一加上输入 token 和时延相对基准的裁剪收益，失败时为零；这样它不会为了省 token 而乱删关键线索。训练时冻结 agent，先预训练 critic，再用 SAC 调 actor。",
+        "block_ids": [
+          "b000034",
+          "b000036",
+          "b000037"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "训练与评估围绕同一冻结 agent 范式展开。LIBERO 仿真使用 Policy Orchestration、Agent-as-Policy、Code-as-Policy 三类 agent，在 LIBERO-PRO 的 Object、Spatial、Goal、LIBERO-10 和 RoboCasa365 的 Atomic、Composite-seen 上测；SKIM-Zero 在仿真中常用阈值 0.10，真机为 0.01，记忆阈值固定为 1.00。SKIM-Adapt 只在 LIBERO-10 Task 2 上训练一个轻量策略，用第 80 次 actor update 的阈值做 ID 和 OOD 评估；真机部分使用 Dual-Franka、YAM、AGIBOT G2 六类任务做配对评估。",
+        "block_ids": [
+          "b000041",
+          "b000042",
+          "b000052",
+          "b000049"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-10 长程仿真任务中，相对于 Full History，SKIM-Zero 平均减少 53.0% 输入 token、降低 24.4% 时延，并把平均成功率提高 8.3 个百分点。",
+        "block_ids": [
+          "b000044"
+        ],
+        "task": "长程仿真任务",
+        "benchmark": "LIBERO-10",
+        "method": "SKIM-Zero",
+        "baseline": "Full History",
+        "baseline_value": null,
+        "metric": "输入 token 节省率",
+        "unit": "%",
+        "value": 53.0,
+        "condition": "SKIM-Zero 相对于 Full History"
+      },
+      {
+        "text": "在 LIBERO-PRO 16 个 Policy Orchestration 控制配置中，SKIM-Zero 达到 87.5% 成功率，比 Sliding Window、Agent Self-Summarization 和 Full History 高 6.3 到 25.0 个百分点，并相对两种上下文基线最多省 40.8% token、省 45% 以上时延。",
+        "block_ids": [
+          "b000046"
+        ],
+        "task": "Policy Orchestration 控制配置",
+        "benchmark": "LIBERO-PRO",
+        "method": "SKIM-Zero",
+        "baseline": "Sliding Window / Agent Self-Summarization / Full History",
+        "baseline_value": null,
+        "metric": "成功率",
+        "unit": "%",
+        "value": 87.5,
+        "condition": "16 个控制配置，Policy Orchestration"
+      },
+      {
+        "text": "在 Dual-Franka、YAM、AGIBOT G2 三类真机平台的六个长程任务配对评估中，SKIM-Zero 将平均成功率从 58.3% 提升到 71.7%，同时平均减少 73.0% 输入 token、降低 55.0% 时延；Arrange Objects Hard 的平均输入 token 从 18.54 百万降到 4.33 百万。",
+        "block_ids": [
+          "b000049"
+        ],
+        "task": "六个真机长程任务",
+        "benchmark": "Dual-Franka / YAM / AGIBOT G2",
+        "method": "SKIM-Zero",
+        "baseline": "Full History",
+        "baseline_value": 58.3,
+        "metric": "平均成功率",
+        "unit": "%",
+        "value": 71.7,
+        "condition": "真机配对评估"
+      },
+      {
+        "text": "SKIM-Adapt 在 LIBERO-10 九个未见任务上得到 62.96% 成功率、255.54k 输入 token 和 241.91s 时延，低于两个预设阈值版本的时延，也相对 rho_high 少 11.3% token；但 OOD 成功率略低于 rho_high 的 66.67%。",
+        "block_ids": [
+          "b000054",
+          "b000055"
+        ],
+        "task": "九个 unseen tasks",
+        "benchmark": "LIBERO-10",
+        "method": "SKIM-Adapt",
+        "baseline": "SKIM-Zero rho_high",
+        "baseline_value": 66.67,
+        "metric": "成功率",
+        "unit": "%",
+        "value": 62.96,
+        "condition": "OOD 评估"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "SKIM 的按模态覆盖选择可以迁移到 VLA 或 WAM 的长程策略记忆里。视觉帧、语言子目标、动作反馈在世界模型里冗余速度不同，若都用同一压缩率会误伤关键帧；按通道算相关性、新颖性、状态变化，再保留到累计分数覆盖阈值，能让策略只带真正会改变下一步动作的证据。",
+        "block_ids": [
+          "b000025",
+          "b000030"
+        ]
+      },
+      {
+        "text": "它的缓存感知前缀布局对机器人 Agent、工具调用和代码生成 Agent 也有直接借鉴：把稳定系统提示、工具 schema、任务目标钉在 token 前缀，把动态检索、记忆和动作结果放后面，既减少重复 prefill，又保留调用结果配对，避免代码执行历史断裂。",
+        "block_ids": [
+          "b000031",
+          "b000032"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者说明当前评估假设固定任务目标和桌面平台，中途目标变化以及更宽 embodiment 尚未验证。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000060"
+      ]
+    },
+    {
+      "text": "SKIM-Adapt 只在 LIBERO-10 Task 2 上训练，并在九个未见任务上评估；其 OOD 成功率 62.96% 低于 rho_high 的 66.67%，说明学习到的阈值泛化仍有边界。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000054",
+        "b000055"
+      ]
+    },
+    {
+      "text": "方法依赖近 Markovian、固定桌面任务目标的前提；真机实验集中在 Dual-Franka、YAM、AGIBOT G2 的桌面操作，跨 embodiment、非桌面或中途目标变化的证据仍不足。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000009",
+        "b000049"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文主要研究长程机器人操作中具身 Agent 的多模态上下文爆炸与决策状态构建，属于具身基础模型和 Agent 系统的核心问题，不是纯控制、硬件或自动驾驶。",
+      "block_ids": [
+        "b000003",
+        "b000006",
+        "b000010"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "按模态覆盖选择、缓存感知前缀、成功门控 RL 阈值调整三个机制可迁移到 VLA 或 WAM 长程记忆、工具型 Agent 上下文压缩和 KV cache 管理，但论文只在固定桌面任务和部分仿真、真机中验证。",
+      "block_ids": [
+        "b000010",
+        "b000032",
+        "b000034",
+        "b000060"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.39037",
+    "version": 1,
+    "input_sha256": "5fe6be58c12a2fe7b74ff85320f5d0ccbc189015ef6c0e210e595c1913e1268f"
+  },
+  "schema_version": "ohana-v61"
+}
