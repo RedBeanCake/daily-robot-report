@@ -15403,5 +15403,117 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "5e2b0ab3b697e27a467afa69328a1c4e5d68902e6e9ecbf5ddfba8b92a616b0a": {
+    "title_zh": "FuseSpec：在统一模型中并行执行草稿与验证以实现高效自推测解码",
+    "research_question": "现有推测解码依赖轻量级辅助草稿器，其容量限制导致提议质量低、接受长度短，且在长上下文场景下泛化能力差。虽然使用目标模型自身进行草稿可提升质量并实现单次前向传播中的验证与草稿融合，但现有方法若穷举所有可能的前缀以准备下一轮草稿，会产生O(B²)的计算开销和内存浪费。本文旨在解决如何在保持精确验证的同时，通过选择性地在单次前向传播中并行生成高质量草稿，来平衡计算成本与解码效率的问题。",
+    "core_idea": "FuseSpec 利用冻结的目标模型骨干网络，通过添加一个轻量级的 LoRA 适配器使其具备并行草稿能力。核心创新在于“融合选择性下一轮草稿”机制：作者观察到草稿阶段产生的特征（如置信度）能预测目标模型的接受长度，因此引入一个微验证器（micro-verifier）复用这些特征来估计 token 级接受概率。基于此估计，系统仅从少数最可能被接受的前缀中选择 M 个候选位置，在同一前向传播中与当前提议的精确验证并行处理。结构化注意力掩码确保验证行保持因果性且禁用适配器，而草稿行启用适配器并进行块内双向注意力。这种设计将计算复杂度从 O(B²) 降至 O(MB)，既保留了目标分布的精确性，又显著提升了长上下文下的解码吞吐量。",
+    "body_sha256": "2f87d174ab6c8c424c37a69839b506dea6d5f8f796c579a824c3a93bc346fba9",
+    "checksum": "c7567d466b689832e8d9a64e049b3acafe1e03c19a043e8c8f02532445679465",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 26293,
+      "output_tokens": 322,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "32e0d86692a83062b53292601644091d4ce44733b89a12167382af69e9099e0d": {
+    "title_zh": "CompSteer：通过时空交互图实现可控视频合成",
+    "research_question": "视频合成旨在无缝融合不同条件下拍摄的前景（FG）与背景（BG），需建模双向光度交互。现有通用编辑模型常意外改变无关背景，而专用合成模型仅隐式学习或全局调整前景光照，缺乏对交互强度的显式控制及局部微调能力。本文旨在解决如何同时准确建模并允许用户细粒度控制FG-BG双向光照、阴影及反射等交互效果的问题。",
+    "core_idea": "提出统一框架CompSteer，核心引入连续值时空交互图（SIM），量化粗糙合成结果中每个像素和帧所需的改变幅度。训练阶段，利用从真实视频构造的双向配对数据，将SIM作为辅助监督信号，引导DiT模型明确识别交互区域及其强度变化，从而在保留无关内容的前提下生成时序一致的合成结果。推理阶段，SIM输出作为编辑接口，用户可通过画笔局部增强或减弱交互强度；轻量级SIM编辑器基于当前预测SIM与用户编辑后SIM的差异，在特征空间进行门控残差更新，实现无需重新采样即可精确调控局部光影效果。此外，构建了无真值的VLM评估基准以验证交互质量。",
+    "body_sha256": "8ab373d34f2d257b701c3a7673d48cbfa186de45a508514b3e9c0a6b12a8df1c",
+    "checksum": "51ec9e25a6ab274619a5f6455e39be412b277f5b6e33f965492a7237b8ddcdfa",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11253,
+      "output_tokens": 267,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ecb56cdba7daa455a501bd8d7be283217bf2f4d37943afe641948401143eb30a": {
+    "title_zh": "决策助手",
+    "research_question": "随着AI代理执行速度加快，瓶颈转向了“决定做什么”的能力。现有模型难以直接预测自由形式行动的后果，因为真实世界决策往往昂贵、不可逆且结果验证滞后，无法使用端到端奖励训练。此外，长文本预测缺乏客观的自动评分标准。本文旨在解决如何训练语言模型以自然语言准确预测任意行动的后果，并建立一种基于真实结果的可扩展监督信号，从而辅助人类进行更明智的决策。",
+    "core_idea": "作者提出通过强化学习训练模型预测行动后果，核心创新在于设计了Reader Outcome Rewards (ROR) 评估机制。首先，从网络收集个人、公共和科学领域的历史决策数据，构造开放式问题要求模型生成包含不确定性表达的长文本预测。由于长文本难以直接验证，引入一个独立的reader model，利用该预测来回答预先设定的、可验证的下游多项选择题（MCQs）。以这些MCQs的Brier skill score作为奖励信号反馈给主模型进行RL训练。同时，加入写作质量惩罚项以确保输出清晰简洁。这种方法将模糊的长文本生成转化为基于真实结果的校准预测任务，使模型在大幅降低成本的同时，超越了Claude Opus 5.5等前沿模型在预测后果方面的表现。",
+    "body_sha256": "2ffd60c73674b4cb4f75b79dde67a73d5647723020fd35b7d7af1d09c266496e",
+    "checksum": "bf5962ae727f2c5d51d92d5289742fadc864565d88fbc191efc6c1982a2233d4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9905,
+      "output_tokens": 280,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c93b7139eeac4e40c2a4f6eee7af21392be091ffbd08a18f8243d136a775744c": {
+    "title_zh": "Unimodular二次引力中的（多）场暴胀与再加热",
+    "research_question": "现有研究在解释宇宙学常数及暴胀后 reheating 机制时面临挑战。在非 unimodular quadratic gravity 中，存在额外的 isocurvature 模式且在超视界极限下出现发散；而在之前的 unimodular 模型中，reheating 依赖引入数万个轻标量场，导致理论复杂且需精细调节。本文旨在建立包含一般物质场的非微扰、背景无关的 unimodular quadratic gravity 完整定义，解决上述扰动发散问题，并探索利用引力本身产生的 scalaron 实现高效 reheating 的新机制。",
+    "core_idea": "作者首先在路径积分框架下，通过插入泛函 Dirac delta 函数施加 unimodular 条件，实现了从 Jordan frame 到 Einstein frame 的严格转换，显式化 scalaron 并消除非最小耦合。在此框架下分析暴胀扰动，发现 unimodular 约束强制 $\frac{\text{scalaron perturbation}}{\bar{\text{scalaron}}} \to 0$ 和 $\text{Newtonian potential} \to 0$ 在超视界极限下成立，从而抑制了源自 $W^2$ 项的额外 isocurvature 模式并消除了发散。针对 reheating，提出“scalaron-assisted minimally coupled inflation”方案：让 inflaton 主要沿 pseudo-Nambu-Goldstone boson (PNGB) 方向演化，但保留极小的 scalaron 分量。虽然该分量不影响暴胀观测值，但其振荡通过 anomalous dilatation current 与标准模型粒子耦合，无需引入大量额外轻标量即可将能量转移至可见物质，完成 reheating。",
+    "body_sha256": "394d7de56fa9e713d2bb5a5a849b6786d296447471e0ed9295bc4c2ce7a9af56",
+    "checksum": "7d40ee77df2945d08caa6671963c4bf51dc9e015d3f501dfc3f851a166cb7bbf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13222,
+      "output_tokens": 388,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "384f3976d46598648cbe89ab1e278e2025cd6a62253dcecf077d8183c11f170c": {
+    "title_zh": "AI时代的大规模协作数学：开放社区作为通往前沿的路径",
+    "research_question": "当前AI辅助证明多由实验室或专家主导，传统协作需专家撰写与校验。本文探讨在人人可参与、机器自动验证的开放社区中，大众如何借助各自使用的AI系统协同解决未解数学难题，并突破个体能力限制以推进数学前沿。",
+    "core_idea": "作者构建名为Our Goldbach的开放社区，确立三项原则：任何人可用自带AI系统参与；Proof Checker独立决定证明接受与否；所有结果存入公共库供后续引用。成员选择任务，用AI生成Lean代码提交，经编译和回放验证后入库。这种机制使陌生人的贡献能无缝拼接，例如Corrádi–Kátai猜想由一人规划路线、七人分工证明引理，基于公开GRH形式化证明完成。社区在27天内1282个账号参与，证明了多项长期未决猜想及改进已知界限，显示开放协作结合AI能高效汇聚分散智力达成前沿成果。",
+    "body_sha256": "6713f4c04b319e717d95b3071931fc7aff1c96356b97475b837ec9d226012ad6",
+    "checksum": "2b56366f12ed5da7191119fa35dfe7eef7ce6e4a73e3fd125b781db642d33db6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13173,
+      "output_tokens": 236,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fe538cf6d051950b6ed8b7bb3d7bf12818077f95ff7c9bd0e0ddb5ddae1ab860": {
+    "title_zh": "通过信息投影实现保持多样性的RLVR",
+    "research_question": "在基于可验证奖励的强化学习（RLVR）中，GRPO等算法虽能提升推理准确率，但往往导致模型输出分布过度锐化。当多个不同回答均正确时，verifier给予相同奖励，但训练过程会放大这些正确回答间的概率差异，抑制替代解，降低Pass@k多样性。本文旨在解决如何在提升期望奖励的同时，避免对同等正确响应的不必要集中，从而保留基础模型的响应多样性。",
+    "core_idea": "作者提出将RLVR视为从基础策略到目标奖励水平策略的信息投影问题，以与基础策略的散度作为多样性损失的代理。针对GRPO无法实现KL信息投影（即在固定准确率下最小化散度）的理论缺陷，提出了β-Bregman Policy Optimization (βBPO)。该方法利用β-Bregman散度的几何特性推导自然梯度更新规则，通过引入基于表示的加权机制，平衡不同正确响应的更新幅度，抵消“富者愈富”效应。理论上证明该投影流在每个达到的奖励水平上都能最小化与基础策略的散度。实验在Hyper-grid和数学推理任务上验证了βBPO能在维持高Pass@1的同时显著提升大采样预算下的Pass@k，并达到散度-准确率的帕累托前沿。",
+    "body_sha256": "af1f52500778af1dc5c9cd96f9811cb94c4f1930244ffaa600efd97b8f5066a7",
+    "checksum": "fc0844c884d9864879c134e2eb0fddc39e31011d0a24fdb10a8e8bb606650e33",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14682,
+      "output_tokens": 296,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b2706c42b94c626037c2b120f01ac23026a123cfbb22424188293ce67335918a": {
+    "title_zh": "Gemini 4 在医学领域的综合能力",
+    "research_question": "随着医疗AI从研究试点进入临床常规使用，现有评估多依赖静态文本基准，难以反映真实工作流中的信息检索、多模态推理及软件操作能力。本文旨在解决缺乏统一证据来衡量通用前沿模型在无定制微调下执行端到端临床工作流的可靠性、成本-准确性缩放关系以及安全性的问题。",
+    "core_idea": "作者构建了包含12个基准套件（共11,359个任务）的系统性评估框架，涵盖交互式软件代理、长电子健康记录综合、多模态问诊及实时软件环境操作。在不进行任务特定微调的前提下，对四个 Gemini 4 变体及外部模型 Claude Opus 5.5 和 GPT-6 Astra 在三种推理努力水平下进行对比。核心思路是通过受控基准测试验证模型在复杂工作流中的表现，并结合六个真实世界合作伙伴案例研究（如基因组学发现、EHR审查、药物设计），检验模型在嘈杂输入下的鲁棒性及安全性。此外，引入多智能体验证与代码执行机制，评估其提升咨询准确性的潜力，从而界定 Gemini 4 在成本-准确性前沿上的位置及其在真实临床场景中的适用性与风险。",
+    "body_sha256": "6d5c81f2ba516f304ffa05cde1d62f0b50dad61a1ed6abf842703c64a4e2070c",
+    "checksum": "fc39ecc0d9f5771b7b0b6bcafc0d90e135b4c4b335c1b408ee12b881e25bd000",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 26618,
+      "output_tokens": 280,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fc3df013a686a7498fb45747b5d4532027f6f09b22db2b07efcf4e62e1f90a9a": {
+    "title_zh": "基于扩散生成模型的加速大气数据同化",
+    "research_question": "在混合集合-变分数据同化中，估算流依赖的背景误差协方差需要运行大量数值天气预报模型积分，计算成本高昂且难以实时处理。本文旨在利用扩散生成模型替代传统物理模型，快速生成高分辨率的大气状态集合，从而低成本地构建用于数据同化的流依赖背景协方差，解决大规模集合预报在计算效率上的瓶颈。",
+    "core_idea": "作者训练了一个基于GEOS-IT数据的潜在扩散模型，专门学习从分析场到6小时后背景场的映射，以直接模拟NWP的预报步骤。该流程首先通过确定性编码器将高分辨率状态压缩至低维空间，在此空间内利用GenCast风格的架构进行条件扩散采样生成集合，最后通过解码器结合初始状态恢复全分辨率背景预测。这种方法避免了昂贵的物理积分，使得在合成观测实验中能快速构建480成员的集合协方差，并验证了其在极端天气事件及多日循环同化中生成合理分析增量的能力。",
+    "body_sha256": "9228f5fb6ed077c33ead7f3812de9fbd6f736d5970e6c6ef645f05fddf24eb90",
+    "checksum": "48f7d95073a1186169c918ea04f524c932e00967a17ec877674c0208b27f1cc8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20596,
+      "output_tokens": 234,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
