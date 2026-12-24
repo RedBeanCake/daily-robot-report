@@ -11,6 +11,9 @@ from .cache import opened, revision
 from .facets import features, ROUTES, TOPICS
 from .memory import digest, encoded, extract, load, read, text
 from .relations import candidates, compare, select
+from .discovery import discover
+from .history import periods
+from .synthesis import generate
 
 
 def annotations(book, papers):
@@ -57,18 +60,24 @@ def topics_for(facts, papers, book, notes):
     return topics
 
 
-def weekly(days, papers, pairs, facts, retrieve):
+def rolling(days):
+    end = date.fromisoformat(days[-1])
+    for _ in range(4):
+        if end.isoformat() < days[0]:
+            break
+        yield (end - timedelta(days=6)).isoformat(), end.isoformat()
+        end -= timedelta(days=7)
+
+
+def weekly(days, papers, pairs, facts, retrieve, analyses=(), *, fixed=False):
     """A retrospective by announcement, never a replay of ratings or historical knowledge."""
     if not days:
         return []
-    end = date.fromisoformat(days[-1])
     weeks = []
-    while end.isoformat() >= days[0] and len(weeks) < 4:
-        start = (end - timedelta(days=6)).isoformat()
-        stop = end.isoformat()
+    for start, stop in periods(days) if fixed else rolling(days):
         coverage = sum(start <= d <= stop for d in days)
         current = {k for k, p in papers.items() if p.eligible and start <= p.date <= stop}
-        if weeks and coverage < 2:
+        if weeks and coverage < 2 and not fixed:
             break
         items, seen = [], set()
         for pair in pairs:
@@ -79,6 +88,14 @@ def weekly(days, papers, pairs, facts, retrieve):
             items.append(dict(a=a, b=b, title=pair['title'], change=pair['difference'],
                               caution=pair['caution'], followup=pair['followup']))
             seen.update((a, b))
+        for pair in reversed(analyses):
+            a, b = pair['a'], pair['b']
+            if (a not in current or not papers[b].eligible or papers[b].date > papers[a].date
+                    or a in seen or b in seen):
+                continue
+            items.append(dict(a=a, b=b, title=pair['title'], change=pair['difference'],
+                              caution=pair['caution'], followup=pair['followup'], analysis=pair))
+            seen.update((a,b))
         # Provide new, evidence-linked reading leads when editorial coverage is sparse.
         # Restrict even the candidate frequencies and competing neighbors to the cutoff.
         eligible = {k: facts[k] for k, p in papers.items() if p.eligible and p.date <= stop}
@@ -102,11 +119,11 @@ def weekly(days, papers, pairs, facts, retrieve):
                 seen.update((a, b))
                 used.add(route)
                 break
-        caption = (f'按公告日回看，7 天内有 {coverage} 个公告日，{len(current)} 篇符合时间条件。'
+        label = ('自然周 · 截至当前公告' if date.fromisoformat(stop).weekday() != 6 else '自然周') if fixed else '滚动七日'
+        caption = (f'{label} · 按公告日回看，有 {coverage} 个公告日，{len(current)} 篇符合时间条件。'
                    '仅选公告当天采集的主库初版，排除仍标记为回填的记录。精读与报告取自当前版本。'
                    '覆盖与筛选存在差异，无法判断领域热度。')
         weeks.append(dict(start=start, end=stop, coverage=caption, items=items if coverage >= 2 else []))
-        end -= timedelta(days=7)
     return weeks
 
 
@@ -140,7 +157,10 @@ def project(site, root, out, cache):
     book = read(root, 'research_insights/reading.json')
     notes, pairs = annotations(book, papers)
     topics = topics_for(facts, papers, book, notes)
-    weeks = weekly(days, papers, pairs, facts, retrieve)
+    analyses = generate(papers, facts, details, pairs, cache)
+    weeks = weekly(days, papers, pairs, facts, retrieve, analyses)
+    calendar = weekly(days, papers, pairs, facts, retrieve, analyses, fixed=True)
+    discovery = discover(papers, facts)
     shards = defaultdict(dict)
     summaries = {}
     for pid, p in papers.items():
@@ -167,9 +187,9 @@ def project(site, root, out, cache):
         for pid in group:
             summaries[pid]['shard'] = filename
     index = dict(schema=1, asOf=days[-1] if days else '', papers=summaries, topics=topics,
-                 comparisons=pairs, weeks=weeks)
+                 comparisons=pairs, weeks=weeks, analyses=analyses, calendar=calendar, discovery=discovery)
     (out / 'index.json').write_bytes(encoded(index))
-    return dict(papers=len(papers), eligible=sum(p.eligible for p in papers.values()), notes=len(notes),
+    return dict(papers=len(papers), analyses=len(analyses), discovery=len(discovery), eligible=sum(p.eligible for p in papers.values()), notes=len(notes),
                 topics=len(topics), links=sum(map(len, links.values())) // 2,
                 levels=dict(Counter(p.level for p in papers.values())), **cache.stats)
 

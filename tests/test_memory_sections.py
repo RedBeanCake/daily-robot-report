@@ -36,6 +36,17 @@ class MemoryTests(TestCase):
         self.assertEqual([r['role'] for r in groups['limitations']], ['作者说明', '报告分析'])
         self.assertEqual(groups['training'][0]['role'], '未核实')
 
+    def test_narrative_result_does_not_create_an_empty_experiment(self):
+        body = '''#### 实验结果
+- 分组结果只见原文叙述。
+<summary>原文证据（编号仅供定位）</summary>
+- 实验结果 1 · b000008'''
+        fields = [dict(text='分组结果只见原文叙述。', blocks=['b000008'], fields={})]
+        groups, _ = sections(body, results=fields)
+        row = groups['evaluation'][0]
+        self.assertEqual(row['text'], fields[0]['text'])
+        self.assertNotIn('experiment', row)
+
     def test_editorial_numbers_and_scoped_limitations(self):
         md = """**Methods**
 - more than one

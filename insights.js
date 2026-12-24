@@ -178,6 +178,43 @@ function pairList(container, pairs) {
     container.append(el('div', 'pair', pairTitle(item), el('p', '', item.difference), compare(item.a, item.b, '查看证据与实验条件 →')));
   }
 }
+function showDiscovery() {
+  heading('研究专题','待核查的新方向');
+  content.append(el('p','lede','从现有路线之外的论文中查找重复短语。每组列出三篇作者摘要原句。它们可能共用方法，也可能只共用场景。'));
+  if (!data.discovery.length) content.append(note('当前没有足够的跨论文证据。'));
+  for (const item of data.discovery) {
+    const group = section(item.id, item.title);
+    group.append(el('p','',item.reason));
+    for (const example of item.examples) {
+      const p = papers.get(example.id);
+      group.append(el('div','pair',paperLink(p),el('blockquote','',example.quote),
+        external('作者摘要 · ' + pid(p), 'https://arxiv.org/abs/' + pid(p))));
+    }
+  }
+}
+function showAutomatic() {
+  heading('论文对读','自动技术对照');
+  content.append(el('p','lede','根据已有 L2 方法段和实验条件选择候选。仅对照报告中出现的机制，不代表另一篇没有采用，也不能推断技术继承。'));
+  if (!data.analyses.length) content.append(note('目前没有同时具备方法和实验依据的对照。'));
+  pairList(content, data.analyses.slice().reverse());
+}
+function automaticEvidence(item) {
+  const source = el('div','independent');
+  for (const [i,side] of item.evidence.entries()) {
+    const p = papers.get(i ? item.b : item.a);
+    const test = side.protocol;
+    const citation = '报告 · 方法 ' + side.method.number + '，结果 ' + side.test;
+    const row = el('div','',el('strong','',(i ? 'B · ' : 'A · ') + side.method.label),
+      el('blockquote','',side.method.quote),
+      el('p','',el('b','','评测条件　'),test['基准'] + ' · ' + test['指标'] + ' · ' + test['比较条件']),
+      side.result && el('details','more',el('summary','','查看实验结果 · ' + (side.partial ? '部分报告转述' : '报告转述')),
+        el('p','',side.result)),
+      el('div','meta',paperLink(p,pid(p)),link(citation,p.reader)));
+    source.append(row);
+  }
+  return source;
+}
+
 function showPairs() {
   heading('论文对读', '精读对照');
   content.append(el('p', 'lede', '按研究问题与技术差异选读。也可以从', visit('全部论文', {q:''}), ' 中选择任意两篇。'));
@@ -188,12 +225,14 @@ function showTopic(topic) {
   heading('研究专题', topic.title);
   const routes = topic.routes.filter(r => r.ids.some(id => papers.has(id)));
   const pairs = data.comparisons.filter(item => touches(item,topic.id));
+  const automatic = data.analyses.filter(item => touches(item,topic.id)).reverse();
   const example = pairs.find(x => [x.a,x.b].every(id => papers.get(id).topics.includes(topic.id)));
   const reading = topic.reading.filter(x => papers.has(x.id));
   const links = el('div', 'shortcuts');
   if (routes.length) links.append(link('路线对照', '#routes'));
   if (reading.length) links.append(link('阅读顺序', '#reading'));
   if (pairs.length) links.append(link('精读对照', '#pairs'));
+  if (automatic.length) links.append(link('自动对照', '#auto'));
   const week = data.weeks.find(w => w.items.some(item => touches(item,topic.id)));
   if (week) links.append(visit('近期进展 →', {week:week.end, topic:topic.id}));
   content.append(el('p', 'question', topic.question), el('p', 'lede', topic.description), links);
@@ -231,22 +270,24 @@ function showTopic(topic) {
     for (const {id,why} of reading) list.append(el('li', '', paperLink(papers.get(id)), el('p', '', why)));
     section('reading', '建议阅读顺序').append(list);
   }
+  if (automatic.length) pairList(section('auto','自动技术对照 · 据 L2 报告'),automatic);
   if (pairs.length) pairList(section('pairs', '精读对照'), pairs);
 }
 function touches(pair,id) {
   return [pair.a,pair.b].some(k => papers.get(k).topics.includes(id));
 }
-function showWeek(week, topic) {
+function showWeek(week, topic, fixed = false) {
+  const period = fixed ? {calendar:week.start} : {week:week.end};
   heading('每周进展', '每周进展');
   content.append(el('time', 'period', week.start + ' 至 ' + week.end), el('p', 'coverage', week.coverage));
   if (!week.items.length) {
     content.append(note('本期缺少足够的论文依据，暂不作变化判断。'));
     return;
   }
-  const filters = el('nav', 'weekly-filters', visit('全部', {week:week.end}));
+  const filters = el('nav', 'weekly-filters', visit('全部', period));
   filters.setAttribute('aria-label','按专题筛选进展，任一篇匹配即可');
   for (const t of topics.values()) {
-    if (week.items.some(item => touches(item,t.id))) filters.append(visit(t.title, {week:week.end, topic:t.id}));
+    if (week.items.some(item => touches(item,t.id))) filters.append(visit(t.title, {...period, topic:t.id}));
   }
   for (const a of filters.children) {
     if (new URL(a.href).searchParams.get('topic') === topic) a.setAttribute('aria-current', 'page');
@@ -259,7 +300,7 @@ function showWeek(week, topic) {
     const a = papers.get(item.a), b = papers.get(item.b);
     const curated = data.comparisons.some(x => x.a === a.id && x.b === b.id);
     const article = el('div', 'change', el('h2', '', item.title));
-    const kind = curated ? '技术差异' : '系统建议';
+    const kind = curated ? '技术差异' : item.analysis ? '自动对照 · L2' : '系统建议';
     article.append(el('p', '', el('b', '', kind + '　'), item.change));
     for (const p of [a,b]) {
       const when = p.date < week.start ? '此前' : '本期';
@@ -268,6 +309,7 @@ function showWeek(week, topic) {
     }
     const next = el('details', 'more', el('summary', '', '验证边界与追踪问题'));
     if (item.caution) next.append(el('p', '', item.caution));
+    if (item.analysis) next.append(automaticEvidence(item.analysis));
     if (item.evidence) {
       for (const [i,sentence] of item.evidence.entries()) {
         next.append(el('strong', '', i === 0 ? '本期摘要原句' : '此前摘要原句'), el('blockquote', '', sentence));
@@ -413,6 +455,8 @@ async function showPaper(p, turn) {
   const related = (d?.relations || []).filter(r => papers.has(r.id));
   const matches = data.comparisons.filter(x => [x.a,x.b].includes(p.id));
   if (matches.length) pairList(section('pairs', '精读对照'), matches);
+  const extra = data.analyses.filter(x => [x.a,x.b].includes(p.id));
+  if (extra.length) pairList(section('auto','自动技术对照 · 据 L2 报告'),extra);
   evidence([[p,d]]);
   const box = section('links', '关联线索');
   if (!related.length) box.append(note('暂无依据充分的自动关联，可从同一专题继续查找。'));
@@ -428,7 +472,10 @@ async function showPaper(p, turn) {
   }
 }
 async function showCompare(a,b,turn) {
-  const pair = data.comparisons.find(x => x.a === a.id && x.b === b.id || x.a === b.id && x.b === a.id);
+  const matching = x => x.a === a.id && x.b === b.id || x.a === b.id && x.b === a.id;
+  const automatic = data.analyses.find(matching);
+  const pair = data.comparisons.find(matching) || automatic;
+  if (automatic) activate({auto:''});
   // Preserve the authored left/right order when opening a curated comparison in reverse.
   if (pair && pair.b === a.id) [a,b] = [b,a];
   heading('论文对读', pair?.title || '论文对照');
@@ -448,7 +495,8 @@ async function showCompare(a,b,turn) {
   const block = el('div', 'analysis');
   if (pair) {
     const lines = [['共同问题',pair.common],['技术差异',pair.difference],['比较边界',pair.caution],['建议验证',pair.followup]];
-    block.append(el('strong', '', '对读分析'));
+    block.append(el('strong', '', automatic ? '自动技术对照 · L2 报告摘录' : '对读分析'));
+    if (automatic) block.append(automaticEvidence(automatic));
     for (const [label,text] of lines) if (text) block.append(el('p', '', el('b', '', label), text));
   } else if (rel) {
     block.append(el('strong', '', '系统关联 · ' + rel.kind), el('p', '', rel.reason));
@@ -502,8 +550,10 @@ function navigation() {
     jump.append(group);
   }
   addGroup('研究专题', data.topics.map(t => [t.title,{topic:t.id}]));
-  addGroup('每周进展', data.weeks.map(w => [w.start.slice(5) + ' — ' + w.end.slice(5), {week:w.end}]));
-  addGroup('论文对读', [['精读对照',{pairs:''}], ['全部论文',{q:''}]]);
+  if (data.discovery.length) addGroup('专题发现', [['待核查的新方向',{discover:''}]]);
+  addGroup('自然周', data.calendar.map(w => [w.start.slice(5) + ' — ' + w.end.slice(5), {calendar:w.start}]));
+  addGroup('滚动七日', data.weeks.map(w => [w.start.slice(5) + ' — ' + w.end.slice(5), {week:w.end}]));
+  addGroup('论文对读', [['精读对照',{pairs:''}], ['自动技术对照',{auto:''}], ['全部论文',{q:''}]]);
   $('#sections').append(el('footer', '', el('strong', '', '阅读提示'),
     el('div', '', '路线与关联是系统分析。核对实验条件时，请查看论文页中的原文与报告。')));
   jump.disabled = false;
@@ -551,6 +601,17 @@ async function render() {
     const base = papers.get(get('with'));
     if (get('with') && !base) unavailable();
     else showResults(get('q'),base);
+  } else if (params.has('calendar')) {
+    activate({calendar:get('calendar')});
+    const week = data.calendar.find(w => w.start === get('calendar'));
+    if (week) showWeek(week,get('topic'),true);
+    else unavailable();
+  } else if (params.has('discover')) {
+    activate({discover:''});
+    showDiscovery();
+  } else if (params.has('auto')) {
+    activate({auto:''});
+    showAutomatic();
   } else if (params.has('week')) {
     activate({week:get('week')});
     const week = data.weeks.find(w => w.end === get('week'));
@@ -628,7 +689,10 @@ async function init() {
   }
   const valid = item => papers.has(item.a) && papers.has(item.b);
   data.comparisons = data.comparisons.filter(valid);
-  for (const w of data.weeks) w.items = w.items.filter(valid);
+  data.calendar ||= [];
+  data.analyses = (data.analyses || []).filter(valid);
+  data.discovery = (data.discovery || []).filter(t => t.examples.every(e => papers.has(e.id)));
+  for (const w of data.weeks.concat(data.calendar)) w.items = w.items.filter(valid);
   if (data.asOf) $('#update').textContent = '索引截至 ' + data.asOf;
   navigation();
   interact();

@@ -184,6 +184,18 @@ def check():
     expect("document.querySelector('#content .notice') && !document.querySelector('.record')")
     layout("missing-version")
     print("Week, history, search, refresh, and reading round trip passed", flush=True)
+    view.load_uri(urljoin(view.get_uri(), "?compare=2612.24836,2612.20826&v=1,1"))
+    expect("document.querySelector('.independent')?.innerText.includes('native KV')")
+    click(".independent summary")
+    expect("document.querySelector('.independent details[open] p')")
+    sweep("automatic")
+    view.load_uri(urljoin(view.get_uri(), "?discover="))
+    expect("document.querySelectorAll('.section blockquote').length===18")
+    layout("discover")
+    view.load_uri(urljoin(view.get_uri(), "?calendar=2026-12-21"))
+    expect("document.querySelector('.coverage')?.innerText.includes('414')")
+    layout("calendar")
+    print("Evidence, discovery and calendar passed", flush=True)
 
 
 def finished(resource):

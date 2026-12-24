@@ -109,7 +109,7 @@ def sections(body, paper_key='', results=()):
                 item['experiment'] = matrix[n]
             elif heading == '实验结果' and n <= len(results):
                 source = results[n-1]
-                if blocks and source['blocks'] == blocks and source['text'] == value:
+                if blocks and source['blocks'] == blocks and source['text'] == value and source['fields']:
                     item['experiment'] = source['fields']
         entries[kind].append(item)
     used = {b for group in entries.values() for entry in group for b in entry['blocks']}
