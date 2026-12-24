@@ -1,0 +1,362 @@
+[
+  {
+    "a": "2612.12528v2",
+    "b": "2612.17052v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "世界动作模型面对视觉分布变化时，怎样判断泛化取决于视频表征，还是动作分支对表征的读取方式？",
+    "reason": "少步推理研究也发现视频到动作的条件错配，但实验改变的是去噪步数与校准。它不比较视觉域改变时状态表征的选择及其泛化。",
+    "evidence": {
+      "2612.12528v2": "arXiv HTML §2.1、3.3、4.2，摘要原文“Feature Forcing”",
+      "2612.17052v1": "arXiv HTML §5.1–5.3，摘要原文“video-to-action conditioning mismatch”"
+    }
+  },
+  {
+    "a": "2612.12528v2",
+    "b": "2612.18040v2",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "世界动作模型面对视觉分布变化时，怎样判断泛化取决于视频表征，还是动作分支对表征的读取方式？",
+    "reason": "稳定视觉词元的研究把时间不一致定位到离散编码，并观察后续预测和控制表现。它给出诊断表征的办法，控制环节用的是模型预测控制，未检验联合动作分支。",
+    "evidence": {
+      "2612.12528v2": "arXiv HTML §2.1、3.3、4.2，摘要原文“Feature Forcing”",
+      "2612.18040v2": "arXiv HTML Stable Tokenization with Mode Separation、Autoregressive Video Prediction，摘要原文“temporally stable visual tokens”"
+    }
+  },
+  {
+    "a": "2612.12528v2",
+    "b": "2612.21654v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "世界动作模型面对视觉分布变化时，怎样判断泛化取决于视频表征，还是动作分支对表征的读取方式？",
+    "reason": "VR4WAM 固定架构后比较视觉状态和辅助监督，WAMU 分别探测视频中可读的信息以及动作分支的耦合方式。两种对照共同检验表征质量能否解释分布外表现。",
+    "evidence": {
+      "2612.12528v2": "arXiv HTML §2.1、3.3、4.2，摘要原文“Feature Forcing”",
+      "2612.21654v1": "arXiv HTML §4.1–4.2、5.2，摘要原文“video-action coupling”"
+    }
+  },
+  {
+    "a": "2612.14078v1",
+    "b": "2612.30283v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "面对外观相似的不同操作阶段，怎样让历史视觉细节和任务进度共同决定下一动作？",
+    "reason": "GPS-VLA 并用感知历史和符号记录，CrossMemVLA 让进度查询选取视觉锚点，再以锚点更新事件判断。可直接比较两条记忆通路怎样进入动作生成。",
+    "evidence": {
+      "2612.14078v1": "arXiv HTML §3.2–3.4，摘要原文“structured task-state representation”",
+      "2612.30283v1": "arXiv HTML §III-A–C，摘要原文“multi-horizon future event prediction”"
+    }
+  },
+  {
+    "a": "2612.14078v1",
+    "b": "2612.32937v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "面对外观相似的不同操作阶段，怎样让历史视觉细节和任务进度共同决定下一动作？",
+    "reason": "TARGET-VLA 同样把检索结果送入动作专家，但检索对象是当前画面的分割和深度特征，不能据此区分此前经历不同的相同画面。",
+    "evidence": {
+      "2612.14078v1": "arXiv HTML §3.2–3.4，摘要原文“structured task-state representation”",
+      "2612.32937v1": "arXiv HTML §3.2–3.4，摘要原文“aggregation of SAM3 segmentation and DA3 depth features”"
+    }
+  },
+  {
+    "a": "2612.14078v1",
+    "b": "2612.36576v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "面对外观相似的不同操作阶段，怎样让历史视觉细节和任务进度共同决定下一动作？",
+    "reason": "CoMeBench 用首次依赖历史的选择和技能约束把决策失误与搬运失误分开。它可用来设计双记忆诊断，但没有实现两路信息的融合。",
+    "evidence": {
+      "2612.14078v1": "arXiv HTML §3.2–3.4，摘要原文“structured task-state representation”",
+      "2612.36576v1": "arXiv HTML §3.2–3.3、5.2，摘要原文“first history-dependent decision”"
+    }
+  },
+  {
+    "a": "2612.16444v1",
+    "b": "2612.14342v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "VLA 的视觉输入预算有限时，怎样既保留操作细节，又不丢失未选区域的信息？",
+    "reason": "RayWrist 同样处理多视角视觉词元，但目标是重建缺失的腕部特征，输出仍要满足原有策略的输入接口，不能检验视觉剪枝方案。",
+    "evidence": {
+      "2612.16444v1": "arXiv HTML §3.2–3.4，摘要原文“fixed visual budget across views”",
+      "2612.14342v1": "arXiv HTML §3.2–3.4、5.1，摘要原文“completes missing wrist features”"
+    }
+  },
+  {
+    "a": "2612.16444v1",
+    "b": "2612.26459v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "VLA 的视觉输入预算有限时，怎样既保留操作细节，又不丢失未选区域的信息？",
+    "reason": "FocalRoute 将预算分给跨视角选择和全局聚合。KGOT-VLA 选择互补锚点并把源特征传到锚点。两者都明确处理未选视觉信息，能对照延迟和任务表现。",
+    "evidence": {
+      "2612.16444v1": "arXiv HTML §3.2–3.4，摘要原文“fixed visual budget across views”",
+      "2612.26459v1": "arXiv HTML §III-B–E，摘要原文“optimal transport of source features”"
+    }
+  },
+  {
+    "a": "2612.16444v1",
+    "b": "2612.35894v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "VLA 的视觉输入预算有限时，怎样既保留操作细节，又不丢失未选区域的信息？",
+    "reason": "PacedNav 用紧凑地图配合按需取回场景细节，提供了在小预算下保留证据的另一种思路。它分配的是导航智能体上下文，没有压缩动作策略的视觉序列。",
+    "evidence": {
+      "2612.16444v1": "arXiv HTML §3.2–3.4，摘要原文“fixed visual budget across views”",
+      "2612.35894v1": "arXiv HTML §3.2–3.4，摘要原文“persistent scene memory”"
+    }
+  },
+  {
+    "a": "2612.20149v1",
+    "b": "2612.25724v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "短时动力学预测只能覆盖附近状态时，怎样引导机器人逐段接近远处目标？",
+    "reason": "PACE 也研究长程规划和轨迹转折，但转折指语言模型内部表示的方向变化，评测任务是购物和旅行安排，不涉及短时物理预测。",
+    "evidence": {
+      "2612.20149v1": "arXiv HTML §3.1–3.3，摘要原文“intermediate subgoal and future keyframes”",
+      "2612.25724v1": "arXiv HTML §3.3–3.4、4.1.1，摘要原文“Shopping and Travel tasks”"
+    }
+  },
+  {
+    "a": "2612.20149v1",
+    "b": "2612.27870v1",
+    "grade": 1,
+    "kind": "medium",
+    "question": "短时动力学预测只能覆盖附近状态时，怎样引导机器人逐段接近远处目标？",
+    "reason": "NavLWM 用剩余距离与受阻风险给短轨迹评分。它同样缓解局部相似度误导远程规划的问题，但提供的是代价函数，未生成中间路径。",
+    "evidence": {
+      "2612.20149v1": "arXiv HTML §3.1–3.3，摘要原文“intermediate subgoal and future keyframes”",
+      "2612.27870v1": "arXiv HTML §4.2–4.5，摘要原文“remaining geodesic distance”"
+    }
+  },
+  {
+    "a": "2612.20149v1",
+    "b": "2612.37544v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "短时动力学预测只能覆盖附近状态时，怎样引导机器人逐段接近远处目标？",
+    "reason": "TP-WM 生成中间视觉目标，另一种方法从候选路径中挑选可跟踪的部分。两者都用生成式先验提供远程方向，再用短程世界模型把方向变成可执行动作。",
+    "evidence": {
+      "2612.20149v1": "arXiv HTML §3.1–3.3，摘要原文“intermediate subgoal and future keyframes”",
+      "2612.37544v1": "arXiv HTML §3.1–3.6，摘要原文“a frozen world model turns them into actions”"
+    }
+  },
+  {
+    "a": "2612.25795v1",
+    "b": "2612.12156v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "怎样从过去的风险记录中找到适用于当前场景的证据，在执行前改变具身决策？",
+    "reason": "异常恢复把旧故障与修复行为配对，检索后再用闭环推演认证。可借鉴它验证经验适用性的方式，但其触发点是控制器异常，决策对象是参数修复。",
+    "evidence": {
+      "2612.25795v1": "arXiv HTML §III-A–B、IV-C，摘要原文“role-conditioned retrieval”",
+      "2612.12156v1": "arXiv HTML §III-B.2–5、III-C，摘要原文“stored queries of past anomalies”"
+    }
+  },
+  {
+    "a": "2612.25795v1",
+    "b": "2612.13380v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "怎样从过去的风险记录中找到适用于当前场景的证据，在执行前改变具身决策？",
+    "reason": "CRISP 也在动作前评估风险，却依据未执行的动作后缀与障碍预测来修正命令。它没有检索过去的危险案例。",
+    "evidence": {
+      "2612.25795v1": "arXiv HTML §III-A–B、IV-C，摘要原文“role-conditioned retrieval”",
+      "2612.13380v1": "arXiv HTML §IV-B–D，摘要原文“complete remaining chunk”"
+    }
+  },
+  {
+    "a": "2612.25795v1",
+    "b": "2612.16165v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "怎样从过去的风险记录中找到适用于当前场景的证据，在执行前改变具身决策？",
+    "reason": "RAMP 从风险卡片检索适用记录，SafeHive 从分层空间图提取危险子图。两者都让跨任务证据在执行之前触发限制或重规划。",
+    "evidence": {
+      "2612.25795v1": "arXiv HTML §III-A–B、IV-C，摘要原文“role-conditioned retrieval”",
+      "2612.16165v1": "arXiv HTML §IV-A–C，摘要原文“hierarchical graph memory”"
+    }
+  },
+  {
+    "a": "2612.28129v1",
+    "b": "2612.30218v2",
+    "grade": 2,
+    "kind": "strong",
+    "question": "怎样在连续的导航任务中整合旧路线和新观测，让后续找物决策少走回头路？",
+    "reason": "LoopNav 在全局地图上合并可信观测并约束反复转向。Etak 跨轨迹关联区域，用新任务修正旧连接。两者都让过去的移动证据改变下一次寻路。",
+    "evidence": {
+      "2612.28129v1": "arXiv HTML §3.2–3.4，摘要原文“global top-down map”",
+      "2612.30218v2": "arXiv HTML §4.1–4.3、5.2，摘要原文“fragments from different trajectories”"
+    }
+  },
+  {
+    "a": "2612.28129v1",
+    "b": "2612.34907v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "怎样在连续的导航任务中整合旧路线和新观测，让后续找物决策少走回头路？",
+    "reason": "ConfluxNav 同样覆盖物体目标导航，也压缩视觉历史。其干预是先训练多个专家再蒸馏给学生，无法据此判断跨任务记忆如何纠正重复访问。",
+    "evidence": {
+      "2612.28129v1": "arXiv HTML §3.2–3.4，摘要原文“global top-down map”",
+      "2612.34907v1": "arXiv HTML §III-B、IV，摘要原文“multi-teacher on-policy distillation”"
+    }
+  },
+  {
+    "a": "2612.28129v1",
+    "b": "2612.36166v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "怎样在连续的导航任务中整合旧路线和新观测，让后续找物决策少走回头路？",
+    "reason": "MemSeek 在物体离开视野后仍可按地图返回，能检验空间记忆是否真正影响移动。它研究一次全身搜索和回返，未评估连续任务间的路线纠错。",
+    "evidence": {
+      "2612.28129v1": "arXiv HTML §3.2–3.4，摘要原文“global top-down map”",
+      "2612.36166v1": "arXiv HTML §II-B–D、III-C，摘要原文“map-anchored object memory”"
+    }
+  },
+  {
+    "a": "2612.30045v1",
+    "b": "2612.14276v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "触觉变化快于主策略更新时，怎样在当前动作块尚未执行完时修正它？",
+    "reason": "TacFRS 用快速触觉解码器逐步修改动作，TACT 根据指尖反馈调节生成噪声并插值到当前动作块。两者都能在下一次主策略推理前改变动作。",
+    "evidence": {
+      "2612.30045v1": "arXiv HTML §4.1–4.2，摘要原文“revises each action between base-policy updates”",
+      "2612.14276v1": "arXiv HTML §4.1–4.3，摘要原文“real-time chunk interpolation”"
+    }
+  },
+  {
+    "a": "2612.30045v1",
+    "b": "2612.19749v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "触觉变化快于主策略更新时，怎样在当前动作块尚未执行完时修正它？",
+    "reason": "LRTI 在昂贵搜索之间逐步读取新图像并修正余下计划，提供了比较反馈频率的办法。它依赖视觉世界模型和数值优化，不包含触觉解码器。",
+    "evidence": {
+      "2612.30045v1": "arXiv HTML §4.1–4.2，摘要原文“revises each action between base-policy updates”",
+      "2612.19749v1": "arXiv HTML §III-A–C、IV-C，摘要原文“one Gauss-Newton iteration”"
+    }
+  },
+  {
+    "a": "2612.30045v1",
+    "b": "2612.36281v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "触觉变化快于主策略更新时，怎样在当前动作块尚未执行完时修正它？",
+    "reason": "4DTac 从几何渲染伪触觉并与动作联合建模。它解决缺少触觉传感器时如何获得输入，未提出在两次主策略更新之间用实测触觉纠偏。",
+    "evidence": {
+      "2612.30045v1": "arXiv HTML §4.1–4.2，摘要原文“revises each action between base-policy updates”",
+      "2612.36281v1": "arXiv HTML §3.2–3.4，摘要原文“jointly predicting tactile dynamics, video, 3D pointmaps, and actions”"
+    }
+  },
+  {
+    "a": "2612.30257v1",
+    "b": "2612.14423v1",
+    "grade": 1,
+    "kind": "cross_domain",
+    "question": "如何让可微世界模型中的接触梯度反映真实受力关系，避免策略利用错误的动力学？",
+    "reason": "NablaEngine 对收敛的软接触解求隐式导数，为核对接触梯度提供解析参照。它解决的是给定方程如何求导，未研究学习模型中的虚假受力路径。",
+    "evidence": {
+      "2612.30257v1": "arXiv HTML §3.1–3.3、4.2，摘要原文“external forces to ground-contact sites”",
+      "2612.14423v1": "arXiv HTML §II-B、II-D–E，摘要原文“implicit differentiation of the converged contact solve”"
+    }
+  },
+  {
+    "a": "2612.30257v1",
+    "b": "2612.19425v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "如何让可微世界模型中的接触梯度反映真实受力关系，避免策略利用错误的动力学？",
+    "reason": "浮动基座蒸馏也研究人形机器人的受力和运动，但用无腿替身模仿全身控制器来节省仿真成本，不检验策略对接触模型梯度的利用。",
+    "evidence": {
+      "2612.30257v1": "arXiv HTML §3.1–3.3、4.2，摘要原文“external forces to ground-contact sites”",
+      "2612.19425v1": "arXiv HTML §III-B–C、V-C–E，摘要原文“reproduce the WBC's upper-body trajectories”"
+    }
+  },
+  {
+    "a": "2612.30257v1",
+    "b": "2612.30622v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "如何让可微世界模型中的接触梯度反映真实受力关系，避免策略利用错误的动力学？",
+    "reason": "STANCE 限制力进入身体的位置，TacMimic 在手指与物体之间递推预测接触力。两者都改变学习型接触动力学，以改善通过模型反传给策略的梯度。",
+    "evidence": {
+      "2612.30257v1": "arXiv HTML §3.1–3.3、4.2，摘要原文“external forces to ground-contact sites”",
+      "2612.30622v1": "arXiv HTML §3.2–3.3、4.3，摘要原文“jointly predicts motion and contact forces”"
+    }
+  },
+  {
+    "a": "2612.30334v1",
+    "b": "2612.11970v1",
+    "grade": 1,
+    "kind": "medium",
+    "question": "已知候选动作，怎样同时预测接触载荷和可见场景的变化？",
+    "reason": "SWAP 复用同一目标动作并控制局部摩擦场，测量一次接触对后续预测的影响。它提供接触证据的校准检验，未承担视频和载荷的联合生成。",
+    "evidence": {
+      "2612.30334v1": "arXiv HTML §3.2–3.3、4.1，摘要原文“jointly denoises video and force representations”",
+      "2612.11970v1": "arXiv HTML §3.1–3.2、4，摘要原文“redrawing the local friction field”"
+    }
+  },
+  {
+    "a": "2612.30334v1",
+    "b": "2612.13510v2",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "已知候选动作，怎样同时预测接触载荷和可见场景的变化？",
+    "reason": "CIVI 同样融合视觉和力矩，但它将已经测得的力矩历史写进当前图像，解决策略输入问题，没有给定动作预测未来载荷。",
+    "evidence": {
+      "2612.30334v1": "arXiv HTML §3.2–3.3、4.1，摘要原文“jointly denoises video and force representations”",
+      "2612.13510v2": "arXiv HTML §3.1–3.3，摘要原文“wrench histories with visual tokens”"
+    }
+  },
+  {
+    "a": "2612.30334v1",
+    "b": "2612.31969v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "已知候选动作，怎样同时预测接触载荷和可见场景的变化？",
+    "reason": "ForceWorld 联合预测多视角图像与关节外力矩。BDM 给定扫掠动作，联合生成力和力矩轨迹、末端轨迹以及接触后的视觉特征。两者都可用于检查接触信息是否补足视觉预测。",
+    "evidence": {
+      "2612.30334v1": "arXiv HTML §3.2–3.3、4.1，摘要原文“jointly denoises video and force representations”",
+      "2612.31969v1": "arXiv HTML §4.1–4.3、5.3，摘要原文“pre-contact information”"
+    }
+  },
+  {
+    "a": "2612.37657v1",
+    "b": "2612.13438v1",
+    "grade": 2,
+    "kind": "strong",
+    "question": "新观测还没有编码完时，动作专家怎样利用旧的中间表示提前工作，同时适应新旧信息混用？",
+    "reason": "PipeKV 分层刷新历史键值，LeapBot-CE 将有延迟的云端规划表示与本地观测配对。两者都在训练中引入不同时间的条件，使动作专家能够处理陈旧信息。",
+    "evidence": {
+      "2612.37657v1": "arXiv HTML §3.3–3.5、4.3，摘要原文“progressively incorporating KV caches”",
+      "2612.13438v1": "arXiv HTML §3.1–3.4，摘要原文“paired-age supervision”"
+    }
+  },
+  {
+    "a": "2612.37657v1",
+    "b": "2612.24579v1",
+    "grade": 0,
+    "kind": "hard_negative",
+    "question": "新观测还没有编码完时，动作专家怎样利用旧的中间表示提前工作，同时适应新旧信息混用？",
+    "reason": "PHASE 也保存并读取视觉缓存，目的是在外观相同的任务阶段恢复早先线索。它不研究观测编码与动作生成的并行执行。",
+    "evidence": {
+      "2612.37657v1": "arXiv HTML §3.3–3.5、4.3，摘要原文“progressively incorporating KV caches”",
+      "2612.24579v1": "arXiv HTML §3.2–3.3，摘要原文“current frame reads this history”"
+    }
+  },
+  {
+    "a": "2612.37657v1",
+    "b": "2612.29141v1",
+    "grade": 1,
+    "kind": "medium",
+    "question": "新观测还没有编码完时，动作专家怎样利用旧的中间表示提前工作，同时适应新旧信息混用？",
+    "reason": "Spec-WAM 在执行时先草拟视频与动作，再用新观测验证或回退。它也把计算提前，但验证的是候选轨迹，无需训练动作专家混用两代中间表示。",
+    "evidence": {
+      "2612.37657v1": "arXiv HTML §3.3–3.5、4.3，摘要原文“progressively incorporating KV caches”",
+      "2612.29141v1": "arXiv HTML §4.1–4.3，摘要原文“drafts that pass verification”"
+    }
+  }
+]

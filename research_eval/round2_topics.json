@@ -1,0 +1,396 @@
+[
+  {
+    "id": "2612.11970v1",
+    "title": "One Touch, Two Futures: Counterfactual Evaluation and Calibration for Contact World Models",
+    "url": "https://arxiv.org/html/2612.11970v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "SWAP 用配对反事实回放检验接触世界模型如何根据一次触碰修正另一动作的结果预测。",
+    "evidence": "arXiv HTML §3.1–3.2、4，摘要原文“redrawing the local friction field”"
+  },
+  {
+    "id": "2612.12156v1",
+    "title": "Efficient Online Anomaly Recovery from Memory for Robotic Systems",
+    "url": "https://arxiv.org/html/2612.12156v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "控制器用模型变化查找以往异常的修复行为，并把新成功案例写回。",
+    "evidence": "arXiv HTML §III-B.2–5、III-C，摘要原文“stored queries of past anomalies”",
+    "scope_note": "低层控制的经验检索。若范围仅含任务级记忆，可单列。"
+  },
+  {
+    "id": "2612.12528v2",
+    "title": "Exploring Visual Representations for World-Action Models",
+    "url": "https://arxiv.org/html/2612.12528v2",
+    "expected": [
+      "wam"
+    ],
+    "reason": "VR4WAM 控制世界动作模型的视觉状态空间，检验第二空间用作辅助监督时如何影响动作泛化。",
+    "evidence": "arXiv HTML §2.1、3.3、4.2，摘要原文“Feature Forcing”"
+  },
+  {
+    "id": "2612.13380v1",
+    "title": "Beyond the Executed Prefix: Risk-Aware Full-Chunk Optimization for Robotic Manipulation",
+    "url": "https://arxiv.org/html/2612.13380v1",
+    "expected": [],
+    "reason": "CRISP 使用尚未执行的动作后缀与障碍预测做安全过滤，冻结的 FastWAM 只提供候选动作。",
+    "evidence": "arXiv HTML §IV-B–D，摘要原文“complete remaining chunk”",
+    "scope_note": "若将外部运动预测过滤器纳入世界模型评测，可另议 world。"
+  },
+  {
+    "id": "2612.13438v1",
+    "title": "LeapBot-CE: Learning Cloud-Edge Interfaces for Asynchronous World Action Models",
+    "url": "https://arxiv.org/html/2612.13438v1",
+    "expected": [
+      "wam"
+    ],
+    "reason": "LeapBot-CE 训练异步世界动作模型的视频专家和动作专家接口，以陈旧云端表示配合当前本地观测。",
+    "evidence": "arXiv HTML §3.1–3.4，摘要原文“paired-age supervision”",
+    "scope_note": "也研究时延，但实验主线是云端 WAM，未将所有 WAM 加速论文归入 vla。"
+  },
+  {
+    "id": "2612.13510v2",
+    "title": "Contact-Informed Visuomotor Interface: Learning Force-Vision Fusion in Image Space for Contact-Rich Manipulation",
+    "url": "https://arxiv.org/html/2612.13510v2",
+    "expected": [],
+    "reason": "CIVI 把已测的力和力矩编码进图像供策略感知，未把预测动力学或实时动作修订作为目标。",
+    "evidence": "arXiv HTML §3.1–3.3，摘要原文“wrench histories with visual tokens”",
+    "scope_note": "触觉融合与反馈控制的边界案例。"
+  },
+  {
+    "id": "2612.14078v1",
+    "title": "GPS-VLA: Grounded Perceptual and Symbolic Memory for Vision-Language-Action Models",
+    "url": "https://arxiv.org/html/2612.14078v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "GPS-VLA 同时保留视觉历史和符号任务状态，并训练策略使用记录选择目标。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“structured task-state representation”"
+  },
+  {
+    "id": "2612.14276v1",
+    "title": "TACT: Tactile Adaptive Control by Tuning Generative Noise for Dexterous Hands",
+    "url": "https://arxiv.org/html/2612.14276v1",
+    "expected": [],
+    "reason": "TACT 以指尖反馈控制流匹配灵巧手的握力，论文没有把视觉语言动作策略列为必要组成。",
+    "evidence": "arXiv HTML §4.1–4.3，摘要原文“real-time chunk interpolation”",
+    "scope_note": "与 VLA 反馈技术直接相关。若该主题覆盖非语言动作策略，可单独统计。"
+  },
+  {
+    "id": "2612.14342v1",
+    "title": "RayWrist: Geometry-Guided Wrist-Token Completion for Frozen Vision-Language-Action Models",
+    "url": "https://arxiv.org/html/2612.14342v1",
+    "expected": [],
+    "reason": "RayWrist 补回缺失相机视角对应的视觉特征，验证的是视角缺失下的适应性。",
+    "evidence": "arXiv HTML §3.2–3.4、5.1，摘要原文“completes missing wrist features”"
+  },
+  {
+    "id": "2612.14423v1",
+    "title": "NablaEngine: Efficient Differentiable Simulation with Exact Gradients of Convex Soft-Contact Dynamics for Robotics",
+    "url": "https://arxiv.org/html/2612.14423v1",
+    "expected": [],
+    "reason": "NablaEngine 为给定的软接触方程精确计算梯度，工作核心是物理引擎。",
+    "evidence": "arXiv HTML §II-B、II-D–E，摘要原文“implicit differentiation of the converged contact solve”",
+    "scope_note": "若 world 包含解析仿真器，需与学习型动力学分开统计。"
+  },
+  {
+    "id": "2612.16165v1",
+    "title": "Spatially-Grounded Lifelong Memory for Safe Task Planning of Embodied Agents",
+    "url": "https://arxiv.org/html/2612.16165v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "SafeHive 在任务之间保留物体和地标的空间关系，检索局部子图来预警。",
+    "evidence": "arXiv HTML §IV-A–C，摘要原文“hierarchical graph memory”"
+  },
+  {
+    "id": "2612.16444v1",
+    "title": "FocalRoute: Where to Focus, What to Preserve for Visual Token Compression in Vision-Language-Action Models",
+    "url": "https://arxiv.org/html/2612.16444v1",
+    "expected": [
+      "vla"
+    ],
+    "reason": "FocalRoute 在多个视角之间分配固定视觉预算，同时选取细节和聚合其他上下文。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“fixed visual budget across views”"
+  },
+  {
+    "id": "2612.17052v1",
+    "title": "Diagnose Before You Distill: Few-Step World-Action Models Without Training",
+    "url": "https://arxiv.org/html/2612.17052v1",
+    "expected": [
+      "wam"
+    ],
+    "reason": "论文分析世界动作模型大幅减少去噪步数后的失效机制，包括视频条件错配。",
+    "evidence": "arXiv HTML §5.1–5.3，摘要原文“video-to-action conditioning mismatch”"
+  },
+  {
+    "id": "2612.18040v2",
+    "title": "Learning Stable Visual Tokens for Predictive Robot Control",
+    "url": "https://arxiv.org/html/2612.18040v2",
+    "expected": [
+      "world"
+    ],
+    "reason": "研究利用稳定的离散视觉编码改善未来视频预测和模型预测控制，未将动作作为联合生成目标。",
+    "evidence": "arXiv HTML Stable Tokenization with Mode Separation、Autoregressive Video Prediction，摘要原文“temporally stable visual tokens”"
+  },
+  {
+    "id": "2612.19425v1",
+    "title": "Floating-Base Distillation: Accelerating RL Skill Training over Humanoid Whole-Body Controllers",
+    "url": "https://arxiv.org/html/2612.19425v1",
+    "expected": [],
+    "reason": "浮动基座蒸馏训练替代控制器，在无腿仿真中复现上身响应，目标是加快技能训练。",
+    "evidence": "arXiv HTML §III-B–C、V-C–E，摘要原文“reproduce the WBC's upper-body trajectories”"
+  },
+  {
+    "id": "2612.19749v1",
+    "title": "LRTI: Latent Real-Time Iteration for Per-Step Feedback in World-Model Planning",
+    "url": "https://arxiv.org/html/2612.19749v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "LRTI 在冻结图像世界模型的两次规划搜索之间，逐步用新图像校正剩余计划。",
+    "evidence": "arXiv HTML §III-A–C、IV-C，摘要原文“one Gauss-Newton iteration”"
+  },
+  {
+    "id": "2612.20149v1",
+    "title": "Planning Far by Imagining Near: Long-Horizon Control with Short-Horizon World Models",
+    "url": "https://arxiv.org/html/2612.20149v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "TP-WM 用视觉先验反复提出子目标，再让动作条件世界模型逐段规划。",
+    "evidence": "arXiv HTML §3.1–3.3，摘要原文“intermediate subgoal and future keyframes”"
+  },
+  {
+    "id": "2612.21654v1",
+    "title": "WAMU: Understanding How World Action Models Use Video Representations to Generalize",
+    "url": "https://arxiv.org/html/2612.21654v1",
+    "expected": [
+      "wam"
+    ],
+    "reason": "WAMU 对照视频与动作的耦合方式，检验动作流读取哪些视频信息才有助于分布外泛化。",
+    "evidence": "arXiv HTML §4.1–4.2、5.2，摘要原文“video-action coupling”"
+  },
+  {
+    "id": "2612.24579v1",
+    "title": "PHASE: History-Aware Perception for Memory-Dependent Robot Manipulation",
+    "url": "https://arxiv.org/html/2612.24579v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "PHASE 用过往帧调制当前视觉特征，区分外观相同而任务阶段不同的观测。",
+    "evidence": "arXiv HTML §3.2–3.3，摘要原文“current frame reads this history”"
+  },
+  {
+    "id": "2612.25724v1",
+    "title": "PACE: Planning-aware curvature regularization with exemptions for long-horizon planning",
+    "url": "https://arxiv.org/html/2612.25724v1",
+    "expected": [],
+    "reason": "PACE 调整大语言模型的规划表示，在购物和旅行任务上评估，未建模具身状态转移。",
+    "evidence": "arXiv HTML §3.3–3.4、4.1.1，摘要原文“Shopping and Travel tasks”"
+  },
+  {
+    "id": "2612.25795v1",
+    "title": "RAMP: Risk-Aware Memory-Guided Planning for Embodied Agents",
+    "url": "https://arxiv.org/html/2612.25795v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "RAMP 把风险记录写入卡片，按角色检索，技能执行前还会检查历史经验是否适用。",
+    "evidence": "arXiv HTML §III-A–B、IV-C，摘要原文“role-conditioned retrieval”"
+  },
+  {
+    "id": "2612.26459v1",
+    "title": "Kernel-Guided Optimal Transport for Visual Token Compression in Vision-Language-Action Policies",
+    "url": "https://arxiv.org/html/2612.26459v1",
+    "expected": [
+      "vla"
+    ],
+    "reason": "KGOT-VLA 利用动作查询选择视觉锚点并压缩序列，评估剪枝率、延迟与任务成功率。",
+    "evidence": "arXiv HTML §III-B–E，摘要原文“optimal transport of source features”"
+  },
+  {
+    "id": "2612.27870v1",
+    "title": "Inside the Maze: Explicit Planning Costs for Navigation Latent World Models",
+    "url": "https://arxiv.org/html/2612.27870v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "NavLWM 学习未来潜状态、剩余测地距离和受阻风险，为候选动作序列打分。",
+    "evidence": "arXiv HTML §4.2–4.5，摘要原文“remaining geodesic distance”"
+  },
+  {
+    "id": "2612.28129v1",
+    "title": "Stop Going Back and Forth: Closed-Loop Global Spatial Memory for Lifelong Object Navigation",
+    "url": "https://arxiv.org/html/2612.28129v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "LoopNav 将通过一致性检查的观测合入全局地图，并用近期动作历史抑制重复决策。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“global top-down map”"
+  },
+  {
+    "id": "2612.29141v1",
+    "title": "Spec-WAM: Efficient World-Action Models with Feedback-Grounded Speculative Inference",
+    "url": "https://arxiv.org/html/2612.29141v1",
+    "expected": [
+      "wam"
+    ],
+    "reason": "Spec-WAM 先草拟视频与动作，再用真实反馈验证整段预测以减少世界动作模型的等待时间。",
+    "evidence": "arXiv HTML §4.1–4.3，摘要原文“drafts that pass verification”",
+    "scope_note": "反馈验证是 WAM 的推理机制，未泛化为独立的 VLA 结果。"
+  },
+  {
+    "id": "2612.30045v1",
+    "title": "TacFRS: Plug-in Flow Reversal for High-Frequency Tactile Revision of VLA Models",
+    "url": "https://arxiv.org/html/2612.30045v1",
+    "expected": [
+      "vla"
+    ],
+    "reason": "TacFRS 将冻结 VLA 输出的动作块交给高频解码器，利用最新触觉逐步修订动作。",
+    "evidence": "arXiv HTML §4.1–4.2，摘要原文“revises each action between base-policy updates”"
+  },
+  {
+    "id": "2612.30218v2",
+    "title": "Etak: General Embodied Navigation with Evolving Associative Memory and Agentic Harness",
+    "url": "https://arxiv.org/html/2612.30218v2",
+    "expected": [
+      "memory"
+    ],
+    "reason": "Etak 保留跨任务轨迹，按区域关联片段，并在新任务中修正关联。",
+    "evidence": "arXiv HTML §4.1–4.3、5.2，摘要原文“fragments from different trajectories”"
+  },
+  {
+    "id": "2612.30257v1",
+    "title": "STANCE: Contact-Routed World Models for Differentiable Humanoid Control",
+    "url": "https://arxiv.org/html/2612.30257v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "STANCE 约束学习型动力学中的受力位置，减少人形策略在想象轨迹中利用虚假力的机会。",
+    "evidence": "arXiv HTML §3.1–3.3、4.2，摘要原文“external forces to ground-contact sites”"
+  },
+  {
+    "id": "2612.30283v1",
+    "title": "CrossMemVLA: Anchor-Event Memory Coupling for Vision-Language-Action Models",
+    "url": "https://arxiv.org/html/2612.30283v1",
+    "expected": [
+      "memory",
+      "wam"
+    ],
+    "reason": "CrossMemVLA 检索历史锚点，预测未来阶段，事件分布直接参与动作生成。",
+    "evidence": "arXiv HTML §III-A–C，摘要原文“multi-horizon future event prediction”",
+    "scope_note": "若 wam 仅含视频或连续世界状态，事件级未来监督可独立评估。"
+  },
+  {
+    "id": "2612.30334v1",
+    "title": "ForceWorld: A Force World Simulator with Visual and Force Feedback",
+    "url": "https://arxiv.org/html/2612.30334v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "ForceWorld 给定动作预测未来图像和关节外力矩，输出能作为闭环策略的模拟反馈。",
+    "evidence": "arXiv HTML §3.2–3.3、4.1，摘要原文“jointly denoises video and force representations”"
+  },
+  {
+    "id": "2612.30622v1",
+    "title": "TacMimic: Tactile-Aware World Model Is All You Need for Dexterous Hand-Object Tracking Control",
+    "url": "https://arxiv.org/html/2612.30622v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "TacMimic 在想象轨迹中递推接触力和运动，使用预测模型的导数训练手部控制策略。",
+    "evidence": "arXiv HTML §3.2–3.3、4.3，摘要原文“jointly predicts motion and contact forces”"
+  },
+  {
+    "id": "2612.31969v1",
+    "title": "I Feel How You See: A Dynamics Model for Predicting Forces and Kinematics for High-Touch Robotic Manipulation",
+    "url": "https://arxiv.org/html/2612.31969v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "BDM 给定扫掠计划，联合预测末端运动、力矩和接触后的视觉特征，输出是动作后果。",
+    "evidence": "arXiv HTML §4.1–4.3、5.3，摘要原文“pre-contact information”"
+  },
+  {
+    "id": "2612.32937v1",
+    "title": "TARGET-VLA: Mask-Guided Visual Retrieval for Robotic Manipulation",
+    "url": "https://arxiv.org/html/2612.32937v1",
+    "expected": [],
+    "reason": "TARGET-VLA 检索当前场景中的分割和深度特征，研究目标是动作精度，未以时序记忆或视觉压缩为主。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“aggregation of SAM3 segmentation and DA3 depth features”"
+  },
+  {
+    "id": "2612.34907v1",
+    "title": "ConfluxNav: Unifying RL Specialists via On-Policy Distillation for Generalist Embodied Navigation",
+    "url": "https://arxiv.org/html/2612.34907v1",
+    "expected": [],
+    "reason": "ConfluxNav 研究如何蒸馏多种导航专家，视觉历史属于输入，未将跨任务场景记忆作为研究对象。",
+    "evidence": "arXiv HTML §III-B、IV，摘要原文“multi-teacher on-policy distillation”",
+    "scope_note": "文中有历史压缩，若将任何历史窗口都计入则边界会变化。"
+  },
+  {
+    "id": "2612.35894v1",
+    "title": "Pace Your Tokens: Efficient Embodied Search in Open-world Indoor Scenes",
+    "url": "https://arxiv.org/html/2612.35894v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "PacedNav 把完整场景记忆留在模型外部，按需取回细节，用于多次搜索。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“persistent scene memory”"
+  },
+  {
+    "id": "2612.36166v1",
+    "title": "MemSeek: Learning Whole-Body Search and Spatial-Memory Recall for Humanoid VLAs",
+    "url": "https://arxiv.org/html/2612.36166v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "MemSeek 用地图中的物体记忆找回离开视野的目标，门控分支驱动身体转向。",
+    "evidence": "arXiv HTML §II-B–D、III-C，摘要原文“map-anchored object memory”"
+  },
+  {
+    "id": "2612.36281v1",
+    "title": "4DTac: Imagining Touch from Visual Geometry for Contact-Rich Manipulation",
+    "url": "https://arxiv.org/html/2612.36281v1",
+    "expected": [
+      "wam"
+    ],
+    "reason": "4DTac 以几何生成伪触觉，使世界动作模型联合预测触觉动力学、视觉状态和动作。",
+    "evidence": "arXiv HTML §3.2–3.4，摘要原文“jointly predicting tactile dynamics, video, 3D pointmaps, and actions”"
+  },
+  {
+    "id": "2612.36576v1",
+    "title": "CoMeBench: A Contract-Structured Benchmark for Memory-Dependent Humanoid Loco-Manipulation",
+    "url": "https://arxiv.org/html/2612.36576v1",
+    "expected": [
+      "memory"
+    ],
+    "reason": "CoMeBench 定位第一个依赖历史的决策，同时检查物理执行条件。受测策略类别不决定基准主题。",
+    "evidence": "arXiv HTML §3.2–3.3、5.2，摘要原文“first history-dependent decision”"
+  },
+  {
+    "id": "2612.37544v1",
+    "title": "Decouple to Plan, Recouple to Control: Long Horizon Goal Reaching using a World Model",
+    "url": "https://arxiv.org/html/2612.37544v1",
+    "expected": [
+      "world"
+    ],
+    "reason": "扩散规划器提出候选路径，冻结的世界模型估计可达性并执行模型预测控制。",
+    "evidence": "arXiv HTML §3.1–3.6，摘要原文“a frozen world model turns them into actions”"
+  },
+  {
+    "id": "2612.37657v1",
+    "title": "PipeKV: Low-Latency Inference for Flow-Matching Robot Policies via Progressive KV Refresh",
+    "url": "https://arxiv.org/html/2612.37657v1",
+    "expected": [
+      "wam",
+      "vla"
+    ],
+    "reason": "PipeKV 研究动作专家与观测主干重叠执行，在 VLA 和 Fast-WAM 上都测试了新旧缓存切换的延迟和成功率。",
+    "evidence": "arXiv HTML §3.3–3.5、4.3，摘要原文“progressively incorporating KV caches”",
+    "scope_note": "wam 是具体验证对象之一，若仅评估未来监督方法，可只计 vla。"
+  }
+]
