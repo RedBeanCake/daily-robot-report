@@ -14,6 +14,7 @@ import paper_discovery as discovery
 import paper_external as ext
 from paper_fulltext_fetch import FetchConfig, acquire
 from scripts.prepare_ohana import prepare
+from scripts.digest import complete
 
 ROOT = Path("data/external")
 FILES = ("discovery.json", "briefs.json", "ledger.json")
@@ -42,7 +43,7 @@ class Account:
     def spent(self):
         return sum((Decimal(x["charge"]) for x in self.today.values() if "charge" in x), Decimal(0))
 
-    def reserve(self, pid, fee):
+    def reserve(self, pid, fee, *, binding=None):
         if self.stop or pid in self.today:
             return False
         if time.monotonic() >= self.deadline:
@@ -51,7 +52,7 @@ class Account:
         if self.spent() + fee > self.limit:
             self.stop = "cost"
             return False
-        self.today[pid] = dict(status="reserved", charge=str(fee))
+        self.today[pid] = dict(status="reserved", charge=str(fee), binding=binding)
         self.touched.add(pid)
         self.save()
         return True
@@ -82,12 +83,25 @@ def needs_brief(row, cache):
 
 def pending(rows, cache, account):
     last = {pid: day for day in sorted(account.state) for pid in account.state[day]}
+    completed = {entry.get("binding") for log in account.state.values() for entry in log.values()
+                 if entry.get("status") in ("generated", "imported", "reserved")}
+    # A verified editorial abstract already covers that version in the digest.
+    # Keep this out of the model cache and the full-text evidence tier.
+    summaries = set()
+    for path in ROOT.glob("digest-????-??-??.json"):
+        for key, entry in ext.read_json(path, {}).items():
+            if complete(entry) and entry.get("source") == "abstract":
+                summaries.add((key, entry.get("sha256")))
     jobs = []
     for row in rows:
         pid = row["id"]
         if pid in account.today or not needs_brief(row, cache):
             continue
         m = row["external"]["metadata"]
+        if ext.binding(m) in completed or ext.binding(m, ext.LEGACY_PROMPT) in completed:
+            continue  # Missing/corrupt completed cache requires recovery, not a second bill.
+        if (f"{pid}v{m['version']}", m['abstract_sha256']) in summaries:
+            continue
         day = last.get(pid)
         if day:
             old = account.state[day][pid]

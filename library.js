@@ -799,7 +799,7 @@ async function show(p){
     }
   }else{
     scores(meta,p);
-    if(p.brief_sections&&!p.checkVersion)renderBrief(info,p);
+    if(digestPair(p))renderBrief(info,p);
     else if(p.brief)info.append(el('h4','','正文速览'),el('p','',p.brief));
     else if(p.externalOnly){
       info.append(el('p','notice','暂无中文速览，先查看原文摘要。'));
@@ -821,7 +821,7 @@ async function show(p){
     tabs.append(button);
     if(tabs.children.length===1)button.click();
   }
-  tab(p.report?'L2 阅读报告':p.brief?'外部速览':p.externalOnly?'原文摘要':'L1 初筛',info);
+  tab(p.report?'L2 阅读报告':(p.brief||digestPair(p))?'外部速览':p.externalOnly?'原文摘要':'L1 初筛',info);
   if(p.brief&&!p.externalOnly&&!p.report)tab('L1 初筛',el('div','report'),panel=>screening(panel,p));
   if(original)tab('完整分析',el('div','report'),panel=>{
     for(const child of original.children){
@@ -1055,10 +1055,21 @@ $('#wallFile').onchange=async e=>{
 // Keep the same filtered reading queue in both layouts.
 const digest=$('#digest'), issue=$('#issue'), stories=$('#stories');
 const shiftDay=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+function digestPair(p){
+  if(!p.checkVersion && p.brief_sections?.research_question?.trim() &&
+      p.brief_sections?.core_idea?.trim() &&
+      p.brief_sections.research_question.trim()!==p.brief_sections.core_idea.trim())return p.brief_sections;
+  if(p.library_excerpt?.edition===pid(p))return p.library_excerpt;
+}
 function renderBrief(item,p){
+  const pair=digestPair(p);
+  if(pair.excerpt){
+    const source=pair.edition?'本库 '+pair.edition+' · 摘要摘录':pair.source==='abstract'?'摘要原文摘录':'原速览摘录';
+    item.append(el('div','subtitle',source+(pair.title_as_question?' · 以标题标示研究主题':'')));
+  }
   for(const [key,label] of [['research_question','研究问题'],['core_idea','核心思路']]){
     const text=el('p');
-    text.append(el('b','',label),p.brief_sections[key]);
+    text.append(el('b','',label),pair[key]);
     item.append(text);
   }
 }
@@ -1072,7 +1083,7 @@ function story(p,index,parts){
     const suffix=source==='HF'&&votes!=null?' ↑ '+votes:source==='alphaXiv'&&pos!=null?' #'+pos:'';
     meta.append(el('span','badge blue',source+suffix));
   }
-  if(p.brief&&!p.report)meta.append(badge(p));
+  if((p.brief||digestPair(p))&&!p.report)meta.append(badge(p));
   if(p.report){meta.append(badge(p));scores(meta,p);}
   const star=el('button');
   const sync=()=>{star.textContent=saved(p)?'★ 已收藏':'☆ 收藏';star.setAttribute('aria-pressed',saved(p));};
@@ -1086,7 +1097,7 @@ function story(p,index,parts){
   title.append(open);
   item.append(meta,title);
   if(p.title_zh)item.append(el('div','subtitle',p.title_zh));
-  if(p.report){
+  if(p.report&&parts?.question?.[0]&&parts?.idea?.[0]){
     const more=[];
     for(const [key,label] of [['question','研究问题'],['idea','核心思路']]){
       if(!parts?.[key])continue;
@@ -1111,7 +1122,7 @@ function story(p,index,parts){
       };
       item.append(expand);
     }
-  }else if(p.brief_sections&&!p.checkVersion)renderBrief(item,p);
+  }else if(digestPair(p))renderBrief(item,p);
   else item.append(el('p','',p.brief||'暂无正文速览，可点击标题阅读原文。'));
   const go=el('button','go',p.report?'阅读全文分析 →':'查看论文信息 →');
   go.onclick=enter;
@@ -1135,7 +1146,8 @@ async function externalDigest(day,seen){
         sources:[],events:{},firstSeenInRange:x.discovered?.slice(0,10)===day});
     }
     const p=rows.get(x.id);
-    if(x.issue_brief&&!p.report&&!p.checkVersion&&!x.checkVersion&&!p.brief_sections){
+    if(x.library_excerpt?.edition===pid(p))p.library_excerpt=x.library_excerpt;
+    if(x.issue_brief&&!p.checkVersion&&!x.checkVersion&&!digestPair(p)){
       p.brief_sections=x.issue_brief;
       p.title_zh ||= x.issue_brief.title_zh;
       p.brief ||= [x.issue_brief.research_question,x.issue_brief.core_idea].join('\n');
@@ -1200,7 +1212,7 @@ function renderStories(reset){
     let missing=0;
     rows.forEach((p,i)=>{
       const card=story(p,i,parts.get(p.date)?.[p.report]);
-      if(!p.report&&!p.brief){pending.append(card);missing++;}
+      if(!p.report&&!p.brief&&!digestPair(p)){pending.append(card);missing++;}
       else group.append(card);
     });
     if(missing){

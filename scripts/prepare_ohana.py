@@ -1,5 +1,5 @@
 """Build the static reader's public files from a clean checkout, without running the pipeline."""
-from datetime import date as calendar_date, timedelta
+from datetime import date as calendar_date
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -103,7 +103,7 @@ def historical_rating(text):
                 excluded=flags[0][1] == "是", uncertain=flags[1][1] == "是")
 
 
-def prepare(root, output):
+def prepare(root, output, *, require_digest=False):
     root = root.resolve()
     output.mkdir()  # Never publish stale files from an existing directory.
 
@@ -242,6 +242,8 @@ def prepare(root, output):
         path = f"data/arxiv/{date}.json"
         write(path, {"papers": [fields(p, ("id", "version", "abstract"))
                                 for p in read(path)["papers"]]})
+    if require_digest and not (root / "data/external/discovery.json").is_file():
+        raise ValueError("Missing external discovery data")
     if (root / "data/external/discovery.json").exists():
         # Stage the optional layer separately. Commit the index last. Core validation
         # errors above must still abort publication.
@@ -264,32 +266,19 @@ def prepare(root, output):
                     check.setdefault("hot", snapshot.get("status"))
                     check["hotAt"] = snapshot.get("collected_at")
                 project(stage, rows, cache, checks=checks)
-                # A digest is dated one day after its external snapshot. Keep editorial
-                # sections out of the model cache and the normal library projection.
-                for overlay in (root / "data/external").glob("digest-????-??-??.json"):
-                    issue = calendar_date.fromisoformat(day(overlay.stem[7:]))
-                    path = stage / external / f"{issue - timedelta(days=1)}.json"
-                    if not path.exists():
-                        continue
-                    edits = read(overlay.relative_to(root).as_posix())
-                    items = json.loads(path.read_bytes())
-                    for item in items:
-                        if item.get("checkVersion") or item.get("brief_sections"):
-                            continue
-                        m = discovery["papers"][item["id"]].get("metadata")
-                        if not m:
-                            continue
-                        edit = edits.get(f"{item['id']}v{m['version']}")
-                        if not edit:
-                            continue
-                        text = item.get("brief") or m["abstract"]
-                        kind = "brief" if item.get("brief") else "abstract"
-                        if edit["source"] == kind and sha256(text.encode()).hexdigest() == edit["sha256"]:
-                            item["issue_brief"] = fields(edit, ("research_question", "core_idea", "title_zh", "source"))
-                    path.write_text(json.dumps(items, ensure_ascii=False))
+                from scripts.digest import assemble
+                overlays = {path.stem[7:]: read(path.relative_to(root).as_posix())
+                            for path in (root / "data/external").glob("digest-????-??-??.json")}
+                failures = assemble(output, stage, discovery, overlays)
+                if failures:
+                    print(f"::warning::Incomplete digest pairs ({len(failures)}): {failures[:10]}")
+                    if require_digest:
+                        raise ValueError("External digest has unresolved evidence")
                 (stage / external).replace(output / external)
                 (stage / index).replace(output / index)
         except Exception as error:
+            if require_digest:
+                raise RuntimeError("External digest validation failed. Keep the previous site.") from error
             shutil.rmtree(output / "library/external", ignore_errors=True)
             print(f"::warning::External layer skipped ({type(error).__name__}); publishing core library only.")
     print(f"Prepared {len(archives)} historical reports and {len(dates)} abstract archives.")
@@ -297,4 +286,9 @@ def prepare(root, output):
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    prepare(Path.cwd(), Path(sys.argv[1]))
+    import argparse
+    cli = argparse.ArgumentParser()
+    cli.add_argument('output', type=Path)
+    cli.add_argument('--require-digest', action='store_true')
+    args = cli.parse_args()
+    prepare(Path.cwd(), args.output, require_digest=args.require_digest)

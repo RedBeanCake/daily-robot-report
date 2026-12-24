@@ -80,7 +80,7 @@ jobs:
           git push origin main
 
       - name: Prepare public site
-        run: python3 scripts/prepare_ohana.py _site
+        run: python3 scripts/prepare_ohana.py _site --require-digest
 
       - name: Publish Ohana Research
         uses: peaceiris/actions-gh-pages@v4
@@ -169,7 +169,7 @@ jobs:
           path: ${{ runner.temp }}/library.gpg
           key: library-sealed-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Prepare public site
-        run: python3 scripts/prepare_ohana.py _site
+        run: python3 scripts/prepare_ohana.py _site --require-digest
 
       - name: Publish Ohana Research
         uses: peaceiris/actions-gh-pages@v4
@@ -234,7 +234,7 @@ jobs:
             ${{ runner.temp }}/external-recovery/ledger.json
           if-no-files-found: ignore
           retention-days: 7
-      - run: python3 scripts/prepare_ohana.py _site
+      - run: python3 scripts/prepare_ohana.py _site --require-digest
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

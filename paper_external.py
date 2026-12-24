@@ -121,7 +121,7 @@ def generate(rows, selected, private, cache, save, *, fetch=None, complete=None,
                     raise
                 statuses[pid] = "context_limit"
                 continue
-            if account and not account.reserve(pid, estimate.cost_cny):
+            if account and not account.reserve(pid, estimate.cost_cny, binding=binding(t)):
                 statuses[pid] = "budget_skipped"
                 continue
             statuses[pid] = "api_error"
