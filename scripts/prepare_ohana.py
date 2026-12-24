@@ -297,4 +297,20 @@ def prepare(root, output):
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    prepare(Path.cwd(), Path(sys.argv[1]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--insights-cache', type=Path, help='Optional SQLite cache outside the repo and site')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--skip-insights', action='store_true')
+    mode.add_argument('--require-insights', action='store_true', help='Fail if the optional research layer fails')
+    args = parser.parse_args()
+    prepare(Path.cwd(), args.output)
+    if not args.skip_insights:
+        try:
+            from research_insights.build import publish
+            print('Research insights:', publish(args.output, Path.cwd(), args.insights_cache))
+        except Exception as error:
+            if args.require_insights:
+                raise
+            print(f'::warning::Research layer skipped ({type(error).__name__}).')

@@ -1,0 +1,272 @@
+[
+  {
+    "a": "2612.18403",
+    "b": "2612.20459",
+    "grade": 1,
+    "split": "dev",
+    "kind": "同基准异协议",
+    "reason": "相同画面可能对应不同任务阶段。WorldMemory 和 MemoryDP 都把历史送入去噪策略，MemoryDP 另外使用锚点、工作与情景记忆及历史动作前缀，重心在状态消歧。RMBench 上前者九任务联合训练，后者取五任务分别训练，均值不能直接比较。",
+    "evidence": "甲 WorldMemory（2612.18403v2）§3.1、§3.2、§4.1、§4.2 https://arxiv.org/html/2612.18403v2#S3.SS1 ｜ 乙 MemoryDP（2612.20459v1）§III-B、§III-D、§V-A、§V-B https://arxiv.org/html/2612.20459v1#S3.SS2"
+  },
+  {
+    "a": "2612.18403",
+    "b": "2612.20826",
+    "grade": 2,
+    "split": "dev",
+    "kind": "同问题不同架构",
+    "reason": "都让世界动作模型在长程操作中利用消失的线索。WorldMemory 在同一个视觉 DiT 里用回放重建监督递归记忆，DuplexWAM 让独立的 MemoryDiT 读取历史。可对照固定预算下保存哪类细节。",
+    "evidence": "甲 WorldMemory（2612.18403v2）§3.1、§3.2、§4.1、§4.2 https://arxiv.org/html/2612.18403v2#S3.SS1 ｜ 乙 DuplexWAM（2612.20826v1）§3.2、§3.3、§4.2 https://arxiv.org/html/2612.20826v1#S3.SS2"
+  },
+  {
+    "a": "2612.18403",
+    "b": "2612.26849",
+    "grade": 0,
+    "split": "dev",
+    "kind": "同词异义",
+    "reason": "两者都有递归记忆。LORE 在移动相机下重建附近几何，允许逐渐忘记远处区域。WorldMemory 需要保留离开视野后仍影响动作的历史，二者的记忆目标不同。",
+    "evidence": "甲 WorldMemory（2612.18403v2）§3.1、§3.2、§4.1、§4.2 https://arxiv.org/html/2612.18403v2#S3.SS1 ｜ 乙 LORE（2612.26849v1）§3.2、§4.4 https://arxiv.org/html/2612.26849v1#S3.SS2"
+  },
+  {
+    "a": "2612.21260",
+    "b": "2612.22322",
+    "grade": 2,
+    "split": "dev",
+    "kind": "同问题不同搜索",
+    "reason": "都质疑用潜空间距离直接规划到远处目标。Preplay 用逆动力学提议、冻结前向模型验证边，再沿图搜索。Planning from Imitation 用模仿策略初始化，用慢特征距离指导搜索，再以自己执行的轨迹修正预测。绕障与跨轨迹目标不能混成同一分布。",
+    "evidence": "甲 Preplay（2612.21260v1）§3.1、§3.2、§5.1 https://arxiv.org/html/2612.21260v1#S3.SS1 ｜ 乙 Planning from Imitation（2612.22322v1）§3.3、§4.1、§4.2、§4.3、§5.1 https://arxiv.org/html/2612.22322v1#S3.SS3"
+  },
+  {
+    "a": "2612.21260",
+    "b": "2612.28528",
+    "grade": 1,
+    "split": "dev",
+    "kind": "共享机制异阶段",
+    "reason": "都把逆动力学和目标可达性联系起来。Preplay 在规划时检验候选转移，A²-JEPA 在采集时扰动动作、训练时反推执行了什么，分别干预搜索与表示学习。",
+    "evidence": "甲 Preplay（2612.21260v1）§3.1、§3.2、§5.1 https://arxiv.org/html/2612.21260v1#S3.SS1 ｜ 乙 A²-JEPA（2612.28528v1）§3.3、§3.4、§4.2 https://arxiv.org/html/2612.28528v1#S3.SS3"
+  },
+  {
+    "a": "2612.21260",
+    "b": "2612.33834",
+    "grade": 0,
+    "split": "dev",
+    "kind": "同架构族异用途",
+    "reason": "Preplay 要用冻结 JEPA 检查候选边。另一篇把近期观测的 JEPA 表示注入冻结 VLA 的动作专家，关心技能组合。不能把组合任务成功解作跨障碍规划能力。",
+    "evidence": "甲 Preplay（2612.21260v1）§3.1、§3.2、§5.1 https://arxiv.org/html/2612.21260v1#S3.SS1 ｜ 乙 JEPA 辅助 VLA 技能组合（2612.33834v1）§4.2、§5.2 https://arxiv.org/html/2612.33834v1#S4.SS2"
+  },
+  {
+    "a": "2612.22290",
+    "b": "2612.22363",
+    "grade": 2,
+    "split": "dev",
+    "kind": "同问题不同信号",
+    "reason": "两者在不训练策略的条件下缩减操作 VLA 的视觉 token。ProgPrune 按执行进度在层间更新相关性，CP-VLA 在骨干前读 HEVC 分块深度。比较时应计入解码和进度维护开销。",
+    "evidence": "甲 ProgPrune（2612.22290v1）§3.2、§3.3、§4.2 https://arxiv.org/html/2612.22290v1#S3.SS2 ｜ 乙 CP-VLA（2612.22363v1）§3.2、§3.4、§4.3 https://arxiv.org/html/2612.22363v1#S3.SS2"
+  },
+  {
+    "a": "2612.22290",
+    "b": "2612.25979",
+    "grade": 1,
+    "split": "dev",
+    "kind": "跨域迁移",
+    "reason": "两者都试图在多模态推理时剔除视觉冗余。SeamPrune 在驾驶中蒸馏注意力得到接口打分器，ProgPrune 用操作进度调节。可测试驾驶的前置打分是否保留操作子任务证据，尚未验证迁移。",
+    "evidence": "甲 ProgPrune（2612.22290v1）§3.2、§3.3、§4.2 https://arxiv.org/html/2612.22290v1#S3.SS2 ｜ 乙 SeamPrune（2612.25979v1）§3.3、§4.3 https://arxiv.org/html/2612.25979v1#S3.SS3"
+  },
+  {
+    "a": "2612.22290",
+    "b": "2612.30140",
+    "grade": 0,
+    "split": "dev",
+    "kind": "同基准异任务",
+    "reason": "两者都有子任务进度与 LIBERO。ProgPrune 用进度做视觉压缩，RelVerify 根据物体关系检测执行偏差。即便任务子集相同，失败召回也不能与策略成功率排名。",
+    "evidence": "甲 ProgPrune（2612.22290v1）§3.2、§3.3、§4.2 https://arxiv.org/html/2612.22290v1#S3.SS2 ｜ 乙 RelVerify（2612.30140v1）执行与规范一致性、仿真评估 https://arxiv.org/html/2612.30140v1#Sx3.SSx3"
+  },
+  {
+    "a": "2612.24777",
+    "b": "2612.19314",
+    "grade": 0,
+    "split": "dev",
+    "kind": "同基准异任务",
+    "reason": "SLAP 在 LIBERO 和 LIBERO-Plus 上测动作策略，Reward-R1 在 LIBERO 仿真轨迹上测成败判别，另用想象片段判进度、供策略优化。两者都借助视觉世界模型，但评分器的判别准确率不可当作闭环控制成功率。",
+    "evidence": "甲 SLAP（2612.24777v1）§3.1、图 3、§4.2、§4.3 https://arxiv.org/html/2612.24777v1#S3.SS1 ｜ 乙 Robotic Reward-R1（2612.19314v2）§3.3、§4.2、§4.4 https://arxiv.org/html/2612.19314v2#S3.SS3"
+  },
+  {
+    "a": "2612.24777",
+    "b": "2612.26488",
+    "grade": 2,
+    "split": "dev",
+    "kind": "同问题不同解码",
+    "reason": "都用未来特征替代逐帧合成来降低操作时延。SLAP 训练视频分支回归语义特征，推理时跳过语义解码器、以缓存引导动作去噪。CoLa-WAM 先压缩物体与几何特征再联合预测残差和动作。均报 LIBERO-Plus，仍需对齐训练数据和时延边界。",
+    "evidence": "甲 SLAP（2612.24777v1）§3.1、图 3、§4.2、§4.3 https://arxiv.org/html/2612.24777v1#S3.SS1 ｜ 乙 CoLa-WAM（2612.26488v1）§3.1、§3.2、§4.1、§4.2 https://arxiv.org/html/2612.26488v1#S3.SS1"
+  },
+  {
+    "a": "2612.24777",
+    "b": "2612.29441",
+    "grade": 1,
+    "split": "dev",
+    "kind": "同表征异决策",
+    "reason": "都压低未来潜表征的推理代价。SLAP 把预测特征送入动作生成器，MEO-WM 以候选动作为条件预测各视角，再把距离用于规划。可迁移多视角压缩思路，计算量需按每次决策核算。",
+    "evidence": "甲 SLAP（2612.24777v1）§3.1、图 3、§4.2、§4.3 https://arxiv.org/html/2612.24777v1#S3.SS1 ｜ 乙 MEO-WM（2612.29441v1）§3.1、§3.3、§4.3 https://arxiv.org/html/2612.29441v1#S3.SS1"
+  },
+  {
+    "a": "2612.37754",
+    "b": "2612.25656",
+    "grade": 2,
+    "split": "dev",
+    "kind": "同问题不同条件",
+    "reason": "两者都在 Ego-Exo4D 上验证第一视角全身运动恢复。EgoUniVerse 从视频同时求相机和身体，Comet 把相机轨迹作为已知条件，在不同噪声水平下补全关节观测。比较时要先统一可见信息。",
+    "evidence": "甲 EgoUniVerse（2612.37754v1）§3.2、§4.2 https://arxiv.org/html/2612.37754v1#S3.SS2 ｜ 乙 Comet（2612.25656v1）§3.1、§3.5、§4.2 https://arxiv.org/html/2612.25656v1#S3.SS1"
+  },
+  {
+    "a": "2612.37754",
+    "b": "2612.25726",
+    "grade": 0,
+    "split": "dev",
+    "kind": "同数据形态异任务",
+    "reason": "Quorum 比较第一视角视频的事件分段和文本描述，EgoUniVerse 验证的是相机、全身运动和画面的几何一致性。共同输入不足以支持直接比较。",
+    "evidence": "甲 EgoUniVerse（2612.37754v1）§3.2、§4.2 https://arxiv.org/html/2612.37754v1#S3.SS2 ｜ 乙 Quorum（2612.25726v1）§4.1、§4.2、§5.1 https://arxiv.org/html/2612.25726v1#S4.SS1"
+  },
+  {
+    "a": "2612.37754",
+    "b": "2612.36781",
+    "grade": 1,
+    "split": "dev",
+    "kind": "跨域表征",
+    "reason": "两者把姿态转为二维图。前者以固定人体布局覆盖视野外部位，后者按相机像素存机器人表面的规范坐标。可对读遮挡与解码设计，机器人端还需还原可执行控制。",
+    "evidence": "甲 EgoUniVerse（2612.37754v1）§3.2、§4.2 https://arxiv.org/html/2612.37754v1#S3.SS2 ｜ 乙 Mira-Action（2612.36781v1）§3.2、§3.4、§4.5 https://arxiv.org/html/2612.36781v1#S3.SS2"
+  },
+  {
+    "a": "2612.11851",
+    "b": "2612.24820",
+    "grade": 0,
+    "split": "test",
+    "kind": "同词异义",
+    "reason": "WorldTruth 评估的是模拟器能否呈现失败，ReSET 根据动作块序列决定是否通知上层接管。前者的失败事件一致性不同于在线报警的及时性。",
+    "evidence": "甲 WorldTruth（2612.11851v1）§3、§4.1、表 2 https://arxiv.org/html/2612.11851v1#S3 ｜ 乙 ReSET（2612.24820v3）§3.2、§4.3 https://arxiv.org/html/2612.24820v3#S3.SS2"
+  },
+  {
+    "a": "2612.11851",
+    "b": "2612.25474",
+    "grade": 1,
+    "split": "test",
+    "kind": "跨域评测",
+    "reason": "两者都检查动作实际失败时视频会不会虚构成功。手术世界模型还在同一帧编辑指令并核对器械运动，可借鉴其反事实检查；与桌面操作的失败模板不共用分母。",
+    "evidence": "甲 WorldTruth（2612.11851v1）§3、§4.1、表 2 https://arxiv.org/html/2612.11851v1#S3 ｜ 乙 SAFE / SurgVerse（2612.25474v1）§3.3、§4.3 https://arxiv.org/html/2612.25474v1#S3.SS3"
+  },
+  {
+    "a": "2612.11851",
+    "b": "2612.26425",
+    "grade": 2,
+    "split": "test",
+    "kind": "同问题不同评测",
+    "reason": "都检验模拟是否保留成败。WorldTruth 构造失败模式考察假成功，TwinTrial 将想象和真机试验配对并观察到假失败。样本构成和判官不同，不能据此断言两篇互相推翻。",
+    "evidence": "甲 WorldTruth（2612.11851v1）§3、§4.1、表 2 https://arxiv.org/html/2612.11851v1#S3 ｜ 乙 TwinTrial（2612.26425v1）§3.3、§4.2 https://arxiv.org/html/2612.26425v1#S3.SS3"
+  },
+  {
+    "a": "2612.16143",
+    "b": "2612.16278",
+    "grade": 1,
+    "split": "test",
+    "kind": "互补恢复",
+    "reason": "都尝试在执行出错后保留进度。VSAS 检测重复动作后放大视觉差异，SAVER 用成功示范定位异常因素并选择恢复目标。可把停滞看作一种候选故障，但没有证据证明覆盖全部异常。",
+    "evidence": "甲 VSAS（2612.16143v1）§3.1、§4.3、§5.1 https://arxiv.org/html/2612.16143v1#S3.SS1 ｜ 乙 SAVER（2612.16278v1）§3.3、§3.4、§4.4 https://arxiv.org/html/2612.16278v1#S3.SS3"
+  },
+  {
+    "a": "2612.16143",
+    "b": "2612.35168",
+    "grade": 2,
+    "split": "test",
+    "kind": "同问题不同信号",
+    "reason": "二者都从 VLA 内部视觉信号诊断失败，无需为检测另训模型。VSAS 看相邻决策的视觉状态与注意力是否停滞，VSD 相对成功参照度量视觉更新投影不足。报警时刻与整轮分数需分开。",
+    "evidence": "甲 VSAS（2612.16143v1）§3.1、§4.3、§5.1 https://arxiv.org/html/2612.16143v1#S3.SS1 ｜ 乙 VSD（2612.35168v1）§4.3、§4.4、§5.1 https://arxiv.org/html/2612.35168v1#S4.SS3"
+  },
+  {
+    "a": "2612.16143",
+    "b": "2612.35884",
+    "grade": 0,
+    "split": "test",
+    "kind": "同词异故障",
+    "reason": "同样使用 LIBERO，低比特实验通过隔离和恢复权重检查量化损伤，VSAS 在线检测策略停滞并调节视觉状态。共享 VLA 失败与恢复措辞不能说明恢复的是同种故障。",
+    "evidence": "甲 VSAS（2612.16143v1）§3.1、§4.3、§5.1 https://arxiv.org/html/2612.16143v1#S3.SS1 ｜ 乙 低比特 VLA 逐层隔离（2612.35884v1）§3.2、§5.1 https://arxiv.org/html/2612.35884v1#S3.SS2"
+  },
+  {
+    "a": "2612.18007",
+    "b": "2612.27170",
+    "grade": 2,
+    "split": "test",
+    "kind": "同问题不同训练",
+    "reason": "都要减少世界动作模型的动作去噪步数。σ-Shift 改冻结模型的起点与噪声水平，L1FT 用示范动作块微调一步输出。对比时要核算两个候选合批推理的代价以及额外训练。",
+    "evidence": "甲 σ-Shift（2612.18007v1）§3.3、§4.1 https://arxiv.org/html/2612.18007v1#S3.SS3 ｜ 乙 L1FT（2612.27170v1）§3.1、§4.5 https://arxiv.org/html/2612.27170v1#S3.SS1"
+  },
+  {
+    "a": "2612.18007",
+    "b": "2612.30083",
+    "grade": 0,
+    "split": "test",
+    "kind": "同词异义",
+    "reason": "σ-Shift 希望减少部署时的去噪迭代，DAPC 解决训练时如何把动作块优势分给多个去噪步。single-step PPO 对照不能证明推理只需一次前向。",
+    "evidence": "甲 σ-Shift（2612.18007v1）§3.3、§4.1 https://arxiv.org/html/2612.18007v1#S3.SS3 ｜ 乙 DAPC（2612.30083v1）§3.1、§5.1 https://arxiv.org/html/2612.30083v1#S3.SS1"
+  },
+  {
+    "a": "2612.18007",
+    "b": "2612.30686",
+    "grade": 1,
+    "split": "test",
+    "kind": "共享机制异目标",
+    "reason": "都打破固定高斯起点。σ-Shift 在推理时从近期机械臂运动和夹爪指令构造先验，Flow-GRO 训练条件起点并按终点误差比较候选。后者不以冻结 WAM 的一步推理为验证目标。",
+    "evidence": "甲 σ-Shift（2612.18007v1）§3.3、§4.1 https://arxiv.org/html/2612.18007v1#S3.SS3 ｜ 乙 Flow-GRO（2612.30686v1）§3.3、§4.1 https://arxiv.org/html/2612.30686v1#S3.SS3"
+  },
+  {
+    "a": "2612.24836",
+    "b": "2612.14388",
+    "grade": 1,
+    "split": "test",
+    "kind": "共享机制异接口",
+    "reason": "都对关键事件是否发生作语义判断并保留视觉证据。RoboMemo 确定证据窗、修订记忆条目再给出子目标和关键帧，AMiND 操控原生 KV，且 RMBench 的训练协议不同，前者十任务示范训练、报告九项，后者逐任务微调。",
+    "evidence": "甲 AMiND（2612.24836v1）§3.3 第 6 页、§4.1–4.2 第 8 页 https://arxiv.org/pdf/2612.24836v1#page=6 ｜ 乙 RoboMemo（2612.14388v1）§3.3、§3.4、§4.3、附录 A.1 https://arxiv.org/html/2612.14388v1#S3.SS3"
+  },
+  {
+    "a": "2612.24836",
+    "b": "2612.31771",
+    "grade": 0,
+    "split": "test",
+    "kind": "同词异义",
+    "reason": "都在机器人世界模型里管理历史 KV。AMiND 决定动作应读哪些任务证据，CadenceKV 预测下一层要从主机预取什么以减少等待。后者节省显存不等于更会记任务。",
+    "evidence": "甲 AMiND（2612.24836v1）§3.3 第 6 页、§4.1–4.2 第 8 页 https://arxiv.org/pdf/2612.24836v1#page=6 ｜ 乙 CadenceKV（2612.31771v1）§IV-B、§V-C https://arxiv.org/html/2612.31771v1#S4.SS2"
+  },
+  {
+    "a": "2612.24836",
+    "b": "2612.36341",
+    "grade": 2,
+    "split": "test",
+    "kind": "同问题不同记忆",
+    "reason": "两者都将任务进展和历史视觉证据送到 WAM 动作专家。AMiND 用外部智能体把文本、关键帧和区域标记写入 KV，State-WAM 从视觉特征递归更新并调制动作分支。可检验外部推理和内部状态的取舍。",
+    "evidence": "甲 AMiND（2612.24836v1）§3.3 第 6 页、§4.1–4.2 第 8 页 https://arxiv.org/pdf/2612.24836v1#page=6 ｜ 乙 State-WAM（2612.36341v1）§3.1、§3.2、§4.2 https://arxiv.org/html/2612.36341v1#S3.SS1"
+  },
+  {
+    "a": "2612.36206",
+    "b": "2612.19947",
+    "grade": 1,
+    "split": "test",
+    "kind": "互补决策",
+    "reason": "都研究冻结策略何时应停止继续执行。PlanSpan 在块内选择何时重新推理，内部停止头则检验目标达成后是否应结束整轮。可一起检查自动终止对固定时域比较的影响。",
+    "evidence": "甲 PlanSpan（2612.36206v1）§III-B、§III-D、§V-A https://arxiv.org/html/2612.36206v1#S3.SS2 ｜ 乙 风险控制内置停止（2612.19947v1）§2.2、§3.2、§4.1 https://arxiv.org/html/2612.19947v1#S2.SS2"
+  },
+  {
+    "a": "2612.36206",
+    "b": "2612.21026",
+    "grade": 0,
+    "split": "test",
+    "kind": "同词异义",
+    "reason": "PlanSpan 的 horizon 是执行几步再观察。HorizonPrune 按未来不同动作步分配视觉 token 保留预算。覆盖远期动作的注意力不等于改变观察频率。",
+    "evidence": "甲 PlanSpan（2612.36206v1）§III-B、§III-D、§V-A https://arxiv.org/html/2612.36206v1#S3.SS2 ｜ 乙 HorizonPrune（2612.21026v1）§3.2、§4.6 https://arxiv.org/html/2612.21026v1#S3.SS2"
+  },
+  {
+    "a": "2612.36206",
+    "b": "2612.24268",
+    "grade": 2,
+    "split": "test",
+    "kind": "同问题不同信号",
+    "reason": "都要决定一个动作块执行多长才重新观察。PlanSpan 用终局奖励学习选择动作前缀，WM-Horizon 用当前观测与想象 token 的相对注意力。适合对照重规划代价和纠错机会。",
+    "evidence": "甲 PlanSpan（2612.36206v1）§III-B、§III-D、§V-A https://arxiv.org/html/2612.36206v1#S3.SS2 ｜ 乙 WM-Horizon（2612.24268v1）§4.2、§4.3、§5.2 https://arxiv.org/html/2612.24268v1#S4.SS2"
+  }
+]

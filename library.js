@@ -774,6 +774,12 @@ async function show(p){
     };
     tagList.append(button);
   }
+  if($('#research')?.hidden===false&&p.version){
+    const research=el('a','research-link','研究洞察');
+    research.href='insights.html?'+new URLSearchParams({paper:p.id,v:p.version});
+    research.append(icon('layers',14));
+    meta.append(research);
+  }
   box.append(meta);
   paperTitle(box,p);
   box.append(tagList);
@@ -904,16 +910,23 @@ for(const name of ['days',...Object.keys(facets)]){
   });
 }
 const searchHint=search.placeholder;
+const compactSearch=matchMedia('(max-width:1050px)');
+function fitSearch(){
+  search.placeholder=compactSearch.matches?'搜索论文':searchHint;
+}
 function adaptLayout(){
-  search.placeholder=mobile.matches?'搜索论文':searchHint;
+  fitSearch();
   if(!browsing&&!mobile.matches&&selected)show(selected);
 }
 mobile.onchange=adaptLayout;
+compactSearch.onchange=fitSearch;
 adaptLayout();
 window.onpopstate=navigate;
 let latestHot=null, latestHotAt=null;
 async function init(){
   const index=await load('library/index.json');
+  // The optional projection is absent on legacy snapshots and failed builds.
+  if($('#research'))$('#research').hidden=index.insights!==true;
   sourceChecks=index.source_checks||{};
   latestHot=index.latest_hot;
   latestHotAt=index.latest_hot_at;

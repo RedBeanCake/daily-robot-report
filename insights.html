@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>研究洞察 · Ohana Research</title>
+<link rel="stylesheet" href="library.css?v=20261224-insights1">
+<link rel="stylesheet" href="insights.css?v=20261224-insights2">
+<script defer src="insights.js?v=20261224-insights2"></script>
+</head>
+<body class="digesting">
+<header>
+  <div class="brand">
+    <a id="brandMark" class="default-avatar" href="./" aria-label="返回每日速读"><img src="avatar.png" alt=""></a>
+    <a href="./"><strong>Ohana Research</strong><small>PERSONAL RESEARCH LIBRARY</small></a>
+  </div>
+  <nav id="modes" aria-label="阅读模式">
+    <a href="./">每日速读</a>
+    <a href="./?mode=library">论文库</a>
+    <a class="active" aria-current="page" href="insights.html">研究洞察</a>
+  </nav>
+  <label class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg>
+    <input id="search" type="search" placeholder="搜索论文、技术路线、评测基准…" aria-label="搜索论文标题、编号、技术路线和评测基准" disabled>
+    <kbd>/</kbd>
+  </label>
+  <div class="head-right"><span id="update"></span><a href="history.html">历史日报</a></div>
+</header>
+<main>
+  <aside id="sections" aria-label="研究洞察目录"></aside>
+  <section id="digest" aria-label="研究洞察">
+    <div class="tools">
+      <button id="back" aria-label="返回上一页" hidden>←<span>返回</span></button>
+      <span id="scope"></span>
+      <select id="jump" aria-label="切换专题、周报或论文对读" disabled></select>
+      <label class="palette">◐ <select id="palette" aria-label="切换阅读背景">
+        <option value="default">默认背景</option>
+        <option value="stitch">史迪仔</option>
+        <option value="anpu-reading">安溥 · 阅读</option>
+        <option value="anpu-immersive">安溥 · 淡蓝</option>
+        <option value="mikasa">三笠</option>
+        <option value="qin">方源</option>
+        <option value="off">关闭背景</option>
+      </select></label>
+      <button id="copy" aria-label="复制当前页链接">复制<span>链接</span></button>
+    </div>
+    <div id="content" tabindex="-1">
+      <p role="status">正在加载研究索引…</p>
+      <noscript>浏览研究洞察需要启用 JavaScript。</noscript>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
