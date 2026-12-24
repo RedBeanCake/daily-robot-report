@@ -1,0 +1,249 @@
+{
+  "research_types": [
+    "具身基础模型",
+    "视觉-语言-动作模型",
+    "灵巧操作",
+    "世界模型",
+    "智能体机器人系统",
+    "跨具身学习"
+  ],
+  "abstract_zh": "智能体化机器人将通用视觉语言模型（VLM）的能力从数字世界扩展到物理世界。然而，直接依赖 VLM 进行物理执行往往带来较高的计算开销，并导致开环控制；这在灵巧操作中尤为突出，因为平稳稳定的执行要求快速响应感觉反馈。我们主张采用两级架构进行智能体化灵巧操作：由通用 VLM 负责语义推理，由具身基础模型负责反应式物理控制，并将后者实现为 Dexterous World-Language-Action（DexWLA）模型。DexWLA 围绕三项核心能力设计：（i）多粒度指令跟随，通过多样的语言和视觉提示鼓励忠实地遵循指令；（ii）异质数据整合，使 DexWLA 能够从第一视角视频到遥操触觉记录等多种数据源进行大规模学习；（iii）omni-world 建模，利用跨模态的关于物理动态的特权信息来提升训练效率。我们还开发了一个 agentic harness，通过多模态提示和 critic 将 DexWLA 与 VLM 连接起来，用于实时人机交互和闭环恢复。我们将第一视角视频预训练扩展到 32k 小时；在匹配下游监督条件下，DexWLA 在灵巧手任务上的 scaling law 优于平行夹爪任务，成功率提升幅度是其 2.4 倍。在仿真中，DexWLA 在带有 22-DoF Sharpa W01 手的 MoMaInf Kitchen10 上取得 state-of-the-art，同时也在 Bench2Dex、DexJoCo 和 RoboCasa-GR1 上取得 state-of-the-art。在真实 Sharpa North 平台上，DexWLA 以 25 Hz 运行，在 10 个多样任务上达到 65% zero-shot 成功率，并在 6 个 contact-rich 任务上经微调后较最强 baseline 最多高出 35%。此外，我们的 agentic 系统平均在 146.6 ms 内响应用户中断。在有外部扰动导致滑块错位的拼图游戏中，系统完成 92.1% 的谜题，而 Code as Policy baseline 仅完成 55.6%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究智能体化灵巧操作：让通用 VLM 把用户目标拆解并编排到物理机器人上，而不是只输出文本或一次性数字动作。直接让 VLM 每步生成控制命令时，推理慢、算力高，控制步之间看不到新观测，机器人会开环执行。灵巧操作对此特别敏感，递纸巾、接住物体、杯子里水增加时，手的位置、接触和受力会快速变化，需要视觉和触觉反馈及时修正动作。",
+        "block_ids": [
+          "b000006",
+          "b000007",
+          "b000008"
+        ]
+      },
+      {
+        "text": "如果只保留一个 VLM 控制环，语义规划和低层反应被绑在同一频率上；如果交给纯 observation-action cloning，多指手会自遮挡接触点、接触转换短、长程状态变化大，稳定抓取和打滑一开始可能看起来很像。真正问题因此是：需要一个能被 VLM 多粒度指挥、又能吃下异质数据并预测跨模态物理变化的高频具身基础模型。",
+        "block_ids": [
+          "b000010",
+          "b000011"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者把最接近的端到端 VLM 执行拆成两层：VLM 负责读场景、定目标、记历史、做子任务级纠错；DexWLA 负责把子任务翻译成手臂和手指动作，并以更高控制率响应传感反馈。两者不靠重新训练权重恢复，而靠语言、视觉提示和 critic 反馈让同一 policy 重试。",
+        "block_ids": [
+          "b000008",
+          "b000012"
+        ]
+      },
+      {
+        "text": "DexWLA 的关键不是单纯换 backbone，而是三件事：多粒度提示让规划器可以指定粗任务、原子动作和视觉目标；异质数据让第一视角视频提供手的泛化先验，机器人遥操提供真实动作和接触；omni-world 监督让模型在训练时预测未来语言进展、未来图像、latent action、接触和 3D 空间变化，从而理解物理动态。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000045"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "DexWLA 以 Qwen3-VL-4B 为 backbone，输入多视角图像、视觉记忆、速度元数据和语言或视觉提示；通过逐层 joint attention 把上下文传给 flow-matching Action Expert。Action Expert 以关节状态、接触特征和可学习的 latent-action/contact/3D query 为输入，去噪得到动作 chunk。预训练还联合语言世界预测和视觉世界预测：前者让模型预测子任务和动作描述，后者用 DiT Image Expert 预测事件结束帧，并用 SALA latent action 建模连续帧间运动。",
+        "block_ids": [
+          "b000045",
+          "b000065",
+          "b000066"
+        ]
+      },
+      {
+        "text": "数据侧先处理第一视角视频：做 3D hand reconstruction、camera stabilization，并把 human hand retarget 到 Sharpa W01 关节，统一成包含腕部 6-DoF、手指 joint change、fingertip position、gripper 或 arm action 的动作空间。Ego-Robot schedule 用 power-law 把 robot demo 采样比例从 10% 升到 75%，质量和多样性分数控制窗口采样；空间镜像、时间反转、背景编辑则保持动作和视觉一致。",
+        "block_ids": [
+          "b000011",
+          "b000031",
+          "b000055",
+          "b000056",
+          "b000057"
+        ]
+      },
+      {
+        "text": "Mid-training 在 Sharpa North 上加入触觉、3D 和视觉提示：frozen Contact Encoder 把双帧触觉和光流压成 20×768 contact tokens；learnable contact queries 驱动 Contact Expert 预测未来接触；frozen spatial world model 作为 3D tokenizer，让 learnable 3D queries 对齐 hand flow 和 visual dynamics 的 world queries。Streaming Memory Encoder 用 causal temporal attention 聚合历史帧，推理时维护 KV cache。辅助 world branches 训练后丢弃，部署时只跑 VLM 加 Action Expert。",
+        "block_ids": [
+          "b000068",
+          "b000072",
+          "b000073",
+          "b000075",
+          "b000076",
+          "b000078"
+        ]
+      },
+      {
+        "text": "harness 连接时，fast/large/frontier VLM 根据意图难度和响应要求选路，把任务写成 DexWLA 能跟随的文本或 bounding box、point 提示；critic 用模型能力档案判断子任务是否完成。若失败，harness 从当前画面重新定位目标和落点，更新提示，让同一 policy 从当前状态重试。",
+        "block_ids": [
+          "b000012",
+          "b000085",
+          "b000086",
+          "b000091"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "DexWLA 基座是 Qwen3-VL-4B。预训练使用 32,127 h 操作数据，包括 ego 24,494 h、cross-embodiment 2,362 h、Sharpa 1,831 h，并联合 30.1M 文本/VQA/EVQA。Mid-training 使用约 1,033 h Sharpa North 遥操，增强后 2,508 h，并加入约 1,000 h visual-prompt 样本。两阶段各 1 epoch，预训练约 4 天，mid-training 约 1 天。",
+        "block_ids": [
+          "b000050",
+          "b000069",
+          "b000070",
+          "b000097"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 RoboCasa-DC Kitchen 成对任务中，ego 预训练从 0 扩到 32k h 后，22 指灵巧手 SR 提升到 42.3%（+12.1 pp），平行夹爪为 33.2%（+5.1 pp），灵巧手增益是夹爪的 2.4 倍。",
+        "block_ids": [
+          "b000099",
+          "b000103"
+        ],
+        "benchmark": "RoboCasa-DC Kitchen",
+        "task": "灵巧手与平行夹爪在相同场景、相同下游监督下比较",
+        "method": "DexWLA with 32k-hour egocentric pre-training",
+        "baseline": "parallel-jaw gripper under matched supervision",
+        "metric": "Success Rate",
+        "unit": "%",
+        "value": 42.3,
+        "baseline_value": 33.2,
+        "condition": "0–32k egocentric scaling; matched downstream supervision"
+      },
+      {
+        "text": "在 22-DoF Sharpa W01 的 MoMaInf Kitchen10 上，DexWLA 十任务平均 SR 为 59.5%，高于 SageVLA-A2 的 54.9%；正文还报告 Bench2Dex 68.1%、RoboCasa-GR1 85.1% 和 DexJoCo 83.9%。",
+        "block_ids": [
+          "b000111",
+          "b000116",
+          "b000121",
+          "b000126"
+        ],
+        "benchmark": "MoMaInf Kitchen10 / Bench2Dex / RoboCasa-GR1 / DexJoCo",
+        "task": "dexterous manipulation across simulation benchmarks",
+        "method": "DexWLA",
+        "baseline": "SageVLA-A2",
+        "metric": "Mean Success Rate",
+        "unit": "%",
+        "value": 59.5,
+        "baseline_value": 54.9,
+        "condition": "MoMaInf: Unseen-1000 split, 100 episodes per task"
+      },
+      {
+        "text": "在 Sharpa North 上，mid-training 后不做 task-specific fine-tuning 时 10 个任务 zero-shot SR 为 65%；在 6 个 contact-rich 任务上微调后平均 SR 为 69.17%，高于 π-0.5 的 50.83%。",
+        "block_ids": [
+          "b000133",
+          "b000142"
+        ],
+        "benchmark": "Sharpa North real-world tasks",
+        "task": "zero-shot and contact-rich dexterous manipulation",
+        "method": "DexWLA after mid-training / after contact-rich fine-tuning",
+        "baseline": "π-0.5",
+        "metric": "Success Rate",
+        "unit": "%",
+        "value": 69.17,
+        "baseline_value": 50.83,
+        "condition": "zero-shot 10 trials/task; fine-tuning 1,774 demos, 20 trials/task"
+      },
+      {
+        "text": "在 simulated 3×3 sliding puzzle 中，外部扰动把相邻滑块推离原位后，Agentic DexWLA 完成 92.1%，Code as Policy 完成 55.6%。",
+        "block_ids": [
+          "b000181",
+          "b000184"
+        ],
+        "benchmark": "Simulated 3×3 sliding puzzle",
+        "task": "long-horizon tile pushing with external displacement",
+        "method": "Agentic DexWLA",
+        "baseline": "Code as Policy",
+        "metric": "Completion Rate",
+        "unit": "%",
+        "value": 92.1,
+        "baseline_value": 55.6,
+        "condition": "126 paired trials over 42 layouts; tile displaced after second move"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这种训练时加入 privileged world supervision 的机制适合迁移给具身基础模型：用未来语言、未来图像、latent action、contact tokens 和 3D dynamics 作为辅助监督去噪 action，部署时只保留 policy。若目标是缺少充分动作标签的接触操作，该机制可能比单纯扩视频更有效。",
+        "block_ids": [
+          "b000045",
+          "b000065",
+          "b000066",
+          "b000073",
+          "b000076"
+        ]
+      },
+      {
+        "text": "多粒度 visual prompt 加 critic 的 harness 适合机器人 agent 需要实时纠偏的场景：planner 不重写整条 trajectory，只把目标或落点标回当前图像，让同一 policy 重试。前提是有可跟随 prompt 的动作模型，且目标能在当前观测中被定位。",
+        "block_ids": [
+          "b000012",
+          "b000086",
+          "b000091"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "DexJoCo 中 tight-tolerance bimanual Assembly 仅 36.0%，作者称其为主要瓶颈，说明高精度双手装配仍未解决。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000121"
+      ]
+    },
+    {
+      "text": "真实 zero-shot 评估中，pull tissue 仅 10%、place object in drawer 仅 20%，复杂日常任务成功率仍低。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000133"
+      ]
+    },
+    {
+      "text": "contact-rich 优势来自六任务微调、每任务 20 trials 的小规模真实评测，且依赖 Sharpa North 平台和 teleop demos；开放世界鲁棒性还不足以下结论。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000138",
+        "b000142"
+      ]
+    },
+    {
+      "text": "拼图扰动恢复主要在 simulated 3×3 sliding puzzle 验证，真实物理长程扰动下的闭环恢复证据仍有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000181",
+        "b000184"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文核心问题是具身基础模型、VLA/世界模型、灵巧操作和 agent harness，直接匹配重点关注方向。",
+      "block_ids": [
+        "b000001",
+        "b000011",
+        "b000045",
+        "b000079"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "提出的 omni-world privileged supervision、contact/3D auxiliary queries 和 visual-prompt critic loop 可迁移到需要低延迟闭环控制的具身策略学习；但证据主要围绕灵巧手和 Sharpa 平台，跨领域迁移仍需验证。",
+      "block_ids": [
+        "b000045",
+        "b000073",
+        "b000091"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.35449",
+    "version": 2,
+    "input_sha256": "47caee17e3202f67d46ee672ab53e6df42f57469054aeec3c0388e4274ad34e8"
+  },
+  "schema_version": "ohana-v61"
+}

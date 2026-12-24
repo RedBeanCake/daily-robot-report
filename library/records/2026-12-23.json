@@ -48,20 +48,27 @@
           1,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 1,
+    "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 4,
-        "observed_at": "2026-12-23T08:22:51.452004+00:00"
+        "value": 5,
+        "observed_at": "2026-12-24T08:20:57.098888+00:00"
       }
     },
     "code": false,
     "rank": [
       5,
       4,
-      1,
+      2,
       0,
       940,
       "2612.37754"
@@ -713,10 +720,21 @@
           0,
           1
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          1,
+          1
+        ]
       }
     ],
-    "heat": 0,
+    "heat": 1,
     "signals": {
+      "hf_upvotes": {
+        "value": 3,
+        "observed_at": "2026-12-24T08:20:57.098888+00:00"
+      },
       "github_stars": {
         "value": 0,
         "observed_at": "2026-12-23T08:23:04.133692+00:00"
@@ -984,15 +1002,35 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      }
+    },
     "code": false,
     "rank": [
       5,
       4,
-      0,
+      2,
       0,
       947,
       "2612.37657"
@@ -1555,9 +1593,15 @@
     "date": "2026-12-23",
     "archive": "2026-12-24",
     "tags": [
-      "Agent系统/VLA"
+      "具身 VLA",
+      "机器人智能体框架",
+      "非重置任务切换",
+      "语音交互基准",
+      "时间索引场景记忆",
+      "RSI 数据闭环",
+      "操作策略"
     ],
-    "status": "l1",
+    "status": "partial",
     "l1": {
       "id": "2612.37610",
       "title": "Speak, Plan, Switch: A Benchmark and Interactive Agent Harness for Acting on Evolving User Intent",
@@ -1581,7 +1625,168 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      950,
+      "2612.37610"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "b0d082e9be8cc482c7f42cb2f24f9f71da2673c6e57a9c98603f36c1fdf09935",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "html-parser-v1",
+    "input_sha256": "108ad468f6f9c92ef1c1ee2d5627330c6b80f54881dcecdc28003c9bb6bbfac6",
+    "parse_hashes": {
+      "body_sha256": "67869fbb5458ca387c80302b815eb68bb2d504337070708d49d1f7ad16bcd8cd",
+      "paper_document_sha256": "60cb41377703012ff8d91c30cf4acce4563772cc321968750be846097dc5a111",
+      "markdown_sha256": "a0d65d455499709eae1f37c414aa1e4f143020da42e6203aab56384a0b0d6873"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "cfcbdf06709e752ed679eb25686f378dd9ba11d0d291595769401f56bae4dbd6",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {
+      "b000003": "abstract1.1",
+      "b000004": "S0.F1",
+      "b000006": "S0.F2",
+      "b000008": "S1.p1.1",
+      "b000009": "S1.p2.1",
+      "b000010": "S1.p3.1",
+      "b000011": "S1.p4.1",
+      "b000012": "S1.F3",
+      "b000013": "S1.p5.1",
+      "b000015": "S2.p1.1",
+      "b000016": "S2.p2.1",
+      "b000017": "S2.p3.1",
+      "b000018": "S2.F4",
+      "b000021": "S3.SS1.p1.1",
+      "b000022": "S3.SS1.p2.1",
+      "b000023": "S3.SS1.p3.1",
+      "b000025": "S3.SS2.p1.1",
+      "b000027": "S3.SS2.SSS0.Px1.p1.1",
+      "b000029": "S3.SS2.SSS0.Px2.p1.1",
+      "b000031": "S3.SS2.SSS0.Px3.p1.1",
+      "b000032": "S3.E1",
+      "b000033": "S3.E2",
+      "b000034": "S3.SS2.SSS0.Px3.p1.2",
+      "b000035": "S3.E3",
+      "b000036": "S3.SS2.SSS0.Px3.p1.3",
+      "b000038": "S3.F5",
+      "b000039": "S3.SS3.p1.1",
+      "b000040": "S3.SS3.p2.1",
+      "b000041": "S3.SS3.p3.1",
+      "b000042": "S3.T1.6",
+      "b000044": "S3.SS4.p1.1",
+      "b000046": "S3.SS4.SSS0.Px1.p1.1",
+      "b000048": "S3.SS4.SSS0.Px2.p1.1",
+      "b000049": "S3.E4X",
+      "b000050": "S3.E4Xa",
+      "b000051": "S3.SS4.SSS0.Px2.p1.2",
+      "b000053": "S3.SS4.SSS0.Px3.p1.1",
+      "b000057": "S4.SS1.SSS0.Px1.p1.1",
+      "b000059": "S4.SS1.SSS0.Px2.p1.1",
+      "b000060": "S4.T2.fig1.6",
+      "b000061": "S4.T4.fig1.4",
+      "b000062": "S4.T5.fig1.4.1",
+      "b000065": "S4.SS2.SSS0.Px1.p1.1",
+      "b000067": "S4.SS2.SSS0.Px2.p1.1",
+      "b000070": "S4.SS3.SSS0.Px1.p1.1",
+      "b000072": "S4.SS3.SSS0.Px2.p1.1",
+      "b000075": "S4.SS4.SSS0.Px1.p1.1",
+      "b000077": "S4.SS4.SSS0.Px2.p1.1",
+      "b000079": "S5.p1.1",
+      "b000081": "bib.bib1",
+      "b000082": "bib.bib2",
+      "b000083": "bib.bib3",
+      "b000084": "bib.bib4",
+      "b000085": "bib.bib5",
+      "b000086": "bib.bib6",
+      "b000087": "bib.bib7",
+      "b000088": "bib.bib8",
+      "b000089": "bib.bib9",
+      "b000090": "bib.bib10",
+      "b000091": "bib.bib11",
+      "b000092": "bib.bib12",
+      "b000093": "bib.bib13",
+      "b000094": "bib.bib14",
+      "b000095": "bib.bib15",
+      "b000096": "bib.bib16",
+      "b000097": "bib.bib17",
+      "b000098": "bib.bib18",
+      "b000099": "bib.bib19",
+      "b000100": "bib.bib20",
+      "b000101": "bib.bib21",
+      "b000102": "bib.bib22",
+      "b000103": "bib.bib23",
+      "b000104": "bib.bib24",
+      "b000105": "bib.bib25",
+      "b000106": "bib.bib26",
+      "b000107": "bib.bib27",
+      "b000108": "bib.bib28",
+      "b000109": "bib.bib29",
+      "b000110": "bib.bib30",
+      "b000111": "bib.bib31",
+      "b000112": "bib.bib32",
+      "b000113": "bib.bib33",
+      "b000114": "bib.bib34",
+      "b000115": "bib.bib35",
+      "b000116": "bib.bib36",
+      "b000117": "bib.bib37",
+      "b000118": "bib.bib38",
+      "b000119": "bib.bib39",
+      "b000120": "bib.bib40",
+      "b000121": "bib.bib41",
+      "b000122": "bib.bib42",
+      "b000123": "bib.bib43",
+      "b000124": "bib.bib44"
+    },
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "results",
+        "missing_or_conflicting_status"
+      ],
+      [
+        "inspiration",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [
+      "conflicting_limitations_gap"
+    ],
+    "binding": "bf6b4bc6def5c7f40788c21cc1edf5dd185ce44d8979128f41028417b244990f",
+    "report": "2612.37610v2-60f6f9d3fc5dd4dc.md",
+    "report_sha256": "60f6f9d3fc5dd4dcc3819332182ea9d16d6dca8fc3a32284393b24e05e9c166c",
+    "report_binding": "c3a050931667d1de579242ed83b33bca66c3d1e9020f0eb46751dc918ed33b41"
   },
   {
     "id": "2612.37604",
@@ -1762,9 +1967,14 @@
     "date": "2026-12-23",
     "archive": "2026-12-24",
     "tags": [
-      "世界模型/策略学习"
+      "world model",
+      "long-horizon goal reaching",
+      "diffusion planning",
+      "model predictive control",
+      "robot manipulation",
+      "latent-space control"
     ],
-    "status": "l1",
+    "status": "partial",
     "l1": {
       "id": "2612.37544",
       "title": "Decouple to Plan, Recouple to Control: Long Horizon Goal Reaching using a World Model",
@@ -1788,7 +1998,396 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      954,
+      "2612.37544"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "d8c7ff502a798b7c62ad52c5cd04cc0abcf299d1fd5bf8679cbe1b17fdff5a5d",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "html-parser-v1",
+    "input_sha256": "91d879c4d9f0a693b8d29667c39909382dd000323b0b15d59c12eece81123528",
+    "parse_hashes": {
+      "body_sha256": "31283a4872f872fd4abd80f20e25676fd4bc484edb38dec41395051350977e08",
+      "paper_document_sha256": "8191dcc822cb5b0a9a361ba22ece59b9baf2f18f5480c3c90131e1397a5a5bbc",
+      "markdown_sha256": "0ecc2fc73449c3011a9bc551371536a1cb879c654e111441d7f0b137b78ef77e"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "partial",
+    "source_hash": "82cf6c273bc7747e15ef20c28641764bb36518c57d27ee5935487249777625df",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {
+      "b000003": "abstract1.1",
+      "b000004": "p1.1",
+      "b000006": "S1.p1.1",
+      "b000007": "S1.p2.1",
+      "b000008": "S1.p3.1",
+      "b000009": "S1.p4.1",
+      "b000010": "S1.p5.1",
+      "b000011": "S1.p6.1",
+      "b000012": "S1.p7.1",
+      "b000014": "S2.p1.1",
+      "b000015": "S2.p2.1",
+      "b000016": "S2.p3.1",
+      "b000017": "S2.p4.1",
+      "b000019": "S3.p1.1",
+      "b000020": "S3.p2.1",
+      "b000021": "S3.p3.1",
+      "b000022": "S3.E1",
+      "b000023": "S3.p3.2",
+      "b000024": "S3.F1",
+      "b000026": "S3.SS1.p1.1",
+      "b000027": "S3.E2",
+      "b000028": "S3.SS1.p1.2",
+      "b000030": "S3.SS2.p1.1",
+      "b000031": "S3.E3",
+      "b000032": "S3.F2",
+      "b000033": "S3.SS2.p2.1",
+      "b000034": "S3.E4",
+      "b000035": "S3.SS2.p2.2",
+      "b000037": "S3.F3",
+      "b000038": "S3.SS3.p1.1",
+      "b000039": "S3.E5",
+      "b000040": "S3.SS3.p1.2",
+      "b000041": "S3.E6",
+      "b000042": "S3.SS3.p1.3",
+      "b000043": "S3.SS3.p2.1",
+      "b000045": "S3.SS4.p1.1",
+      "b000046": "S3.SS4.p2.1",
+      "b000047": "S3.E7",
+      "b000048": "S3.F4",
+      "b000049": "S3.SS4.p3.1",
+      "b000050": "S3.E8",
+      "b000051": "S3.SS4.p3.2",
+      "b000052": "S3.F5",
+      "b000053": "S3.SS4.p4.1",
+      "b000054": "S3.SS4.p5.1",
+      "b000055": "S3.E9",
+      "b000056": "S3.SS4.p5.2",
+      "b000058": "S3.SS5.p1.1",
+      "b000059": "S3.SS5.p2.1",
+      "b000060": "S3.E10",
+      "b000061": "S3.F6",
+      "b000062": "S3.SS5.p3.1",
+      "b000064": "S3.SS6.p1.1",
+      "b000065": "S3.SS6.p2.1",
+      "b000066": "S3.SS6.p3.1",
+      "b000068": "S4.p1.1",
+      "b000069": "S4.p2.1",
+      "b000071": "S4.SS1.p1.1",
+      "b000072": "S4.T1.4",
+      "b000073": "S4.T2.2",
+      "b000074": "S4.SS1.p2.1",
+      "b000075": "S4.SS1.p3.1",
+      "b000077": "S4.SS2.p1.1",
+      "b000078": "S4.T3.2",
+      "b000079": "S4.SS2.p2.1",
+      "b000081": "S4.SS3.p1.1",
+      "b000082": "S4.T4.2",
+      "b000083": "S4.SS3.p2.1",
+      "b000085": "S4.SS4.p1.1",
+      "b000086": "S4.T5.2",
+      "b000088": "S4.SS5.p1.1",
+      "b000089": "S4.T6.2",
+      "b000090": "S4.SS5.p2.1",
+      "b000092": "S5.p1.1",
+      "b000093": "S5.p2.1",
+      "b000095": "Sx1.p1.1",
+      "b000097": "bib.bib1",
+      "b000098": "bib.bib2",
+      "b000099": "bib.bib3",
+      "b000100": "bib.bib4",
+      "b000101": "bib.bib5",
+      "b000102": "bib.bib6",
+      "b000103": "bib.bib7",
+      "b000104": "bib.bib8",
+      "b000105": "bib.bib9",
+      "b000106": "bib.bib10",
+      "b000107": "bib.bib11",
+      "b000108": "bib.bib12",
+      "b000109": "bib.bib13",
+      "b000110": "bib.bib14",
+      "b000111": "bib.bib15",
+      "b000112": "bib.bib16",
+      "b000113": "bib.bib17",
+      "b000114": "bib.bib18",
+      "b000115": "bib.bib19",
+      "b000116": "bib.bib20",
+      "b000117": "bib.bib21",
+      "b000118": "bib.bib22",
+      "b000119": "bib.bib23",
+      "b000120": "bib.bib24",
+      "b000121": "bib.bib25",
+      "b000122": "bib.bib26",
+      "b000123": "bib.bib27",
+      "b000124": "bib.bib28",
+      "b000125": "bib.bib29",
+      "b000126": "bib.bib30",
+      "b000127": "bib.bib31",
+      "b000128": "bib.bib32",
+      "b000129": "bib.bib33",
+      "b000130": "bib.bib34",
+      "b000131": "bib.bib35",
+      "b000132": "bib.bib36",
+      "b000133": "bib.bib37",
+      "b000134": "bib.bib38",
+      "b000135": "bib.bib39",
+      "b000136": "bib.bib40",
+      "b000137": "bib.bib41",
+      "b000138": "bib.bib42",
+      "b000139": "bib.bib43",
+      "b000140": "bib.bib44",
+      "b000141": "bib.bib45",
+      "b000142": "bib.bib46",
+      "b000143": "bib.bib47",
+      "b000144": "bib.bib48",
+      "b000145": "bib.bib49",
+      "b000146": "bib.bib50",
+      "b000147": "bib.bib51",
+      "b000148": "bib.bib52",
+      "b000149": "bib.bib53",
+      "b000150": "bib.bib54",
+      "b000151": "bib.bib55",
+      "b000152": "bib.bib56",
+      "b000153": "bib.bib57",
+      "b000154": "bib.bib58",
+      "b000155": "bib.bib59",
+      "b000156": "bib.bib60",
+      "b000157": "bib.bib61",
+      "b000158": "bib.bib62",
+      "b000159": "bib.bib63",
+      "b000160": "bib.bib64",
+      "b000161": "bib.bib65",
+      "b000162": "bib.bib66",
+      "b000163": "bib.bib67",
+      "b000164": "bib.bib68",
+      "b000165": "bib.bib69",
+      "b000166": "bib.bib70",
+      "b000167": "bib.bib71",
+      "b000168": "bib.bib72",
+      "b000169": "bib.bib73",
+      "b000170": "bib.bib74",
+      "b000171": "bib.bib75",
+      "b000172": "bib.bib76",
+      "b000173": "bib.bib77",
+      "b000174": "bib.bib78",
+      "b000175": "bib.bib79",
+      "b000176": "bib.bib80",
+      "b000177": "bib.bib81",
+      "b000178": "bib.bib82",
+      "b000179": "bib.bib83",
+      "b000180": "p2.1",
+      "b000182": "A1.p1.1",
+      "b000184": "A1.F7",
+      "b000185": "A1.SS1.p1.1",
+      "b000186": "A1.SS1.p2.1",
+      "b000187": "A1.SS1.p3.1",
+      "b000189": "A1.F8",
+      "b000190": "A1.F9",
+      "b000191": "A1.SS2.p1.1",
+      "b000192": "A1.SS2.p2.1",
+      "b000194": "A1.F10",
+      "b000195": "A1.SS3.p1.1",
+      "b000196": "A1.SS3.p2.1",
+      "b000198": "A1.F11",
+      "b000199": "A1.F12",
+      "b000200": "A1.SS4.p1.1",
+      "b000201": "A1.SS4.p2.1",
+      "b000203": "A1.SS5.p1.1",
+      "b000204": "A1.T7.2",
+      "b000205": "A1.T8.2",
+      "b000206": "A1.SS5.p2.1",
+      "b000208": "A1.SS6.p1.1",
+      "b000209": "A1.SS6.p2.1",
+      "b000210": "A1.T9.2",
+      "b000212": "A1.SS7.p1.1",
+      "b000213": "A1.SS7.p2.1",
+      "b000214": "A1.SS7.p3.1",
+      "b000215": "A1.T10.2",
+      "b000216": "A1.T11.2",
+      "b000217": "A1.F13",
+      "b000219": "A1.SS8.p1.1",
+      "b000221": "A1.SS8.SSS0.Px1.p1.1",
+      "b000223": "A1.SS8.SSS0.Px2.p1.1",
+      "b000224": "A1.T12.2",
+      "b000226": "A1.SS8.SSS0.Px3.p1.1",
+      "b000227": "A1.T13.2",
+      "b000229": "A1.F14",
+      "b000230": "A1.SS9.p1.1",
+      "b000232": "A1.SS9.SSS0.Px1.p1.1",
+      "b000234": "A1.SS9.SSS0.Px2.p1.1",
+      "b000237": "A2.SS1.p1.1",
+      "b000238": "A2.F15",
+      "b000239": "A2.T14.2",
+      "b000241": "A2.SS1.SSS0.Px1.p1.1",
+      "b000243": "A2.SS1.SSS0.Px2.p1.1",
+      "b000244": "A2.SS1.SSS0.Px2.p2.1",
+      "b000246": "A2.SS2.p1.1",
+      "b000247": "A2.T15.2",
+      "b000249": "A2.I1",
+      "b000250": "A2.T16.2",
+      "b000252": "A2.SS3.p1.1",
+      "b000254": "A2.SS3.SSS0.Px1.p1.1",
+      "b000256": "A2.I2",
+      "b000257": "A2.T17.2",
+      "b000258": "A2.T18.2",
+      "b000261": "A2.SS4.SSS0.Px1.p1.1",
+      "b000263": "A2.SS4.SSS0.Px2.p1.1",
+      "b000265": "A2.SS4.SSS0.Px3.p1.1",
+      "b000267": "A3.p1.1",
+      "b000268": "A3.T19.2",
+      "b000270": "A3.SS0.SSS0.Px1.p1.1",
+      "b000272": "A4.p1.1",
+      "b000274": "A4.SS1.p1.1",
+      "b000276": "A4.SS1.SSS0.Px1.p1.1",
+      "b000277": "A4.SS1.SSS0.Px1.p2.1",
+      "b000279": "A4.SS1.SSS0.Px2.p1.1",
+      "b000280": "A4.SS1.SSS0.Px2.p2.1",
+      "b000281": "A4.E11",
+      "b000282": "A4.SS1.SSS0.Px2.p2.2",
+      "b000283": "A4.T20.2",
+      "b000285": "A4.SS2.p1.1",
+      "b000287": "A4.SS2.SSS0.Px1.p1.1",
+      "b000289": "A4.SS2.SSS0.Px2.p1.1",
+      "b000290": "A4.I1",
+      "b000291": "A4.SS2.SSS0.Px2.p1.2",
+      "b000292": "A4.Ex1",
+      "b000293": "A4.SS2.SSS0.Px2.p1.3",
+      "b000296": "A4.SS3.SSS1.p1.1",
+      "b000297": "A4.Ex2",
+      "b000298": "A4.SS3.SSS1.p1.2",
+      "b000300": "A4.SS3.SSS2.p1.1",
+      "b000301": "A4.Ex3",
+      "b000302": "A4.SS3.SSS2.p1.2",
+      "b000305": "A4.SS4.SSS0.Px1.p1.1",
+      "b000307": "A4.SS4.SSS0.Px2.p1.1",
+      "b000308": "A4.Ex4",
+      "b000309": "A4.SS4.SSS0.Px2.p1.2",
+      "b000311": "A4.SS4.SSS0.Px3.p1.1",
+      "b000312": "A4.I2",
+      "b000313": "A4.SS4.SSS0.Px3.p1.2",
+      "b000315": "A4.SS4.SSS0.Px4.p1.1",
+      "b000318": "A4.SS5.SSS0.Px1.p1.1",
+      "b000320": "A4.SS5.SSS0.Px2.p1.1",
+      "b000322": "A4.SS5.SSS0.Px3.p1.1",
+      "b000323": "alg1",
+      "b000325": "A5.p1.1",
+      "b000327": "A5.SS1.p1.1",
+      "b000328": "A5.Ex5",
+      "b000329": "A5.SS1.p1.2",
+      "b000330": "A5.E12",
+      "b000331": "A5.SS1.p1.3",
+      "b000333": "A5.SS1.SSS1.p1.1",
+      "b000334": "A5.E13",
+      "b000335": "A5.SS1.SSS1.p1.2",
+      "b000336": "A5.SS1.SSS1.p2.1",
+      "b000337": "A5.E14",
+      "b000338": "A5.SS1.SSS1.p2.2",
+      "b000341": "A5.SS2.SSS0.Px1.p1.1",
+      "b000342": "A5.SS2.SSS0.Px1.p2.1",
+      "b000343": "A5.Ex6",
+      "b000344": "A5.SS2.SSS0.Px1.p2.2",
+      "b000346": "A5.SS2.SSS0.Px2.p1.1",
+      "b000347": "A5.SS2.SSS0.Px2.p2.1",
+      "b000348": "A5.SS2.SSS0.Px2.p3.1",
+      "b000351": "A5.SS3.SSS0.Px1.p1.1",
+      "b000352": "A5.E15",
+      "b000353": "A5.SS3.SSS0.Px1.p1.2",
+      "b000354": "A5.SS3.SSS0.Px1.p2.1",
+      "b000355": "A5.E16",
+      "b000356": "A5.SS3.SSS0.Px1.p2.2",
+      "b000358": "A5.SS3.SSS0.Px2.p1.1",
+      "b000360": "A5.SS3.SSS1.p1.1",
+      "b000361": "A5.Ex7",
+      "b000362": "A5.SS3.SSS1.p1.2",
+      "b000363": "A5.SS3.SSS1.p2.1",
+      "b000365": "A5.SS4.p1.1",
+      "b000366": "A5.E17",
+      "b000367": "A5.SS4.p1.2",
+      "b000369": "A5.SS4.SSS0.Px1.p1.1",
+      "b000370": "A5.E18",
+      "b000371": "A5.SS4.SSS0.Px1.p1.2",
+      "b000372": "A5.E19",
+      "b000373": "A5.SS4.SSS0.Px1.p1.3",
+      "b000375": "A5.SS4.SSS0.Px2.p1.1",
+      "b000376": "A5.E20",
+      "b000377": "A5.SS4.SSS0.Px2.p1.2",
+      "b000378": "A5.SS4.SSS0.Px2.p2.1",
+      "b000379": "A5.E21",
+      "b000380": "A5.SS4.SSS0.Px2.p2.2",
+      "b000383": "A5.SS4.SSS0.Px2.p2.3",
+      "b000385": "A5.SS4.SSS0.Px3.p1.1",
+      "b000386": "A5.E23",
+      "b000387": "A5.SS4.SSS0.Px3.p1.2",
+      "b000388": "A5.E24",
+      "b000389": "A5.SS4.SSS0.Px3.p1.3",
+      "b000390": "A5.E25",
+      "b000391": "A5.SS4.SSS0.Px3.p1.4",
+      "b000393": "A5.SS5.p1.1",
+      "b000394": "A5.E26",
+      "b000395": "A5.SS5.p1.2",
+      "b000397": "Thmproposition1.p1.1",
+      "b000399": "A5.SS5.p2.1",
+      "b000400": "A5.SS5.p3.1",
+      "b000402": "A5.SS5.SSS1.p1.1",
+      "b000403": "A5.E27",
+      "b000404": "A5.SS5.SSS1.p1.2",
+      "b000406": "A5.SS6.p1.1",
+      "b000407": "A5.I1",
+      "b000408": "A5.SS6.p1.2",
+      "b000410": "A5.SS6.SSS1.p1.1",
+      "b000412": "Thmproposition2.p1.1",
+      "b000413": "A5.E28",
+      "b000414": "Thmproposition2.p1.2",
+      "b000416": "A5.SS6.SSS1.p2.1",
+      "b000418": "Thmcorollary1.p1.1",
+      "b000419": "A5.Ex9",
+      "b000421": "A5.SS6.SSS1.p3.1",
+      "b000422": "A5.SS6.SSS1.p4.1",
+      "b000424": "Thmproposition3.p1.1",
+      "b000426": "A5.SS6.SSS1.p5.1",
+      "b000427": "A5.SS6.SSS1.p6.1",
+      "b000429": "Ax1.I2"
+    },
+    "diagnostics": [
+      [
+        "training",
+        "missing_or_conflicting_status"
+      ]
+    ],
+    "repairs": [],
+    "binding": "08af7f9520d5f011a01d548c1c4ba9288654eb2747a254aeef56fc3f95944215",
+    "report": "2612.37544v2-80affa4a88abf6a3.md",
+    "report_sha256": "80affa4a88abf6a3d07e74bcfe571632ecc3016b1679339b49865f8683d22e3c",
+    "report_binding": "a497f7cab712357f4694ab62b868940aa7951724bd11220741960227474c93b7"
   },
   {
     "id": "2612.37531",
@@ -1897,17 +2496,36 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 0,
+    "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-23T08:22:51.282147+00:00"
+        "value": 21,
+        "observed_at": "2026-12-24T08:20:57.098888+00:00"
+      },
+      "github_stars": {
+        "value": 27,
+        "observed_at": "2026-12-24T08:21:24.903742+00:00"
       }
     },
-    "code": false,
-    "rank": null
+    "code": true,
+    "rank": [
+      2,
+      3,
+      3,
+      2,
+      1,
+      956,
+      "2612.37522"
+    ]
   },
   {
     "id": "2612.37516",
@@ -1922,7 +2540,7 @@
     "tags": [
       "Agent系统/Benchmark"
     ],
-    "status": "l1",
+    "status": "parsed",
     "l1": {
       "id": "2612.37516",
       "title": "RUA-Arena: Benchmarking Recursive Self-Improvement for Robot-Use Agents",
@@ -1946,6 +2564,66 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
+      }
+    ],
+    "heat": 2,
+    "signals": {
+      "hf_upvotes": {
+        "value": 4,
+        "observed_at": "2026-12-24T08:20:57.098888+00:00"
+      },
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "github_stars": {
+        "value": 4,
+        "observed_at": "2026-12-23T08:23:09.227502+00:00"
+      }
+    },
+    "code": true,
+    "rank": [
+      5,
+      3,
+      2,
+      1,
+      957,
+      "2612.37516"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [
+      "hf_upvotes",
+      "radar_curated",
+      "radar_picks",
+      "radar_rating",
+      "github_stars"
+    ],
+    "first_key": "b3a57776d4ef27b93e9141404eb596b2fe98adfe3c0dd9428866ebb36a56fc97",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "html-parser-v1",
+    "input_sha256": "496f3549261571f676aaa513eae6f9136a0381ceea9660a3f3c10b374c25da59",
+    "parse_hashes": {
+      "body_sha256": "f0241366c626ce1425ed9a7a6223057f8f0803d0067a266fc29b83998e979070",
+      "paper_document_sha256": "3c99b05a2a680cdd2f1416159cc36208d3be99df36cebd83fd635cdb0860ee35",
+      "markdown_sha256": "1184ae63dfb1185f82603e928a37859007679d3f72b7ac1c0a5658890785a2fd"
     }
   },
   {
@@ -2009,9 +2687,14 @@
     "date": "2026-12-23",
     "archive": "2026-12-24",
     "tags": [
-      "世界模型/表征学习"
+      "具身基础模型",
+      "机器人操作策略",
+      "世界模型",
+      "表征学习",
+      "模仿学习",
+      "JEPA"
     ],
-    "status": "l1",
+    "status": "complete",
     "l1": {
       "id": "2612.37438",
       "title": "Roll-JEPA: Compressing the World Without Losing Control",
@@ -2035,7 +2718,324 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      959,
+      "2612.37438"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "fb97265150dc7227bb56ae9c579c076fb1344297bdf05486eb582406da260b46",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "html-parser-v1",
+    "input_sha256": "e3900808727a531600f88a73cfea84f804f3d42e335c66c77849f4a658799af4",
+    "parse_hashes": {
+      "body_sha256": "d617f6ec3daa8ee4bb5a7c22bf6ff4cdf21022bba8b0feaf5f768aabce1edb0a",
+      "paper_document_sha256": "c5bc517236e51b1d714272da11f78ad069088cdcbae16d258804ebf3154a2e88",
+      "markdown_sha256": "7434d3eab8d05286c3d80b560612f8de977aee19a04eccb6f853e53623792b11"
+    },
+    "protocol": "ohana-v61",
+    "stage1": "complete",
+    "source_hash": "f214515ff62ca01a4e70c0dc9b928fc9dacebb0fc3e11f68cb7076e7538f0f12",
+    "core_incomplete": false,
+    "fulltext_rt": {
+      "r": 5,
+      "t": 4,
+      "excluded": false,
+      "uncertain": false
+    },
+    "references_valid": true,
+    "reassessment_valid": true,
+    "anchors": {
+      "b000003": "abstract1.1",
+      "b000004": "abstract1.2",
+      "b000005": "p1.1",
+      "b000006": "S0.F1",
+      "b000008": "S1.p1.1",
+      "b000009": "S1.p2.1",
+      "b000010": "S1.p3.1",
+      "b000011": "S1.p4.1",
+      "b000012": "S1.I1",
+      "b000013": "S1.F2",
+      "b000016": "S2.SS1.p1.1",
+      "b000017": "S2.SS1.p2.1",
+      "b000019": "S2.SS2.p1.1",
+      "b000020": "S2.SS2.p2.1",
+      "b000021": "S2.SS2.p3.1",
+      "b000023": "S2.SS3.p1.1",
+      "b000024": "S2.SS3.p2.1",
+      "b000026": "S2.SS4.p1.1",
+      "b000027": "S2.SS4.p2.1",
+      "b000029": "S3.p1.1",
+      "b000030": "S3.p2.1",
+      "b000031": "S3.p3.1",
+      "b000032": "S3.p4.1",
+      "b000034": "S3.SS1.p1.1",
+      "b000035": "S3.E1",
+      "b000036": "S3.SS1.p2.1",
+      "b000038": "S3.SS2.p1.1",
+      "b000039": "S3.SS2.p2.1",
+      "b000040": "S3.E2",
+      "b000041": "S3.SS2.p3.1",
+      "b000042": "S3.E3",
+      "b000043": "S3.SS2.p4.1",
+      "b000045": "S3.SS3.p1.1",
+      "b000046": "S3.SS3.p2.2",
+      "b000047": "S3.E4X",
+      "b000048": "S3.E4Xa",
+      "b000049": "S3.SS3.p3.1",
+      "b000050": "S3.SS3.p4.1",
+      "b000051": "S3.E5",
+      "b000052": "S3.SS3.p5.1",
+      "b000054": "S3.SS4.p1.1",
+      "b000055": "S3.E6",
+      "b000056": "S3.SS4.p2.1",
+      "b000057": "S3.SS4.p3.1",
+      "b000059": "S4.p1.1",
+      "b000061": "S4.SS1.p1.1",
+      "b000063": "Thmrjprop1.p1.1",
+      "b000064": "S4.E7",
+      "b000065": "Thmrjprop1.p1.2",
+      "b000066": "S4.E8",
+      "b000067": "S4.SS1.p2.1",
+      "b000069": "S4.SS2.p1.1",
+      "b000071": "Thmrjprop2.p1.1",
+      "b000072": "S4.E9",
+      "b000073": "S4.SS2.p2.1",
+      "b000074": "S4.T1.4.1",
+      "b000076": "S5.p1.1",
+      "b000077": "S5.p2.1",
+      "b000078": "S5.p3.1",
+      "b000079": "S5.p4.1",
+      "b000080": "S5.p5.1",
+      "b000083": "S5.SS1.SSS0.Px1.p1.1",
+      "b000085": "S5.SS1.SSS0.Px2.p1.1",
+      "b000086": "S5.SS1.SSS0.Px2.p2.1",
+      "b000087": "S5.SS1.SSS0.Px2.p3.1",
+      "b000089": "S5.SS1.SSS0.Px3.p1.1",
+      "b000090": "S5.F3",
+      "b000093": "S5.SS2.SSS0.Px1.p1.1",
+      "b000094": "S5.T2.4",
+      "b000096": "S5.SS2.SSS0.Px2.p1.1",
+      "b000097": "S5.T3.4",
+      "b000099": "S5.SS2.SSS0.Px3.p1.1",
+      "b000100": "S5.T4.4",
+      "b000102": "S5.SS2.SSS0.Px4.p1.1",
+      "b000104": "S5.SS2.SSS0.Px5.p1.1",
+      "b000105": "S5.T5.4",
+      "b000106": "S5.T6.4",
+      "b000107": "S5.SS2.SSS0.Px5.p2.1",
+      "b000109": "S5.SS3.p1.1",
+      "b000110": "S5.T7.4",
+      "b000111": "S5.F4",
+      "b000113": "S5.SS3.SSS0.Px1.p1.1",
+      "b000115": "S5.SS3.SSS0.Px2.p1.1",
+      "b000117": "S5.SS3.SSS0.Px3.p1.1",
+      "b000119": "S5.SS3.SSS0.Px4.p1.1",
+      "b000120": "S5.SS3.SSS0.Px4.p2.1",
+      "b000122": "S5.SS4.p1.1",
+      "b000123": "S5.SS4.p2.1",
+      "b000124": "S5.F5",
+      "b000126": "S5.SS4.SSS0.Px1.p1.1",
+      "b000127": "S5.F6",
+      "b000129": "S5.SS4.SSS0.Px2.p1.1",
+      "b000132": "S5.SS5.SSS0.Px1.p1.1",
+      "b000133": "S5.Ex1",
+      "b000134": "S5.SS5.SSS0.Px1.p1.2",
+      "b000135": "S5.F7",
+      "b000137": "S5.SS5.SSS0.Px2.p1.1",
+      "b000138": "S5.F8",
+      "b000140": "S5.SS5.SSS0.Px3.p1.1",
+      "b000142": "S5.SS6.p1.1",
+      "b000143": "S5.T8.4",
+      "b000145": "S5.SS6.SSS0.Px1.p1.1",
+      "b000147": "S5.SS6.SSS0.Px2.p1.1",
+      "b000149": "S5.SS6.SSS0.Px3.p1.1",
+      "b000151": "S5.SS7.p1.1",
+      "b000153": "S5.SS7.SSS0.Px1.p1.1",
+      "b000154": "S5.T9.4",
+      "b000155": "S5.SS7.SSS0.Px1.p2.1",
+      "b000157": "S5.SS7.SSS0.Px2.p1.1",
+      "b000159": "S6.p1.1",
+      "b000161": "bib.bib31",
+      "b000162": "bib.bib32",
+      "b000163": "bib.bib41",
+      "b000164": "bib.bib42",
+      "b000165": "bib.bib51",
+      "b000166": "bib.bib33",
+      "b000167": "bib.bib54",
+      "b000168": "bib.bib34",
+      "b000169": "bib.bib72",
+      "b000170": "bib.bib56",
+      "b000171": "bib.bib35",
+      "b000172": "bib.bib36",
+      "b000173": "bib.bib37",
+      "b000174": "bib.bib84",
+      "b000175": "bib.bib83",
+      "b000176": "bib.bib43",
+      "b000177": "bib.bib46",
+      "b000178": "bib.bib47",
+      "b000179": "bib.bib48",
+      "b000180": "bib.bib49",
+      "b000181": "bib.bib50",
+      "b000182": "bib.bib52",
+      "b000183": "bib.bib88",
+      "b000184": "bib.bib53",
+      "b000185": "bib.bib38",
+      "b000186": "bib.bib62",
+      "b000187": "bib.bib39",
+      "b000188": "bib.bib40",
+      "b000189": "bib.bib85",
+      "b000190": "bib.bib44",
+      "b000191": "bib.bib45",
+      "b000192": "bib.bib89",
+      "b000193": "bib.bib55",
+      "b000194": "bib.bib63",
+      "b000195": "bib.bib64",
+      "b000196": "bib.bib65",
+      "b000197": "bib.bib66",
+      "b000198": "bib.bib67",
+      "b000199": "bib.bib68",
+      "b000200": "bib.bib69",
+      "b000201": "bib.bib70",
+      "b000202": "bib.bib71",
+      "b000203": "bib.bib73",
+      "b000204": "bib.bib74",
+      "b000205": "bib.bib23",
+      "b000206": "bib.bib75",
+      "b000207": "bib.bib76",
+      "b000208": "bib.bib77",
+      "b000209": "bib.bib24",
+      "b000210": "bib.bib57",
+      "b000211": "bib.bib58",
+      "b000212": "bib.bib59",
+      "b000213": "bib.bib60",
+      "b000214": "bib.bib61",
+      "b000215": "bib.bib78",
+      "b000216": "bib.bib79",
+      "b000217": "bib.bib80",
+      "b000218": "bib.bib81",
+      "b000219": "bib.bib82",
+      "b000220": "bib.bib90",
+      "b000221": "bib.bib12",
+      "b000222": "bib.bib30",
+      "b000223": "bib.bib13",
+      "b000224": "bib.bib86",
+      "b000225": "bib.bib87",
+      "b000226": "bib.bib1",
+      "b000227": "bib.bib3",
+      "b000228": "bib.bib15",
+      "b000229": "bib.bib16",
+      "b000230": "bib.bib17",
+      "b000231": "bib.bib18",
+      "b000232": "bib.bib6",
+      "b000233": "bib.bib7",
+      "b000234": "bib.bib8",
+      "b000235": "bib.bib9",
+      "b000236": "bib.bib10",
+      "b000237": "bib.bib11",
+      "b000238": "bib.bib14",
+      "b000239": "bib.bib19",
+      "b000240": "bib.bib20",
+      "b000241": "bib.bib21",
+      "b000242": "bib.bib22",
+      "b000243": "bib.bib25",
+      "b000244": "bib.bib26",
+      "b000245": "bib.bib27",
+      "b000246": "bib.bib28",
+      "b000247": "bib.bib29",
+      "b000248": "bib.bib5",
+      "b000249": "bib.bib2",
+      "b000250": "bib.bib4",
+      "b000254": "A1.SS1.SSS0.Px1.p1.1",
+      "b000256": "A1.SS1.SSS0.Px2.p1.1",
+      "b000257": "A1.T10.4",
+      "b000259": "A1.SS1.SSS0.Px3.p1.1",
+      "b000261": "A1.SS2.p1.1",
+      "b000262": "A1.Ex2",
+      "b000263": "A1.SS2.p1.2",
+      "b000265": "A1.SS2.SSS0.Px1.p1.1",
+      "b000267": "A1.SS3.p1.1",
+      "b000268": "A1.T11.4",
+      "b000270": "A1.SS3.SSS0.Px1.p1.1",
+      "b000272": "A1.SS4.p1.1",
+      "b000274": "A1.SS4.SSS0.Px1.p1.1",
+      "b000275": "A1.T12.4",
+      "b000276": "A1.SS4.SSS0.Px1.p2.1",
+      "b000279": "A1.SS5.SSS0.Px1.p1.1",
+      "b000280": "A1.Ex3",
+      "b000281": "A1.SS5.SSS0.Px1.p1.2",
+      "b000282": "A1.T13.4",
+      "b000283": "A1.SS5.SSS0.Px1.p2.1",
+      "b000285": "A1.SS5.SSS0.Px2.p1.1",
+      "b000286": "A1.T14.4",
+      "b000289": "A2.SS0.SSS0.Px1.p1.1",
+      "b000292": "A2.SS0.SSS0.Px1.p1.2",
+      "b000294": "A2.SS0.SSS0.Px2.p1.1",
+      "b000295": "A2.Ex6",
+      "b000296": "A2.SS0.SSS0.Px2.p1.2",
+      "b000297": "A2.Ex7",
+      "b000298": "A2.SS0.SSS0.Px2.p1.3",
+      "b000300": "A2.SS0.SSS0.Px3.p1.1",
+      "b000302": "A2.SS0.SSS0.Px4.p1.1",
+      "b000303": "A2.SS0.SSS0.Px4.p2.1",
+      "b000304": "A2.Ex8",
+      "b000305": "A2.SS0.SSS0.Px4.p2.2",
+      "b000306": "A2.E10",
+      "b000307": "A2.SS0.SSS0.Px4.p2.3",
+      "b000310": "A3.SS0.SSS0.Px1.p1.1",
+      "b000311": "A3.Ex9",
+      "b000312": "A3.SS0.SSS0.Px1.p1.2",
+      "b000313": "A3.Ex10",
+      "b000315": "A3.SS0.SSS0.Px2.p1.1",
+      "b000316": "A3.Ex11",
+      "b000317": "A3.SS0.SSS0.Px2.p1.2",
+      "b000318": "A3.Ex12",
+      "b000319": "A3.SS0.SSS0.Px2.p1.3",
+      "b000321": "A3.SS0.SSS0.Px3.p1.1",
+      "b000324": "A3.SS0.SSS0.Px3.p1.2",
+      "b000325": "A3.Ex15",
+      "b000326": "A3.SS0.SSS0.Px3.p1.3",
+      "b000329": "A3.SS0.SSS0.Px3.p1.4",
+      "b000331": "A3.SS0.SSS0.Px4.p1.1",
+      "b000332": "A3.E11",
+      "b000333": "A3.SS0.SSS0.Px4.p1.2",
+      "b000335": "A3.SS0.SSS0.Px5.p1.1",
+      "b000336": "A3.Ex18",
+      "b000337": "A3.SS0.SSS0.Px5.p1.2",
+      "b000338": "A3.SS0.SSS0.Px5.p2.1",
+      "b000341": "A3.SS0.SSS0.Px5.p2.2",
+      "b000342": "A3.E12",
+      "b000344": "A3.SS0.SSS0.Px6.p1.1",
+      "b000345": "A3.Ex21",
+      "b000346": "A3.SS0.SSS0.Px6.p1.2",
+      "b000347": "A3.Ex22",
+      "b000348": "A3.SS0.SSS0.Px6.p1.3"
+    },
+    "diagnostics": [],
+    "repairs": [],
+    "binding": "a7904d4b522c8e8036ecde473eba69cead2e302fb54e20ae7844a00aa9e162eb",
+    "report": "2612.37438v2-fb4e852fe552f262.md",
+    "report_sha256": "fb4e852fe552f2625d561a2362236e998900b91137e171ccbddf4a8c8290ecaf",
+    "report_binding": "0d4bcb64d0ba43a8c6f5639fa9b4989efac76aed792ce5bace35b7c27942cab7"
   },
   {
     "id": "2612.37427",
@@ -2100,7 +3100,7 @@
     "tags": [
       "Agent系统/灵巧操作"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.37328",
       "title": "AgenDexGrasp: Universal Cross-Embodiment Dexterous Grasping with Agent-Learned Skills",
@@ -2124,7 +3124,31 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      4,
+      4,
+      0,
+      0,
+      961,
+      "2612.37328"
+    ],
+    "reason": "double_four",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "2b02e70e71c3d74c08fe1d9d23b9da73dbe61b75563809e60a022f422d367f32"
   },
   {
     "id": "2612.37314",
@@ -4311,16 +5335,32 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
+    "heat": 2,
+    "signals": {
+      "hf_upvotes": {
+        "value": 25,
+        "observed_at": "2026-12-24T08:20:57.029392+00:00"
+      },
+      "github_stars": {
+        "value": 37,
+        "observed_at": "2026-12-24T08:21:32.942124+00:00"
+      }
+    },
+    "code": true,
     "rank": [
       5,
       4,
-      0,
-      0,
+      2,
+      1,
       976,
       "2612.37079"
     ],
@@ -4590,7 +5630,7 @@
     "tags": [
       "Agent系统/多模态感知"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.37035",
       "title": "TouchICL: Efficient and Evolving Tactile In-Context Learning for Contact-Rich Robot Manipulation",
@@ -4622,19 +5662,52 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "github_stars": {
+        "value": 3,
+        "observed_at": "2026-12-24T08:21:31.849487+00:00"
+      }
+    },
+    "code": true,
     "rank": [
       4,
       3,
-      0,
-      0,
+      2,
+      1,
       977,
       "2612.37035"
-    ]
+    ],
+    "reason": "strong_signal",
+    "waiting_since": "2026-12-24",
+    "triggers": [
+      "radar_curated",
+      "radar_picks",
+      "radar_rating",
+      "github_stars"
+    ],
+    "first_key": "90eddbb726b3a719564a4d2fa549865971e1fdae504a0d6f363e85450008ad24"
   },
   {
     "id": "2612.37032",
@@ -4679,17 +5752,48 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 0,
+    "heat": 2,
     "signals": {
       "hf_upvotes": {
-        "value": 0,
-        "observed_at": "2026-12-23T08:22:51.063061+00:00"
+        "value": 26,
+        "observed_at": "2026-12-24T08:20:57.029392+00:00"
+      },
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "github_stars": {
+        "value": 8,
+        "observed_at": "2026-12-24T08:21:22.095854+00:00"
       }
     },
-    "code": false,
-    "rank": null
+    "code": true,
+    "rank": [
+      2,
+      3,
+      3,
+      2,
+      1,
+      978,
+      "2612.37032"
+    ]
   },
   {
     "id": "2612.37020",
@@ -5578,15 +6682,35 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          0
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      }
+    },
     "code": false,
     "rank": [
       5,
       4,
-      0,
+      2,
       0,
       987,
       "2612.36783"
@@ -5724,7 +6848,7 @@
     "tags": [
       "世界模型/动作表示"
     ],
-    "status": "l1",
+    "status": "parsed",
     "l1": {
       "id": "2612.36781",
       "title": "Mira-Action: Canonical Visual Action Maps for Robotic World Models",
@@ -5748,6 +6872,39 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      988,
+      "2612.36781"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "8bac5a7595eae7e6bbfc69a9410002428836a0f88b7d9f9240fc39460237012d",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "html-parser-v1",
+    "input_sha256": "46720c8793bdd1838ff6156785fc6107fb17c196eaeeeacc2bef5deffc341440",
+    "parse_hashes": {
+      "body_sha256": "3e6d910054e58e0593cfdb09f59c2e50311d86dd0957269fc641ac1619221cca",
+      "paper_document_sha256": "1627fa8106f7978ac5d8e1da5c962db7edcf69eb8f8967f2614345c142da9aa5",
+      "markdown_sha256": "8e710f68b61ca128f3d95c17f12ae6b4fda2398911e2042fafe0b009f9a7eba2"
     }
   },
   {
@@ -8718,7 +9875,20 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
-    }
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": null
   },
   {
     "id": "2612.36391",
@@ -10631,7 +11801,7 @@
     "tags": [
       "具身Agent"
     ],
-    "status": "l1",
+    "status": "pending",
     "l1": {
       "id": "2612.36163",
       "title": "HomeBody: A Humanoid That Explores, Remembers, and Acts on Its Own",
@@ -10663,19 +11833,52 @@
           0,
           0
         ]
+      },
+      {
+        "date": "2026-12-24",
+        "levels": [
+          2,
+          1
+        ]
       }
     ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
+    "heat": 2,
+    "signals": {
+      "radar_curated": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "radar_picks": {
+        "value": true,
+        "observed_at": "2026-12-24T08:20:56.930456+00:00"
+      },
+      "radar_rating": {
+        "value": 2,
+        "observed_at": "2026-12-24T08:20:56.466054+00:00"
+      },
+      "github_stars": {
+        "value": 320,
+        "observed_at": "2026-12-24T08:21:39.036237+00:00"
+      }
+    },
+    "code": true,
     "rank": [
       4,
       3,
-      0,
-      0,
+      2,
+      1,
       1025,
       "2612.36163"
-    ]
+    ],
+    "reason": "strong_signal",
+    "waiting_since": "2026-12-24",
+    "triggers": [
+      "radar_curated",
+      "radar_picks",
+      "radar_rating",
+      "github_stars"
+    ],
+    "first_key": "946ba6fb6680735d33abd7a44a385228dda8e54ae65d604c8cd692c6c1fd8c2e"
   },
   {
     "id": "2612.36161",
@@ -13715,7 +14918,7 @@
     "tags": [
       "世界模型/RL/VLA"
     ],
-    "status": "l1",
+    "status": "parsed",
     "l1": {
       "id": "2612.35592",
       "title": "Scaling Reinforcement Learning in World Models for Generalist Embodied Agents",
@@ -13739,6 +14942,39 @@
       "screened_at": "2026-12-24T08:20:28.213610+00:00",
       "announcement_date": "2026-12-24",
       "status": "success"
+    },
+    "history": [
+      {
+        "date": "2026-12-24",
+        "levels": [
+          0,
+          0
+        ]
+      }
+    ],
+    "heat": 0,
+    "signals": {},
+    "code": false,
+    "rank": [
+      5,
+      4,
+      0,
+      0,
+      1055,
+      "2612.35592"
+    ],
+    "reason": "max_score",
+    "waiting_since": "2026-12-24",
+    "triggers": [],
+    "first_key": "6b5f5b6f1a269e488913f4f3314162e3fab2b62224e4502414d76f5d4509011d",
+    "last_attempt": "2026-12-24",
+    "attempt_days": 1,
+    "parser_version": "pdf-text-v1",
+    "input_sha256": "8599de5c6b82a47105217ef138dafa27a39c95acdeaa39835cefc56a3613b024",
+    "parse_hashes": {
+      "body_sha256": "3d8d8e8dc4d0692b9b3b229efec18d96d4c965bc0e68076a80d89e1fc4e4fe56",
+      "paper_document_sha256": "02c388b2a8e7b36d0a226267d18ef53de56fdd6aaa96152d34079ffbc4c8cc6a",
+      "markdown_sha256": "d202c99db11cbe87c77d54169c016c78c39f526b9985d669d1746819c2117bb4"
     }
   },
   {

@@ -1,0 +1,287 @@
+{
+  "research_types": [
+    "world model",
+    "long-horizon goal reaching",
+    "diffusion planning",
+    "model predictive control",
+    "robot manipulation",
+    "latent-space control"
+  ],
+  "abstract_zh": "世界模型可以为距离几步的目标做规划，但距离较远的目标需要知道整段距离上往哪里走，以及沿途如何行动。现有方法通过训练额外模型同时回答这两个问题。本文证明两个组件就够：一个在观察上训练、不使用动作的 diffusion planner 提出多条通往目标的路径，一个冻结的 world model 通过标准 model predictive control 将它们变成动作。把两者结合并不简单：planner 不知道 dynamics，而动作一次只能让学习到的状态朝少数几个方向变化。作者在行动时计算两个信号来解决这一点。planner 各条路径之间的分歧程度告诉控制器一条路径中哪些部分需要紧跟随；world model 告诉到路径的差距中哪一部分能在动作限制内被缩小，从而决定往前瞄多远，以及系统正沿哪条路径前进。在四个模拟任务（目标相距整整一条 demonstration）以及 Isaac Lab 中的 DROID 3D 机器人操作 benchmark 上，该方法达到最高的平均成功率，能够从 episode 中途扰动中恢复，从更好的 world model 进一步获益，并且比直接搜索动作更快。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究的不是近处几步的目标到达，而是 latent world model 能不能到达一条完整 demonstration 长度之外的目标。常见做法是用 world model 做动作序列搜索，例如 CEM 或 MPPI。目标近时可行，但目标一远，动作序列变长，搜索空间迅速膨胀；更麻烦的是，规划窗口里经常还没看到目标，终端代价只在窗口足够长时才有信号，于是搜索容易变得短视。",
+        "block_ids": [
+          "b000006",
+          "b000007"
+        ]
+      },
+      {
+        "text": "另一类方法会训练子目标模型、层级策略、world-action model 或 inverse dynamics model，让额外模型同时回答“往哪走”和“怎么走”。本文关注的困难是：如果路径先由一个不知道 dynamics 的 generator 给出，再由已有 world model 执行，二者在 latent space 中很难直接接上。latent state 维度高，而动作一次只能推动少数方向，planner 生成的路径和真实预测之间的大部分误差可能根本不可控；固定间距的子目标又会把进度节奏写死，不随模型和动作预算变化。真正要解决的是，如何不训练额外 inverse model 或 policy，只靠一个 action-free path planner 和一个冻结可微 world model，在推理时形成可用的长程闭环控制。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010",
+          "b000011",
+          "b000016"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法通常把“往哪走”和“怎么走”交给同一个新增学习模块：要么让 world model 更适合搜索，要么让 diffusion/flow 生成器直接生成状态和动作，再靠 inverse model 或 learned controller 执行。作者反过来，把这两个问题分开：目标状态本身是 latent state，所以“往哪走”交给一个只看过编码观察、没学过动作的 diffusion path planner；“怎么走”不再重新学一个 inverse model，而是直接用已有 world model 的预测和动作导数。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000015",
+          "b000016"
+        ]
+      },
+      {
+        "text": "作者的核心设计是在执行时补两个量。第一，planner 会采样多条 latent path，这些路径彼此不一致的地方说明“模型也不确定这里应该往哪偏”，控制器就把这些方向当作低精度，不去硬跟；路径一致的方向才用高精度跟踪。第二，world model 通过窗口 Jacobian 告诉控制器：当前预测与参考路径之间的误差里，哪些是动作现在无论如何也消不掉的 free residual，哪些是预算内或更大动作预算下可缩小的 reducible residual。控制器根据 reducible residual 选择沿路径往前瞄多远，根据 free residual 判断系统实际在哪条路上。这样，长程路径先验和局部动力学被重新接起来，而不需要固定子目标间隔或额外训练动作头。",
+        "block_ids": [
+          "b000010",
+          "b000011",
+          "b000043",
+          "b000050",
+          "b000053",
+          "b000056",
+          "b000059"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "推理时，编码器先把当前观察和目标观察分别编码成 latent state z0 和 zg。diffusion planner 以 z0、zg 为条件采样 K 条 latent path。它不直接预测整条路径，而是把路径表示成从 z0 到 zg 的直线加上一个两端为零的 deviation：z_i = ell_i + zeta_y y_i，ell_i = z0 + s_i (zg - z0)，且 y_0 = y_{P-1} = 0。这样端点始终严格落在当前位置和目标上，网络只学习路径形状。训练时 planner 只看编码后的观察轨迹，不输入动作，也会混合 16 到 128 点的片段和完整 encoded episodes，使路径既有序，又能在形状和 waypoint 密度上变化。",
+        "block_ids": [
+          "b000020",
+          "b000026",
+          "b000028"
+        ]
+      },
+      {
+        "text": "控制器拿到一条参考路径后，从上一时刻的动作序列或初始化动作开始，用冻结 world model 预测未来 τ 步的 latent 序列 Zbar。对动作变化 δU，world model 的一阶导数给出窗口 Jacobian M，使预测近似为 Zbar + M δU。MPC 优化一个带权重的跟踪代价：J(δU) = 1/2 ||Zbar + M δU - μ||_Q^2 + 1/2 ||δU||_R^2，其中 μ 是参考路径。每步做 N 次 Gauss–Newton 类迭代，并用 ||δU|| <= b/N 限制每次更新，执行优化后的动作。这里没有新的 inverse model，动作计算完全依赖 world model 自身预测和导数。",
+        "block_ids": [
+          "b000029",
+          "b000030",
+          "b000031",
+          "b000034",
+          "b000035"
+        ]
+      },
+      {
+        "text": "Q 矩阵来自路径样本的分歧。控制器把其他 K-1 条路径相对被跟随路径的偏差按弧长对齐，估计每个 waypoint、每个 latent 坐标的方差；样本越一致，对应坐标的精度越高。实际采用对角加 floor 的形式，必要时保留少数相关方向组成低秩项，再用 Woodbury 逆来得到 Q。这样，planner 的多模态不确定性被直接转成控制代价：样本一致的方向重点跟踪，样本分歧大的方向只弱约束，避免把生成模型本身的不确定当作必须修正的误差。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000039",
+          "b000040",
+          "b000041",
+          "b000042",
+          "b000043"
+        ]
+      },
+      {
+        "text": "为了决定下一步沿路径瞄到多深，控制器在 Q 度量下计算参考路径与当前预测之间的偏差 d，并用 A = Q^{1/2} M 看动作预算内能改变多少预测。对 A 做奇异值分解后，把偏差投影到奇异方向，分成两部分：e_free 是当前动作无论怎么改都消不掉的误差，因为它落在动作影响不到的 latent 方向；e_red 是本来可由动作缩小、但被当前预算 b 卡住的误差。候选点按弧长排列，控制器选择 e_red 接近最小值的最远点 a*，并用 chi-square 容差避免过度追求精确。于是“走多快”不是固定 pace，而是由 world model 的可控子空间和动作预算共同决定。",
+        "block_ids": [
+          "b000046",
+          "b000047",
+          "b000048",
+          "b000049",
+          "b000050",
+          "b000051",
+          "b000053",
+          "b000054",
+          "b000055",
+          "b000056"
+        ]
+      },
+      {
+        "text": "planner 采样 K 条路径时，控制器不会平均它们，而是从中选一条跟随。对每条候选路径，计算当前 progress 处的 free residual c_j，表示系统已经偏离该路有多严重；再计算该路在预算内能到达的前瞻深度 a*_j。选择规则是在 free residual 不大的一组路径中，挑能走最远的一条，同时加迟滞，避免两条接近路径之间来回跳。执行动作后，比较观察和预测：如果沿当前路径停滞，或一步预测残差超过 surprise threshold，就重新采样一批路径；如果怀疑有扰动，则维护 EMA 的一步步预测误差，并把未来预测按这个误差平移，作为简单漂移补偿。",
+        "block_ids": [
+          "b000057",
+          "b000059",
+          "b000060",
+          "b000061",
+          "b000062",
+          "b000064",
+          "b000065",
+          "b000066",
+          "b000067"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "世界模型使用冻结的 Sigma-LeWM。Reacher、PushT 和 Cube 使用公开 Sigma-LeWM checkpoint，正文说明这些 checkpoint 的训练数据与评估 episode 有重叠；TwoRoom 的 checkpoint 不包含评估 episode。DROID 3D 实验使用适配后的 LeWM，并在 5 Hz 控制下评估。路径规划器用编码后的观察轨迹训练，不学习动作，训练时混合 16 到 128 点的片段和完整 encoded episodes。MPC、样本 spread、reach 选择、路径切换和重规划都在推理时计算，没有训练 inverse dynamics model、action model 或额外 policy。",
+        "block_ids": [
+          "b000069",
+          "b000088",
+          "b000090",
+          "b000092",
+          "b000028"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 TwoRoom、Reacher、PushT 和 Cube 四个模拟任务上，目标取一整条 expert episode 的最远 offset，执行预算为 2H 个环境步骤，三个 held-out seed 的平均结果显示，本文方法的四环境平均成功率为 88.7%，高于最强离线策略 HIQL 的 77.8%。",
+        "block_ids": [
+          "b000069",
+          "b000071",
+          "b000072"
+        ],
+        "benchmark": "TwoRoom/Reacher/PushT/Cube long-horizon goal reaching",
+        "task": "max-offset goal reaching with action budget 2H",
+        "method": "Ours",
+        "baseline": "HIQL",
+        "metric": "success",
+        "unit": "%",
+        "value": 88.7,
+        "baseline_value": 77.8,
+        "condition": "held-out seeds 62/72/82, 50 episodes each; mean over four environments"
+      },
+      {
+        "text": "在同一个冻结 Sigma-LeWM latent space 中，执行相同的 bridge diffusion paths 时，不训练动作模型的 MPC tracker 平均成功率达到 88.7%，而训练一步 inverse policy 为 79.0%，训练窗口 inverse policy 为 43.2%。",
+        "block_ids": [
+          "b000073",
+          "b000074"
+        ],
+        "benchmark": "Same frozen Sigma-LeWM latent space with same paths",
+        "task": "long-horizon goal reaching across four environments",
+        "method": "Ours",
+        "baseline": "IDM-1",
+        "metric": "success",
+        "unit": "%",
+        "value": 88.7,
+        "baseline_value": 79.0,
+        "condition": "same bridge diffusion paths; mean over TwoRoom, Reacher, PushT and Cube"
+      },
+      {
+        "text": "在 Isaac Lab 中适配的 DROID 3D 桌面操作 benchmark 上，五个任务合计 60 个 layout，本文方法总成功率为 65.0%，高于 zero-shot pi_0.5 的 56.7%，而 adapted LeWM、adapted H-JEPA 和 V-JEPA 2-AC 的直接动作搜索均为 0.0%。",
+        "block_ids": [
+          "b000088",
+          "b000089",
+          "b000090"
+        ],
+        "benchmark": "DROID tabletop manipulation in Isaac Lab",
+        "task": "five 3D manipulation tasks, 12 held-out layouts each",
+        "method": "Ours",
+        "baseline": "pi_0.5",
+        "metric": "success",
+        "unit": "%",
+        "value": 65.0,
+        "baseline_value": 56.7,
+        "condition": "single-camera controller versus zero-shot pi_0.5 using dual cameras, proprioception and language prompts"
+      },
+      {
+        "text": "在 Cube 任务中加入 episode 中途物体踢动扰动时，只增强 action-free path prior 以包含 post-kick trajectories，不改变 world model 和 controller 本身，方法的恢复成功率达到 75.3%，高于执行相同恢复路径的一步 inverse policy IDM-1 的 40.0%。",
+        "block_ids": [
+          "b000075"
+        ],
+        "benchmark": "Cube mid-episode object perturbations",
+        "task": "recovery after object kicks",
+        "method": "Ours with augmented path prior",
+        "baseline": "IDM-1",
+        "metric": "success",
+        "unit": "%",
+        "value": 75.3,
+        "baseline_value": 40.0,
+        "condition": "world model and controller unchanged; only path prior augmented with post-kick trajectories"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "对 latent world model 驱动的策略学习，这篇论文最有直接借鉴价值的不是 diffusion planner 本身，而是它在推理时把“不可控误差”和“可缩小误差”分开的做法。给定一条生成路径和一个可微 world model，先算 Q 度量下的路径误差，再把动作 Jacobian 的奇异子空间分离出来：free residual 只用于判断在哪条路上，reducible residual 才决定前瞻深度。这个机制适合解决 VLA、通用操作策略或世界模型规划中“生成的 latent state 未必动作可达”的问题，尤其在不希望额外训练 inverse dynamics model 时，可以用已有可微 world model 直接完成动作解码。",
+        "block_ids": [
+          "b000046",
+          "b000050",
+          "b000053",
+          "b000056"
+        ]
+      },
+      {
+        "text": "另一个可迁移机制是把多模态生成样本的 spread 直接变成控制精度矩阵。扩散或 flow 采样出来的状态路径如果彼此分歧，说明生成先验在该方向不确定；如果彼此一致，说明该方向是可靠参考。把这些统计量转成 MPC 的 Q，能让控制器自动做最小干预：不惩罚生成分歧，只跟踪有共识的方向。对于多假设规划、策略评估或长程操作轨迹生成，这种“生成不确定性直接决定控制代价”的做法比统一 latent distance 更合理。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000043"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究 latent world model 的长程目标到达，将 action-free diffusion path planner、可微 world model、MPC 控制和 3D 桌面操作 benchmark 连接起来，核心问题落在世界模型、策略学习和具身操作等重点关注方向。",
+      "block_ids": [
+        "b000003",
+        "b000009",
+        "b000087",
+        "b000088"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文实际提出了两个具体机制：用路径样本 spread 构造跟踪精度 Q，以及用窗口 Jacobian 把 latent 误差分成 free 和 reducible residual 来决定前瞻点和换路。它们可以迁移到世界模型驱动的动作解码和具身规划中，解决生成 latent path 与可控动作子空间不一致的问题。由于尚未在真实机器人、随机动态或多种 VLA backbone 上验证，迁移逻辑清晰但仍属可能性，因此给 4 分。",
+      "block_ids": [
+        "b000019",
+        "b000043",
+        "b000050",
+        "b000053",
+        "b000065"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false,
+    "exclusion": null,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者自己指出，方法继承 world model 的边界：它需要动作对预测可微或可通过扰动查询，latent distance 沿路径有意义，动态近似确定；线性化只在局部成立，模型误差校正假设缓慢漂移，precision floor 和 covariance rank 还要逐环境设置，扩展随机动态和更通用的进度度量仍是后续方向。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000020",
+        "b000093"
+      ]
+    },
+    {
+      "text": "Reacher、PushT 和 Cube 使用公开 Sigma-LeWM checkpoint，正文说明这些 checkpoint 的训练数据与评估 episode 有重叠。虽然路径规划器和同 latent 基线排除了这些 episode，但 world model 本身仍可能见过评估轨迹，因此绝对成功率应谨慎解读，尤其是与其他使用不同表示的离线策略比较时。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000069"
+      ]
+    },
+    {
+      "text": "DROID 3D 操作实验是在 Isaac Lab 模拟环境中进行的，不是真机操作。比较对象 pi_0.5 使用 dual cameras、proprioception 和 language prompts，而本文方法是单相机 controller；因此 65.0% 对 56.7% 能说明在该模拟 benchmark 的设置下有效，但不能直接证明跨输入条件或真实部署中的泛化优势。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000088",
+        "b000090"
+      ]
+    },
+    {
+      "text": "正文给出了方法在模拟任务和 DROID 模拟 benchmark 上的成功率，以及扰动恢复结果，但没有完整报告路径规划器训练数据规模、episode 数、完整训练流程或详细 runtime breakdown。对更复杂随机动态、长任务序列和不可微 world model 的稳定性，可见证据仍有限。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000069",
+        "b000074",
+        "b000093"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "正文说明了冻结 world model、路径规划器使用编码观察训练以及训练片段长度混合，但未给出完整训练数据规模、轨迹数量、episode 数或详细训练配置。"
+    }
+  },
+  "paper": {
+    "id": "2612.37544",
+    "version": 2,
+    "input_sha256": "91d879c4d9f0a693b8d29667c39909382dd000323b0b15d59c12eece81123528"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,231 @@
+{
+  "research_types": [
+    "视觉运动策略",
+    "扩散策略",
+    "视频-动作联合建模",
+    "世界模型",
+    "自监督学习",
+    "机器人模仿学习"
+  ],
+  "abstract_zh": "视觉运动扩散策略依靠带动作标签的示教数据进行模仿训练，而这类数据比无动作视频稀缺多个数量级。经典控制通过共享的动作概念把前向动力学和逆向动力学耦合起来：解释状态转移的动作也必须能够产生该转移。许多近期扩散策略已经具备这种结构：策略、前向动力学和逆向动力学角色可以看作同一学习分布下的条件，并由一个共享的潜在动作连接。但模仿学习只在示教上约束这些条件，所以去噪后的轨迹空间只为模仿精度优化。本文进一步约束该空间，使其也编码动作一致的转移结构：要求从转移中推断出的潜在动作足以在同一策略潜在空间下前向演化。由此得到的循环一致性目标可以把无动作视频变成策略的监督信号，而不需要伪造动作标签。不过，如果直接在不匹配的视频上强制这一目标，反而会降低性能，原因有两个：无标签转移可能不是机器人可实现的，且循环梯度会与监督信号冲突。本文用 slot-wise latent mixup 解决第一个问题，使无标签转移进入同域分布，同时保持动作变量不变；并用分阶段训练日程和 batch-relative variance reweighting 解决第二个问题。最终得到的 ReCycle 配方可以接入 Cosmos Policy（CP）、Unified Video Action Model（UVA）和 Video Policy（VP），且不改变推理过程。使用来自物理仿真、其他机器人或人类的无动作视频，ReCycle 在 LIBERO-10 和 RoboCasa 上分别使 CP、UVA、VP 提升最高 5.4、8.3 和 40.0 个百分点，并使 CP 的真实机器人成功率平均提升 18.3 个百分点。其收益在摩擦、接触软度和阻尼偏移下仍然持续。增益在包含目标任务相关动态时最大，在转移统计不匹配时缩小或反转。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "视觉运动扩散策略通常靠带标签的机器人或人类示教做模仿，示教比无动作视频稀缺得多。已有利用无动作视频的方法要么只预训练视觉编码器、不监督动作，要么只做未来帧预测并允许模型忽略动作变量，要么先用逆向模型猜动作再冻结成伪标签，容易把猜测误差固化。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000016"
+        ]
+      },
+      {
+        "text": "论文真正想解决的是：如何不造动作标签，就让无动作视频反过来约束扩散策略里策略、前向动力学、逆向动力学共享的潜在动作空间，使模型不只是拟合示教动作，而是学到动作一致、可复现转移的结构。",
+        "block_ids": [
+          "b000003",
+          "b000033",
+          "b000036"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的已有做法是把无动作视频先转成伪动作再训练策略。ReCycle 改成“推断动作—重放转移—端到端更新”：用两帧视频让逆向路径猜一个潜在动作，再让前向路径用这个动作重建下一帧；如果重建失败，这个潜在动作就没有解释力，梯度会同时修正逆向和前向路径。",
+        "block_ids": [
+          "b000008",
+          "b000036",
+          "b000044"
+        ]
+      },
+      {
+        "text": "作者发现直接在跨域视频上跑这个循环会被两个问题破坏：未标注转移可能不是当前机器人能做出的，循环梯度也会早期和模仿损失抢共享参数。因此他们用 slot-wise latent mixup 只混视觉统计、不混动作，用监督 warm start 先稳住动作头，再用 batch-relative variance reweighting 压低不可靠示教样本对梯度的干扰。",
+        "block_ids": [
+          "b000010",
+          "b000047",
+          "b000049",
+          "b000051",
+          "b000055"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "在 Cosmos Policy 这类统一去噪器里，一个序列装下当前观测、动作、未来观测和可选 value，网络通过不同 conditioning mask 分别输出策略动作、前向未来和逆向动作。标签数据只用常规扩散去噪损失训练策略路径。",
+        "block_ids": [
+          "b000026",
+          "b000028",
+          "b000033"
+        ]
+      },
+      {
+        "text": "无动作视频则先把两帧转成 VAE latent。第一遍走逆向掩码，从当前帧和下一帧生成一个潜在动作；第二遍走前向掩码，把当前帧和这个潜在动作喂回同一网络，预测下一帧 latent。cycle loss 用预测 latent 和真实或混合下一帧 latent 的均方误差，梯度穿过两遍更新共享参数。动作到真实机器人的落地仍由标签模仿损失负责。",
+        "block_ids": [
+          "b000037",
+          "b000038",
+          "b000039",
+          "b000041",
+          "b000043",
+          "b000045"
+        ]
+      },
+      {
+        "text": "训练时先只跑监督若干轮；再开启循环项和方差重加权。每步采一个 Beta 混系数，只把无标签视频的图像或观测 latent 与标签批次中 detach 的图像 latent 混合，动作、本体感受和 value 槽不参与混合；循环重建目标也用混合后的未来 latent。同时，用每个标签样本当前动作误差做批次内标准化，得到 stop-gradient 的权重，好的样本加强、差的样本削弱，最后把监督损失、循环损失和重加权项组合起来。",
+        "block_ids": [
+          "b000049",
+          "b000051",
+          "b000052",
+          "b000053",
+          "b000055",
+          "b000058",
+          "b000059",
+          "b000062"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "主实验用 LIBERO-10 和 RoboCasa 做仿真评测。CP 基线通常训练 40k 轮后，再用 5k 轮和 2k 个 PhyCo 无动作片段开启 ReCycle。UVA 和 Video Policy 为验证可插拔性，在各自 3 任务子集上先做 10k 监督训练，再做 5k 加入循环和重加权，使用约 2k SSv2 人类视频。真实机器人用 Stretch 3 做三个取放任务，每个约 100 条示教，每任务 20 次测试，无动作视频是剥离动作标签的同任务录像。",
+        "block_ids": [
+          "b000067",
+          "b000068",
+          "b000071",
+          "b000090"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 LIBERO-10 完整 10 个任务上，CP 的三项种子平均成功率为 91.7±2.8%，加上 ReCycle 后为 94.4±3.2%，提升 2.7 个百分点。",
+        "benchmark": "LIBERO-10",
+        "task": "CP backbone full-suite evaluation",
+        "condition": "3 seeds, 10 tasks, labeled data unchanged",
+        "metric": "mean success rate",
+        "method": "CP + ReCycle",
+        "baseline": "CP",
+        "value": 94.4,
+        "baseline_value": 91.7,
+        "unit": "%",
+        "block_ids": [
+          "b000066"
+        ]
+      },
+      {
+        "text": "在 RoboCasa 完整 24 个任务上，CP 的三项种子平均成功率为 73.75±3.1%，加上 ReCycle 后为 79.17±2.4%，提升 5.42 个百分点。",
+        "benchmark": "RoboCasa",
+        "task": "CP backbone full-suite evaluation",
+        "condition": "3 seeds, 24 tasks, labeled data unchanged",
+        "metric": "mean success rate",
+        "method": "CP + ReCycle",
+        "baseline": "CP",
+        "value": 79.17,
+        "baseline_value": 73.75,
+        "unit": "%",
+        "block_ids": [
+          "b000066"
+        ]
+      },
+      {
+        "text": "在 Video Policy 的 LIBERO-10 三任务子集上，VP 基线成功率为 26.7±4.1%，加上 ReCycle 后为 66.7±6.7%，提升 40.0 个百分点，说明目标能接入不同视频-动作骨干。",
+        "benchmark": "LIBERO-10",
+        "task": "Video Policy 3-task subset",
+        "condition": "3 seeds, 20 episodes per task, same labeled data and budget",
+        "metric": "success rate",
+        "method": "VP + ReCycle",
+        "baseline": "VP",
+        "value": 66.7,
+        "baseline_value": 26.7,
+        "unit": "%",
+        "block_ids": [
+          "b000066",
+          "b000072"
+        ]
+      },
+      {
+        "text": "在 Stretch 3 真实机器人的苹果、方块和食物三个取放任务上，ReCycle 相对 CP 的平均成功率提升为 18.3 个百分点；各任务 CP 分别为 60%、50%、55%，ReCycle 分别为 80%、65%、75%。",
+        "benchmark": "Stretch 3 real robot",
+        "task": "average of pick apple, pick cube, pick food",
+        "condition": "20 trials per task, action-stripped videos as unlabeled data",
+        "metric": "average success-rate improvement",
+        "method": "ReCycle",
+        "baseline": "CP",
+        "value": 18.3,
+        "baseline_value": null,
+        "unit": "pp",
+        "block_ids": [
+          "b000003",
+          "b000092"
+        ]
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "这个思路最可借鉴处，是在视频-动作模型或世界模型里，把无动作视频作为“逆向动作必须能解释并前向重放转移”的自监督约束，而不是先做伪动作或只做视觉预测。前提是该模型已有共享潜在动作，或者能暴露前向和逆向两条路径。",
+        "block_ids": [
+          "b000009",
+          "b000018",
+          "b000036"
+        ]
+      },
+      {
+        "text": "slot-wise latent mixup 也适合跨域视频训练：只混视觉或场景 latent，不动动作接口，能把 out-of-domain 视频拉回可训练分布；配合分阶段启用和样本误差重加权，可能缓解辅助自监督信号与主监督信号早期打架的问题。",
+        "block_ids": [
+          "b000051",
+          "b000053",
+          "b000049",
+          "b000055"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "方法要求骨干模型同时具备逆向路径和前向路径，并需要监督 warm start；无动作视频的价值取决于其转移动态是否覆盖目标任务，统计不匹配时反而下降。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000075",
+        "b000078",
+        "b000097"
+      ]
+    },
+    {
+      "text": "论文中的跨架构验证主要在任务子集上进行，真实机器人也只有三个取放任务、每任务 20 次测试；未给出更完整的跨具身或真实人类视频在线选择机制，视频相关性判断仍留给后续工作。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000071",
+        "b000090",
+        "b000092",
+        "b000097"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究视觉运动扩散策略如何用无动作视频监督自身，核心涉及机器人策略、视频-动作统一模型、前向与逆向动力学、共享潜在动作和自监督训练，属于具身基础模型与世界模型交叉问题。",
+      "block_ids": [
+        "b000003",
+        "b000008",
+        "b000009"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出了可迁移的具体机制：在共享潜在动作空间中用循环一致性让逆向动作必须支持前向重建，并用 slot-wise latent mixup、分阶段启用和 batch-relative variance reweighting 处理跨域与梯度冲突。这些机制可能迁移到视频-动作模型、世界模型和具身策略的无标签动作表示学习，但适用范围仍依赖骨干具备前向与逆向路径。",
+      "block_ids": [
+        "b000010",
+        "b000044",
+        "b000051",
+        "b000055"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.38769",
+    "version": 1,
+    "input_sha256": "7dafa9ed379bdfa47254488e00e1abf13a8b2100b7a830f946a106f5b58e2fd0"
+  },
+  "schema_version": "ohana-v61"
+}

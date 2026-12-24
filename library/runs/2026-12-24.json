@@ -1,6 +1,53 @@
 {
   "date": "2026-12-24",
-  "selected": [],
+  "selected": [
+    "2612.28983v2",
+    "2612.38306v1",
+    "2612.38163v1",
+    "2612.39633v1",
+    "2612.39252v1",
+    "2612.34417v2",
+    "2612.39173v1",
+    "2612.38769v1",
+    "2612.39232v1",
+    "2612.35449v2",
+    "2612.37610v2",
+    "2612.37544v2",
+    "2612.37438v2",
+    "2612.36781v2",
+    "2612.35592v2",
+    "2612.39328v1",
+    "2612.39169v1",
+    "2612.39037v1",
+    "2612.38679v1",
+    "2612.38369v1",
+    "2612.38068v1",
+    "2612.37926v1",
+    "2612.37900v1",
+    "2612.37516v2",
+    "2612.39768v1",
+    "2612.38820v1",
+    "2612.38632v1",
+    "2612.34336v2",
+    "2612.39254v1",
+    "2612.26246v2",
+    "2612.27445v2",
+    "2612.37328v2",
+    "2612.39639v1",
+    "2612.39492v1",
+    "2612.38929v1",
+    "2612.38688v1",
+    "2612.38437v1",
+    "2612.38386v1",
+    "2612.38342v1",
+    "2612.38122v1",
+    "2612.37035v1",
+    "2612.36163v1",
+    "2612.38446v1",
+    "2612.20083v1",
+    "2612.37187v1",
+    "2612.23913v1"
+  ],
   "sent": false,
   "new": [
     "2612.19947",
@@ -151,6 +198,26 @@
       "failed": 0,
       "api_requests": 12,
       "retries": 0
+    },
+    "acquisition": {
+      "partial": 24,
+      "version_unverified": 1,
+      "available": 5
+    },
+    "parse": {
+      "parsed": 29
+    },
+    "pdf_fallback": {
+      "version_unverified": 1,
+      "available": 1,
+      "parsed": 1
+    },
+    "stage1": {
+      "requests": 12,
+      "api_ms": 1783484,
+      "complete": 6,
+      "partial": 5,
+      "repaired": 1
     }
   },
   "l1_request_limit": 44,
@@ -164,6 +231,38 @@
     "peak_requests_in_flight": 5,
     "stop_reason": null
   },
-  "pending": 2,
-  "readable": 0
+  "pending": 34,
+  "readable": 12,
+  "signals": "partial",
+  "stage1_config": {
+    "prompt_version": "ohana-v61",
+    "prompt_sha256": "a2fe52b9a7837599ee99206f66bd6e8b60d8de83f643d60a5c36bb30dd95f788",
+    "parser": "html-parser-v1",
+    "model": "qwen3.8-flash",
+    "cap": 32768,
+    "thinking": "default",
+    "fallback_parser": "pdf-text-v1"
+  },
+  "stage2_config": null,
+  "acquisition": [
+    {
+      "http_requests": 33,
+      "retries": 0,
+      "downloaded_bytes": 53950797,
+      "elapsed_seconds": 480.852109,
+      "exhausted": null,
+      "stop_reason": null,
+      "restricted": false
+    }
+  ],
+  "l2": {
+    "paid_requests_attempted": 12,
+    "retry_requests": 0,
+    "outputs_charged_or_reserved": 168835,
+    "cost_charged_or_reserved_cny": "0.6435609",
+    "known_estimated_cost_cny": "0.6435609",
+    "requests_in_flight": 0,
+    "peak_requests_in_flight": 6,
+    "stop_reason": null
+  }
 }
