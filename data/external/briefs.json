@@ -16201,5 +16201,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "6c3f8d7b0d61409e150527b2a32afdf493a95834372ed8f46e7b56789c64a236": {
+    "title_zh": "WorldVerse：任意视角组合，统一世界遍历",
+    "research_question": "生成式世界模型需将有限观测转化为可遍历的连贯3D世界，但现有方法难以兼顾灵活性与一致性。基于视角的方法虽支持无序视图组合，却无法保证连续轨迹的时间平滑性；基于轨迹的视频模型虽具备时序先验，但在处理稀疏视图时浪费算力于过渡帧，且因依赖帧索引导致多路线探索及重访场景时出现外观不一致。本文旨在解决单一模型如何同时实现精确相机控制、灵活视图组织以及跨离散视图、多路径和重访场景的一致性合成问题。",
+    "core_idea": "作者提出WorldVerse，通过三项核心设计统一视频扩散模型中的相机控制与视图合成。首先，移除VAE时间压缩，使每个视图形成独立的frame-wise latent，并通过双向联合注意力机制，单次推理即可处理离散视图、连续轨迹或混合布局，解耦视图与序列片段。其次，引入Rank-Based Rotary Positional Encoding (RankRoPE)，用基于3D位姿排序的整数秩替换原生帧索引，确保相邻位姿获得微小相对相位以保持轨迹平滑，同时实现置换不变性及重访时的空间记忆。最后，结合统一3D渲染引导（整合point cloud和3DGS）与Plücker rays条件化，并在训练中保留大量camera-only样本，使模型在缺乏完整3D先验或渲染损坏区域仍能利用预训练视频先验保持几何对齐并幻觉出连贯内容。此外，还衍生出4步自回归变体以支持长时程流式探索。",
+    "body_sha256": "4985fa9dcaadd25b06e2af6a754fe98601d086456faf81773d0e49195a45c95b",
+    "checksum": "1ec9b9889e39e5ec4de19cbc02c9fbc4b57130b47304c27b50663b02c24f50ff",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13467,
+      "output_tokens": 344,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2b44c6243c411cad4563e9ccca0bfd40113d46a6071ebdb911a419d2ff60d587": {
+    "title_zh": "通过深度跨层注意力与编码器循环提升语音识别性能",
+    "research_question": "在基于Transformer或Conformer的ASR模型中，深层编码器块仅处理前一块的输出，导致区分细微声学特征（如远场或噪声环境下的s与sh）的信息在传递中丢失。作者发现从首层比末层更容易预测这些帧级声学特征。本文旨在解决如何在不增加过多计算成本的前提下，让后期编码器块有效利用早期块的原始声学信息，并在模型不确定时进行针对性修正，以提升嘈杂及远场条件下的识别准确率。",
+    "core_idea": "作者提出两项核心改进：一是Deep Cross-Layer Attention (DCA)，将当前块输入分解为初始特征及各阶段增量，结合时间维度的差分特征，学习动态权重以重建对Q、K、V和FFN输入的更新，使深层网络能回溯利用浅层声学细节；二是Looping机制，训练辅助CTC分类器评估不确定性，若超过阈值则重复最后几个编码器块，并将第一遍输出作为锚点与第二遍结果加权融合，避免全量重算并保留已正确识别部分。该方法应用于Whisper等8个开源模型，在Hugging Face OpenASR基准测试中显著降低WER，尤其在Treble10远场噪声数据上效果明显。",
+    "body_sha256": "0692120d644547aed6d1ab3d1f8b4532d737aeab8c884a15aeaba1d12c4ad1d2",
+    "checksum": "3a1258750e6758db3313ebb838bc997c5f3a796104bc802a2b4e5aeacc4e4336",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21183,
+      "output_tokens": 288,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "589df0711553f94e2a260ae9a171272ee822914fc29d12c01f67c421bf9981f2": {
+    "title_zh": "正确实现异步强化学习：先平衡节点再限制陈旧度",
+    "research_question": "在解耦的异步强化学习中，现有工作常通过设置最大权重陈旧度$W_{max}$来限制训练数据陈旧性，但忽略了固定集群预算下train:rollout节点比例对系统瓶颈的决定作用。当节点分配失衡时，单纯调整$W_{max}$无法有效优化吞吐或稳定性，甚至导致高陈旧性引发训练崩溃。本文旨在解决如何在固定硬件资源下，通过合理分配训练与推理节点比例，在保证训练稳定性的前提下最大化端到端学习效率的问题。",
+    "core_idea": "作者提出“先平衡节点比例，再设定$W_{max}$”的策略。首先，基于排队论建立稳态模型，指出step time取决于训练和rollout阶段的最大耗时，而实际训练数据陈旧性由节点比例决定的供需平衡状态控制。其次，通过在Qwen3系列模型上的大量实验验证，发现将节点比例调整至接近平衡点（如从1:7调整为2:6），可使系统从train-bound转为rollout-bound，从而在不增加额外计算开销的情况下显著降低数据陈旧性并提升更新吞吐量。最后，针对高陈旧性场景，分析发现sample-level loss比token-level loss具有更强的稳定性容忍度，且归一化的train-rollout log-probability mismatch可作为比training reward更灵敏的早期崩溃预警信号。",
+    "body_sha256": "915c7f42d87a41d39241841419992d7affa76c9d5e5c0bfd32c096a17d644711",
+    "checksum": "d21695ef0c0025b21ccab3f8fab8468b63599100ddf48d4ac50eba7f889f7cac",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20268,
+      "output_tokens": 309,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "826d5339e11fb806bee0ce0a48761fa80a2f3a473bf64bfba966e010ce6a7227": {
+    "title_zh": "SIEVE：面向大语言模型的自适应道德证据选择框架",
+    "research_question": "现有方法在评估大语言模型（LLM）的道德判断时，往往将复杂的推理结构简化为二元标签或偏好奖励，导致支持判断的具体道德考量保持隐式且未被显式学习。即便使用思维链提示，模型也未受控于应优先选取哪些与场景相关的道德视角。本文旨在解决如何根据具体情境，从多种互补的道德理论中自适应地筛选并分配证据权重，从而提升冻结 LLM 在复杂道德困境中的判断准确性与可解释性。",
+    "core_idea": "作者提出 SIEVE 框架，基于 Neo-Kohlbergian 理论生成三种道德论证（个人利益、维护规范、后习俗推理）。核心创新在于引入一个轻量级可训练的 Schema Gate，该门控网络不修改目标 LLM 参数，而是通过预测各 Schema 的激活概率向量，动态分配 Prompt 中的 Token 预算，决定向冻结的目标 LLM 展示多少来自每种道德视角的证据。训练采用两阶段策略：先利用 LLM 标注的小样本进行 Warm-start 初始化，随后通过 Schema-Adaptive Optimization 算法，结合人类社区对 Scruples 数据集的判断结果作为奖励信号，优化门控以最大化最终判断准确率。该方法使模型能针对特定场景侧重最相关的道德透镜，而非简单堆砌所有论据。",
+    "body_sha256": "d4c4f40df09df0ca4ba3879ef8a760f2980ca7489f7d15aa834d8cca6debd00f",
+    "checksum": "9775ece3eb2087821178f2fca236a7e6eacb82819ea5bb32eac5e15292b057cf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13587,
+      "output_tokens": 306,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7d358ffdb88d96c12a39f921b9daf47a7b5aacc9a1625a944f1fa6fbda1143c7": {
+    "title_zh": "多相循环语言模型",
+    "research_question": "现有循环语言模型通过迭代更新潜在状态以增强推理，但无论循环多少轮，最终收敛到的只是一个点估计。这导致模型无法像人类那样基于对观察结果的概率分布进行判断，而是仅依赖单一解释预测下一个词。本文旨在解决如何让循环语言模型高效地估计潜在状态的分布，并利用该分布而非单一点估计来进行预测，从而在不显著增加计算成本的前提下提升模型的推理能力。",
+    "core_idea": "作者提出多相循环语言模型，将预测过程从解码单一收敛状态改为对潜在状态分布的期望。为避免直接采样带来的高昂计算代价，模型在循环收敛后，利用正弦相位嵌入参数化最后状态的邻域。具体而言，它将最终状态复制K份，每份加上不同相位的偏移量，再并行执行一轮循环得到K个状态。模型对这K个状态解码出的下一词分布取平均作为最终预测，并基于该平均分布的负对数似然进行训练。这种设计使得K个状态在一次前向传播中并行计算，既近似了潜在状态的分布，又保持了训练的稳定性，无需依赖以往循环模型所需的特殊稳定技术。",
+    "body_sha256": "7224d992722c9d416ff9c5a7206810960688e62d34b879a214f89157bcdec822",
+    "checksum": "d1d7b9bd3df9da71168889dea4a262d51576783e088d52ad5944a707acf6afca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13200,
+      "output_tokens": 261,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3a3ba4b2407534964565b301b11090aede5ab3afc2e9504fd829f7b23019acaf": {
+    "title_zh": "来自1167颗FGK矮星视向速度样本的巨行星人口统计：发生率、行星与恒星依赖性",
+    "research_question": "本文旨在建立围绕1167颗FGK矮星的巨行星完整且稳健的人口统计普查。现有研究常受限于样本量或探测灵敏度，难以精确约束巨行星在轨道半长轴和质量分布上的转折特征，以及厘清恒星金属丰度和质量对行星形成触发机制及最终质量的影响差异。本研究试图通过大规模视向速度数据，解决这些统计偏差，揭示巨行星形成与动力学演化的关键物理机制。",
+    "core_idea": "作者利用B25合并的大规模视向速度样本（AAT, CLS, HARPS），针对每颗恒星构建二维完备性图，采用逆探测效率法校正观测偏差，计算Hot, Warm和Cold Jupiters的发生率。通过贝叶斯框架拟合平滑断裂幂律函数，量化参数空间中的分布转折。分析显示，恒星金属丰度是行星发生率的瓶颈，而恒星质量起调节作用；行星最终质量仅弱依赖于恒星质量，与金属丰度无关，表明形成触发与气体吸积预算解耦。此外，孤立巨行星的高比例及单系统特有的高偏心率尾部，为行星-行星散射在塑造最终架构中的作用提供了证据。",
+    "body_sha256": "cb45d3942a33204a0acd94dfdc94354d0f0381b8b03936ec27352d7eb33c3350",
+    "checksum": "d42dc1d99d99d0039a7ae35b05a0818785f3d99b2c2e29d804f60facd3ee9606",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19848,
+      "output_tokens": 292,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c3146284bb3c484ae19d057d574c2de11ab6967191e0800e341066e00289d8ab": {
+    "title_zh": "成对相关间隙下矩形区域上的高维高斯近似",
+    "research_question": "在p远大于n的高维同时推断中，现有针对独立中心化向量之和在轴对齐矩形上的高斯近似界，要么要求协方差矩阵全局非退化，要么受制于无限制的最坏情况速率L^{3/2}/√n。本文旨在探究仅排除近乎完美相关的坐标对（即引入成对相关间隙）能带来多大改进，并解决如何在允许协方差奇异的情况下，通过结合相关间隙与三阶矩抵消来突破这一速率瓶颈的问题。",
+    "core_idea": "作者指出单独的相关间隙或中心对称性均无法改善最坏情况误差，因为偏度或近重复坐标构造仍可达到L^{3/2}/√n的速率。核心思路是将固定的双边成对相关间隙与聚合签名三阶矩的抵消（或近似抵消）相结合。具体而言，通过校准插值路径和高斯分部积分，利用相关间隙控制边界曲率及四阶余项的对数因子，同时利用三阶矩跨观测值的抵消消除主导误差项。这使得锐利最坏情况误差降至√(L/n)+L²/n，并将一致收敛所需的维度条件从L=o(n^{1/3})放宽至L=o(√n)。此外，论文还分析了部分矩抵消水平M下的速率过渡，以及多项式和次指数尾部条件下的维度范围。",
+    "body_sha256": "68e094d46ac8eb8de08195972175013d277145e4db0846f4a718dd4a97a8dfc3",
+    "checksum": "c816d3d4bd7c352b9f26973c897e40e2a21f9d84ab30f8473a8741ab2ff0c84c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 39525,
+      "output_tokens": 306,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0519f7683bb6a7027a68dbdc3d04b8496d934c5966ea4ab41a89bca0d82d779c": {
+    "title_zh": "具有多项式相位的振荡积分算子的全局 $L^2$ 估计",
+    "research_question": "针对一维实解析相位，Phong-Stein 定理利用混合 Hessian 的 Newton 多边形确定了局部 $L^2$ 衰减率。然而，对于定义在全空间上的振荡积分算子，Hessian 在无穷远处的退化可能导致全局衰减慢于局部衰减，甚至破坏 $L^2$ 有界性。本文旨在解决任意多项式相位下的全局 $L^2$ 估计问题，通过刻画无穷远处的奇点来建立 Phong-Stein 定理的全局类比，确定高频和低频下的尖锐估计指数及有界性判据。",
+    "core_idea": "作者将无穷远处视为 $(\\mathbb{R}^*)^2$ 中的特殊点，利用 Puiseux 根对 Hessian 进行因式分解，并构建“下降簇链”以系统处理不同阶的退化。在每个簇对应的区域引入适配坐标（quasi-translations），使 Hessian 呈现 normal crossing 形式，从而定义域适配的 Newton 多边形。同时，记录该区域在原始坐标下覆盖盒子的面积尺度向量。这两者结合构成“Newton 对”。若所有有限点和无穷远点的 Newton 对均满足“平衡”条件（即多边形与方向锥相交），则算子全局 $L^2$ 有界，且高低频衰减指数由最大前向和最小后向 Newton 距离决定；若存在不平衡的 Newton 对，则构造测试盒子证明算子无界。",
+    "body_sha256": "0deeb27a16c5d0fd3790a3f9b568a5278a7700d2ee80984c9c4a686e2c6395d0",
+    "checksum": "1c2b402fc62e6960479338fda31a0e05c451389bc41803ae9a1a18500b6ed3e4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 77650,
+      "output_tokens": 355,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "25c34e80cf0488123eeb6ce8ab027c6fd9a2f762f418972d5b1578d5bb592734": {
+    "title_zh": "在时间序列基础模型中寻找时代精神",
+    "research_question": "时间序列基础模型（TSFMs）虽在零样本预测中表现强劲，但其内部表示仍难以理解。现有方法多依赖线性探测，受限于预设标签的多样性与完整性，无法全面揭示模型学到的特征。本文旨在解决如何在不依赖先验概念假设的情况下，大规模、自动化地解析 TSFM 隐藏层中的稀疏可解释特征，并构建跨模型的特征图谱以支持下游干预应用的问题。",
+    "core_idea": "作者提出 Zeitgeist 框架，首先从冻结的 TSFM 中提取残差流激活值，训练 Sparse Autoencoders (SAEs) 将高维表示分解为稀疏、单义的特征字典。随后，通过无监督流程对 SAE 潜空间进行结构化表征：计算特征的激活频率、位置亲和度、局部性（hop-r local）、几何性（mono-/duo-geometric），并利用 LLM 生成文本描述，从而构建可视化的特征图谱。该方法无需人工标注即可自动刻画特征性质。最后，利用图谱中的稀疏解码方向作为干预向量，直接修改隐藏状态以引导预测结果，实现了对已知效应恢复及特定场景（如节假日电力需求）的精准调控。",
+    "body_sha256": "b02f068d315bc425e236b3d520606ab1b9d85e5850e0766949a5cb9a6fada6e2",
+    "checksum": "709c6e3d80a8c3e982d46a9b2fb88fecf740746972a3544bd04c8dd038f3ce85",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 12131,
+      "output_tokens": 273,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "bb76c270c2167ba0f45de750183a900eb6e8d22df58a9314880ed24d0cf28871": {
+    "title_zh": "用费米子张量网络冷却掺杂 Hubbard 模型",
+    "research_question": "二维掺杂 Hubbard 模型在低温下存在竞争性的条纹序和 d 波配对，但冷原子实验所需的极低温区域受限于 DQMC 的符号问题。现有数值方法面临两大瓶颈：基态计算难以在二维大格点上解析长周期条纹结构；有限温度模拟中，CP-AFQMC 存在试错偏置，而传统张量网络方法受限于窄圆柱或高计算成本，无法准确追踪从高温到低温的冷却过程及关联演化。",
+    "core_idea": "作者结合二维 fPEPS 的虚时演化与单层蒙特卡洛采样，实现了 $32\times 32$ 基态和 $8\times 8$ METTS 直至 $T/t=1/16$ 的模拟。技术上，通过锯齿形 Jordan-Wigner 映射消除虚拟键符号，利用守恒量子数标记避免零填充，并采用 Cholesky-QR 压缩稳定数值精度。在热力学部分，将状态保持在 Fock 空间以规避双层的 $D^2$ 开销，并通过交替坍缩混合自旋扇区恢复旋转对称性。该方法在 DQMC 可用区间与其吻合，并在符号问题屏障以下平滑降温，揭示了短程反铁磁和局部 d 波配对先于长程条纹序形成，同时修正了 CP-AFQMC 对长程自旋关联的低估。",
+    "body_sha256": "29f8d3b6c055e6ea93fffab69539210edb3fd0726a6785e3b5bea715c85d613c",
+    "checksum": "c82d24facb6285f6dff11bd0ead09309cdbafac4c56a89cbfa542cbe4e6f20fa",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9314,
+      "output_tokens": 334,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
