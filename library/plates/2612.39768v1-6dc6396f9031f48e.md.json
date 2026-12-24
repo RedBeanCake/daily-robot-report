@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "report": "2612.39768v1-6dc6396f9031f48e.md",
+  "pdf": "f53278ce0c34c98df819ec0a56d7e2cc73eaae0007e40fd9d248292bd7df7d94",
+  "plates": [
+    {
+      "page": 3,
+      "code": "fig2",
+      "role": "idea",
+      "n": 2,
+      "box": [
+        43,
+        62,
+        569,
+        341
+      ],
+      "images": [
+        "b629d13e6552c282a6d8e08be8b0be0ccf26dfac277a7f16bd264c5bd90c8f49",
+        "42840aef5d0e6e9c4ccfbf168478cd77b8b3b523f1c93c26dacb188497ef5dbf"
+      ],
+      "status": "image",
+      "caption": "Fig. 2. Overview of MimicNow. The learned world model f ϕ serves two roles alongside physics simulation. In the physics simulator (1), rollout outcomes update Thompson sampling priorities so repeated failures keep receiving practice while false positives lose priority, and cached carried states let mid-clip resets resume with accumulated drift. During policy updates (2), the reflection-equivariant policy π θ (Eq. (3)) is updated by differentiating through H-step imagined rollouts in frozen f ϕ while the soft reliable-region barrier c V (Eq. (4)) penalizes small limb clearances. During fast world-model screening (3), frozen (π θ , f ϕ ) periodically rolls out the full library (∼28.9 s, no additional physics rollouts) to flag high-risk segments (ψ w > 0.6, localized at t ∗ w ; Eq. (2)) and their mirrors."
+    },
+    {
+      "page": 5,
+      "code": "tabI",
+      "role": "result",
+      "n": 2,
+      "box": [
+        308,
+        50,
+        569,
+        309
+      ],
+      "images": [
+        "b442129e72cd9ac039774f3493501c4ad8e16c8c6a7eb3431001eeff8adb035b",
+        "6bc03a23981fd7d44bd91e47f3a73ef2c59b7cc0a4a7b10089348a1905b1ec84"
+      ],
+      "status": "image",
+      "caption": "Table I: Full-library simulation evaluation on 129,514 BONES-SEED clips. a Reported H100 results [17]. b 15-min runs trained on 1×RTX 5090 with self-collisions enabled (5 seeds for baselines and ablations; 10 seeds for MimicNow). Failed clips are mean ± SD; R̄ is mean normalized return. Protocol details are in Sec. V and Appendix A."
+    }
+  ],
+  "private": false,
+  "license": "licenses/by/4.0",
+  "authors": [
+    "Yen-Jen Wang",
+    "Shuying Deng",
+    "Haozhe Jiang",
+    "S. Shankar Sastry",
+    "Haozhi Qi",
+    "Pieter Abbeel"
+  ]
+}

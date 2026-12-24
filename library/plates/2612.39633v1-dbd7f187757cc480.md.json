@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "report": "2612.39633v1-dbd7f187757cc480.md",
+  "pdf": "297d5717be1e6e60618bd79a00882c02d2cd4a8300d9c554500ea8ecf9eddbc7",
+  "plates": [
+    {
+      "page": 1,
+      "code": "fig1",
+      "role": "idea",
+      "n": 2,
+      "box": [
+        56,
+        383,
+        539,
+        623
+      ],
+      "images": [
+        "9c1effd9bc84703aceb3d9256f7002db60c0016f4d89425a63ccc3a54e6624cc",
+        "f8a26d48074a61c190a8a1b90f1ca004f22a20bd184b0d9616c996c4d4bd9bc4"
+      ],
+      "status": "image",
+      "caption": "Figure 1: High-dimensional states can have low-dimensional, state-dependent responses to action. Each pose receives the same 128 held-out action blocks. Colors identify poses and diamonds track the same block across poses. Lines mark the major axes of 1.5𝜎 ellipses in a shared PCA plane that captures 34.9% of fitting variance. In the full latent space, capturing 95% of variance requires 73 directions for states but only 4.5 on average for responses to action at a fixed state."
+    },
+    {
+      "page": 5,
+      "code": "fig4",
+      "role": "method",
+      "n": 3,
+      "box": [
+        56,
+        62,
+        539,
+        264
+      ],
+      "images": [
+        "b1ba7b7ebd56c87a5c1ca365d8b8f7989a296360325e81eb8a5eef3d71f2351d",
+        "e21a3108dfde42a9eb2e17b6374b64d44e7e85efd6baa7c154a58d32ece1a8f3"
+      ],
+      "status": "image",
+      "caption": "Figure 4: History selects update directions and actions mix their coordinates. The predicted state enters the next history, so the update subspace evolves over time. Each of the 𝐻 heads reads and writes 𝑟/𝐻 features from 𝑑/𝐻 channels, and a dense action-dependent mixer couples all heads. WEMReg (Fang et al., 2026) discourages representation collapse."
+    },
+    {
+      "page": 6,
+      "code": "tab2",
+      "role": "result",
+      "n": 1,
+      "box": [
+        56,
+        83,
+        540,
+        226
+      ],
+      "images": [
+        "6f9a3bfa606f79a012537124eecae5957566bd357daa1cd9bdbb24cc5b12fc2e",
+        "b55f6a581748204accdb8945b4a0fcf50d5a7bca4d16227f30145b1b4fa40712"
+      ],
+      "status": "image",
+      "caption": "Table 2: Planning performance and efficiency across three training seeds. Each cell reports mean success rate ± standard deviation in percent alongside solve latency in milliseconds, where speedup is each baseline’s mean latency divided by that of L 2 WM. LeWM WEMReg shares the LeWM architecture and latency."
+    }
+  ],
+  "private": false,
+  "license": "licenses/by/4.0",
+  "authors": [
+    "Yupu Yao",
+    "Lu Cheng"
+  ]
+}
