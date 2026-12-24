@@ -307,28 +307,95 @@ function record(p, d) {
     for (const [key,value] of Object.entries(d.dates)) if (value) dates.append(el('dt', '', key), el('dd', '', value));
     if (dates.childElementCount) box.append(el('details', 'more', el('summary', '', '日期与版本'), dates));
   }
+  for (const [day, issue] of Object.entries(d?.issues || {})) {
+    const source = issue.source === 'abstract' ? '仅据摘要' : '据当期正文速览';
+    box.append(el('details','more issue',el('summary','',day + ' 速读专栏 · ' + source),
+      el('p','source','仅适用于该期，未用作论文的常规速览或实验依据。'),
+      el('p','',el('b','','研究问题　'),issue.research_question),
+      el('p','',el('b','','核心思路　'),issue.core_idea)));
+  }
   if (!d) box.append(note('证据暂时无法加载。请刷新页面或核对原文。'));
   return box;
 }
-const fields = [
-  ['研究问题', (p,d) => d?.question], ['路线推断', p => p.routes.join(' · ')],
-  ['初筛或速览', (p,d) => d?.summary], ['核心方法', (p,d) => d?.method], ['训练数据', (p,d) => d?.training],
-  ['摘要提及的数据与基准', p => p.benchmarks.join(' · ')], ['实验与报告结果', (p,d) => d?.evaluation],
-  ['局限与待核实项', (p,d) => d?.limitations]
+const columns = [
+  ['question','研究问题'], ['motivation','研究动机'], ['challenge','难点'],
+  ['method','核心思路'], ['technique','技术方法'], ['backbone','基础模型'],
+  ['training','训练数据与设置'], ['testing','测试数据与协议'], ['baselines','对照方法'],
+  ['evaluation','实验结果'], ['limitations','局限与待核实项'],
+  ['difference','技术差异分析'], ['inspiration','科研建议']
 ];
+
+function entryView(p, d, item) {
+  const node = el('div', 'entry', el('p', '', item.text));
+  const refs = el('div', 'entry-ref', [item.role, item.stage, item.section + ' ' + item.number].filter(Boolean).join(' · '));
+  for (const id of item.blocks) {
+    const anchor = d.anchors?.[id];
+    if (anchor && /^[\w.-]+$/.test(anchor)) refs.append(external(id, 'https://arxiv.org/html/' + pid(p) + '#' + anchor));
+    else refs.append(el('span', '', id));
+  }
+  if (item.experiment) {
+    const terms = el('dl', 'dates experiment');
+    for (const k of ['基准','任务','比较条件','指标','方法','数值','单位','基线','基线数值']) {
+      if (item.experiment[k]) terms.append(el('dt','',k),el('dd','',item.experiment[k]));
+    }
+    node.append(el('details', 'more', el('summary','','实验条件与数值'),terms));
+  }
+  node.append(refs);
+  return node;
+}
+
+function groupedEvidence(p,d,k) {
+  if (!d) return null;
+  const groups = d.sections;
+  const box = el('div','');
+  if (d[k] && (!groups || d.source.startsWith('精读笔记'))) {
+    box.append(el('p','',d[k]));
+    if (groups) box.append(el('div','source','精读笔记'));
+  }
+  const items = groups?.[k] || [];
+  if (items.length) {
+    const offset = box.childElementCount ? 0 : 1;
+    if (offset) box.append(entryView(p,d,items[0]));
+    if (items.length > offset) {
+      const caption = offset ? '展开其余 ' + (items.length-1) + ' 条' : '查看 L2 报告 · ' + items.length + ' 条';
+      box.append(el('details','more entries', el('summary','',caption),
+        ...items.slice(offset).map(item => entryView(p,d,item))));
+    }
+  } else if (k === 'testing' && groups) {
+    const seen = new Set();
+    for (const item of groups.evaluation || []) {
+      const x = item.experiment;
+      if (!x?.['基准']) continue;
+      const scope = ['基准','任务','比较条件'].map(field => x[field]).filter(Boolean).join(' · ');
+      if (seen.has(scope)) continue;
+      seen.add(scope);
+      box.append(el('p','',scope), el('div','source','据实验结果 ' + item.number + ' 的结构化记录'));
+    }
+  }
+  return box.childElementCount ? box : null;
+}
+
 function evidence(rows) {
   const grid = el('div', rows.length === 1 ? 'matrix single' : 'matrix');
+  const fields = [
+    ['路线推断', p => p.routes.join(' · ')],
+    ['初筛或速览', (p,d) => d?.summary],
+    ...columns.map(([k,label]) => [label, (p,d) => groupedEvidence(p,d,k)]),
+    ['摘要提及的数据与基准', p => p.benchmarks.join(' · ')]
+  ];
   for (const [label, extract] of fields) {
-    if (rows.length === 1 && label === '研究问题') continue;
     const cells = rows.map(([p,d]) => extract(p,d));
     if (!cells.some(Boolean)) continue;
     const line = el('div', 'line', el('h3', '', label));
-    cells.forEach((text,i) => line.append(el('p', text ? '' : 'missing',
-      rows.length > 1 && el('span', 'letter', i ? 'B' : 'A'), text || '未提取到对应信息')));
+    cells.forEach((value,i) => line.append(el('div', value ? 'cell' : 'cell missing',
+      rows.length > 1 && el('span', 'letter', i ? 'B' : 'A'), value || '未提取到对应信息')));
     grid.append(line);
   }
   if (grid.childElementCount) {
     const box = section('evidence', rows.length === 1 ? '研究内容' : '逐项比较');
+    if (rows.some(([,d]) => d?.sections)) {
+      box.append(el('p','caption','报告转述与分析均来自已有 L2，实验未经独立复现。编号对应报告内的原文块，可点击的编号有同版本原文锚点。'));
+    }
     box.append(grid);
   } else section('evidence', '研究内容').append(note('当前仅有题录或有限摘要，无法进一步比较方法与实验。'));
 }
@@ -340,7 +407,7 @@ async function showPaper(p, turn) {
   const d = await detail(p);
   if (turn !== request) return;
   label.remove();
-  if (d?.question) content.append(el('p', 'prompt', d.question));
+  if (d?.question && (d.sections || d.source.startsWith('精读'))) content.append(el('p', 'prompt', d.question));
   const shortcuts = el('div', 'shortcuts', visit('选另一篇对读', {with:p.id, q:''}), link('研究内容', '#evidence'), link('关联线索', '#links'));
   content.append(record(p,d), shortcuts);
   const related = (d?.relations || []).filter(r => papers.has(r.id));

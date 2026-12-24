@@ -187,3 +187,11 @@ blockquote {margin:4px 0;border-left:3px solid var(--line);padding:2px 12px;font
   .palette select {width:46px;color:transparent!important}
   .tools button,#jump {padding-inline:4px}
 }
+.cell,.entry,.cell details {min-width:0;overflow-wrap:anywhere}
+.entry-ref {display:flex;gap:2px 9px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:5px}
+.cell .source {margin-bottom:8px}
+.entry+.entry,.entries .entry {border-top:1px dotted var(--line);padding-top:12px;margin-top:12px}
+.cell .letter {float:left}
+.cell:has(.entry) .letter {float:none}
+.cell .experiment {grid-template-columns:max-content minmax(0,1fr)}
+#content .cell .more {margin-top:6px}

@@ -1,7 +1,9 @@
 """Read the reader projection, never queues, raw model output or private caches."""
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
+
+from .sections import sections, structured_results
 from hashlib import sha256
 import json
 import re
@@ -61,6 +63,9 @@ class Paper:
     dates: dict = field(default_factory=dict)
     eligible: bool = False
     screening: tuple = ()
+    experiments: list = field(default_factory=list)
+    brief_sections: dict = field(default_factory=dict)
+    issues: dict = field(default_factory=dict)
 
     @property
     def key(self):
@@ -79,7 +84,8 @@ class Paper:
     def fingerprint(self):
         # Observations and heat may change daily without affecting scientific content.
         return digest([self.key, self.title, self.abstract, self.report, self.protocol,
-                       self.partial, self.l1, self.brief, self.screening])
+                       self.partial, self.l1, self.brief, self.screening, self.experiments,
+                       self.brief_sections, self.issues])
 
     def report_body(self, site):
         if not self.report:
@@ -140,11 +146,14 @@ def load(site, root):
                                 report=text(row.get('report')), protocol=text(row.get('protocol')),
                                 partial=row.get('status') == 'partial', tags=tuple(row.get('tags') or ()),
                                 dates={k: v for k, v in when.items() if v}, eligible=eligible, screening=screening)
+            p = papers[pid]
+            if source and p.report:
+                p.experiments = structured_results(root, record, p.key, p.report)
     for d in sorted(index.get('external_days', [])):
         day = date.fromisoformat(d).isoformat()
         for item in read(site, f'library/external/{day}.json'):
             if ID.fullmatch(text(item.get('id'))):
-                external[item['id']].append(item)
+                external[item['id']].append(dict(item, snapshot=day))
     texts = {}
     for pid, items in external.items():
         row = items[-1]
@@ -167,6 +176,7 @@ def load(site, root):
         if not row.get('checkVersion') and (row.get('libraryDay') == p.date or not p.date):
             p.brief = text(row.get('brief'))
             p.title_zh = p.title_zh or text(row.get('title_zh'))
+            reuse_briefs(p, items)
         p.dates['外部首次发现'] = first
         for item in items:
             event = item.get('event') or {}
@@ -180,39 +190,65 @@ def load(site, root):
     return papers, days
 
 
-HEADINGS = {'研究问题': 'question', '核心思路': 'method', '训练设置': 'training',
-            '实验结果': 'evaluation', '研究局限': 'limitations', 'Task': 'question',
-            'Core Idea': 'method', 'Training Set': 'training', 'Benchmark': 'evaluation',
-            'Limitations': 'limitations'}
+def reuse_briefs(p, items):
+    """V2 is durable. Digest edits belong only to one issue, never to the paper's model cache."""
+    def columns(value):
+        if not isinstance(value, dict):
+            return {}
+        data = {k: text(value.get(k)) for k in ('research_question', 'core_idea')}
+        return data if all(data.values()) else {}
+
+    for item in items:
+        if (item.get('checkVersion') or item.get('version', p.version) != p.version
+                or item.get('title', p.title) != p.title or item.get('libraryDay', '') != p.date):
+            continue
+        v2 = columns(item.get('brief_sections'))
+        if v2 and '\n'.join(v2.values()) == p.brief:
+            p.brief_sections = v2
+            p.issues.clear()
+            return
+        edit = item.get('issue_brief')
+        pair = columns(edit)
+        if not pair or p.report:
+            continue
+        source = edit.get('source')
+        event = item.get('event') or {}
+        day = item['snapshot']
+        # Match the daily reader's source and first-observation constraints.
+        if not (event or item.get('discoveryOnly')):
+            continue
+        if event.get('source') != 'hf' and item['discovered'][:10] != day:
+            continue
+        if ((source == 'brief' and p.brief and text(item.get('brief')) == p.brief)
+                or (source == 'abstract' and not p.brief and p.abstract)):
+            issue = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+            p.issues[issue] = dict(pair, source=source, snapshot=day)
 
 
 def excerpts(body):
-    """Use the first complete paragraph, not a score, inferred section or nested draft."""
-    result = {}
-    heading = ''
-    for raw in body.splitlines():
-        line = raw.strip()
-        if line.startswith('<summary>Stage 1'):
-            break
-        if line.startswith(('#', '<', '**')) and not line.startswith('**研究标签'):
-            heading = line.strip('#* ').removeprefix('<summary>').removesuffix('</summary>')
-        elif line and heading in HEADINGS:
-            value = line.removeprefix('- ').replace('**', '')
-            if len(value) <= 900:
-                result.setdefault(HEADINGS[heading], value)
-            heading = ''
-    return result
+    """Compatibility view, including all paragraphs of each approved column."""
+    groups, _ = sections(body)
+    return {name: '\n\n'.join(row['text'] for row in rows) for name, rows in groups.items()}
 
 
 def extract(p, site):
+    groups, anchors = sections(p.report_body(site), p.key, p.experiments)
     fields = dict.fromkeys(('question', 'method', 'training', 'evaluation', 'limitations', 'html'), '')
-    fields.update(excerpts(p.report_body(site)))
-    if any(fields.values()):
-        source = 'L2 报告节选' + ('（部分报告）' if p.partial else '')
-        locator = '阅读报告 · 研究问题、核心思路、训练设置与实验结果' if p.protocol else '阅读报告 · 正文对应小节'
+    if groups:
+        # Keep short summaries for old clients. Complete entries survive curated overrides.
+        for key in fields.keys() & groups.keys():
+            fields[key] = groups[key][0]['text']
+        fields.update(sections=groups, anchors=anchors, partial=p.partial)
+        source = 'L2 报告' + ('（部分报告）' if p.partial else '')
+        locator = '各项保留报告栏目和条目编号，b 编号仅在该报告内有效。'
+    elif p.brief_sections:
+        source, locator = '外部正文速览 · 双栏目', '已核验速览绑定 · 问题与思路，未经独立复现'
+        fields.update(question=p.brief_sections['research_question'], method=p.brief_sections['core_idea'])
     elif p.brief or p.l1:
-        source, locator = ('外部速览', '论文库 · 中文速览') if p.brief else ('L1 初筛', '论文库 · 初筛贡献')
+        source, locator = ('外部正文速览 · 旧版', '论文库 · 中文速览') if p.brief else ('L1 初筛', '论文库 · 初筛贡献')
         fields['summary'] = p.brief or p.l1
     else:
         source, locator = ('作者摘要', 'arXiv · Abstract') if p.abstract else ('题录', '')
+    if p.issues:
+        fields['issues'] = p.issues
     return dict(fields, source=source, locator=locator, report=p.report)

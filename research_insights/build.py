@@ -111,7 +111,7 @@ def weekly(days, papers, pairs, facts, retrieve):
 
 
 def analyze(papers, site, cache):
-    rev = revision('facets', 'memory')
+    rev = revision('facets', 'memory', 'sections')
     pair_rev = revision('relations')
     facts, details, keys = {}, {}, {}
     for pid, p in sorted(papers.items()):
