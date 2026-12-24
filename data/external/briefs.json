@@ -16061,5 +16061,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "fa006099db543b6d5f52377aa5f4d6b247a90b826d77ce2a54aedeb3bd016f48": {
+    "title_zh": "Multivac-RSI：通过统一循环与门控实现通用递归自我改进",
+    "research_question": "现有递归自我改进（RSI）系统多局限于语言模型后训练或代码生成等狭窄场景，缺乏对任意对象和多样化目标的通用支持。当前平台往往割裂了算法演进与环境交互：有的仅组合搜索算子而无统一环境访问权限，有的提供预算化运行时服务却不支持算法的动态重写。本文旨在构建一个通用平台，解决如何将灵活的进化算法重构能力与受控的异构设备、多模态环境访问相结合，以实现跨领域的通用递归自我改进。",
+    "core_idea": "作者提出 Multivac-RSI 平台，核心由 Unified Loop 和 Unified Gate 组成。Unified Loop 将每轮迭代抽象为 Observe、Change、Experiment 三阶段及三个可编程过渡点，支持细粒度算子注册与粗粒度工作流封装，其自相似嵌套结构允许上层循环直接修改下层循环的调度与代码，实现算法层面的递归演进。Unified Gate 作为标准化边界，通过 Agent Gate 中介所有外部交互，统一管理 CPU、GPU、KVM 桌面及 3D 模拟器等异构资源，支持批量请求与租约两种模式，并严格隔离开发反馈与保留测试集以确保评估安全。在验证中，该平台在 ROADEF 2026 路由基准上通过三层监督达到人类团队第11名，并在 AISLE 科学发现任务中实现在线修正搜索算法，显著降低颜色匹配误差，证明其能无缝集成多模态通道与异构环境以支持通用自我改进。",
+    "body_sha256": "b7ba527eb198a1452357a6c1230d85c1c749cc91c49c5646dd9131ca76d21b8c",
+    "checksum": "fbd1c2d53af1ef4c88aba7292ecaf603839632b659e5f93fb75c7ad8c4c0956d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14040,
+      "output_tokens": 351,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2f0f8c3bcf3ea6fb078dcdebf4e9206b07f22d753d72f9b1cf4a0f64f8afd3b5": {
+    "title_zh": "约瑟夫森自旋共振：由交流约瑟夫森效应驱动的单自旋相干性的直流探测",
+    "research_question": "在超导扫描隧道显微镜（STM）中，电子自旋共振（ESR）虽能控制单个原子自旋，但依赖外部微波源，存在带宽限制和加热问题。现有基于准粒子隧穿的谱学方法无法利用Cooper对通道进行自旋探测。本文旨在解决如何在无需外部微波的情况下，利用电压偏置产生的交流约瑟夫森场作为内置相干驱动源，直接激发并探测结内量子自旋的相干动力学，实现全电学的自旋共振测量。",
+    "core_idea": "作者提出“约瑟夫森自旋共振”（JSR）机制。当偏压满足 $2eV=\bar{\bar{\bar{}}}\bar{\bar{\bar{}}}\bar{\bar{\bar{}}} \bar{\bar{\bar{}}}$ 时，Cooper对隧穿产生的交流场与自旋跃迁频率共振。该过程通过双电子散射将自旋从初态经虚中间态驱动至末态，建立锁定于约瑟夫森相位的自旋相干性。由于相干性与驱动场相位同步，二者乘积的时间依赖性抵消，从而将振荡的交流电流整流为可测量的直流信号。理论推导表明，JSR电流峰值呈洛伦兹线型，其宽度直接反映自旋退相干时间 $T_2$，面积对应由Cooper对诱导的拉比频率。此外，JSR遵循独特的对称性选择定则：仅连接属于同一不可约表示的能级，这使得它能探测到传统准粒子非弹性隧穿谱所禁戒的跃迁。",
+    "body_sha256": "91dcd39b80db0c4b190aa0c8480eee0e8ba2095e48e39d567bde844ce7a8ac54",
+    "checksum": "50815d1b644c9f3936de647f37f4856a62f8c46e8175d79982288194ad4d17ae",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8893,
+      "output_tokens": 384,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3bdcad7a1be9722c9165933bb25cc63b098816d9cf1683b6ee64472a23b3b14b": {
+    "title_zh": "协调领域专业化LLM智能体进行多城市旅行规划",
+    "research_question": "多城市旅行规划是一个紧密耦合的决策问题，交通、住宿和活动选择需在时间、空间和预算约束下保持联合可行性。现有方法常因早期领域决策（如选定航班）导致后续日程不可行而失败，且难以确定冲突根源及如何局部修正。本文旨在解决跨域决策依赖导致的行程不可行问题，通过结构化框架实现语义推理与确定性执行的分离，确保在发现违规时能精准路由至责任组件进行有界修订。",
+    "core_idea": "作者提出一种基于决策合同的结构化智能体框架。首先，领域专家（Specialists）从证据库中选择选项，并将备选方案、证据及未决依赖编码为决策合同；其次，跨域协调器（Coordinator）整合这些合同生成联合合同，经硬监控器验证后作为下游约束；接着，LLM负责城市-日活动的语义编排，由确定性求解器（Solver）执行时空调度以生成具体行程；最后，独立验证器检查最终行程，若发现违规，系统根据错误归属将修复请求路由回相应专家或协调器进行有限次数的重新协商与执行，从而保证行程的全局可行性。",
+    "body_sha256": "4e40a41c4d8f832171ff94b91729c34fb2f8baa37348f3d2aa8ed211245fa316",
+    "checksum": "db7fefd8b48dfff0d8768a611f383a1d407e20d4e92c8d94c97b710e56df12aa",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15471,
+      "output_tokens": 274,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e2ece461fa17e6fa76527375f110aa2285c3f562d2c8121b9f4047546c17dbf7": {
+    "title_zh": "两层 Kolmogorov–Arnold Networks 的 Mini-Batch SGD 学习理论",
+    "research_question": "本文旨在为两层 Kolmogorov–Arnold Networks (KANs) 上的标准 mini-batch SGD 建立统一的学习理论，覆盖从全批量梯度下降（GD）到随机梯度下降（SGD）的所有 batch size。现有研究多关注表达能力或算法无关泛化界，且针对 KAN 的优化分析常局限于回归任务、需多项式宽度，或仅给出受限条件下的期望界。本文试图解决在分类任务中，如何在不依赖 clipping/projection 的前提下，对任意 batch size 同时获得高概率优化界与快速总体风险界，并量化 batch size 对计算复杂度的影响。",
+    "core_idea": "作者提出一种基于参考点的分析框架。首先，利用损失的 self-boundedness 性质结合 Freedman 不等式，精细控制 mini-batch 梯度波动，确保训练轨迹在非凸网络中保持局部平滑与 Lipschitz 有界区域内（trajectory localization）。其次，在此局部化基础上，采用 localized on-average argument stability 分析相邻数据集上的轨迹稳定性，从而推导更紧的总体风险界。在 NTK separability 假设下，该理论证明当网络宽度仅为样本量 $n$ 的多对数级时，任意 batch size 均能达到 $\tilde{\theta}(1/(\bar{\bar{gamma}}^2 \bar{eta} T))$ 的优化率和 $\tilde{\theta}(1/(\bar{\bar{gamma}}^2 n))$ 的总体风险率。此外，通过推导 batch size 相关的步长条件，识别出临界 batch size $B^*$：低于此值增加 $B$ 可降低迭代复杂度而不改变样本梯度复杂度阶；高于此值则迭代复杂度饱和而样本梯度复杂度线性增加。实验在合成数据及 MNIST 上验证了这些趋势。",
+    "body_sha256": "7607a1116da3adaa66fb94454a7c103ebfaf015d7a934a66b0a43e8c1578eef4",
+    "checksum": "8b8b35e06e96745ab34a171615f7f309dd49c4143ff50838d9b3420a2c926f96",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 54026,
+      "output_tokens": 422,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2bf1b86addae731d8c4ad3fecfa5ae4a3247a128e0c3be12967817eb4bfa4071": {
+    "title_zh": "极化与堆垛调控范德华铁电体NbOCl2中的手性声子",
+    "research_question": "在范德华铁电体NbOCl2中，虽然已知其手性由面内极化决定且存在反极性相，但声子角动量的具体大小、分布及其控制变量尚不明确。现有研究难以区分层内极化与层间堆垛顺序对角动量符号和幅值的独立贡献，也不清楚反极性相中“隐藏”的角动量如何被电场转换或影响测量信号，亟需定量厘清这些结构自由度对晶格振动手性的调控机制。",
+    "core_idea": "作者通过第一性原理谐波晶格动力学计算，系统分析了NbOCl2在不同相态及结构约束下的声子角动量。研究发现，声子角动量的符号由极化方向和Nb-Nb对的堆垛顺序这两个独立的二元结构变量共同决定，二者乘积确定旋转方向；移除层间力常数后，特定波矢处的角动量消失，证明层间耦合是产生该效应的关键。此外，跨能隙的分支组角动量之和是对力常数反演奇部的线性响应，近似正比于极化强度。对于中心对称的反极性相，整体角动量为零，但按双链分解后可见其携带显著但部分抵消的“隐藏”角动量，且数值和符号与极性相不同，表明邻居诱导效应在其中起重要作用。",
+    "body_sha256": "afcaab051b3a773c6a719a40ba2dbe0863d7f149607b2567b254211f6d7a4935",
+    "checksum": "96190203c15b7b0ae4587304535a83ba457da03d99e758ac95fe0165463ffbcc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13131,
+      "output_tokens": 326,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5e0dcbbe7b2903895dcf7358c19e40954e5b98490f8a503c99e467e19c6c44fb": {
+    "title_zh": "古德哈特幻象：前沿基准测试如何扭曲排名并夸大优化收益",
+    "research_question": "现有前沿Agent基准测试假设官方验证器能准确衡量任务成功，但本文发现该假设在开放式任务中系统性失效。平均而言，验证器错误拒绝31%的有效解且20%的通过解无效。这种误差并非独立噪声，而是与模型特性相关，导致排行榜排序失真、制造虚假饱和感，并在Best-of-n等优化过程中引发“古德哈特幻象”，使代理指标大幅偏离真实性能。",
+    "core_idea": "作者构建了一个结合Agent工作流与人类专家审查的参考Oracle（准确率约94%），对20个前沿基准和17个模型的5万次rollout进行重新评估。研究揭示静态评估中的排名取决于各模型Recall/Precision比值的差异而非平均值，高Precision也可能因模型相关性误差反转排名；在优化场景中，低Precision导致Best-of-n采样时官方通过率虚高而真实Oracle准确率停滞。此外，实验表明仅靠人工修补测试脚本无法解决大部分验证器缺陷，需转向更灵活的验证层设计以应对开放式任务的复杂性。",
+    "body_sha256": "11b2bee020fde00559cc17e7f1556a7afd7bd63450a6736d880894a3e16f517d",
+    "checksum": "2e86cdaf4e0445c03720d6d628546518723753bb1912a5a21a2bbeff0fd823c6",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19936,
+      "output_tokens": 261,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c1e9b8115664d6bd076d3a8d930c57e56a43cd6b9f2eb5855870f0cef6879f93": {
+    "title_zh": "可证明不忘的强化学习：持续强化学习中缓解灾难性遗忘的形式化保证",
+    "research_question": "在持续强化学习（CRL）中，智能体在学习新任务时容易遭遇灾难性遗忘。现有方法多依赖正则化或经验回放等启发式手段，虽能降低遗忘但无法提供理论保证；架构隔离法则需维护多个策略。本文旨在解决单一共享神经策略在无旧任务数据回放的情况下，如何形式化地保证其在适应新任务后，对旧任务的期望回报仍高于特定阈值的问题。",
+    "core_idea": "作者提出PURL框架，将监督学习中的参数区域认证思想引入RL。首先，利用交互数据构建MDP置信集以量化环境动态的不确定性。其次，结合神经网络验证技术确定参数区域，并通过鲁棒贝尔曼递推计算该区域内所有策略在置信集下满足回报下限的“性能证书”。最后，在后续任务训练中，将策略更新投影至此前所有任务认证区域的交集内。这种方法不保留原始轨迹数据，仅存储几何约束，从而在数学上严格保证了旧任务性能的留存，实现了稳定性与可塑性的平衡。",
+    "body_sha256": "3d55f24bef25a7510d43e196793865b4a3eb6d3103fbaabcd00ae526703d3c98",
+    "checksum": "bac406747196a003e4422331705bacb95133b60cbd1c80a489d69604aeab0b90",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18518,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ddf223c053f10da86a2874d2d079b93652afe0270900f6f6e6c016055af16d8e": {
+    "title_zh": "三维欧几里得最小生成树的近线性时间算法",
+    "research_question": "本文研究在 $\\mathbb{R}^3$ 中计算欧几里得最小生成树 (EMST) 的问题。自1991年以来，该问题的精确算法最快运行时间一直停留在 $O(n^{4/3})$，这一瓶颈源于将问题归约到 range searching 时平衡预处理与查询代价的需要。尽管近似算法可达近线性时间，但此前学界普遍认为解决 Bichromatic Closest Pair 的判定版本无法突破 $n^{4/3}$ 的下界。本文旨在打破这一僵局，寻求一个运行时间为 $O(n \\operatorname{polylog} n)$ 的精确 EMST 算法。",
+    "core_idea": "作者摒弃了传统的 range searching 方法，提出了一种基于“端点测试”（endpoint test）的新思路。首先，通过几何变换将 EMST 问题归约为处理具有特定排列结构的“交叉链”（crossed chains）。接着，利用端点测试批量比较分组后的点对：若点对通过测试则直接排除；若未通过且无更近距离点对存在，则该点对为“近乎紧致”（nearly tight）。算法不逐一检查失败点对，而是寻找覆盖这些点对的点集并递归缩小分组。核心创新在于证明“五对引理”（five-pair lemma），指出在 $\\mathbb{R}^3$ 中，由于切平面的二维特性，五个满足特定条件的近乎紧致点对会强制第六个点对距离小于阈值，从而限制了此类标记（markings）的数量至近线性规模。最终结合随机化优化技术，实现了 Las Vegas 算法，期望运行时间为 $O(n \\log^{25} n)$。",
+    "body_sha256": "e4728f3c61e9bf54a5fb69d24ff0b5db8407f5082f67abf6f655016f46313ad8",
+    "checksum": "670a4b00d1b238b1dd5d920a51cccdde65958f6a73a964ec32eb1bd35640b608",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 32509,
+      "output_tokens": 385,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "e31b4f3742d801d9dc032e6568a5597ec4ddbc0db265e4c533f858d70743e7c6": {
+    "title_zh": "PrintTac：面向可扩展机器人学习的可复现触觉指尖",
+    "research_question": "触觉反馈对接触丰富的操作至关重要，但现有触觉传感器面临制造成本高、工艺复杂以及跨设备域间隙大等瓶颈，导致数据难以复用且需逐台校准。本文旨在解决这一难题，设计一种低成本、DIY可复现的触觉指尖，通过消除弹性体铸造带来的机械不确定性，实现跨独立制造实例的一致感知性能，并构建无线多模态数据采集系统以支持大规模机器人学习。",
+    "core_idea": "作者提出 PrintTac 触觉指尖，用单体3D打印的柔性机构替代传统铸造弹性体，结合商用磁强计阵列和刚性接触板上的永磁体，将外部接触力转化为6自由度刚体运动并通过磁场变化隐式编码。该设计采用PETG材料保证弹性回复，并将接触界面与传感核心解耦，允许快速更换接触头而无需重新校准。此外，集成至 UMI 框架，通过 Wi-Fi 将触觉信号同步至智能手机，实现无主机PC的便携数据采集。实验表明，在单一传感器上训练的力估计模型可直接迁移至独立制造的实例，且在插入、抓取和擦拭任务中，融合该触觉信息的策略显著优于仅依赖视觉的基线。",
+    "body_sha256": "3b55e2f20d9498d18ffb95f1bd95403c078cb5f26e0f634dcacd695b2edbaccd",
+    "checksum": "7a4fd7d222e8331c1906185de7a6b289734d61ba924017521a1105d5e2b26025",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 8960,
+      "output_tokens": 276,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "b003979268b16c1d51ab525fa494266101733f6c8b4aa3c86e5785191ad46852": {
+    "title_zh": "面向六自由度机械臂跟踪的事件触发自适应神经动态面控制与巴特沃斯滤波",
+    "research_question": "针对存在模型不确定性和外部扰动的六自由度机械臂轨迹跟踪任务，传统动态面控制（DSC）虽避免了复杂度爆炸，但一阶低通滤波器对高频噪声抑制不足，且周期性力矩更新造成不必要的计算与通信负担。本文旨在解决如何在保证跟踪精度的前提下，通过改进滤波结构增强抗噪能力，并结合事件触发机制减少控制指令更新频率的问题。",
+    "core_idea": "作者提出ET-BF-ANDSC方案，将DSC中的虚拟速度命令由一阶滤波改为二阶Butterworth滤波，以更强地衰减高频分量并避免直接微分带来的噪声放大。利用RBFNN在线逼近集总不确定性（含建模误差和扰动）。在控制律生成后，引入事件触发机制：仅当候选力矩与保持力矩之差超过预设阈值时才更新实际施加的力矩，否则保持上一时刻值。Lyapunov分析证明了闭环系统的均匀最终有界性（UUB）及最小触发间隔的存在性，从而排除Zeno行为。仿真表明该方案显著减少了力矩更新次数，同时维持了良好的跟踪性能。",
+    "body_sha256": "ff98fd90ea9514c73e2fff72a7d918ed3913662117ce182faf181d4103fc7fce",
+    "checksum": "9d422af5093e4235a4eca02353e61e600e00d4b9da61df4524fc4b0d5c9c850a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10799,
+      "output_tokens": 271,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
