@@ -1,0 +1,244 @@
+{
+  "research_types": [
+    "世界模型",
+    "机器人操作",
+    "后训练",
+    "动作条件视频生成",
+    "物理一致性",
+    "具身智能"
+  ],
+  "abstract_zh": "世界模型正在快速成为具身智能的基础，使候选机器人行为能够被模拟和评估。然而，感知上逼真的预测并不保证物理保真：当前模型经常幻觉接触动态、物体状态变化以及任务执行边界。现有方法对真实动态如何演化的监督有限，对物理一致性的约束也不足。因此，我们提出 WorldPACE，一个面向可靠世界模型的后训练框架，使未来预测与一致且物理可行的动态对齐。具体而言，为确保对物理一致性进行有效增强，WorldPACE 执行 value-guided calibration，它引导一个冻结策略朝向不同交互进行采样，以校准对应的物理结果。此外，我们通过对齐的 self-forcing 训练世界模型以消除预测偏差，同时通过 grounded feature alignment 将空间结构和运动锚定到真实观测。通过把引导式物理经验与 grounded self-forcing 训练结合起来，WorldPACE 有效地在长时序预测中保持物理保真度。在 WorldArena 2.0 和真实机器人操作场景中的评估表明，其物理与感知预测质量更优，整体分数提高 38%，分布外设置提高 50%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究动作条件世界模型：给定一段观测上下文和候选动作序列，模型要预测未来 H 步观测，用它模拟动作会怎样改变环境，也用来判断候选机器人操作能否成功。",
+        "block_ids": [
+          "b000023",
+          "b000025"
+        ]
+      },
+      {
+        "text": "难点是视频逼真不等于物理正确。模型经常把接触过程、物体状态变化和操作边界生成错；而且训练时多用成功专家演示，监督时又常喂真实历史，推理时却反复喂模型自己的预测。小误差会沿长 rollout 放大，最后整段任务结果都可能偏。",
+        "block_ids": [
+          "b000010",
+          "b000026",
+          "b000028"
+        ]
+      },
+      {
+        "text": "因此真正要解决的是双重漂移：缺少困难交互和失败后果的真实物理证据，以及模型在自己生成的错误历史里保不住这些物理后果。",
+        "block_ids": [
+          "b000011",
+          "b000030"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的方法一类靠 reward、主动探索或反事实动作对齐干预效果，另一类靠 self-forcing 减少长时序漂移。前者能让单步动作后果更准，但预测一旦自生成就会继续累积误差；后者能生成时间稳定的视频，却未必保住接触和物体状态。",
+        "block_ids": [
+          "b000011",
+          "b000019"
+        ]
+      },
+      {
+        "text": "WorldPACE 把问题拆成数据和训练条件两部分：先用 value 场把冻结策略推向低 value、易失败但仍可执行的交互，然后真的执行这些动作，拿回带物理后果的数据；再让模型在专家数据和校准数据上训练，并强迫它在自生成历史里继续预测，同时用真实观测特征锚定空间结构和运动。",
+        "block_ids": [
+          "b000012",
+          "b000031",
+          "b000033",
+          "b000037"
+        ]
+      },
+      {
+        "text": "这样等于同时补上“困难动作会导致什么后果”，以及“输入已经错了也要继续对物理结果负责”。",
+        "block_ids": [
+          "b000030",
+          "b000031"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "VEC 先冻结一个 flow policy 作为动作先验，并用从演示训练的 Q critic 给动作打分。采样动作时，在原始速度场上加入 Q 梯度项；作者称由于积分方向，样本会被推向较低估计价值，从而生成困难交互。随后这些动作序列会在目标环境里真实执行，记录应用动作和对应观测，形成带真实物理后果的校准轨迹集。",
+        "block_ids": [
+          "b000034",
+          "b000035",
+          "b000036",
+          "b000037"
+        ]
+      },
+      {
+        "text": "训练阶段，世界模型在专家演示和 VEC 校准数据上做后训练。关键不是只用未来帧做监督，而是用 self-forcing：模型先预测一段，再把自己上一段的输出当作下一段上下文，迫使它面对并纠正累积误差。",
+        "block_ids": [
+          "b000021",
+          "b000031"
+        ]
+      },
+      {
+        "text": "同时，grounded feature alignment 把预测的局部视觉特征和相邻帧特征差，向真实观测抽取的特征对齐，从而约束空间结构和运动变化。推理时模型仍接收当前观测和动作序列，输出 H 步未来；差别是它已在带噪自生成历史中训练过。",
+        "block_ids": [
+          "b000012",
+          "b000031"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "可见正文把方法应用到 Ctrl-World、Cosmos 2.5、Wan 2.2、Cosmos 3 等世界模型 backbone 上；训练数据是专家演示加上 VEC 执行得到的校准轨迹。",
+        "block_ids": [
+          "b000031",
+          "b000038"
+        ]
+      },
+      {
+        "text": "截断正文没有给出专家演示规模、VEC 采集轨迹数量、Q critic 参数、η、损失权重、训练步数和算力配置。",
+        "block_ids": [
+          "b000038"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在 WorldArena 2.0 的 Cosmos 3 backbone 上，WorldPACE 的 Overall ALL 分数为 46.4，基线 Cosmos 3 Base 为 33.0。",
+        "block_ids": [
+          "b000038"
+        ],
+        "benchmark": "WorldArena 2.0",
+        "task": "动作条件世界模型预测",
+        "metric": "Overall",
+        "condition": "Cosmos 3 / ALL",
+        "method": "WorldPACE (Cosmos 3)",
+        "value": 46.4,
+        "baseline": "Cosmos 3 Base",
+        "baseline_value": 33.0,
+        "unit": "score"
+      },
+      {
+        "text": "同一条件下，WorldPACE 的 Interaction quality 为 46.0，基线 Cosmos 3 Base 为 23.0。",
+        "block_ids": [
+          "b000038"
+        ],
+        "benchmark": "WorldArena 2.0",
+        "task": "动作条件世界模型预测",
+        "metric": "Interaction quality",
+        "condition": "Cosmos 3 / ALL",
+        "method": "WorldPACE (Cosmos 3)",
+        "value": 46.0,
+        "baseline": "Cosmos 3 Base",
+        "baseline_value": 23.0,
+        "unit": "score"
+      },
+      {
+        "text": "在 Wan 2.2 backbone 上，WorldPACE 的 Overall ALL 分数为 49.0，基线 Wan 2.2 Base 为 36.8。",
+        "block_ids": [
+          "b000038"
+        ],
+        "benchmark": "WorldArena 2.0",
+        "task": "动作条件世界模型预测",
+        "metric": "Overall",
+        "condition": "Wan 2.2 / ALL",
+        "method": "WorldPACE (Wan 2.2)",
+        "value": 49.0,
+        "baseline": "Wan 2.2 Base",
+        "baseline_value": 36.8,
+        "unit": "score"
+      },
+      {
+        "text": "在 Cosmos 3 的 OOD 设置下，WorldPACE 的 Overall 分数为 50.1，基线 Cosmos 3 Base 为 33.3。",
+        "block_ids": [
+          "b000038"
+        ],
+        "benchmark": "WorldArena 2.0",
+        "task": "动作条件世界模型预测",
+        "metric": "Overall",
+        "condition": "Cosmos 3 / OOD",
+        "method": "WorldPACE (Cosmos 3)",
+        "value": 50.1,
+        "baseline": "Cosmos 3 Base",
+        "baseline_value": 33.3,
+        "unit": "score"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "VEC 可以作为世界模型训练里的困难交互采集机制：在可控环境中用低 Q 动作主动生成仍可能执行的失败或偏离轨迹，补上成功演示缺失的物理后果证据。",
+        "block_ids": [
+          "b000033",
+          "b000037"
+        ]
+      },
+      {
+        "text": "PAF 的 self-forcing 加特征差对齐适合需要长时序模拟的动作条件生成模型：当像素重建监督太脆时，用真实观测特征约束局部表征和帧间变化，可能比只重建成像素更稳。",
+        "block_ids": [
+          "b000031"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "VEC 依赖从演示训练出的 Q critic。如果 Q 估值不准，所谓低 value 困难交互可能无信息、不可执行或带来危险副作用；可见正文没有报告失败率、筛选机制或 critic 误差影响。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000034",
+        "b000036",
+        "b000037"
+      ]
+    },
+    {
+      "text": "在 Cosmos 3 backbone 上，WorldPACE 相比 Base 的 Depth accuracy 为 86.6/84.7，低于基线的 90.9/89.4；Motion smoothness 为 51.7/56.0，低于基线的 59.8/64.3。可见提升偏交互一致性、指令跟随和任务级物理指标，并非所有几何或平滑指标都变好。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000038"
+      ]
+    },
+    {
+      "text": "可见正文没有列出消融或各模块贡献，也没有给出 real-world 场景的定量表；因此实验只能支持 WorldArena 2.0 总分和若干指标提升，不能确认 VEC 和 PAF 各自的独立作用。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000007",
+        "b000038"
+      ]
+    }
+  ],
+  "missing_information": {
+    "training": {
+      "status": "not_reported",
+      "reason": "可见正文未给出数据规模、Q critic 配置、η、损失权重、训练步数和算力。"
+    },
+    "results": {
+      "status": "not_reported",
+      "reason": "可见正文截断在 WorldArena 2.0 表格附近，没有给出 real-world 定量结果、消融或完整统计。"
+    }
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接研究具身操作中的世界模型、动作条件视频预测、长时序物理一致性和模型评估，与重点方向高度吻合。",
+      "block_ids": [
+        "b000007",
+        "b000010",
+        "b000017",
+        "b000021"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "其 value-guided 困难交互采集和 self-forcing 下的特征锚定机制，具体可迁移到机器人世界模型训练、策略评估和长时序仿真中的物理漂移问题。",
+      "block_ids": [
+        "b000033",
+        "b000037",
+        "b000031"
+      ]
+    },
+    "excluded": false,
+    "uncertain": false
+  },
+  "paper": {
+    "id": "2612.40834",
+    "version": 1,
+    "input_sha256": "84827ed5369aa13b5293084d4737c460e934b9e291fde705bde09b8cb35168cb"
+  },
+  "schema_version": "ohana-v61"
+}
