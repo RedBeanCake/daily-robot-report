@@ -19961,14 +19961,14 @@
   },
   {
     "id": "2612.20403",
-    "version": 1,
+    "version": 2,
     "title": "MemoFlow: Memory-Anchored Flow Matching for Coupled Trajectory Imputation and Forecasting",
     "content_hashes": {
       "title_sha256": "8b1f0f1a3c0ff3b88cfa8a8ea3f57d0fa160fa5e85ce37fbb6a6f13c9ed1e815",
       "abstract_sha256": "3f8ebc85401efe0f55f7313db071f0d3dc0c7bc65ab72c5260321335d13b9a95"
     },
     "date": "2026-12-15",
-    "archive": "2026-12-15",
+    "archive": "2026-12-25",
     "tags": [],
     "status": "l1",
     "l1": {
@@ -19976,38 +19976,25 @@
       "title": "MemoFlow: Memory-Anchored Flow Matching for Coupled Trajectory Imputation and Forecasting",
       "excluded": false,
       "uncertain": false,
-      "index": 7,
+      "inspiration_reason": "",
+      "uncertainty_reason": "",
+      "relevance": 2,
       "inspiration": 2,
       "exclude_reason": "",
-      "inspiration_reason": "",
-      "relevance": 2,
-      "uncertainty_reason": "",
+      "index": 2,
       "title_zh": null,
       "topic": null,
-      "contribution": "提出MemoFlow框架，通过轨迹记忆检索与条件流适配统一历史插补与未来预测，解决轨迹数据缺失导致的耦合不确定性问题。",
+      "contribution": "针对轨迹缺失问题，提出记忆锚定流匹配框架MemoFlow，联合处理历史插补与未来预测，在Argoverse 2等数据集上显著降低误差并提升推理速度。",
       "field_warnings": [],
       "category": "D",
       "decision": "low_priority",
       "recommended": false,
-      "model": "qwen3.7-flash",
+      "model": "qwen3.8-flash",
       "prompt_version": "paper-filter-v3.0.3",
-      "screened_at": "2026-12-15T21:14:30.014194+00:00",
-      "announcement_date": "2026-12-15",
+      "screened_at": "2026-12-25T08:36:37.761686+00:00",
+      "announcement_date": "2026-12-25",
       "status": "success"
-    },
-    "history": [
-      {
-        "date": "2026-12-16",
-        "levels": [
-          0,
-          0
-        ]
-      }
-    ],
-    "heat": 0,
-    "signals": {},
-    "code": false,
-    "rank": null
+    }
   },
   {
     "id": "2612.20363",
