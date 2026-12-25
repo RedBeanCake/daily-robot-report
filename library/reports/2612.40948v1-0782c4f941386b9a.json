@@ -1,0 +1,284 @@
+{
+  "research_types": [
+    "机器人操作数据生成",
+    "视觉语言动作模型",
+    "3D Gaussian Splatting 世界模型",
+    "策略评估基准",
+    "Sim-to-Real"
+  ],
+  "abstract_zh": "视觉-语言-动作（VLA）模型和视觉运动策略推动了机器人操作的发展，但由于训练数据缺乏环境多样性，它们对未见环境的泛化仍然有限。真实数据采集成本高，而现有合成数据生成方法往往难以同时实现环境多样性、视觉真实感、可扩展性和效率。我们提出 SplatWorlds，一个基于 3D Gaussian Splatting（3DGS）世界模型的生成式机器人数据引擎，用于高效扩展视觉环境多样性。我们的关键洞察是将静态视觉环境与动态机器人-物体交互解耦。SplatWorlds 自动生成多样化且视觉真实的 3DGS 场景，将其转换为机器人操作环境，一次性采集物理接地的交互种子，并通过低成本离线环境重组在多个环境中复用它们。在单张 H20 GPU 上，离线重组每个样本耗时 3.2 秒，相比二维世界模型 Cosmos 3 带来 2,076.8 倍边际加速。此外，我们构建包含 1,116 个用于多样化机器人数据合成的 3DGS 操作环境的 SplatWorlds-1K，以及跨四种未见环境来源评估策略的 SplatWorlds-Benchmark。在这些环境中，使用 SplatWorlds 数据训练的 π0.5 达到 82.7% 的平均成功率，而最佳 RoboSplat 设置为 72.4%。与有限真实数据结合后，SplatWorlds 进一步将 π0.5 的真实世界成功率从 72.2% 提升到 91.1%。这些结果表明，该方法能够高效扩展环境多样性，并改善跨环境泛化。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文面向机器人桌面操作策略训练和评测，核心任务是把视觉环境多样性做上去，使策略在没见过的桌台、房间和背景上仍能抓取、放置、传递和堆叠。难点不只是轨迹数量不够，而是训练环境来源太单一：真实遥操作采集慢，通常固定在少数物理台面。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000010"
+        ]
+      },
+      {
+        "text": "现有合成路线各有明显短板：普通仿真的渲染观察和真实相机差距较大；Real2Sim 依赖真实场景人工采集和重建，环境数量扩展受拍摄成本限制；RoboSplat 一类方法用图像贴片或颜色变换改背景，可能损失视觉真实感；基于 diffusion 的二维世界模型往往为每个新环境单独生成视频，边际成本高，且多相机视角一致性难保证。",
+        "block_ids": [
+          "b000011",
+          "b000012",
+          "b000013"
+        ]
+      },
+      {
+        "text": "因此论文真正要解决的是：如何不重新运行昂贵物理仿真、不重新逐环境生成视频，就把同一组状态-动作交互复用到大量不同静态环境中，同时保留多视角几何一致性和视觉真实感。",
+        "block_ids": [
+          "b000013",
+          "b000030",
+          "b000033"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "最接近的做法通常让环境、动作、视觉和标签在同一次采集或生成中一起出现。SplatWorlds 改变的关键，是把可操作的动态交互和静态视觉环境拆成两个独立变量：机器人如何抓、放、碰撞由物理仿真给出；背景长什么样由持久化的 3DGS 场景提供。",
+        "block_ids": [
+          "b000013",
+          "b000030",
+          "b000031"
+        ]
+      },
+      {
+        "text": "作者先自动生成一批三维场景，并从中筛出机器人可工作的桌面区域，再用运动规划和物理仿真采集成功轨迹，保存状态、动作、语言、前景渲染、透明度和相机参数作为 interaction seed。之后换一个 3DGS 环境时，只按原相机重新渲染背景，再把前景合成上去；状态-动作标签不变，环境却变了。",
+        "block_ids": [
+          "b000034",
+          "b000041",
+          "b000048",
+          "b000049",
+          "b000055"
+        ]
+      },
+      {
+        "text": "这个设计能够成立，是因为 3DGS 背景只是视觉观察来源，不改变机器人与物体的物理接触；离线重组因此不需要重新执行 cuRobo 规划或 Isaac Sim 动力学。相比 Cosmos 3 为每个新环境生成整段视频，它把新增环境的主要成本降到了背景渲染和前景合成。",
+        "block_ids": [
+          "b000031",
+          "b000054",
+          "b000059",
+          "b000014"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "轨迹被表示为 d^E={s_t,I_t^E,a_t,l}，其中 s_t 是本体感知，a_t 是关节位置动作，I_t^E 是多相机 RGB 观察，l 是任务语言。SplatWorlds 把机器人和任务物体从环境中拆开：环境是 3DGS 场景加一个机器人工作区 w；物理仿真和视觉渲染也拆开，Isaac Sim 负责接触和动力，3DGS renderer 负责生成图像。",
+        "block_ids": [
+          "b000027",
+          "b000029",
+          "b000030",
+          "b000031"
+        ]
+      },
+      {
+        "text": "环境池通过提示词到 3DGS 场景的流程得到：从房型、桌子、物体布局和光照模板采样属性，Qwen3-VL-8B-Instruct 汇总成操作导向 prompt，Qwen-Image-2512 生成参考图，HY-World 2.0 生成全景和 3DGS 场景。对每个场景，从 Gaussian 中心建点云，用 Utonia 分割桌子点，RANSAC 估水平支撑面，桌子边缘确定工作方向；再放虚拟相机渲染候选视角，用 Qwen3-VL 按清晰度、视觉丰富度、可用操作空间和桌面可见性筛选。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000039",
+          "b000041"
+        ]
+      },
+      {
+        "text": "在线采交互种子时，机器人用 URDF 做物理、Real2Sim 重建的 3DGS 做渲染；物体用 mesh 做碰撞、对齐 3DGS 做渲染；背景用简化碰撞面放置物体。固定机器人基座后，用工作区变换把选中桌面摆到机器人前方，物体放到碰撞面上，cuRobo 规划分阶段关节轨迹，Isaac Sim 执行并逐步更新同一物理状态下的多视角图像。成功轨迹保存 s_t、a_t、l、前景 F_t、soft alpha matte 和相机参数 C_t。",
+        "block_ids": [
+          "b000045",
+          "b000046",
+          "b000047",
+          "b000049",
+          "b000051"
+        ]
+      },
+      {
+        "text": "离线重组时，采样一个新环境，用其工作区变换对齐新 3DGS 场景，然后按种子记录的相机参数渲染新背景，并用 alpha 合成公式把前景和背景叠在一起；原始状态-动作和语言保持不变。若生成场景有破纹理或漂浮结构，可用 Difix 单步 diffusion enhancer 只修 RGB，不动标签。训练时用这些重组样本喂给 ACT 或 π0.5；策略评测时关闭运动规划器，让策略通过同一物理-渲染接口闭环执行。",
+        "block_ids": [
+          "b000054",
+          "b000056",
+          "b000057",
+          "b000062",
+          "b000047",
+          "b000070"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "实验围绕三个桌面任务：HandOverBottle、PickPlaceLemon 和 StackCube，在 AgileX Cobot Magic 双臂平台上评测真实机器人，也在仿真中训练 π0.5 和 ACT；两类策略都使用一个头部相机、两个腕部相机和关节本体感知，动作 chunk 为 50 步。数据规模上，每个任务先在线采集 500 条成功交互种子，离线重组扩展为 1000 条训练轨迹；环境数量分别取 1、10、100、500、1000，但训练轨迹总数固定，以便单独看环境多样性影响。真实世界对照还包含仅 50 条真实数据、仅合成数据，以及 50 条真实数据加 900 条合成数据的混合配置。",
+        "block_ids": [
+          "b000066",
+          "b000067",
+          "b000068",
+          "b000070",
+          "b000096",
+          "b000098"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "在单张 H20 上，SplatWorlds 离线重组平均 3.2 秒/样本，而 Cosmos 3 生成一个新样本需要 6,645.6 秒，对应 2,076.8 倍边际加速。",
+        "block_ids": [
+          "b000014",
+          "b000076",
+          "b000077",
+          "b000078"
+        ],
+        "method": "SplatWorlds offline recomposition",
+        "baseline": "Cosmos 3",
+        "metric": "wall-clock cost per sample",
+        "task": "Data generation efficiency",
+        "benchmark": "H20 GPU throughput table",
+        "unit": "seconds/sample",
+        "value": 3.2,
+        "baseline_value": 6645.6,
+        "condition": "single H20 GPU; SplatWorlds offline uses 8 processes"
+      },
+      {
+        "text": "在 SplatWorlds-unseen 评测中，π0.5 用 1000 个环境训练的平均任务成功率达到 82.7%，高于用 1 个环境时的 38.3%，也高于 1000 环境下的 RoboSplat 73.0%。",
+        "block_ids": [
+          "b000083",
+          "b000085",
+          "b000087"
+        ],
+        "method": "SplatWorlds-1000 with π0.5",
+        "baseline": "RoboSplat-1000 with π0.5",
+        "metric": "task-average success rate",
+        "task": "HandOverBottle, PickPlaceLemon, StackCube",
+        "benchmark": "SplatWorlds-unseen",
+        "unit": "%",
+        "value": 82.7,
+        "baseline_value": 73.0,
+        "condition": "fixed 1000 training trajectories per task; 100 evaluation episodes per task"
+      },
+      {
+        "text": "在跨来源基准上，π0.5 用 1000 个 SplatWorlds 环境训练后，SplatWorlds-unseen、Marble、InteriorGS 和 Real2Sim 的三任务平均成功率为 82.7%，最佳 RoboSplat 设置为 72.4%。",
+        "block_ids": [
+          "b000074",
+          "b000090",
+          "b000091",
+          "b000092"
+        ],
+        "method": "SplatWorlds-1000 with π0.5",
+        "baseline": "RoboSplat-500 with π0.5",
+        "metric": "task-average success rate",
+        "task": "HandOverBottle, PickPlaceLemon, StackCube",
+        "benchmark": "SplatWorlds-Benchmark across four unseen sources",
+        "unit": "%",
+        "value": 82.7,
+        "baseline_value": 72.4,
+        "condition": "1000 synthetic trajectories per task; RoboSplat best cross-source average comes from the 500-environment setting"
+      },
+      {
+        "text": "在三个未见真实环境中，π0.5 仅用 50 条真实轨迹时平均成功率为 72.2%；加入 SplatWorlds 合成数据后，成功率提升到 91.1%，平均分从 2.21 升到 2.74。",
+        "block_ids": [
+          "b000096",
+          "b000097",
+          "b000098",
+          "b000101"
+        ],
+        "method": "Real + SplatWorlds with π0.5",
+        "baseline": "Real only with π0.5",
+        "metric": "average success rate",
+        "task": "HandOverBottle, PickPlaceLemon, StackCube",
+        "benchmark": "Real AgileX Cobot Magic",
+        "unit": "%",
+        "value": 91.1,
+        "baseline_value": 72.2,
+        "condition": "50 real plus 900 synthetic trajectories per task; success counted when rollout score is at least 2"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "一次物理交互种子加多次 3DGS 背景重组的机制，可以迁移到机器人 VLA 数据管线：当成功轨迹的状态-动作标签很贵，而任务失败或泛化更多受视觉场景变化影响时，可以把动力学标签作为可复用资产，通过低代价渲染扩展环境。这样在预算受限时，可以把更多算力用在背景多样性，而不是重跑物理规划和视频生成。",
+        "block_ids": [
+          "b000030",
+          "b000049",
+          "b000054",
+          "b000059"
+        ]
+      },
+      {
+        "text": "生成式 3D 场景加工作区筛选的思路，对世界模型驱动的具身评测也有借鉴意义：不是把世界模型输出直接当成视频训练数据，而是用点云分割、平面估计和视觉打分，把生成场景转成可放置机器人和物体的持久空间。这为跨 embodiment 的空间条件数据生成和 unseen-environment benchmark 构造提供了具体入口。",
+        "block_ids": [
+          "b000036",
+          "b000038",
+          "b000039",
+          "b000041",
+          "b000074"
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "text": "作者指出，只靠 SplatWorlds 合成数据做零样本 Sim-to-Real 仍然受限，原因不是纯视觉差异，而是物理属性、执行动力学差异造成的位姿偏差和接触不稳定；例如 HandOverBottle 可能因竖直抓取偏移触发双臂自碰撞，StackCube 可能因释放高度误差提前掉落。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000101",
+        "b000102"
+      ]
+    },
+    {
+      "text": "从实验看，环境多样性收益受固定轨迹预算和策略容量限制：ACT 在 100 个环境后性能下降，说明当每个环境获得的监督变稀疏时，简单视觉运动策略可能学不出稳定动作；论文没有给出如何自适应分配轨迹与环境的通用方案。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000086"
+      ]
+    },
+    {
+      "text": "生成式 3DGS 场景本身仍可能出现纹理破损或漂浮结构，Difix 需要额外 204.6 秒/样本的 H20 成本，且只修改 RGB 观察，不能修复底层空间或物理表示误差。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000061",
+        "b000076",
+        "b000077"
+      ]
+    },
+    {
+      "text": "主要任务和基准集中在双臂桌面抓取、放置和堆叠，评测环境也以桌面场景为主；论文展示的跨环境泛化是否适用于非桌面操作、长时序任务或不同本体形态，需要更广泛的验证。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000066",
+        "b000067",
+        "b000074",
+        "b000096"
+      ]
+    }
+  ],
+  "reassessment": {
+    "relevance": {
+      "score": 5,
+      "reason": "论文直接属于具身智能中最重要的问题之一：VLA 和视觉运动策略在未见环境中的泛化，并提出机器人数据生成、策略训练与 benchmark 评测的完整闭环。研究问题与 VLA、世界模型、机器人数据、Sim-to-Real 和策略评估都高度匹配。",
+      "block_ids": [
+        "b000008",
+        "b000016",
+        "b000030",
+        "b000074"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出的实际机制很有借鉴性：将物理交互种子与 3DGS 背景解耦，通过保存状态、动作、前景、alpha 和相机参数，在离线时换背景并保留标签。该机制可迁移到 VLA 数据扩展、世界模型驱动的具身训练集构造，以及需要空间一致性的 benchmark 生成，因为它把昂贵的动力学交互变成可复用资产，只让环境背景低成本替换。",
+      "block_ids": [
+        "b000030",
+        "b000049",
+        "b000054",
+        "b000059",
+        "b000038"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "paper": {
+    "id": "2612.40948",
+    "version": 1,
+    "input_sha256": "5a41954cc4d707f2c15e42ddf10c779889afaae92a27718bc8c9d40f84ed004a"
+  },
+  "schema_version": "ohana-v61"
+}

@@ -1,0 +1,227 @@
+{
+  "research_types": [
+    "VLA策略微调",
+    "Sim-to-Real迁移",
+    "精密插装",
+    "数字孪生观测",
+    "测试时适应",
+    "模仿学习"
+  ],
+  "abstract_zh": "仿真为精密插装提供可扩展演示，但基于这些演示微调的 vision-language-action 策略面临两种 sim-to-real 差距：外观差距，以及长零件会不断放大直至插入失败的手中偏移。一个直观修正是旋转夹爪使零件与插座对齐，但它即使在仿真中也失败，因为旋转后的夹爪是分布外；grasp randomization 需要新训练数据和重训，且在仿真中当手中倾斜达到 45°、超出随机范围时成功率降至 34%。本文提出 Virtual Hand，不需要这两种做法。和 twin-mediated observation 一样，由估计位姿重建的数字孪生替换相机图像，从而绕过外观差距；真实夹爪被旋转以对齐零件，但孪生把机械臂重绘为演示中的名义夹持，并将动作映射回真实臂，使任意夹持在策略看来都是分布内的。仿真中 45° 倾斜下成功 99%。在两个径向间隙为 2.5 mm 的真实任务中，120 个 episode 里成功 90.8%；在未扰动夹持下，π_{0.5} 从使用相机图像时的 17.5% 提升到 95%。",
+  "analysis": {
+    "problem": [
+      {
+        "text": "论文研究仿真微调 π_{0.5} 这类 vision-language-action 策略去做真实精密插装。部署时同时遇到外观差距和手中偏移：twin 能把相机图像换成渲染图缓解外观，但仍会把零件画在真实偏移位置；184 mm 的 pin 只要手中倾斜 1°，零件尖端就偏移 3.2 mm，已经大于 2.5 mm 径向间隙，插入会失败。",
+        "block_ids": [
+          "b000008",
+          "b000009",
+          "b000020"
+        ]
+      },
+      {
+        "text": "真正要解决的是让不重训的图像策略面对任意真实夹持仍像在训练分布内。直观做法只旋转夹爪并映射动作，但训练数据里只有一种名义夹持，策略主要跟着夹爪走而不是零件走；测试时看到倾斜夹爪，它反而会把夹爪纠正回原姿势。若训练端做 grasp randomization，需要新数据和重训，且超过随机范围后能力下降，45° 倾斜时成功率只有 34%。",
+        "block_ids": [
+          "b000009",
+          "b000053"
+        ]
+      }
+    ],
+    "idea": [
+      {
+        "text": "作者的核心思路不是让策略适应每个 grasp，而是把每个 grasp 在测试时“规范化”成策略熟悉的名义夹持：真实夹爪仍旋转使零件对齐插座，但 twin 不把倾斜的真实臂画给策略，而是在 virtual TCP 位置重绘成名义夹持；策略输出虚拟目标后，再乘回真实臂。",
+        "block_ids": [
+          "b000010",
+          "b000028",
+          "b000032"
+        ]
+      },
+      {
+        "text": "关键点是观测映射和动作映射必须耦合。论文证据表明，只保留动作映射但仍画真实臂会全失败，因为策略闭环看的是画面里的臂；重绘臂后，估计准确时不同刚体夹持会给策略同样的输入，零件也按同一条名义轨迹运动。",
+        "block_ids": [
+          "b000062",
+          "b000037"
+        ]
+      }
+    ],
+    "methods": [
+      {
+        "text": "策略输入是三张 RGB 视图和语言 prompt，输出相对当前 TCP 的 10 个目标姿态。训练只在 nominal grasp 下进行，并关闭 state tokens，因此策略只能从图像推断夹持关系。",
+        "block_ids": [
+          "b000019",
+          "b000024"
+        ]
+      },
+      {
+        "text": "运行时先从关节角 FK 得到真实 TCP 位姿，再用 DINOv2-small keypoint estimator 从三张相机图估计零件位姿 G_hat 和插座位姿 S_hat；数字孪生按估计结果渲染机械臂、零件和插座，替代真实相机图像。",
+        "block_ids": [
+          "b000022",
+          "b000026"
+        ]
+      },
+      {
+        "text": "Virtual Hand 计算夹持校正 C = G_nom G_hat^{-1}，并设 virtual TCP X^v = X C^{-1}。孪生用 IK(X^v) 画臂，使零件在图中呈现为“名义夹持下的真实位置”；策略给出 virtual targets 后，执行时映射为真实目标 X_i = X_hat^v_i C。估计准确时，零件按策略为名义夹持规划出的轨迹运动。",
+        "block_ids": [
+          "b000031",
+          "b000032",
+          "b000035",
+          "b000036"
+        ]
+      },
+      {
+        "text": "执行前先在起始位估计一次，把真实臂移到 X_0 C，使 virtual TCP 落在训练起始位姿附近，再做碰撞检查；随后在 virtual start 重新估计并固定使用。策略每 5 帧查询一次，动作 chunk 插值到 20 Hz，经坐标映射和 IK 下发给真实机器人。",
+        "block_ids": [
+          "b000040"
+        ]
+      }
+    ],
+    "training": [
+      {
+        "text": "基座为 π_{0.5}，用 openpi + LoRA 从预训练权重微调 30k steps，batch 32，每步输出 10 个 TCP targets；每个任务用 MuJoCo 中的 scripted expert 在名义夹持下生成约 130k 帧 10 Hz 数据，并随机化插座位置、起始位姿和外观。训练图像把仿真前景合成到真实空场景照片上，随机 lighting、color、blur、noise、JPEG quality。ACT 作为第二个策略用于 pin 任务，输出格式一致但无 state input；估计器在 36k 渲染状态上训练，真实使用时对五张照片取平均。",
+        "block_ids": [
+          "b000023",
+          "b000024",
+          "b000026",
+          "b000045"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "text": "真实 pin 任务、未扰动 hand-off 条件下，Virtual Hand + π_{0.5} 成功率 100%，estimated twin + π_{0.5} 为 40%，直接相机图像 + π_{0.5} 为 0%。",
+        "block_ids": [
+          "b000048",
+          "b000049"
+        ],
+        "benchmark": "real pin task, unperturbed grasp",
+        "task": "pin insertion",
+        "metric": "success rate",
+        "value": 100.0,
+        "unit": "%",
+        "method": "Virtual Hand + π_{0.5}",
+        "baseline": "estimated twin + π_{0.5}",
+        "baseline_value": 40.0,
+        "condition": "2.5 mm radial clearance"
+      },
+      {
+        "text": "真实 hex 任务、未扰动 hand-off 条件下，Virtual Hand + π_{0.5} 成功率 90%，estimated twin + π_{0.5} 为 70%，直接相机图像 + π_{0.5} 为 35%。",
+        "block_ids": [
+          "b000048",
+          "b000049"
+        ],
+        "benchmark": "real hex task, unperturbed grasp",
+        "task": "hex insertion",
+        "metric": "success rate",
+        "value": 90.0,
+        "unit": "%",
+        "method": "Virtual Hand + π_{0.5}",
+        "baseline": "estimated twin + π_{0.5}",
+        "baseline_value": 70.0,
+        "condition": "2.5 mm radial clearance"
+      },
+      {
+        "text": "真实扰动夹持中，pin 命令 tilt 为 ±15°/±20°、hex 命令 roll 为 ±25°，Virtual Hand + π_{0.5} 成功率 88.8%；估计 tip offset 最高到 69 mm，hex 手中 roll 最高到 28°。",
+        "block_ids": [
+          "b000055",
+          "b000057"
+        ],
+        "benchmark": "real perturbed grasp",
+        "task": "pin and hex insertion",
+        "metric": "success rate",
+        "value": 88.8,
+        "unit": "%",
+        "method": "Virtual Hand + π_{0.5}",
+        "baseline": null,
+        "baseline_value": null,
+        "condition": "hand-off perturbed, two real tasks"
+      },
+      {
+        "text": "仿真精确估计下，pin 手中倾斜 45° 时 Virtual Hand + π_{0.5} 成功率 99.8%，而 grasp randomization 重训策略在同一点位只有 34%。",
+        "block_ids": [
+          "b000061",
+          "b000063"
+        ],
+        "benchmark": "simulation, exact estimates",
+        "task": "simulated pin insertion",
+        "metric": "success rate",
+        "value": 99.8,
+        "unit": "%",
+        "method": "Virtual Hand + π_{0.5}",
+        "baseline": "grasp randomization retrained policy",
+        "baseline_value": 34.0,
+        "condition": "45° in-hand tilt, 2.5 mm clearance"
+      }
+    ],
+    "inspiration": [
+      {
+        "text": "可借鉴的机制是 virtual TCP canonicalization + inverse action mapping：当 sim-trained 图像策略只见过固定工具-物体关系，而真实端存在可估计的刚体偏移时，可以在测试时重绘一个名义夹持下的工具位姿，再把动作映回真实端，避免重训。",
+        "block_ids": [
+          "b000032",
+          "b000037",
+          "b000065"
+        ]
+      },
+      {
+        "text": "另一个启发是，如果策略把夹爪误当成目标而非零件，仅做 action-level correction 会被视觉闭环抵消；对 VLA 部署而言，应先做 observation canonicalization，再考虑 force/tactile 或在线估计来补偿滑移。",
+        "block_ids": [
+          "b000053",
+          "b000062",
+          "b000010"
+        ]
+      }
+    ]
+  },
+  "reassessment": {
+    "relevance": {
+      "score": 4,
+      "reason": "直接研究 VLA 策略从仿真微调迁移到真实精密插装时的 sim-to-real 差距，涉及数字孪生观测、测试时适应和模仿学习，匹配具身基础模型与机器人策略学习方向；应用范围偏窄但问题本身很核心。",
+      "block_ids": [
+        "b000008",
+        "b000010",
+        "b000012"
+      ]
+    },
+    "inspiration": {
+      "score": 4,
+      "reason": "论文提出 virtual TCP 重绘名义夹持、再把策略动作映射回真实 TCP 的测试时规范化机制，对冻结 VLA 的工具-物体偏移、夹爪标定偏差、跨 grasp 部署都有具体迁移价值；前提是估计较准、夹持近似刚体，尚未扩展到滑移或更复杂操作。",
+      "block_ids": [
+        "b000032",
+        "b000037",
+        "b000065"
+      ]
+    },
+    "excluded": false,
+    "exclusion": null,
+    "uncertain": false,
+    "uncertainty": null
+  },
+  "limitations": [
+    {
+      "text": "作者指出方法依赖 grasp/socket 估计，但真实机器人上的估计误差没有直接测量；估计在策略开始前完成并固定，接触过程中的 slip 不会被重新校正；每个新零件都需要孪生模型和估计器；与 grasp randomization 重训策略的比较仅在仿真中完成。",
+      "basis": "author_claim",
+      "block_ids": [
+        "b000065"
+      ]
+    },
+    {
+      "text": "实时性仍受限：twin 渲染加 π_{0.5} 推理在全速 10 Hz 下不够快，真实实验只能以半速执行，这会影响高频接触恢复。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000045"
+      ]
+    },
+    {
+      "text": "真实扰动实验中失败大多来自接触力超过阈值后的停止，说明该测试时规范化并未处理力控或非刚体变形，遇到更硬或更大偏移时仍可能卡住。",
+      "basis": "analysis",
+      "block_ids": [
+        "b000057"
+      ]
+    }
+  ],
+  "missing_information": {},
+  "paper": {
+    "id": "2612.40013",
+    "version": 1,
+    "input_sha256": "c4fb42b54497de376b5e8227f6e1cac87d28d67eff56cc588653d12d1f59618d"
+  },
+  "schema_version": "ohana-v61"
+}
