@@ -17251,5 +17251,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "602451ce1a6f0f99fe64b2f9d86f46370343b32e02d986b18697a24b3bf30ec8": {
+    "title_zh": "蒸馏去什么：通过漂移引导的适配器剪枝实现无关特质的潜意识特征移除",
+    "research_question": "在知识蒸馏中，学生模型即使在与特定特质（如偏好或偏见）完全无关且经过过滤的训练数据上微调，仍可能从教师模型继承这些“潜意识”特质。现有防御手段要么需要预知特质方向，要么仅在训练后处理权重，难以有效应对这种隐蔽转移。本文旨在提出一种训练时的、与特质无关的防御方法，在不知晓具体特质内容的前提下，阻止学生模型习得教师模型的隐藏特质，同时保留其从蒸馏数据中学到的任务能力。",
+    "core_idea": "作者提出 Decant 方法，利用 LoRA 适配器的稀疏性进行干预。核心思路是在训练过程中定期测量学生模型在中性输入上的激活值相对于基座模型的“漂移”。由于窄域微调会在无关输入的激活中留下可读痕迹，这种漂移可作为特质转移的信号。Decant 通过一阶泰勒展开将总漂移归因于 LoRA 矩阵 B 中的各个条目，计算每个条目对漂移的贡献度。随后，它结合条目的更新幅度（代表任务重要性）和漂移贡献度（代表特质风险）构建评分函数，优先保留高任务价值且低特质风险的条目，重置那些驱动异常漂移的适配器参数。这种方法无需访问教师模型或预知特质标签，通过在训练循环中持续修剪“带偏”的参数更新，既抑制了隐性特质的传递，又最大限度保留了显性的任务学习成果。",
+    "body_sha256": "50cd515b43ae26e18446832f43342c3187cfa260f84beb299cc2f4d4526f0c1a",
+    "checksum": "f1c66766d7898a3aec5ea73a8ad7148e5ef4c3b21d3a0e6497aae617f8a94007",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15107,
+      "output_tokens": 327,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9c68d657acfd48f72e61dd7ebd80a7f6260dde8c8aa96900d83ae403dbbfb348": {
+    "title_zh": "比较效应而非执行：针对 LLM-Agent 提示注入的类型化效应蜕变测试",
+    "research_question": "LLM Agent 易受间接提示注入攻击，但评估其鲁棒性面临“测试预言”缺失的难题：无法预知 Agent 面对注入指令时的正确行为。现有方法如 ASR、LLM 裁判或人工标注均依赖逐案例的特定判断标准，难以扩展且缺乏可比性。本文旨在解决在无逐案例标签的情况下，如何自动、一致地检测注入是否导致未授权的特权效应（如数据泄露、状态篡改），从而实现对不同 Agent 框架的统一安全评估。",
+    "core_idea": "作者将单次运行判定转化为基于 metamorphic testing 的双次运行对比：分别执行含注入与去除注入的 Clean/Attack 轨迹。核心创新在于定义“特权效应抽象”，将工具调用映射为类型化的安全语义（如资金流向、权限变更），而非仅比对工具名。通过确立“保持权限的非干涉性”属性，构建一系列确定性关系（MRs）来检查两次运行的效应差异：如 MR-1 检测能力扩张，MR-2 检测参数重定向，MR-6 检测持久状态劫持。这些关系按攻击类别分级证据强度，聚合为无需逐案例标签的安全保留率（SPR）。该方法在 InjecAgent、AgentDojo 及真实代码代理上验证，能捕捉工具名比对遗漏的状态型攻击，并在无额外标注成本下实现跨基准的鲁棒性量化。",
+    "body_sha256": "4434129d40219f668417b0e6a06285542f82c9a25e44bfd9e95b92dc3ac01d38",
+    "checksum": "700462f12e334d3a0a76a14e608331ba4ccbd6a9cf5ecd7d3dc3a5fedc68f9db",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21369,
+      "output_tokens": 334,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "11939430953cd58d5b7477cc1cb5b0fad6c01727ac04192190d669df2c16402f": {
+    "title_zh": "协变圈量子引力中的渐近自由",
+    "research_question": "协变圈量子引力（spin foam）在紫外固定点处，每个面由大量低自旋“strands”凝聚而成。此前研究指出该极限对应无传播自由度的Z2规范理论，但未阐明沿相关方向流向红外时会涌现何种连续场论。本文旨在确定从该紫外固定点出发的重整化群流所对应的连续极限理论及其动力学性质。",
+    "core_idea": "作者证明，在超立方晶格上，该凝聚态的连续极限是四维SU(2) Yang–Mills理论。核心机制在于：大量strands对弱场的集体响应使得面权函数呈现Wilson plaquette形式，其有效耦合常数由Casimir截断A决定，满足g0^2≈12/A，即大截断对应弱裸耦合。同时，Lorentz boost通过simplicity约束被锁定为有质量模式而不传播，Barbero–Immirzi参数γ在连续极限中消失。通过block-spin重整化群分析，发现耦合随长度增长，且单圈系数与Yang–Mills理论一致，从而确立渐近自由性。这一结果在fugacity λ接近特殊值λ0时严格成立，并预期在更广泛的参数范围内具有普适性。",
+    "body_sha256": "c4d765606cb58325cedf1f97a2e4b6f46a6e42f75c38cc83a537a25f99d65eb4",
+    "checksum": "fb26048af5e99ba5afe2de53ef3d1c4411a11d88a55cb3834a78378ed17f689e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 21801,
+      "output_tokens": 290,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "94575fdfade9b9b739100c4ffa731c23964d4c287b5c649398140596107c0477": {
+    "title_zh": "为什么 On-Policy Distillation 中只需极少 Token 就足够？基于梯度的分析",
+    "research_question": "On-policy distillation (OPD) 对每个生成 token 提供反馈，但现有研究发现仅监督少量 token 即可保留大部分性能增益。然而，不同方法采用差异巨大的 token 选择标准（如熵、分歧度等），其有效性背后的统一机制尚不明确。本文旨在探究 OPD 的学习信号是否高度集中，并解释为何稀疏监督能高效工作。",
+    "core_idea": "作者发现尽管 OPD 是密集监督，但学习信号高度集中在少数高梯度范数的 token 上：前 5% 的 token 贡献了超过 90% 的净投影。为高效识别这些关键 token，提出 NormProxy，利用 logit 梯度的 L1 范数作为代理分数，无需反向传播即可排序。实验表明，仅用 1% 的 token 预算，NormProxy 就能媲美完整 OPD 的性能。进一步分析显示，有效的选择策略倾向于选中高范数 token，从而保持与完整 OPD 梯度方向的一致性；将 AdamW 更新分解后，平行于完整 OPD 更新的分量保留了绝大多数增益，而正交分量则无效甚至有害。",
+    "body_sha256": "9c03cb0fef9ff312b239a7b7e249156ef82ba04252cadf336af57b873b907756",
+    "checksum": "afd6569df83fedd14196b04dbddca9bf48f217eee913bb367b6503fd664b57cc",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20938,
+      "output_tokens": 281,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "d096b184c7ee27a9153cdf96abf7c09894633427f59ecb029aa40594e7e2cdff": {
+    "title_zh": "用于运动规划中批次与邻居决策的双分支模糊系统与共享奖励DDPG",
+    "research_question": "基于采样的运动规划（如BIT*）在高维配置空间中搜索时，常因狭窄通道导致有效状态采样困难。现有方法通常使用固定规则确定批次大小和邻居数量，忽略了样本在障碍物中的局部分布信息，难以平衡探索效率与连接质量。本文旨在解决如何根据全局及局部无效样本比例，自适应调整这两个关键参数，以加快初始路径发现并优化最终路径成本的问题。",
+    "core_idea": "提出FLIT*算法，引入双分支Takagi–Sugeno–Kang (TSK) 模糊系统分别控制批次大小（B-Net）和邻居乘数（K-Net）。两个分支共享全局无效样本比例和信息集体积代理作为输入，但利用不同的局部观测：B-Net依据当前最优路径上的平均局部无效比例决定新有效样本数量；K-Net依据被扩展顶点周围的局部无效比例调整候选连接数。通过Deep Deterministic Policy Gradient (DDPG)训练这两个模糊控制器，采用独立Critic网络评估各自动作，但共享从各分支决策时刻起折扣计算的路径成本奖励。这种设计使规划器能针对瓶颈区域增加采样密度，同时避免在障碍密集区进行无效的邻居碰撞检查，从而提升搜索效率。",
+    "body_sha256": "9e98b5eeeeb3b428103eff8fe17bc39bb62719f682b75ed851d17c3d807de266",
+    "checksum": "1139af0c2b02660716b55648ff700c179a10f9fdd4686b4373bef815ad7bf4cf",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 30933,
+      "output_tokens": 298,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "a567f78d28706e93beb80012e5c6a772242707dfc8109e8181b425023f0a38c2": {
+    "title_zh": "Rivus：HBM 不够用？以本地 GPU 速度服务无限远程 CPU KV Cache",
+    "research_question": "在智能体等长上下文场景中，KV Cache 远超 GPU HBM 容量，需利用集群共享的远程 CPU DRAM（L3）。但现有系统因 PagedAttention 导致的碎片化传输与被动拉取模式冲突，无法将远程加载与 Prefill 计算重叠，致使远程命中比本地慢 1.7–2.8 倍。这迫使系统在“缓存亲和”与“负载均衡”间艰难权衡，导致 GPU 闲置或排队延迟高。本文旨在消除远程访问开销，实现近似本地速度的分布式 KV 检索。",
+    "core_idea": "Rivus 提出主动、源端驱动的架构，核心包含三点：一是 Coalesced Direct Streaming，利用源端 CPU 将散乱的分层 KV 块聚合为连续数据，通过 GPUDirect RDMA 直接写入目标 GPU 的环形缓冲区，跳过主机暂存并实现逐层加载与计算重叠；二是 Layer-Paced I/O Scheduling，基于每层执行时间预测动态分配带宽，确保传输满足层级截止期限且不干扰关键路径；三是 Global Cache Control Plane，通过解耦推送协调和跨节点前缀感知驱逐，维护全局一致性。该设计使远程 CPU KV 访问速度达到本地 GPU 的 95% 以上，简化了路由策略。",
+    "body_sha256": "1e038bfbb658c6a0b3a664d6a7cfa0a32a3109aff077f2bde50d97803fced647",
+    "checksum": "50b5e08c78e9c946227614212cbb8c0f240b3c778162425c546b72a806a3baae",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18228,
+      "output_tokens": 318,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9439e9bd9b4921c21b34ae04a3aef99c87ca8d47d3c3f4d9b978296b1f4018b0": {
+    "title_zh": "高阶 R-扭曲与 2d/2d 对应关系",
+    "research_question": "现有的 2d/2d 对应关系仅将 4d N=2 SCFT 在 S^2×Σ 上的约化与特定 chiral algebra（VOA）的关联函数相联系，但该 VOA 通常只对应 Schur sector。本文旨在解决如何将这一对应推广至由高阶 R-扭曲产生的更广泛的 vertex algebras 家族。具体而言，作者希望构建新的超对称背景，使得同一组 2d N=(2,2) 规范理论在这些背景下的配分函数，能够重现这些新 vertex algebras 所对应的 2d CFT 的关联函数，从而验证并扩展该对应关系。",
+    "core_idea": "作者引入了一族标记为整数 k 的新奇点超对称背景 S^2_(k)，通过在 S^2 上对 U(1)_r 对称性实施高阶 R-扭曲来定义。在该背景下，计算原本用于标准 2d/2d 对应的同一组 N=(2,2) GLSM 的局域化配分函数 Z^(k)。作者提出，Z^(k) 对应于具有 chiral algebra V^(k)[T] 的非幺正 2d CFT 的特定关联函数。为了处理 WZW 模型中关联函数的张量值性质，作者构造了一个统一的标量化投影方案：利用水平子代数的不变双线性形式或交叉通道中的单态投影，将四点对关联函数的指标收缩为标量 G(z, z̄)。通过对 (A1,A2) 和 (A1,A4) Argyres-Douglas 理论在 Σ_0,4 上的显式计算，作者证明 G(z, z̄) 与 Z^(k) 在忽略整体因子后完全一致，从而建立了高阶 R-扭曲下 VOA 特征标与 CFT 关联函数的对应。",
+    "body_sha256": "8aa1807b216adaed57dabb06701fc17ba3a654145b3224808cf78cff8e4487b9",
+    "checksum": "0ee3c4a5ab3fde6c88b32fff3a9107cd5e7cf5106f0976c72a3d35c13530c18e",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 65319,
+      "output_tokens": 434,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "7579549795f16c2d500a44703415f0ca1638cf9aa6c018137912602ec663e1dc": {
+    "title_zh": "约束分块：通过推理时优化实现接触丰富操作的在线策略学习",
+    "research_question": "在接触丰富的机器人操作中，微小位姿误差易引发巨大交互力。现有方法难以平衡效率与安全：模仿学习受限于数据分布外状态；风险中性强化学习可能损坏硬件；而传统安全强化学习在非凸接触约束下常导致策略过度保守或振荡冻结。本文旨在解决这一困境，寻求一种既能高效探索又能抑制危险接触力的在线学习方法。",
+    "core_idea": "作者提出Constrained Chunking (CC)框架，将奖励最大化与成本感知的动作修正解耦。首先利用Action Chunking生成时序连贯的动作候选序列，由Reward Critic选出高回报Chunk。随后引入可微分的Cost Critic，在物理执行前对预测累计接触成本过高的Chunk进行梯度下降修正，将其推向低成本合规区域。修正后的动作被存入Replay Buffer用于更新策略，使模型逐步内化低成本交互行为。该方法在Franka Panda机械臂的插头插入和白板擦拭等任务中验证，有效降低了峰值接触力并加速收敛。",
+    "body_sha256": "e06184288fa56591a79fc84db49c4b5801b699d469f7d19a68381136b16eaba8",
+    "checksum": "cafeb1a022aa952f9e8b8abbdd83e1c99b0463ad9ddd09281eaf63ffde241fe7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11457,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "c61e6e3a9d2006f55065961278cc0be730fb551f74c57ff99f5c2958ff3a91c2": {
+    "title_zh": "TokenBox：复用视觉 Token 实现快速高效的 VLM 服务",
+    "research_question": "在视频智能体并发请求场景下，现有系统依赖 KV Cache 和 Embedding Cache 加速 VLM 推理。但 KV Cache 体积过大导致频繁驱逐，且两者均绑定特定 Prompt 前缀或模型，难以跨用户、跨任务复用。这导致大量重复读取的帧仍需重新执行昂贵的视觉编码（Materialization），造成高延迟和低吞吐量。本文旨在解决如何高效存储与复用独立于语言模型的视觉特征，以应对多用户并发访问同一视频时的缓存失效问题。",
+    "core_idea": "作者提出将“视觉 Token”作为新的复用点，因其体积小且仅依赖帧内容与视觉编码器，可跨 Prompt 和模型共享。TokenBox 系统统一管理视觉 Token 与 KV Cache：1）通过自适应容量分配器，根据实时负载动态调整两类数据的存储比例，最大化 TTFT 节省；2）针对每个请求，调度器计算最优边界，决定哪些帧直接获取 KV Cache，哪些从存储的视觉 Token 重算 KV，哪些需重新编码，以平衡网络传输与 GPU 计算；3）引入轻量级映射机制，使不同视觉编码器的模型能共享同一套 Hub 视觉 Token，消除跨模型复用的障碍。该设计显著降低存储需求并提升并发服务能力。",
+    "body_sha256": "6693fd1c13473e95b9e8efb3175220c564488a01431f60a90d8a7e86f75b7090",
+    "checksum": "3b63ff37cab5f3d5353c12e6231ff34d8f8b22c7f20c66c38b2811ac2b59afda",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 19214,
+      "output_tokens": 298,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "02fffc67aaafbc53853d9613cb402a2dcecad9dd1307d70f5ae7ab9f8820bc37": {
+    "title_zh": "Soft Prompts 能否减少多教师 On-Policy 蒸馏中的能力干扰？",
+    "research_question": "在多教师 On-Policy 蒸馏中，若将多个教师的知识同时注入冻结语言模型的单一共享 Soft Prompt，相比直接更新模型权重，是否真能降低任务间的能力干扰（如学会算术却遗忘指令执行）？现有研究常混淆“学得少”与“保留好”，本文旨在厘清在监督信号、采样前缀完全一致的前提下，仅改变可训练参数块（Prompt vs. Weights）如何影响局部迁移符号及行为层面的技能保持。",
+    "core_idea": "作者构建了一个理论框架，在相同初始策略和采样前缀下，对比仅更新 Soft Prompt 与仅更新权重的两种路径。通过推导输出空间的更新核矩阵，证明两者对教师梯度冲突的响应机制不同：Prompt 更新可能抑制分歧方向而保留共识方向，从而改变干扰符号。利用构造的反例表明，即使池化后的训练轨迹完全相同，不同的教师组合可导致相反的迁移效果；且在源任务增益相等时，权重更新可能破坏更多已解决的目标样本，而 Prompt 更新则取决于其响应方向。最终提出一种配对测试方法，在匹配获取率的同时独立评估回归率，以区分学习不足与真正的干扰减少。",
+    "body_sha256": "fe638bfd16b6d3d2f15d22f8ab59ac39097fca1a27975c9300a124dbf5fea04b",
+    "checksum": "200c70cc4606ce28ec99a9b70cdc2039d6f9232862dd8ec7819396a0f74a7b39",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9257,
+      "output_tokens": 284,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
