@@ -18511,5 +18511,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "bbd03f6b2dbc621604146df17021c98575060e78f548e7e5a7ebe4bc33789369": {
+    "title_zh": "LS-JEPA：为快速潜在规划学习长短期动态",
+    "research_question": "现有JEPA类世界模型多依赖单步预测，难以捕捉长期潜在转换以恢复动作，且推理时需昂贵的候选序列搜索。本文旨在解决如何在无观测重建的情况下，联合学习长短期正向与逆向动力学，构建能直接解码动作序列的潜在表征，从而实现高效、准确的潜在空间规划。",
+    "core_idea": "LS-JEPA提出端到端潜在世界模型，通过共享编码器映射观测至潜在状态。其核心在于联合优化两个时间尺度的目标：前向方面，结合单步预测损失与固定时域自回归滚动损失，强制预测器在递归应用中保持一致性；逆向方面，引入长短期动作解码器（LSAD），从当前与目标状态的潜在位移中同时重构单步动作及多步动作序列。这种双向监督确保潜在转移既具备时序一致性又保留动作相关信息。推理阶段，利用LSAD直接从潜在位移生成动作序列，并采用测试时重规划（TTR）策略，即执行预设序列的大部分步骤后，仅基于最新观测对最后一步动作进行单步修正，从而避免耗时的候选序列采样搜索。",
+    "body_sha256": "2a5de0ddaebc48432e26d7581f2d79202372d3de655618c47c76db7bd9739914",
+    "checksum": "deef635f34dcf1fd475e36deefbf180b6639393b098fc2a1374258685bd9a1d8",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10911,
+      "output_tokens": 263,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "fbda0fe51b1d19eb9061f761a561ee8afec7e3425dfe417f2d1647f1bd1835fd": {
+    "title_zh": "面向 AI Agent 的授权保持上下文协议",
+    "research_question": "长程 AI Agent 在运行时不断组装、压缩和迁移上下文以构建最终请求。现有机制仅依赖源认证或签名清单，无法防止有损操作（如摘要、截断）导致上下文权限提升、跨域泄露、约束丢失或与后续执行脱节。本文旨在解决如何确保最终发往模型的每个元素在整个生命周期中严格保持其原始认证角色、作用域及义务的问题。",
+    "core_idea": "作者提出一种请求完备的协议，将安全语义从易变的文本中剥离。核心思路是引入“类型化片段”与外部“权威胶囊”，后者在窗口外保留角色的上限、作用域、有效期等元数据。所有转换操作必须携带证明，通过格论中的 meet 运算计算派生片段的约束下界，确保权限只减不增。在请求发送前，网关对最终请求进行穷举分解，绑定每个元素到对应的片段覆盖集，并原子性地封存为唯一可声明的出站条目。响应证书与该请求链绑定，而外部效应则在提交时再次结合当前任务授权与继承的义务进行校验。这种设计使得即使经过多次有损重写，模型接收到的内容也无法获得超出其原始来源的解释性权限或执行权。",
+    "body_sha256": "591a478757b851ce33026dff5a4df62ff84bab90e4f45dfbee56cf2c50f49631",
+    "checksum": "1ee122e649fa556591f6d7baaaea10d48ad15a29e9c6a335aeae3ee366f27242",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 28344,
+      "output_tokens": 288,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "4d3f35d6d71981c08339f05f11566dd7fc86a1ebe78c894402ba2772bf038d14": {
+    "title_zh": "通过元认知进行思考：重新平衡大语言模型中的探索与利用",
+    "research_question": "现有研究表明，即使具备推理能力，LLM在序列决策中常表现出贪婪行为，过早锁定高估值选项而忽视不确定性。本文旨在探究导致这一现象的认知机制，特别是原生推理（Thinking模式）如何加剧对价值信号的过度敏感并抑制基于不确定性的探索，进而寻求一种通用的干预方法来重塑LLM的探索-利用平衡策略。",
+    "core_idea": "作者首先利用计算模型量化LLM的选择行为，发现其核心缺陷在于“价值到行动”的捷径：原生推理使LLM极度敏感于价值估计，却缺乏对自身判断可靠性的评估（即元认知）。为此，论文提出在推理过程中引入轻量级提示以脚手架式地构建元认知监控与控制。具体而言，要求模型显式评估当前状态的不确定性和置信度（监控），并指示其根据这些评估结果来调节最终选择（控制）。这种干预促使LLM在早期阶段主动进行面向不确定性的探索以获取信息，随着不确定性降低和潜在收益减少，自适应地转向更明智的利用。实验在多臂老虎机任务中验证了该方法能显著改善最优臂识别率和累积奖励。",
+    "body_sha256": "a5eb3b86f8e7863707ce550037370850c850bfd71a82eecff3145ce8a305a34a",
+    "checksum": "8a397786ae98155c325a1373f3778d6b6a9fe21c8d476d6d8edf80f0a9003a73",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 10055,
+      "output_tokens": 268,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2eee76f1fee3a0be40d21cd57f0183b5eb51838c96367c75acb04aeac54b7563": {
+    "title_zh": "PanPipe: 面向长上下文大语言模型训练的跨注意力机制通用序列流水线并行",
+    "research_question": "在训练支持百万级上下文的现代LLM时，现有Sequence Pipeline Parallelism (SPP)方法多基于Dense Attention假设采用单一函数成本平衡策略。然而，Sparse、Linear及Hybrid等新型注意力机制引入了显著的成本异质性：不同机制计算模式各异，前向与反向传播存在不对称性，且混合架构导致各Pipeline Stage负载不均。这种异质性使得传统方法无法准确估算Chunk成本并优化1F1B调度中的Slot时长，导致分区次优甚至性能低于均匀划分。本文旨在解决如何在多种注意力机制下实现高效、通用的长上下文并行训练问题。",
+    "core_idea": "PanPipe提出了一种跨注意力机制的通用SPP框架，核心在于将原本针对单一机制的成本建模与分区优化泛化。首先，作者发现尽管机制多样，但所有算子的执行时间均可表示为三个共享基项（Query Token数、截断前后的Causal QK对数）的非负线性组合。通过引入Pass-和Stage-specific系数，构建异构感知广义成本模型（HGCM），统一描述不同机制、前后向及阶段的成本差异。其次，针对1F1B调度中Slot时长由峰值Forward和Backward成本之和决定的特性，设计面向Slot时长的分区求解器（SDPS）。该求解器不直接平衡单Chunk总成本，而是通过预算解耦的双层搜索算法，最小化Slot时长上界，从而应对前后向峰值错位导致的负载失衡。最后，开发注意力机制无关的分块调度器，将KV Cache或Recurrent State抽象为统一的Prefix State依赖关系，确保不同机制下的Chunk能按既定分区高效执行。实验表明该方法在DeepSeek-V3/V3.2及Kimi-K3上显著提升了吞吐量并降低了显存占用。",
+    "body_sha256": "09bdd3431b226d67f0c070699e002e2a50e7ab8fb8832e50692a2e13c29b4f30",
+    "checksum": "c4fcf3ed4c170ba0e079b93a62f0dbfe19c8b5ded8161bc1ebc2baf14adb79ca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23211,
+      "output_tokens": 408,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "15966c1df473869ca82f4b87824f982a7b145b1d5bfbda09839eb4a9421b7dfa": {
+    "title_zh": "从轨迹几何预测思维链的正确性",
+    "research_question": "本文研究仅凭 Chain-of-Thought (CoT) 推理轨迹在语义空间中的几何形态，能否预测最终答案的正确性。现有方法往往依赖模型内部状态或额外采样，成本高且难以解释；而简单的长度统计或平均嵌入向量容易混淆“轨迹顺序”与“内容摘要”，无法区分错误源于推理逻辑混乱还是单纯的内容偏差。作者旨在隔离出“句子排列顺序”这一特定信号，验证其是否携带独立于模型身份和长度的正确性信息，并探索基于此构建轻量级验证器的可行性。",
+    "core_idea": "作者将 CoT 轨迹视为句嵌入序列在语义空间中的路径，提取 transition energy、path entropy、semantic drift 等可解释的轨迹特征来预测正确性。为排除混淆因素，采用按问题分组的交叉验证以防止数据泄露，并通过残差化去除长度影响。核心发现来自一项 within-model 消融实验：打乱同一轨迹内的句子顺序导致序列模型性能显著下降（-0.081），而增加参数量的无序模型提升微乎其微，证明预测能力主要源自轨迹在语义空间中的移动顺序而非静态内容。手工设计的几何特征虽弱于通用序列模型，但无需训练即可恢复部分信号。作为验证器，该方法在单轨迹、未知模型场景下优于多数投票，但在跨基准测试时泛化能力有限。",
+    "body_sha256": "cf77c01aeeb70fd578350c161ba41be654bcf65e04683561866d71cde5c7f177",
+    "checksum": "8e2cb2d3b9a552df2dc9cb0816916c8a5bf4133282c6c341527c8d8356dbf046",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13846,
+      "output_tokens": 316,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ec35640b08c0167e658091ef43ca652f74573f68c1f5cb28937e80448b2541d2": {
+    "title_zh": "协同去噪稳定了扩散多智能体强化学习中的合作",
+    "research_question": "在基于 diffusion policy 的离线多智能体强化学习中，虽然能表达多模态联合动作分布，但现有方法仅监督最终执行的动作。这导致中间去噪步骤缺乏引导，各智能体独立执行去噪过程时难以保持全局协调，易产生次优策略。本文旨在解决如何将集中式协调监督注入去噪过程，以稳定分散执行下的合作行为。",
+    "core_idea": "提出 DiMAC 框架，核心是训练一个 Denoising Process Critic (DPC) 来评估中间去噪状态对最终联合动作的贡献。首先，利用集中式 critic 的值和时序 bootstrap 正则化训练 DPC，将终端反馈转化为过程级监督。其次，通过 coalition value decomposition 将 DPC 的集中式评分分解为单智能体和成对的协调信号，并引入 reliability weighting 根据去噪步数的稳定性加权这些信号。最后，结合行为克隆损失优化分散的去噪策略，确保局部更新与团队目标一致，从而在整个生成过程中维持协调。",
+    "body_sha256": "47f48785dd7aa14d16211abe22f1bf4889902144e1d9721215f6e7c015bfddab",
+    "checksum": "6370cb2d00878a6538e6065924943300a225686ef550f02b0cb7e1ada520bee2",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13391,
+      "output_tokens": 246,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0713d2c4c97d41cb65c408d5a73d6e188529fe7f81773fadaf0fec941f03773d": {
+    "title_zh": "用于大语言模型评估的高阶置信区间",
+    "research_question": "LLM 输出具有随机性，导致基准测试分数在不同运行间波动。现有方法要么仅报告未量化覆盖误差的标准误，要么需重复完整基准测试以构建统计保证的置信区间，成本高昂。本文旨在解决如何在极低额外评估预算下，高效构建 LLM 间性能差异的同时置信区间，并精确控制其覆盖率误差的问题。",
+    "core_idea": "作者提出 HOCI 框架，将传统的全量重复评估改为“单次标准评估+少量子集重测”。具体而言，HOCI 在固定基准上执行一次常规评估后，仅随机抽取 $T \\ll N$ 个问题对每个模型进行 $r$ 次额外评估，以此估计问题内方差和偏度。随后，通过对离散得分施加均匀扰动消除格点效应，并利用 Edgeworth 展开校正偏度、Satterthwaite 调整校正方差估计不确定性，从而优化正态近似精度。最后结合 Bonferroni 修正生成同时置信区间。该方法仅需 $O(\\sqrt{N})$ 次额外评估即可实现 $O(N^{-1})$ 的覆盖率缺陷，显著优于基线方法的区间宽度与计算成本。",
+    "body_sha256": "3007e73bbd84649f3a6681cb10fc643dbe7308f2096cb0e9b8584929fe99a7f3",
+    "checksum": "c20188bdee32bf4d005f685f1d28def726202c50fbc7f551f9908e713c83015f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16387,
+      "output_tokens": 278,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "f0ccad27dc3555c16989794087b03ab895ae8562acad22bd89ae7af2814cc742": {
+    "title_zh": "SherryOmni：单张GPU能走多远？面向语音对话的Qwen4参数高效适配",
+    "research_question": "针对资源受限场景，本文探讨能否在冻结大规模语言模型主干的前提下，仅通过训练少量语音接口参数实现高质量的连续语音对话。现有方法常依赖转录中间步骤或全量微调，导致延迟高或计算成本过大。研究旨在解决如何在单张GPU上，让模型直接理解连续语音流并生成语音回复，同时保持推理能力与低延迟交互体验，特别是在处理身份识别、短语音及打断等具体对话难题时的有效性。",
+    "core_idea": "作者提出SherryOmni架构，核心思路是解耦语音输入与语言推理。首先，利用Cohere Transcribe 2.0编码器提取连续音频特征，通过LoRA进行低秩适配，并设计门控投影器将声学状态映射为Qwen4-35B-A3B可接受的嵌入，替代传统转录流程。其次，采用两阶段训练：先通过转录对齐优化声学表征，再通过知识蒸馏匹配文本教师分布以提升语义理解。最后，结合vLLM-Omni运行时，实现流式合成与即时中断处理。评测显示，该方案在VoiceBench任务中表现优异，且NVFP4量化显著降低存储需求，但在短语音意图识别和全双工轮次管理上仍面临挑战。",
+    "body_sha256": "fc122e70010b7d5cdecfd3e71c1dea0f4011ea5dd3c113f4c350a33ab771ca91",
+    "checksum": "2efad471b37ade8127536bad50d38211b2e7a728b6292f5b7ec5c56e281e8021",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23736,
+      "output_tokens": 305,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "ae6b6dca9e5c156b12e96e9ea582c7e61842eb81ddf3205b852cf40fb9bc5e1f": {
+    "title_zh": "通过校准的神经元级证据实现代理鲁棒的免训练大语言模型生成文本检测",
+    "research_question": "在黑盒场景下，现有的免训练检测器通常利用可访问的LLM作为proxy来提取判别特征。然而，基于概率的方法对proxy模型的选择高度敏感，更换proxy会导致分数分布剧烈波动；而基于层级的特征方法往往聚合整个隐藏层，将生成相关的信号与内容、领域等干扰因素纠缠在一起，导致判别力稀释。本文旨在解决如何从proxy中提取出既足够细粒度以抑制干扰，又足够稳定以支持跨不同proxy模型进行可靠检测的证据问题。",
+    "core_idea": "作者提出Neurons-Detect，一种基于稀疏神经元级证据的免训练检测框架。该方法聚焦于gated FFN中的gate pre-activation空间，而非传统的token概率或整层hidden states。首先，利用少量标注的人类与LLM文本对作为校准集，通过计算每个neuron在序列上的正激活频率，并进行pairwise对比和cross-pair consensus筛选，识别出对“人类”和“LLM”分别敏感的稀疏neuron子集。接着，为这两类敏感neuron构建class-conditional activation prototypes。最后，根据测试文本在敏感neuron上的激活模式与两个prototypes的相对距离比率生成检测分数。这种机制使得检测器能够利用模型特有的表示空间，同时保持通用的检测流程，从而在面对不同proxy模型时展现出极强的鲁棒性。",
+    "body_sha256": "87530b2dd7c1e496b4df5cee06285b81097221aaa067efae829d5de5d9289f76",
+    "checksum": "0237aca4d182433ac7db2fc134ef462da9fe1cc8c7378b7cca6b7abc8cdbbf68",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20424,
+      "output_tokens": 318,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "797117c4a08215a06e1a57518ad5a2a268abd83dd0350ef7e4cfe49226e0b2c4": {
+    "title_zh": "DRAFT：作为流生成连续文本潜变量的细节表示用于图像生成",
+    "research_question": "在文生图任务中，传统的提示词扩展通常先由外部语言模型解码出详细文本，再重新编码输入图像生成器，导致流程割裂且中间状态不可编辑。现有方法若直接传递连续隐层虽避免了重编码，却失去了以文本形式查看或修改描述的能力。本文旨在解决如何在单一模型内，既能在冻结文本编码器的连续空间中直接生成用于指导像素合成的详细描述，又能将该描述并行读出为可编辑文本的问题。",
+    "core_idea": "作者提出DRAFT框架，利用一个共享主干网络同时执行连续描述生成、并行文本读出和像素空间图像合成，无需外部生成式语言模型或VAE。首先，模型在冻结的FLAN-T5编码器空间中采样连续的详细描述$D$，该描述与原始提示$P$共同作为条件，通过flow matching直接在RGB像素空间生成图像。其次，为了保持可解释性和可控性，模型通过并行解码头将$D$读出为文本，用户可编辑该文本并重新编码回同一条件槽位替换原$D$。针对少步采样导致的图像质量下降问题，作者引入DRAFT-R变体，在训练后期让图像分支部分基于模型自身在线采样的少步描述进行训练，从而弥合训练与推理时描述分布的差异，实现在极少文本步骤下仍保持高保真度和端到端延迟优化。",
+    "body_sha256": "d326a284e9b7c6ad212f3a67d01d33e98817d2ceac296a436b3d30bb8fc97989",
+    "checksum": "79cfb8ce08e5fc1d3226d45455472249a6ac02192cda39af9768c6ef67a5a064",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 18981,
+      "output_tokens": 329,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
