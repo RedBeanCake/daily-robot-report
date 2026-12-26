@@ -18245,5 +18245,145 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "5b420a5d6fe199fe1825b24588f3de15ceb7f10301454d7ada1d8a223ad4ecdb": {
+    "title_zh": "PhysBarrier-WM：无除法多面体控制屏障、无状态反义抖动与结构保持在线世界模型",
+    "research_question": "针对接触丰富的操作任务，GPU并行控制器在低精度执行时面临三重耦合失效：采样规划器利用确定性4-bit量化阶梯“幻觉”奖励；传统QP安全滤波器因除法和分支导致warp divergence，批量运行时延迟高；固定屏障在外部力矩变化时锁死或过度保守。本文旨在解决如何在保证实时性（亚毫秒级）和数值稳定性的前提下，消除量化偏差并适应动态接触扰动，实现高成功率的鲁棒安全控制。",
+    "core_idea": "作者提出三层架构：1. 使用无状态减法反义抖动（Stateless Subtractive Antithetic Dithering），通过计数器哈希生成配对噪声对$(u,-u)$，在不维护RNG状态下消除4-bit量化的确定性偏差，防止规划器作弊。2. 设计无除法的Primal-KKT多面体离散控制屏障函数（DCBF），将QP求解转化为单Triton内核中的16步对偶上升加五阶段认证修补程序，避免矩阵分解和分支，实现比OSQP/HiGHS快数个数量级的投影。3. 构建结构保持的合规在线世界模型，强制物体-控制雅可比恒为零以维持因果性，结合扰动观测器（DOB）自适应估计接触残差和外力，动态调整屏障裕度，解决静态屏障在紧密装配中的锁死问题。",
+    "body_sha256": "87de66aa3621ff9e62e776c9453a18117f045b81131cd5f55d317e9e6985dcbf",
+    "checksum": "09a5dd1bbdabd1e7be7d3da0bca5e441a1343a23208845170de2ecd85750d9e9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 44448,
+      "output_tokens": 330,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "43be7c7bbae260dfdbe6391f716c092497b2c51ca0db93c150eefe9bce73310c": {
+    "title_zh": "面向协同3D检测与跟踪的路侧LiDAR特征时序预测与感知引导压缩",
+    "research_question": "在车路协同中，通信延迟导致路侧LiDAR观测的车辆位置滞后于查询时刻，且传输带宽有限。现有方法常分别压缩基础特征及其时间导数，两者竞争比特资源，且导数重建误差随预测时长放大。本文旨在解决在严格消息预算下，如何高效压缩并传输补偿了运动位移的预测特征，以提升车辆端的3D检测与跟踪精度。",
+    "core_idea": "作者将“先传输后外推”改为“先外推后传输”。RSU利用两次扫描估计速度场，通过midpoint integration将最新特征回溯至查询时刻，并用learned gate融合观测与预测特征以处理静止背景。针对压缩环节，设计multiscale codec，不仅优化重构损失，更引入vehicle receiver的分类和边界框回归loss作为perception supervision，使压缩保留对下游任务关键的几何线索。实验在V2X-Seq-SPD和V2X-Sim数据集上验证，对比不同延迟（200/400ms）和预算（25k/50k bytes），证明直接编码预测特征优于编码基础特征加导数的方案，显著提升了mAP和AMOTA。",
+    "body_sha256": "80929654c1cf2625af8de5928a486b728f1c5f43c84b4ec22e5fb3ddec794684",
+    "checksum": "f22fa44190f9a297b1bc8c73fbdc65c189c6af3c00364d6a752ffffc5bc92cfe",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 23674,
+      "output_tokens": 289,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2e6a77d9474bb1cf098d6c5a57127eff1a0a2933c011965efd32e2c7c29ce625": {
+    "title_zh": "物理混合仿真保留城市设计干预下的街道尺度热响应",
+    "research_question": "评估城市设计方案（如增加树木或建筑）对街道行人热压力的影响时，基于物理的模型（如SOLWEIG）计算成本过高，难以支持交互式迭代；而现有机器学习代理模型往往难以准确重构复杂辐射过程，特别是低太阳高度角下的阴影边界效应及地表温度的历史依赖，导致其无法可靠预测几何变化引起的热响应方向和幅度。",
+    "core_idea": "提出SHADE-UTCI，一种结合确定性阴影计算与学习辐射/表面温度过程的物理混合代理模型。核心思路是将最易出错的“地面遮挡”环节从神经网络中剥离，利用1米分辨率的城市形态数据和太阳几何位置，显式计算当前及过去三小时的精确阴影图作为输入特征。神经网络仅负责学习剩余的辐射交换和地表热惯性过程。通过多任务监督训练（包括T_mrt、辐射分量等），并在独立测试集上验证其对城市几何修改（如增删树木/建筑）的热响应保真度，确保在大幅加速计算的同时，能准确捕捉干预措施导致的局部热环境变化方向与量级。",
+    "body_sha256": "3d992d052f59804dbe7ec899b6c1fa968f6431d7155b84df9e7e5ad3c836f656",
+    "checksum": "0daf5421a548b4b260ba06ea4cd86d793923c727e9079fccf4332ed3366f4844",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 22608,
+      "output_tokens": 261,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6cb9b012c464cfb386457c461bd437a93dbfa9bb3df0679cdccd05b2aa83b63d": {
+    "title_zh": "RayMRT：一种用于城市尺度行人平均辐射温度制图的GPU加速模型",
+    "research_question": "评估城市热适应策略（如反光路面）需精确捕捉几何、辐射交换与表面热力过程的交互。现有基于栅格的模型（如SOLWEIG）常简化反射方案，且使用经验公式估算地表温度，忽略了反照率对热量存储和夜间长波辐射释放的影响，导致在材料干预场景下预测不准。本文旨在开发一种耦合三维光线追踪与瞬态热传导的GPU加速模型，以高分辨率模拟材料变化引起的日间反射增加及夜间辐射冷却效应。",
+    "core_idea": "RayMRT将原本独立的辐射计算与表面热平衡环节深度耦合。首先，基于高度栅格构建包含屋顶、墙体和地面的显式元素，通过预计算可见性表复用光线追踪结果，高效处理植被透射及多次短波/长波反射。其次，摒弃经验地表温度公式，对每个表面元素执行隐式一维瞬态热传导求解，动态更新由吸收太阳辐射、长波交换及对流驱动的表面温度。这种机制使模型能准确反映高反照率材料在白天因减少吸热而降低表面温度，进而通过减弱夜间长波辐射释放来降低行人$T_{mrt}$的过程。经Phoenix和Gothenburg多源实地数据验证，该模型在夜间及材料敏感性测试中表现优于传统方法，并实现了城市尺度的快速并行计算。",
+    "body_sha256": "a781e820350631998cf32dc4164a3bab0fea76d073afdccd7dbe208f7b4090c8",
+    "checksum": "e52b5325a85add76eeee74e26d267503bac13aae128f88e5990b8896babcefa9",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 14257,
+      "output_tokens": 323,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "0888dd28be6fbc85f15c8440d211fe22ae4f6ba206321edefcc00141506641bd": {
+    "title_zh": "通过海森堡标度量子估计求解零和博弈的近似纳什均衡",
+    "research_question": "针对大规模零和博弈，现有经典采样算法在计算ε-近似纳什均衡时，查询复杂度对精度要求呈ε⁻²依赖，效率较低。本文旨在解决如何在保持策略为经典混合分布的前提下，利用量子优势降低入口查询次数，特别是改善精度项的指数依赖，以突破经典算法的性能瓶颈。",
+    "core_idea": "作者提出一种混合经典-量子算法，核心在于结合具有低偏差的海森堡标度量子均值估计与方差缩减的经典优化方法。首先，设计改进的相位估计算法ME(δ,ρ)，通过随机相移、折叠及中值滤波，实现O(δ⁻¹)查询下的Heisenberg scaling，并保证条件偏差为O(δ²)。其次，采用“锚点”策略：仅在特定迭代点调用量子估计获取收益向量，随后复用该估计进行多次经典镜像下降更新。这种复用虽引入误差相关性，但通过强化Carmon等人的方差缩减分析，利用熵正则化产生的负向移动项抵消了固定锚点误差的影响。最终，平衡量子估计成本与经典迭代步数，将查询复杂度降至Õ((n+m)ε⁻⁴ᐟ³)，优于经典采样的ε⁻²依赖。",
+    "body_sha256": "77623692c84adc8a710c3f286402fce978114553f8dcac4685d84858eb1b07f3",
+    "checksum": "ad45ecab506a3ef25c3e76a1870714a03075fb45a9da2a617d32ee28f6209f18",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 56850,
+      "output_tokens": 301,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "dacdf5897d47cd41c5cbc7217b9314673f5aeb14379a34194c2c90108e64f1fc": {
+    "title_zh": "离散扩散模型的MCMC引导重掩码：偏差控制的并行推理",
+    "research_question": "Masked Diffusion Models (MDMs) 支持并行生成，但标准解码存在“锁定”问题。现有 remasking 技术虽能修正错误，却缺乏理论支撑，其诱导的转移核往往偏离目标分布，导致采样动力学失效。本文旨在解决在并行更新耦合 token 时产生的漂移偏差（drift bias）和过时偏差（staleness bias），设计一种无需训练、锚定明确目标分布且具备偏差控制能力的并行 remasking 采样器。",
+    "core_idea": "作者将 remasking 过程建模为 Markov Chain Monte Carlo (MCMC) 采样，提出 BReSC 算法。首先，针对漂移偏差，引入熵平衡策略，通过基于 token 不确定性的详细平衡条件（detailed balance）确定 remask/decode 概率，确保顺序扫描保持目标分布不变。其次，针对并行执行带来的 staleness bias，推导单步差异界限，利用在线优化抑制高干扰的并行更新：构建坐标间影响的代理矩阵，通过 primal-dual Lagrangian 方法求解 KL 正则化优化问题，动态调整联合更新模式以降低 staleness 成本。该方法完全免训练，直接作为插件应用于现有 MDMs。",
+    "body_sha256": "a20a6c57a2d0d1ad8bf77042361b05162a29bf120c398d84bacbc4465edc58f6",
+    "checksum": "14cf75b649bded2bc65941b49d010be1fe61592f8363cbb13f39c74df3c1137f",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15081,
+      "output_tokens": 290,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "79fdf9a6e5781b5dd7368502455ef66c2b56de3cca2a662a1a334d767411e081": {
+    "title_zh": "是什么阻碍了健康保险的参保？量化摩擦与政策回应",
+    "research_question": "尽管《平价医疗法案》（ACA）提供了慷慨的补贴，但保险交易所的参保率依然偏低。传统观点主要归咎于逆向选择，但这难以解释为何许多高医疗支出的消费者仍拒绝购买高度补贴的保险。本文旨在通过构建均衡模型，量化比较无补偿医疗（uncompensated care）、逆向选择和短视行为这三种因素对参保率的抑制作用，并评估相关政策干预的效果。",
+    "core_idea": "作者利用MEPS数据估算了一个包含消费者和保险公司的均衡模型。首先，通过区分“慈善医疗”和“真实无补偿医疗”，量化了未投保者实际仅支付约29.5%的医疗费用，揭示了无补偿医疗作为一种非正式社会保险的功能。其次，在模型中引入Abaluck-Gruber式的短视参数和非货币偏好，以捕捉消费者对未来自付费用权重的低估及对保险的非价格态度。通过模拟消除各因素的“赛马”实验，发现无补偿医疗是阻碍参保的首要因素，其影响超过逆向选择和短视。最后，模型被用于评估2021–2025年增强补贴的福利效应，以及将无补偿医疗转化为正式政府保险的政策后果，后者虽提升部分福利但导致交易所市场崩溃。",
+    "body_sha256": "142f3e4c0fadd9376b607d2f0947c29aabacb36733c39b24d036cbabea5fbc98",
+    "checksum": "f59d58e4ab91bb26b26485f77028dce35bcff557fa8247ea83379ee1bded323a",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 27404,
+      "output_tokens": 291,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "5b59d9eec8afaf1f57ed564cb9df15c693662bd4ba607e15d65725d0f516f5b7": {
+    "title_zh": "SpeechReader：文本大语言模型在从未听过语音的情况下理解、编辑和生成语音",
+    "research_question": "现有语音大模型通常通过微调将文本LLM适配到语音表征，但这需要大量配对数据和高算力，且常导致原始LLM能力退化。本文旨在解决如何在不修改冻结文本LLM的前提下，使其直接处理语音的问题。核心挑战在于寻找一种既具备声学完整性（如频谱图般保留音高、时长等细节），又具备可读性（纯文本格式）的中间表征，使LLM能像处理普通文本一样进行语音理解、编辑和生成。",
+    "core_idea": "作者提出 SpeechReader 框架，将语音信号转化为名为 SpectroText 的纯文本序列。该表征由固定编码器生成，逐音素记录时长、基频、响度及频谱形状等物理单位数值，而非不透明的潜在向量。训练一个基于 Gemma-4 E2B 的解码器，通过重建损失从 SpectroText 还原对数梅尔频谱并合成语音。推理时，冻结的前沿文本 LLM 依据语法定义读取或修改 SpectroText，再由解码器输出音频。此方法无需针对特定 LLM 进行配对数据训练，利用 LLM 预训练中习得的声学-语音学知识，即可在 MMAU、SpeechEditBench 等基准上实现零样本或少样本的高性能语音问答、指令编辑及声音克隆，同时保持全程可解释性。",
+    "body_sha256": "baf00345d1bf0db55153fb2e5d010d240b2e83f59695baa4b535bf20b488e0b3",
+    "checksum": "07e8c05b235a4d7842b9e5df88518aa7b17ffddc75c81c3e608912f71fc4123c",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 16614,
+      "output_tokens": 320,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "2101f47a33d324e7a1dfbf716f237e788231161140c972fa70bf801b7e9d4a51": {
+    "title_zh": "基于 CSP 的理想成员判定二分定理",
+    "research_question": "本文研究有限有理域上基于约束满足问题（CSP）的理想成员判定（IMP）的复杂度分类。具体而言，给定一个固定的约束语言 $\boldsymbol{\boldsymbol{\\Gamma}}$ 和次数上限 $d$，判断一个多项式是否属于由 CSP 实例生成的理想。虽然 CSP 可满足性的二分定理已解决，但在 CSP 易解的情况下，高阶 IMP 仍可能是 coNP-complete 的。本文旨在为每个固定次数 $d$ 提供明确的代数判据，以完全解决该问题的 P 与 coNP-complete 二分难题。",
+    "core_idea": "作者提出了一个基于“覆盖自同态”的线性代数判据：若恒等映射的评估向量位于所有将定义域映至 Taylor 子域的自同态所张成的空间中，则问题可解；否则为 coNP-complete。对于易解情况，算法利用 Taylor 多态性，通过少量变量上的投影重构出低次多项式在解空间上的值分布，从而在多项式时间内计算理想基及截断 Gröbner 基。对于难解情况，构造了一个不增加查询多项式次数的归约，证明此时判定等价于 NP-hard 的 CSP 不可满足性问题。此外，论文还证明了存在任意正整数作为难度阈值的情况。",
+    "body_sha256": "d76839809623da970d8caaff50dc9b4531f8ed114b61fe345ea980d93bc1d0a8",
+    "checksum": "ce76b34bca53c7d17080d1cc802b180c5a74180a34676add08d67be3b7e7e14d",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 53811,
+      "output_tokens": 308,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "6d8360b701e4e5c92e1871790ef2f9b9c248d607d5a06b1491c87141dde6e16d": {
+    "title_zh": "从对话能动性视角重新审视儿童与智能体交互",
+    "research_question": "现有研究多关注儿童与对话智能体（CA）交互的流畅度或单轮响应准确性，却忽视了多轮动态中儿童如何主动塑造对话。本文旨在解决这一缺口：探究由生成式AI驱动的CA如何通过其设计约束（如话轮转换机制、相关性要求）限制或支持儿童的“对话能动性”，即儿童在交互中表达意图、推进话题及修复沟通故障的能力。",
+    "core_idea": "作者引入Gibson的对话能动性理论，将其操作化为可观测的行为指标，并基于一个为期数周的实地纵向研究进行分析。该研究使用搭载OpenAI实时模型的Jibo机器人进行绘本共读。通过对话分析（CAMS编码），作者量化了儿童的发起行为（FPP）占比及其对机器人提问的响应质量，发现机器人过度的引导性提问将儿童置于被动角色，且灵活的话轮转换机制反而增加了儿童处理沟通故障的难度。此外，通过对比不同版本机器人的交互日志，作者评估了儿童主动发起对话的倾向，揭示了当前CA设计中存在的“表演性合作”问题，即机器人虽口头回应但未实际调整交互节奏以支持儿童需求。",
+    "body_sha256": "948c7624f9590cebd9761f8281eba221b23753b835dbcba80dba5017ad5a331e",
+    "checksum": "0bbc50d95bd5f60a98c30e3f98bb99518f6d81e10835381e7e09ca36989538ed",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 24909,
+      "output_tokens": 270,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
