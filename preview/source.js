@@ -73,6 +73,24 @@ function sourceTools(record,p,targets,epoch){
   }
   direct.onclick=()=>request(false);
   tools.append(direct,choose,file,cancel,hint,message);
+  for(const {figure} of targets){
+    const ask=figure.querySelector('.inline-source');
+    if(!ask)continue;
+    const label=ask.textContent;
+    const sync=()=>{
+      const busy=!cancel.hidden;
+      ask.hidden=!!figure.querySelector('.plate-image');
+      ask.textContent=busy?'取消 · '+message.textContent:complete?'请查看原页':label;
+      ask.disabled=complete;
+      ask.onclick=()=>busy?cancel.click():direct.click();
+      let status=figure.querySelector('.inline-error');
+      if(!status){status=el('small','inline-error plate-note');figure.append(status);}
+      status.textContent=busy||complete?'':message.textContent;
+    };
+    const observer=new MutationObserver(sync);
+    observer.observe(message,{childList:true,subtree:true});
+    observer.observe(cancel,{attributes:true,attributeFilter:['hidden']});
+  }
   let task,render,controller,timer,urls=[],queue=Promise.resolve(),stopped=false;
   const live=()=>!stopped&&epoch===currentRead;
   const check=()=>{if(!live()||cancelled)throw Error();};
