@@ -26,6 +26,11 @@ async function topicsData(){
 }
 const belongs=(p,t)=>t.pattern.test([p.id,p.title,p.title_zh,p.topic,...(p.tags||[])].join(' '));
 async function connectPaper(box,p){
+  if (history.state?.wamBack===pid(p)){
+    const backToMap=el('button','w-paper-back','← 返回 WAM 全景');
+    backToMap.onclick=()=>history.back();
+    box.prepend(backToMap);
+  }
   try{
     const {topics}=await topicsData();
     const links=topics.filter(t=>belongs(p,t)).map(t=>jumpTo('map/'+t.key,t.title));
@@ -50,6 +55,8 @@ const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.
 const studyLink=jumpTo('study/act','从 ACT 到 π₀');
 async function atlas(key,section){
   const {topics,landscapes,issues}=await topicsData();
+  const wamHistory=key==='wam'&&section==='weekly';
+  if(key==='wam'&&!wamHistory&&panorama.valid(section))return panorama.render(section);
   const {records,days}=await indexed();
   const group=t=>[...records.values()].filter(p=>belongs(p,t));
   const source='按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
@@ -57,15 +64,15 @@ async function atlas(key,section){
   if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
     <div class="split"><div><h2>研究方向</h2><div class="grid">${topics.map(t=>{
       const rows=group(t);
-      return `<a class="topicRow" href="#map/${t.key}"><small>${t.en}</small><b>${t.title}<em>${rows.length} 篇</em></b><span>${t.about}</span><small>${landscapes[t.key]?'全景 · 周报　':'论文索引　'}${rows.length?'最近 '+rows[0].date:''}</small></a>`;
+      return `<a class="topicRow" href="#map/${t.key}"><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>${rows.length} 篇</em></b><span>${t.about}</span><small>${t.key==='wam'?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${t.key!=='wam'&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
     }).join('')}</div></div><div class="journal"><h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
   const weekly=issues.filter(a=>a.topic===key);
   const links=t.boards.map(n=>jumpTo(benchPath(n),n)).join('　');
-  if(section){
+  if(section&&!wamHistory){
     const a=weekly.find(a=>a.id===section);if(!a)throw Error();
-    return `<div class="wrap prose">${jumpTo('map/'+key,'← '+t.title)}
+    return `<div class="wrap prose">${jumpTo('map/'+key+(key==='wam'?'/weekly':''),'← '+t.title)}
       ${heading('专题周报　 /　'+a.dates,a.title,a.lead)}
       ${a.sections.map(block).join('')}<hr><p class="caption">依据该周公告回顾整理 · 2026.12.27 编。结果来自论文自报，原文链接可核对协议。</p>${links}</div>`;
   }
@@ -74,6 +81,13 @@ async function atlas(key,section){
     const daysIn=d=>d>=shiftDay(end,-6-offset)&&d<=shiftDay(end,-offset);
     return shiftDay(end,-6-offset)+' 至 '+shiftDay(end,-offset)+'　'+rows.filter(p=>daysIn(p.date)).length+' 篇 · '+days.filter(daysIn).length+' 个公告日';
   };
+  if(wamHistory)return panorama.render('weekly', `<div class="split"><div class="long">
+    <h2>专题周报</h2>${journals(weekly)}
+    <details><summary>往期技术路线笔记</summary>${(landscapes[key]||[]).map(block).join('')}</details>
+    <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows)}</div>
+    <div class="journal"><h2>最近两个窗口</h2><div class="window">${windowText(0)}<br>${windowText(7)}</div>
+    <p class="caption">按最近公告日回溯。收录量变化不直接说明技术路线变化。专题按原刊日期保存。</p>
+    <h2>相关 Benchmark</h2>${links}<h2>延伸阅读</h2>${studyLink}</div></div>`);
   return `<div class="wrap">${nav}${heading(t.en,t.title,t.about)}
     <div class="split"><div class="long">${landscapes[key]?'<div class="kicker">方向全景　 /　技术路线</div>'+landscapes[key].map(block).join(''):'<p>当前提供论文索引，技术路线综述尚未整理。</p>'}
     <h2 id="recent">相关论文 · ${rows.length}</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
@@ -188,6 +202,7 @@ async function renderView(page,key,section,args){
 }
 function activate(page,key,section,args,old){
   if(page==='study'&&key)lesson(section,old);
+  if($('.wam'))panorama.bind(old?.wam);
   if($('#allRelated'))$('#allRelated').onclick=()=>$('#recent').scrollIntoView();
   for(const id of ['track','edition','metric']){
     const s=$('#'+id);if(s)s.onchange=()=>{args.set(id,s.value);go('#bench/'+key+'?'+args);};
