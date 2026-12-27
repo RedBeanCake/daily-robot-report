@@ -126,12 +126,25 @@ def illustrations(f, target):
         (dest/name).write_bytes(blob)
 
 
-def illustrated(js, reader):
+def illustrated(js, reader, *, production=False):
     start = js.index('function placeEvidence(')
     end = js.index('async function paperInfo(',start)
-    js = js[:start] + """const plateRoot='plates/',legacyRoot='../library/plates/';
+    boot = """const plateRoot='plates/',legacyRoot='../library/plates/';
 async function plateRecord(report){return (await resource('illustrations.json'))[report];}
-""" + reader + '\n' + js[end:]
+"""
+    if production:
+        boot = """const plateRoot='illustrations/',legacyRoot='library/plates/';
+let shelf;
+async function plateRecord(report){
+  if(!shelf)shelf=fetch(plateRoot+'index.json',{cache:'no-cache'})
+    .then(r=>r.status===404?{}:r.json()).catch(e=>{shelf=null;throw e;});
+  const entry=(await shelf)[report];
+  if(!entry?.digest)return entry;
+  if(!/^[a-f0-9]{64}$/.test(entry.digest))throw Error('Unexpected record');
+  return load(plateRoot+entry.digest+'.json');
+}
+"""
+    js = js[:start] + boot + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
     return js[:start]+"      attachPlates(info,p,n).catch(()=>{});\n"+js[end:]

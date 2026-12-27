@@ -173,8 +173,6 @@ jobs:
       - uses: ./.github/actions/plates
         timeout-minutes: 8
         continue-on-error: true
-        with:
-          fetch: '8'
 
       - name: Publish Ohana Research
         env:
