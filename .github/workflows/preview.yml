@@ -1,0 +1,53 @@
+name: Publish Preview
+on:
+  push:
+    branches: [main]
+    paths: ['preview/**']
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: 'Optional full gh-pages SHA of a previous preview release'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: preview-release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'RedBeanCake/daily-robot-report' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test release against current Pages data
+        if: inputs.restore == ''
+        run: |
+          set -eo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/gh-pages
+          mkdir "$RUNNER_TEMP/site"
+          git archive FETCH_HEAD -- . ':!preview' | tar -xf - -C "$RUNNER_TEMP/site"
+          python3 scripts/build_preview.py "$RUNNER_TEMP/site/preview"
+          python3 -m pip install playwright==1.56.0
+          python3 tests/preview_reader.py "$RUNNER_TEMP/site"
+  publish:
+    needs: check
+    if: github.repository == 'RedBeanCake/daily-robot-report' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Update only the preview subtree
+        env:
+          RESTORE: ${{ inputs.restore }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          python3 scripts/publish_pages.py preview
