@@ -1,9 +1,25 @@
 // One exact-edition document per active report. No persistent PDF, external script or upload.
 let activeSource=null,nextSourceRead=0;
-async function getOriginal(edition,size,signal){
+const trafficKey='ohana.arxiv.next.v1';
+const constrained=()=>{
+  const c=navigator.connection;
+  return c?.saveData||/2g|3g/.test(c?.effectiveType)||(c?.downlink>0&&c.downlink<5);
+};
+function autoEligible(size){
+  return !document.hidden&&navigator.onLine&&!constrained()&&size<=(mobile.matches?4:8)*1048576;
+}
+async function getOriginal(edition,size,signal,progress){
   if(!/^\d{4}\.\d{4,5}v\d+$/.test(edition)||!Number.isSafeInteger(size)||size<=0||size>41943040)throw Error();
-  if(Date.now()<nextSourceRead)throw Error('wait');
-  nextSourceRead=Date.now()+16000;
+  const reserve=()=>{
+    signal.throwIfAborted();
+    let due=nextSourceRead;
+    try{due=Math.max(due,Number(localStorage.getItem(trafficKey))||0);}catch{}
+    if(Date.now()<due)throw Error('wait');
+    nextSourceRead=Date.now()+16000;
+    try{localStorage.setItem(trafficKey,String(nextSourceRead));}catch{}
+  };
+  if(navigator.locks)await navigator.locks.request(trafficKey,{signal},reserve);
+  else reserve();
   const response=await fetch('https://arxiv.org/pdf/'+edition,{
     mode:'cors',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal,cache:'default'
   });
@@ -18,7 +34,7 @@ async function getOriginal(edition,size,signal){
     const {done,value}=await reader.read();
     if(done)break;
     if(value.length>size-pos){await reader.cancel();throw Error('edition');}
-    bytes.set(value,pos);pos+=value.length;
+    bytes.set(value,pos);pos+=value.length;progress(pos);
   }
   if(pos!==size)throw Error('edition');
   return bytes.buffer;
@@ -38,16 +54,40 @@ function sourceTools(record,p,targets,epoch){
   choose.onclick=()=>file.click();
   const direct=el('button','read-source','从 arXiv 载入原图');
   hint.textContent=pid(p)+' · '+(record.size/1048576).toFixed(1)+' MiB · 点击后直连原站，或选本机文件，仅在本页处理';
-  direct.onclick=()=>readDocument(signal=>getOriginal(pid(p),record.size,signal));
-  tools.append(direct,choose,file,hint,message);
+  const cancel=el('button','stop-source','取消');
+  cancel.hidden=true;
+  let cancelled=false,last=-1,complete=false;
+  function progress(bytes){
+    const pct=Math.floor(bytes*100/record.size);
+    if(last!==pct&&!cancelled&&live()){
+      message.textContent='正在读取原文 '+pct+'% · '+(bytes/1048576).toFixed(1)+' MiB';
+      last=pct;
+    }
+  }
+  function request(auto){
+    if(complete||!live()||choose.disabled)return;
+    if(auto&&(!autoEligible(record.size)||tools.hidden||!tools.isConnected))return;
+    if(!auto&&(record.size>(mobile.matches?8:16)*1048576||constrained())&&
+      !confirm('将从 arXiv 读取 '+(record.size/1048576).toFixed(1)+' MiB 原文，继续吗？'))return;
+    readDocument(signal=>getOriginal(pid(p),record.size,signal,progress));
+  }
+  direct.onclick=()=>request(false);
+  tools.append(direct,choose,file,cancel,hint,message);
   let task,render,controller,timer,urls=[],queue=Promise.resolve(),stopped=false;
   const live=()=>!stopped&&epoch===currentRead;
-  const check=()=>{if(!live())throw Error();};
+  const check=()=>{if(!live()||cancelled)throw Error();};
   function releaseDoc(){
     clearTimeout(timer);controller?.abort();render?.cancel();
     task?.destroy().catch(()=>{});task=null;
   }
-  activeSource={stop(){
+  function interrupt(){
+    if(!cancel.hidden){
+      cancelled=true;
+      releaseDoc();
+    }
+  }
+  cancel.onclick=interrupt;
+  activeSource={interrupt,auto:()=>request(true),stop(){
     stopped=true;releaseDoc();
     urls.forEach(u=>URL.revokeObjectURL(u));
   }};
@@ -64,7 +104,7 @@ function sourceTools(record,p,targets,epoch){
        page.view.some((x,i)=>Math.abs(x-v.view[i])>.02))throw Error();
     const [x,y,u,w]=v.rect;
     const ratio=Math.min(hd?(mobile.matches?4:5):2,(hd?3200:1300)/Math.max(u-x,w-y),
-      Math.sqrt((hd?5000000:1400000)/((u-x)*(w-y))));
+      Math.sqrt((hd?(mobile.matches?3200000:5000000):1400000)/((u-x)*(w-y))));
     if(!(ratio>=1&&x<u&&y<w))throw Error();
     const view=page.getViewport({scale:ratio});
     const [left,top]=view.convertToViewportPoint(x,w);
@@ -85,8 +125,9 @@ function sourceTools(record,p,targets,epoch){
     }
   }
   async function readDocument(getBytes){
-    if(choose.disabled||!live())return;
+    if(choose.disabled||!live()||complete)return;
     direct.disabled=choose.disabled=true;
+    cancelled=false;cancel.hidden=false;last=-1;
     for(const {figure,v} of targets){
       const [x,y,u,w]=v.rect;
       const area=el('div','source-space');
@@ -96,7 +137,7 @@ function sourceTools(record,p,targets,epoch){
     message.textContent='正在核对原文版本…';
     controller=new AbortController();
     let expired=false;
-    timer=setTimeout(()=>{expired=true;releaseDoc();},35000);
+    timer=setTimeout(()=>{expired=true;releaseDoc();},90000);
     try{
       const bytes=await getBytes(controller.signal);
       if(bytes.byteLength!==record.size||bytes.byteLength>41943040)throw Error('edition');
@@ -149,16 +190,26 @@ function sourceTools(record,p,targets,epoch){
           count++;
         }catch{check();}
       }
+      check();
       if(!count)throw Error();
+      complete=true;
       clearTimeout(timer);
       message.textContent='已从原文载入 '+count+' / '+targets.length+' 张'+(count<targets.length?'，其余请看原页':'');
     }catch(err){
       releaseDoc();
       if(!live())return;
+      for(const {figure} of targets){
+        figure.querySelector('.plate-image')?.remove();
+        figure.querySelector('.plate-bottom')?.remove();
+        figure.classList.add('plate-link');
+      }
+      urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
       direct.disabled=choose.disabled=false;
+      if(cancelled){message.textContent='已取消读取';return;}
       if(err.message==='wait'){message.textContent='请稍候再读取，避免频繁请求原站。';return;}
       message.textContent=err.message==='edition'?'文件与记录的版本不符，请使用指定版本原件。':'无法载入，请选取本机原件或打开原页。';
     }finally{
+      cancel.hidden=true;
       for(const {figure} of targets)figure.querySelector('.source-space')?.remove();
     }
   }

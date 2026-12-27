@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     for mode in ('broken','different','switch','file','direct'):
         p=browser.new_page(viewport=dict(width=390,height=824))
         p.set_default_timeout(15000)
+        p.on("dialog", lambda dialog: dialog.accept())
         events=[]
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))

@@ -39,3 +39,10 @@ dialog.plate-dialog[open]{display:flex;flex-direction:column;width:min(97vw,1600
 .source-tools .plate-note{flex-basis:100%}
 .source-tools [role=status]:empty{display:none}
 .source-space{background:var(--line);opacity:.45;max-height:65dvh;margin:6px 0;border-radius:6px}
+
+.reading-plates{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.report .reading-plates .plate-mode{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:14px;background:transparent;padding:5px 8px;max-width:100%}
+.plate-mode option{background:Canvas;color:CanvasText}
+.report .plate.plate-text{margin:2px 0;padding:0;border:0;background:none}
+.plate-text>:not(.plate-top),.report .plate-toggle[hidden],.source-tools button[hidden]{display:none!important}
+.plate-text .plate-top,.plate-text .plate-top strong{font-size:12px;color:var(--muted)}

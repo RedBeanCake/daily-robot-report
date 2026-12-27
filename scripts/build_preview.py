@@ -127,6 +127,12 @@ def illustrations(f, target):
 
 
 def illustrated(js, reader):
+    js=replace(js,"async function show(p){","async function show(p,explicit=false){")
+    js=replace(js,"contains('reading'))show(p);" if "pendingArticle=show(p);" not in js else "pendingArticle=show(p);",
+               "contains('reading'))show(p,open&&(push||intent===pid(p)));intent=null;" if "pendingArticle=show(p);" not in js else "pendingArticle=show(p,open&&(push||intent===pid(p)));intent=null;")
+    js=replace(js,"const enter=()=>{","const enter=()=>{intent=pid(p);")
+    js=replace(js,"function back(){","function back(){if(mobile.matches)advanceReader();")
+    js=replace(js,"function choose(p,push=false,open=false){","let intent=null;\nfunction choose(p,push=false,open=false){")
     start = js.index('function placeEvidence(')
     end = js.index('async function paperInfo(',start)
     js = js[:start] + """const plateRoot='plates/',legacyRoot='../library/plates/';
@@ -149,7 +155,7 @@ async function plateRecord(report){
 """ + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
-    return js[:start]+"      attachPlates(info,p,n).catch(()=>{});\n"+js[end:]
+    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n"+js[end:]
 
 
 def maps(f,target):

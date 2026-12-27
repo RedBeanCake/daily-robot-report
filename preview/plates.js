@@ -79,7 +79,7 @@ function plateViewer(trigger,source,label,url,caption,width,height,high){
   observer.observe(panel);dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
 }
 
-async function attachPlates(node,p,n){
+async function attachPlates(node,p,n,explicit){
   let record;
   try{record=await plateRecord(p.report);}catch{record={status:'unavailable'};}
   if(!record&&p.plates){
@@ -94,17 +94,41 @@ async function attachPlates(node,p,n){
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
   const children=[...node.children],placed=[],targets=[];
   const toggle=el('button','plate-toggle');
-  let hidden=false;
+  const key=plateKey+'.mode3';
+  const select=el('select','plate-mode');
+  select.setAttribute('aria-label','图表阅读方式');
+  for(const [name,value] of [['节省流量','manual'],['个人图文','personal'],['纯文字','text']])
+    select.add(new Option(name,value));
+  try{
+    const mode=localStorage.getItem(key);
+    if(['personal','text','manual'].includes(mode))select.value=mode;
+  }catch{}
+  let mode=select.value,hidden=false,controls;
   try{hidden=localStorage.getItem(plateKey)==='off';}catch{}
   function display(){
+    const text=mode==='text';
+    toggle.hidden=text;
     toggle.setAttribute('aria-expanded',String(!hidden));
     toggle.textContent=(hidden?'显示':'收起')+'原文图表 · '+placed.length;
+    if(controls)controls.hidden=hidden||text;
+    if(hidden||text)activeSource?.interrupt();
     for(const fig of placed){
-      fig.hidden=hidden;
+      fig.hidden=hidden&&!text;
+      fig.classList.toggle('plate-text',text);
       const img=fig.querySelector('img');
-      if(!hidden&&img&&!img.hasAttribute('src'))img.src=img.dataset.src;
+      if(!text&&!hidden&&img&&!img.hasAttribute('src'))img.src=img.dataset.src;
     }
   }
+  select.onchange=()=>{
+    if(select.value==='personal'&&!confirm('确认我有权个人阅读，并同意在本机主动选中论文后直接向 arXiv 请求该版本 PDF。原站会看到 IP 与论文编号。大文件、慢速网络仍需手动载入。')){
+      select.value=mode;return;
+    }
+    if(mode==='personal')activeSource?.interrupt();
+    mode=select.value;hidden=false;
+    try{localStorage.setItem(key,mode);localStorage.setItem(plateKey,'on');}catch{}
+    display();
+    if(mode==='personal')activeSource?.auto();
+  };
   toggle.onclick=()=>{
     hidden=!hidden;display();
     try{localStorage.setItem(plateKey,hidden?'off':'on');}catch{}
@@ -156,10 +180,11 @@ async function attachPlates(node,p,n){
   }
   if(!placed.length)return message('empty');
   if(targets.length){
-    const controls=sourceTools(record,p,targets,n);
+    controls=sourceTools(record,p,targets,n);
     node.prepend(controls);
-    controls.hidden=hidden;
-    toggle.addEventListener('click',()=>controls.hidden=hidden);
+
   }
-  node.prepend(toggle);display();
+  const bar=el('div','reading-plates');
+  bar.append(toggle,select);node.prepend(bar);display();
+  if(explicit&&mode==='personal'&&!hidden)activeSource?.auto();
 }
