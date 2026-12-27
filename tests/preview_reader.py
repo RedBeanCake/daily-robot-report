@@ -35,6 +35,9 @@ def check(base):
                                 ('studio','.start'),('quick','.story')]:
             page.click('#'+button)
             page.wait_for_selector(selector)
+        from exercise import exercise
+        with browser.new_context(viewport={"width":390,"height":844}) as context:
+            print("WAM",exercise(context.new_page(),base+"preview/"))
         assert not errors,errors
         browser.close()
 

@@ -6,7 +6,7 @@ history.scrollRestoration='manual';
 
 function snapshot(){
   if(switching||activeHash!==location.hash||!loaded)return;
-  const data={hash:location.hash,desk:desk.scrollTop,table:$('.sheet')?.scrollLeft,
+  const data={hash:location.hash,wam:panorama.snapshot(),wamBack:history.state?.wamBack,desk:desk.scrollTop,table:$('.sheet')?.scrollLeft,
     board:$('#findBench')?.value,query:search.value,sort:$('#sort').value,
     filters:{...state},issue:issue.value,date:$('#date').value,digest:digest.scrollTop,
     list:list.scrollTop,reader:article.scrollTop,items:$$('.item').length,tab:$('.tabs .on')?.textContent,
@@ -27,7 +27,8 @@ document.addEventListener('click',e=>{
 window.addEventListener('pagehide',snapshot);
 function go(hash){
   snapshot();
-  if(hash!==location.hash)history.pushState(null,'',hash);
+  const fromMap=$('.wam')&&hash.startsWith('#paper/')?{wamBack:hash.slice(7).split('?')[0]}:null;
+  if(hash!==location.hash)history.pushState(fromMap,'',hash);
   route();
 }
 function setAddress(hash,push){
@@ -54,6 +55,7 @@ function readAddress(p,push){
   if(!switching&&desk.hidden)setAddress(url(p).hash,push);
 }
 async function route(){
+  if(/^#map\/wam\/?$/.test(location.hash.split('?')[0]))history.replaceState(null,'',location.hash.replace(/^#map\/wam\/?/,panorama.resume()));
   const mine=++turn, hash=location.hash;
   const [page,key,section]=current().split('/');
   const args=new URLSearchParams(hash?hash.split('?')[1]||'':location.search);
@@ -63,6 +65,7 @@ async function route(){
   const quick=page==='daily'&&!paper&&!(!hash&&location.search);
   const tab=quick||edition?'daily':paper||!hash?'library':page;
   const extra=['map','bench','study'].includes(page);
+  panorama.leave();
   switching=true;clearTimeout(delay);++currentLoad;++currentRead;++queryId;
   document.body.classList.remove('filtering','reading');
   document.body.classList.toggle('explore',extra);
