@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Ohana Research · 个人科研论文库</title>
+<link rel="stylesheet" href="library.css?v=5c7fdfd3bae4a6b9">
+<script defer src="library.js?v=5c7fdfd3bae4a6b9"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <button id="brandMark" class="default-avatar" aria-label="更换本机品牌头像" title="选择本机头像"><img src="../avatar.png" alt=""></button>
+    <input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <a href="./"><strong>Ohana Research</strong><small>PERSONAL RESEARCH LIBRARY</small></a>
+  </div>
+  <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索论文标题、研究标签、摘要…" aria-label="搜索论文标题、研究标签、摘要"><kbd>/</kbd></label>
+  <button id="today" title="今日收藏" aria-label="今日收藏">☆ <b>今日收藏</b><span></span></button><div class="head-right"><span id="update"></span><a href="../history.html"><i data-icon="history"></i>历史日报</a></div>
+  <div role="navigation" id="modes" aria-label="主导航">
+<button id="quick">每日论文</button><button id="libraryMode">论文库</button>
+<button id="atlas">研究地图</button><button id="boards">Benchmark</button><button id="studio">研究书房</button></div>
+</header>
+<main>
+  <aside id="filters" aria-label="论文筛选">
+    <div class="mobile filter-head"><a href="../history.html">历史日报</a><button id="close">完成筛选 ×</button></div>
+    <button id="reset">重置筛选</button><section id="issuePicker"><h3>速读日期</h3><select id="issue" aria-label="速读日期"></select></section>
+    <section id="period"><h3>时间范围</h3>
+      <div id="ranges"><button data-days="1">最新</button><button data-days="7">近7天</button><button data-days="30">近30天</button><button data-days="all">全部</button></div>
+      <select id="date" aria-label="指定公告日期"><option value="">指定日期</option></select>
+    </section>
+    <section><h3>论文来源 <small>篇数</small></h3>
+      <nav id="sources">
+        <button data-source="all"><i data-icon="layers"></i>全部来源<span></span></button>
+        <button data-source="arxiv"><i data-icon="arxiv"></i>arXiv 具身科研<span></span></button>
+        <button data-source="fresh"><i data-icon="layers"></i><b id="freshName" style="font-weight:inherit">外部新增</b><span></span></button>
+        <button data-source="hf"><i data-icon="smile"></i>Hugging Face<span></span></button>
+        <button data-source="hot"><i data-icon="circle"></i>alphaXiv Hot<span></span></button>
+        <button data-source="radar"><i data-icon="arxiv"></i>Radar 精选<span></span></button>
+      </nav>
+      <small id="sourceNote"></small>
+      <small id="pendingExternal" hidden></small>
+    </section>
+    <section><h3>分析层级</h3>
+      <nav id="levels">
+        <button data-level="l2"><i data-icon="book"></i>全文论文（L2）<span></span></button>
+        <button data-level="l1"><i data-icon="list"></i>相关论文（L1）<span></span></button>
+        <button data-level="brief"><i data-icon="book"></i>仅中文速览<span></span></button>
+        <button data-level="all"><i data-icon="layers"></i>全部论文<span></span></button>
+      </nav>
+    </section>
+    <section><h3>阅读状态</h3>
+      <nav id="views">
+        <button data-view="all"><i data-icon="list"></i>全部状态<span></span></button>
+        <button data-view="unread"><i data-icon="circle"></i>未读<span></span></button>
+        <button data-view="read"><i data-icon="check"></i>已读<span></span></button>
+        <button data-view="saved"><i data-icon="star"></i>我的收藏<span></span></button>
+      </nav>
+    </section>
+    <section><h3>研究方向</h3>
+      <nav id="topics"></nav>
+      <select id="tag" aria-label="研究标签"></select>
+    </section>
+    <footer><strong>✦ 个人论文库</strong><div id="local">点击左上角更换头像。头像、已读与收藏只保存在此浏览器。</div><button id="removeLogo" hidden>恢复默认头像</button><div class="transfer"><button id="exportMarks">导出记录</button><button id="importMarks">导入记录</button><input type="file" accept=".json" id="fileMarks" hidden></div></footer>
+  </aside>
+  <section id="digest">
+    <div class="digest-bar">
+      <button id="quickFilters" class="mobile">筛选</button>
+      <button id="topStories">今日精选</button><button id="jump">外部速读</button>
+      <time id="issueDate"></time><button id="digestWall" class="digest-wall">隐藏背景</button><div class="theme-toolbar"><button id="digestTheme">◐ 背景设置</button><div class="quick-themes" role="group" aria-label="快捷切换背景"><button type="button" class="quick-theme" data-quick-theme="stitch" aria-pressed="false" title="仅使用史迪仔" aria-label="仅使用史迪仔">史迪仔</button><button type="button" class="quick-theme" data-quick-theme="anpu-reading" aria-pressed="false" title="仅使用安溥 · 阅读" aria-label="仅使用安溥 · 阅读">安溥</button><button type="button" class="quick-theme" data-quick-theme="anpu-immersive" aria-pressed="false" title="仅使用安溥 · 淡蓝" aria-label="仅使用安溥 · 淡蓝">淡蓝</button><button type="button" class="quick-theme" data-quick-theme="mikasa" aria-pressed="false" title="仅使用三笠" aria-label="仅使用三笠">三笠</button><button type="button" class="quick-theme" data-quick-theme="qin" aria-pressed="false" title="仅使用方源（五指拳心剑 · 淡墨）" aria-label="仅使用方源（五指拳心剑 · 淡墨）">方源</button></div></div>
+    </div>
+    <div id="stories"></div>
+  </section>
+  <section id="inbox">
+    <div class="list-top">
+      <button id="returnQuick">← 返回速读</button><div class="eyebrow" id="scope">ALL PAPERS</div>
+      <div class="list-title"><h1 id="listTitle">论文动态</h1><span id="count"></span></div>
+      <div class="list-controls"><button id="filter" class="mobile"><i data-icon="filter"></i>筛选</button>
+        <select aria-label="论文排序" id="sort"><option value="native" hidden>来源顺序</option><option value="priority">重要程度</option><option value="time">最新日期</option><option value="rt">相关性 R 优先</option><option value="tr">启发性 T 优先</option><option value="heat">外部热度</option><option value="title">标题 A–Z</option></select>
+        <button id="clear">清除筛选</button>
+      </div>
+    </div>
+    <div id="list"><p class="hint">正在加载论文索引…</p></div>
+  </section>
+  <section id="reader" aria-label="论文阅读">
+    <div class="reader-top">
+      <button id="readerReturn">← 速读</button><button id="back" class="mobile"><i data-icon="left"></i>列表</button>
+      <button id="prev" title="上一篇" aria-label="上一篇" disabled><i data-icon="left"></i></button>
+      <span id="position"></span>
+      <button id="next" title="下一篇" aria-label="下一篇" disabled><i data-icon="right"></i></button>
+      <div class="actions">
+        <button id="wall">隐藏背景</button>
+        <div class="theme-toolbar"><button id="chooseWall" title="背景设置" aria-label="背景设置">◐ 背景</button><div class="quick-themes" role="group" aria-label="快捷切换背景"><button type="button" class="quick-theme" data-quick-theme="stitch" aria-pressed="false" title="仅使用史迪仔" aria-label="仅使用史迪仔">史迪仔</button><button type="button" class="quick-theme" data-quick-theme="anpu-reading" aria-pressed="false" title="仅使用安溥 · 阅读" aria-label="仅使用安溥 · 阅读">安溥</button><button type="button" class="quick-theme" data-quick-theme="anpu-immersive" aria-pressed="false" title="仅使用安溥 · 淡蓝" aria-label="仅使用安溥 · 淡蓝">淡蓝</button><button type="button" class="quick-theme" data-quick-theme="mikasa" aria-pressed="false" title="仅使用三笠" aria-label="仅使用三笠">三笠</button><button type="button" class="quick-theme" data-quick-theme="qin" aria-pressed="false" title="仅使用方源（五指拳心剑 · 淡墨）" aria-label="仅使用方源（五指拳心剑 · 淡墨）">方源</button></div></div>
+        <input hidden id="wallFile" type="file" accept="image/png,image/jpeg,image/webp">
+        <button id="read" disabled><i data-icon="check"></i><span>标记已读</span></button>
+        <button id="bookmark" disabled><i data-icon="star"></i><span>收藏</span></button>
+        <button id="share" aria-label="复制论文链接" title="复制论文链接" disabled><i data-icon="link"></i><span>复制链接</span></button>
+      </div>
+    </div>
+    <article></article>
+  </section>
+</main>
+<div id="desk" hidden tabindex="-1"></div>
+<dialog id="ask"><button id="dismiss">关闭 ×</button><h2>带着选段提问</h2>
+<textarea aria-label="提问材料" rows="10"></textarea><button id="copyQuestion">复制材料</button>
+<small>仅在当前页面编辑，不会自动发送。</small></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>浏览论文需要 JavaScript，也可打开<a href="../history.html">历史日报</a>。</noscript>
+<dialog id="themeDialog" aria-labelledby="themeHeading">
+<div class="theme-head"><button id="themeClose" aria-label="关闭">×</button><h2 id="themeHeading">阅读背景</h2><p>可同时选择多种，每篇论文与每个日期会稳定选用其中一种。</p></div>
+<div class="theme-choices">
+<label class="theme-card"><input type="checkbox" data-theme-id="stitch"><span class="theme-thumb stitch"><img alt="" src="../reader.webp"></span><strong>史迪仔</strong><small>原版 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-reading"><span class="theme-thumb reading"><img alt="" src="../background-anpu.webp"></span><strong>安溥 · 阅读</strong><small>雨夜 · 清晰优先</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-immersive"><span class="theme-thumb light-blue"><img alt="" src="../background-anpu.webp"></span><strong>安溥 · 淡蓝</strong><small>雨夜 · 淡蓝底色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="mikasa"><span class="theme-thumb mikasa"><img alt="" src="../background-mikasa.webp"></span><strong>三笠</strong><small>原图 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="qin"><span class="theme-thumb qin"><img alt="" id="qinThumb"></span><strong>五指拳心剑 · 淡墨</strong><small>秦百胜 · 画师 Gewai</small></label>
+</div><div class="theme-options"><label><input id="themeOff" type="checkbox">关闭所有背景</label><button id="themeCustom">上传本机背景</button></div>
+<div class="theme-note">默认：史迪仔 + 三笠。快捷按钮为单选，配置面板可多选。偏好仅保存在当前浏览器。</div>
+<details class="theme-credits"><summary>背景图片来源</summary>
+<p>安溥：<a href="https://www.rednote.com/discovery/item/69c7b87400000000230258a5" target="_blank" rel="noopener noreferrer">小红书「每天多一点」视频封面</a>。</p>
+<p>三笠：用户提供的图片。</p>
+<p>五指拳心剑：秦百胜，画师 Gewai，<a href="https://reverend-insanity.fandom.com/wiki/File:Qin_Bai_Sheng_7.jpg" target="_blank" rel="noopener noreferrer">原图</a>；AI 辅助去字修复。</p></details><div class="theme-tail"><button id="themeDefaults">恢复默认</button><button class="primary" id="themeDone">完成</button></div></dialog></body></html>

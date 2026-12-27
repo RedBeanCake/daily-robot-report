@@ -1,0 +1,165 @@
+<section class="leaf">
+<p class="lead">夹爪已经朝电池槽移动，另一只手却把遥控器挪偏了三毫米。机器人明明预测了两秒的动作，为什么有时下一帧就能纠偏，有时却还会沿着旧路线走半秒？</p>
+<p>这里借用 ACT 的装电池任务做一个思想实验。先把电池槽的位置变化记在心里，沿着三篇论文追问三个问题。<strong>一次看多远？同一场景有几种合理的走法？什么时候让新观测改变动作？</strong> 这三件事可以分开设计。</p>
+<h2 id="clock" data-short="看懂动作块">一段预测里，有三种时间</h2>
+<p>记观测为 <i>o</i><sub>t</sub>，一条动作指令为 <i>a</i><sub>t</sub>。模型输出的动作块是一个矩阵，每一行对应一个控制时刻，每一列对应一个动作维度。它可以一次给出未来 <i>H</i> 行，只用前 <i>E</i> 行就重新规划。</p>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">[</mo><msub><mi>a</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mi>&#x02026;</mi><mo>&#x0002C;</mo><msub><mi>a</mi><mrow><mi>t</mi><mo>&#x0002B;</mo><mi>H</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">]</mo><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>H</mi><mi>&#x000D7;</mi><mi>d</mi></mrow></msup><mo>&#x0002C;</mo><mspace width="1em" /><mn>1</mn><mo>&#x02264;</mo><mi>E</mi><mo>&#x02264;</mo><mi>H</mi></mrow></math></div>
+<p>还有第三个数 <i>K</i>，表示生成这份计划时，模型内部用了多少轮去噪或积分。一次生成 50 个动作、内部迭代 10 轮、先执行 25 个动作，这三句话可以同时成立。</p>
+<div class="sim-slot"></div>
+<div class="note"><b>读图练习</b>把 π₀ 的执行长度从 25 改成 10，控制频率仍是 50 Hz。名义上的重算间隔就从 0.5 秒缩到 0.2 秒，每秒需要生成的动作块从 2 个变成 5 个。这个算例忽略了图像传输、推理、排队和插值，不能当作实测反应时间。</div>
+</section>
+<section class="leaf">
+<h2 id="act" data-short="ACT 与时间集成">ACT 怎样把双臂操作切成小段</h2>
+<p>看 ACT 时，先分清哪双手在发指令。人握着 ALOHA 的主臂示范，从臂跟踪主臂。训练记录用<strong>主臂关节位置做目标动作</strong>，用从臂的当前关节位置和四路图像做观测。接触电池时，从臂可能被槽壁挡住。若把从臂实际到达的位置直接当标签，示范者继续向里压的意图就可能丢失。底层 PID 会利用目标与实际位置之差产生控制作用。<a href="https://arxiv.org/pdf/2304.13705v1#page=4">§ IV</a></p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2304.13705v1#page=4">Tony Z. Zhao et al. · 图 4 ↗</a>　左侧编码器从关节状态和示范动作提取风格变量 z，右侧策略结合四路相机、关节状态和 z 预测一段动作。<figcaption>读图提示　先遮住图左半边看部署路径。右侧只接收此刻能得到的图像、关节位置和固定的风格变量。训练才允许左侧看示范的未来动作。</figcaption></figure>
+<h3>跟一份数据走完网络</h3>
+<p>四张 480 × 640 的 RGB 图经 ResNet‑18 分别变成 15 × 20 个空间特征，合计 1,200 个视觉位置。每个位置有 512 维，并加入二维位置编码。再接入关节状态和风格变量，共 1,202 个位置。解码器用 <i>H</i> 个位置查询读取这些信息，并行给出双臂的绝对关节目标。</p>
+<p>每臂 6 个关节加 1 个夹爪维度。取论文表 III 的 <i>H</i> = 100，输出形状就是 100 × 14。若按 50 Hz 播放，整段覆盖约两秒。它没有要求机器人两秒内都不再看相机。<a href="https://arxiv.org/pdf/2304.13705v1#page=5">第 5 页</a> · <a href="https://arxiv.org/pdf/2304.13705v1#page=6">第 6 页</a> · <a href="https://arxiv.org/pdf/2304.13705v1#page=18">表 III</a></p>
+<h3>为什么训练时允许看未来</h3>
+<p>同样的画面里，有人先扶住遥控器再压电池，有人两手同时动。条件变分自编码器（CVAE）给示范差异一个入口。训练时，编码器读当前关节 <i>q</i><sub>t</sub> 和专家动作块 <i>A</i>，把这次示范的风格压进潜变量 <i>z</i>。部署时去掉这个编码器，直接取先验均值 <i>z</i> = 0。策略无须预知未来。</p>
+</section>
+<section class="leaf">
+<h3>把损失拆成两笔账</h3>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x02112;</mi><mo>&#x0003D;</mo><msub><mi>&#x1D53C;</mi><mrow><mi>z</mi><mi>&#x0007E;</mi><msub><mi>q</mi><mi>&#x003D5;</mi></msub></mrow></msub><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mo fence="false" stretchy="false">&#x02016;</mo><msub><mover><mi>A</mi><mo stretchy="false">&#x0005E;</mo></mover><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>o</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mi>z</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>A</mi><msub><mo fence="false" stretchy="false">&#x02016;</mo><mn>1</mn></msub><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002B;</mo><mi>&#x003B2;</mi><mspace width="0.167em" /><msub><mi>D</mi><mrow><mi mathvariant="normal">K</mi><mi mathvariant="normal">L</mi></mrow></msub><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>q</mi><mi>&#x003D5;</mi></msub><mo stretchy="false">&#x00028;</mo><mi>z</mi><mo>&#x02223;</mo><msub><mi>q</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mi>A</mi><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><mo fence="false" stretchy="false">&#x02016;</mo><mspace width="0.167em" /><mi>&#x1D4A9;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>I</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math></div>
+<p>第一项要求预测动作接近专家示范。第二项惩罚后验偏离标准正态分布，限制模型把整段答案藏进 <i>z</i>。β 控制权衡，论文表 III 取 10。若只看重重建，网络可能过度依赖训练时才有的信息。若正则过强，网络也可能忽略示范差异。</p>
+<div class="note"><b>原文有一处口径差异</b><a href="https://arxiv.org/pdf/2304.13705v1#page=5">算法 1 第 9 行</a>写的是 MSE，<a href="https://arxiv.org/pdf/2304.13705v1#page=6">实现说明</a>明确说使用 L1。上式按正文实现展开。固定 <i>z</i> 还意味着不能从“使用 CVAE”推断部署时在随机采样多种策略。</div>
+<h3>同一个时刻，可以有多份预测</h3>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2304.13705v1#page=4">Tony Z. Zhao et al. · 图 5 ↗</a>　上半图按块执行动作，下半图每步重新预测一块，并加权合成同一时刻的多次预测。<figcaption>读图提示　把图中的动作按目标时刻对齐。上半图是分段执行，下半图是每一步都重新预测。只融合落在同一列的候选动作。</figcaption></figure>
+<p>设现在要发第 12 步的指令。第 10 步生成的第 3 个动作、第 11 步生成的第 2 个动作和第 12 步生成的第 1 个动作，都对应现在。时间集成取它们的加权平均。第 11 步实际执行过的指令不参与这次平均。</p>
+<div data-equation="ensemble"><div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>a</mi><mi>t</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi></mrow></msubsup><mo>&#x0003D;</mo><mfrac><mrow><msub><mo>&#x02211;</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><mspace width="0.167em" /><msub><mover><mi>a</mi><mo stretchy="false">&#x0005E;</mo></mover><mrow><mi>t</mi><mo>&#x02223;</mo><msub><mi>s</mi><mi>i</mi></msub></mrow></msub></mrow><mrow><msub><mo>&#x02211;</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>w</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mi>exp</mi><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mi>m</mi><mspace width="0.167em" /><mi>i</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="1em" /><msub><mi>s</mi><mn>0</mn></msub><mo>&#x0003C;</mo><msub><mi>s</mi><mn>1</mn></msub><mo>&#x0003C;</mo><mo>&#x022EF;</mo><mo>&#x02264;</mo><mi>t</mi></mrow></math></div></div>
+<p>按<a href="https://arxiv.org/pdf/2304.13705v1#page=5">原文算法 2 及同页说明</a>，<i>i</i> = 0 对应最早生成的预测。取正的 <i>m</i> 时，较老预测的权重更大，减小 <i>m</i> 会让新信息更快参与。假如三份预测为 10°、12°、16°，取 <i>m</i> = ln 2，权重比为 4∶2∶1，结果是 80/7 ≈ 11.43°。这个教学算例解释了平滑的代价。若槽位突然移动，旧计划仍会把手拉向旧位置。</p>
+</section>
+<section class="leaf">
+<h3>ACT 的增益，究竟来自哪里</h3>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2304.13705v1#page=8">Tony Z. Zhao et al. · 表 I ↗</a>　ACT 与四种基线在两项仿真和两项真机任务中的分阶段成功率，分别列出任务中间步骤和最终结果。<figcaption>读图提示　先读最右侧两组真机任务的最后一列。再看仿真，竖线左边是脚本示范，右边是人类示范，不能当成两个评测种子。</figcaption></figure>
+<p>六项真机任务中五项各录 50 条示范，穿魔术贴（Thread Velcro）录 100 条，每项约 10～20 分钟。表 I 中两项真机测试各用一个训练种子、25 次评估。拉开密封袋最终 88%，电池插入最终 96%，对应 22 和 24 次成功。换一次成败就差 4 个百分点。<a href="https://arxiv.org/pdf/2304.13705v1#page=8">数据与评测</a> · <a href="https://arxiv.org/pdf/2304.13705v1#page=8">其余任务见表 II</a></p>
+<p>双臂插入的仿真结果更能暴露瓶颈。人类示范下，抓取是 76%，接触是 66%，最后插入仅 20%。如果只报“接触”，就会把后半段最难的对准问题藏起来。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2304.13705v1#page=10">Tony Z. Zhao et al. · 图 8 ↗</a>　四组实验依次比较动作块长度、时间集成、是否使用 CVAE，以及 5 Hz 与 50 Hz 遥操作完成任务的用时。<figcaption>读图提示　依次读 a、b、c。先关掉集成看块长，再对比集成，最后把脚本与人类示范拆开看。d 是人的遥操作耗时。</figcaption></figure>
+<ul>
+<li><b>块长。</b>关闭时间集成，两个仿真任务 × 两类示范的平均成功率从 <i>H</i> = 1 的 1% 增至 100 的 44%，再增至 200、400 时略降。</li>
+<li><b>集成。</b>分别调参后 ACT 提升约 3.3 个百分点，检索式 VINN 却下降约 20 个百分点。平滑会伤害某些策略。</li>
+<li><b>CVAE。</b>两个仿真任务使用人类示范时，去掉 CVAE 从 35.3% 降至 2%。脚本数据上的变化很小。<a href="https://arxiv.org/pdf/2304.13705v1#page=10">§ VI-B</a></li>
+</ul>
+<p class="judgment"><b>判断</b> 如果新任务在接触后失败，先按阶段回放误差，并分别消融块长和集成。仅凭装电池的 96% 推不出最佳块长，更无法断定所有任务都需要同样的平滑。</p>
+</section>
+<section class="leaf">
+<h2 id="diff" data-short="Diffusion Policy">Diffusion Policy 如何选定一条走法</h2>
+<p>把末端执行器放在 T 形积木的上面。要从下面推它，既能从左绕，也能从右绕。假设第一步横向位移一半是 −4 cm，另一半是 +4 cm。最小化平方误差会偏向均值 0。继续直走，反而可能提前撞上积木。即使每一步都能抽到左右两种动作，连续独立抽样也可能左右摇摆。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2303.04137v5#page=5">Cheng Chi et al. · 图 3 ↗</a>　同一初始状态下的两条绕行路线，对比扩散策略、LSTM-GMM、BET 和 IBC 生成的推块轨迹。<figcaption>读图提示　图中蓝点从相似位置出发。区分两件事，同样的开局能不能走出两条路线，以及一次执行能不能坚持走完其中一条。</figcaption></figure>
+<p>Chi 等人将整段动作作为一个随机变量。在同一观测下，可以有多条连贯的轨迹。网络在训练时接收一份被破坏的动作序列，学习辨别其中的噪声。部署时从高斯噪声开始，对整段动作逐轮修正。这是对动作的条件生成，过程不需要先生成未来视频。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2303.04137v5#page=3">Cheng Chi et al. · 图 2 ↗</a>　策略根据观测序列预测未来动作，每次仅执行其中一段。右侧展示 CNN 和 Transformer 两种去噪网络。<figcaption>读图提示　图 a 看两个相邻的规划窗口。图 b 的一维卷积沿时间处理动作，FiLM 用观测调节特征。图 c 的 Transformer 让动作通过交叉注意力读取观测。</figcaption></figure>
+<h3>三种长度别混用</h3>
+<p><i>T</i><sub>o</sub> 是观察历史，<i>T</i><sub>p</sub> 是预测多少步，<i>T</i><sub>a</sub> 是执行多少步再滚动重算。论文仿真 Push‑T 常用 2 / 8 / 16，表头顺序是 <i>T</i><sub>o</sub> / <i>T</i><sub>a</sub> / <i>T</i><sub>p</sub>。换句话说，看两步、预测十六步、执行八步。<a href="https://arxiv.org/pdf/2303.04137v5#page=17">表 7、8</a></p>
+</section>
+<section class="leaf">
+<h3>训练时网络究竟在猜什么</h3>
+<p>从成功示范切出干净动作块 <i>A</i>⁰，采样一个扩散步 <i>k</i> 和一块同形状的标准高斯噪声 ε。下面把<a href="https://arxiv.org/pdf/2303.04137v5#page=3">原文式 (3)–(5)</a> 的加噪简写改用常见的 DDPM 归一化记号。ᾱ<sub>k</sub> 表示到第 <i>k</i> 步累计保留的信号比例。</p>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>A</mi><mrow><mi>k</mi></mrow></msup><mo>&#x0003D;</mo><msqrt><mrow><msub><mover><mrow><mi>&#x003B1;</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>k</mi></msub></mrow></msqrt><mspace width="0.167em" /><msup><mi>A</mi><mn>0</mn></msup><mo>&#x0002B;</mo><msqrt><mrow><mn>1</mn><mo>&#x02212;</mo><msub><mover><mrow><mi>&#x003B1;</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>k</mi></msub></mrow></msqrt><mspace width="0.167em" /><mi>&#x003F5;</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>&#x003F5;</mi><mi>&#x0007E;</mi><mi>&#x1D4A9;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>I</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02112;</mi><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">P</mi></mrow></msub><mo>&#x0003D;</mo><msub><mi>&#x1D53C;</mi><mrow><mi>O</mi><mo>&#x0002C;</mo><msup><mi>A</mi><mn>0</mn></msup><mo>&#x0002C;</mo><mi>k</mi><mo>&#x0002C;</mo><mi>&#x003F5;</mi></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>&#x003F5;</mi><mo>&#x02212;</mo><msub><mi>&#x003F5;</mi><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><mi>O</mi><mo>&#x0002C;</mo><msup><mi>A</mi><mi>k</mi></msup><mo>&#x0002C;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mrow></math></div>
+<p>模型得到历史观测 <i>O</i>、被污染的动作块和当前噪声等级。目标是自己刚加进去的噪声，因此每次重新抽噪声都能构成一道有标准答案的训练题。部署时没有干净答案，只能借助学到的噪声预测和采样器反推。</p>
+<div data-equation="estimate"><div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mover><mi>A</mi><mo>&#x0005E;</mo></mover><mn>0</mn></msup><mo>&#x0003D;</mo><mfrac><mrow><msup><mi>A</mi><mi>k</mi></msup><mo>&#x02212;</mo><msqrt><mrow><mn>1</mn><mo>&#x02212;</mo><msub><mover><mrow><mi>&#x003B1;</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>k</mi></msub></mrow></msqrt><mspace width="0.167em" /><msub><mi>&#x003F5;</mi><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><mi>O</mi><mo>&#x0002C;</mo><msup><mi>A</mi><mi>k</mi></msup><mo>&#x0002C;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><msqrt><mrow><msub><mover><mrow><mi>&#x003B1;</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>k</mi></msub></mrow></msqrt></mrow></mfrac></mrow></math></div></div>
+<p>看一个坐标。若 ᾱ<sub>k</sub> = 0.64，当前值是 0.68，网络猜噪声为 0.20，干净值估计就是 (0.68 − 0.6 × 0.20) / 0.8 = 0.70。这个公式只展示一轮中如何估计干净信号。采样器还要按下一噪声等级继续更新，不能直接把估计值发给电机。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2303.04137v5#page=5">Cheng Chi et al. · 图 5 ↗</a>　Push-T 和 Square 两项任务的相对性能变化，左图改变动作执行步数，右图改变控制延迟。<figcaption>读图提示　左图改变执行长度，右图改变观测到执行的延迟。纵轴是相对各任务峰值的差值，零表示达到该任务最佳表现。</figcaption></figure>
+<p>作者观察到多数受测任务在执行约 8 步时表现较好。位置控制在这组仿真延迟测试中可容忍至约 4 步。这个结果无法直接换算到另一台机械臂，因为动作频率、任务和低层控制器都可能改变。<a href="https://arxiv.org/pdf/2303.04137v5#page=8">第 8 页</a></p>
+</section>
+<section class="leaf">
+<h3>实验拆读 · 最高分和稳定表现是两回事</h3>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2303.04137v5#page=7">Cheng Chi et al. · 表 2 ↗</a>　视觉输入的仿真实验，比较 LSTM-GMM、IBC 和两种扩散策略在六项任务及不同示范数据集下的结果。<figcaption>读图提示　对照 Transport 的 mh 列。斜杠左侧取最佳检查点，右侧取最后十个检查点的平均。ph 是熟练操作员数据，mh 是多位操作员数据。</figcaption></figure>
+<p>同一个视觉 Transport 多人示范设置中，卷积版是 0.89 / 0.69，Transformer 版是 0.73 / 0.50，LSTM‑GMM 是 0.44 / 0.24。表注的通用设置是 3 个训练种子、50 种初始条件。但 § 5.2 脚注更正，RoboMimic 因评估代码问题实际只有 22 种。仿真 Push‑T 的 0.91 / 0.84 还是目标区域覆盖率，不能读成成功率。卷积版两个口径相差 20 个百分点。如果只能在真机上评一次，事后挑出的最佳检查点可能过于乐观。</p>
+<h3>换到真机，评测的终点也变了</h3>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2303.04137v5#page=9">Cheng Chi et al. · 表 6 ↗</a>　真机 Push-T 的设备与目标示意，以及人类示范、IBC、LSTM-GMM 和扩散策略的末态 IoU、成功率和时长。<figcaption>读图提示　左上是仅供评估的俯视相机。右上两支箭头分别是推至目标区、末端移到结束区。下表最后一列是端到端训练的 CNN 版。</figcaption></figure>
+<p>训练用 136 条示范。每个方法用同一组初始条件测试 20 回合。取最终帧的交并比 IoU，即积木和目标区域交集面积除以并集面积。超过人类示范中最小的终态 IoU 才算成功。端到端 CNN 版成功率 95%（19/20），平均 IoU 0.80，平均耗时 22.9 秒。LSTM‑GMM 的位置控制版成功率 20%。<a href="https://arxiv.org/pdf/2303.04137v5#page=9">§ 6.1</a> · <a href="https://arxiv.org/pdf/2303.04137v5#page=17">附录 C.1</a></p>
+<p class="judgment"><b>判断</b> 单独的扰动演示说明机器人有机会重新绕路，不能把 95% 读成“受扰动恢复率”。训练预算、视觉编码器、动作空间也都可能改变结论。</p>
+</section>
+<section class="leaf">
+<h2 id="pi" data-short="π₀ 与流匹配">π₀ 怎样把一句话变成连续动作</h2>
+<p>同样是桌上的杯子，“把杯子放进收纳箱”和“把垃圾扔掉”要求先分辨物体类别，再选目标，最后还要决定关节在下一秒怎么动。图像和语言提供任务线索，机器人的本体状态告诉模型手目前在哪里。π₀ 把这些信息一起用于生成动作块。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2410.24164v4#page=4">Physical Intelligence · 图 3 ↗</a>　π₀ 的预训练数据、视觉语言模型与动作专家，展示图像、指令、机器人状态和加噪动作如何进入模型。<figcaption>读图提示　从左到右读。预训练数据混合进入模型，视觉和语言由较大的骨干处理，机器人状态和动作使用另一组权重。最右侧展示不同本体的部署。</figcaption></figure>
+<h3>一个 Transformer，两套权重，三个可见范围</h3>
+<p>模型用 PaliGemma 初始化视觉语言骨干，另加约 3 亿参数的动作专家，合计约 33 亿参数。这里的专家按输入类型分工。动作 token 可以直接表示带噪的连续向量，不需要先给每个关节编一个词表编号。<a href="https://arxiv.org/pdf/2410.24164v4#page=5">§ IV</a> · <a href="https://arxiv.org/pdf/2410.24164v4#page=15">附录 B</a></p>
+<div class="scroll-table"><table><thead><tr><th>输入块</th><th>能读取的内容</th><th>一次采样内</th></tr></thead><tbody>
+<tr><td>相机与语言</td><td>本块全部视觉与文本位置</td><td>缓存键和值</td></tr>
+<tr><td>机器人状态</td><td>图文与当前关节状态</td><td>同样可缓存</td></tr>
+<tr><td>带噪动作</td><td>前两块及整段动作，块内双向可见</td><td>逐轮更新</td></tr>
+</tbody></table></div>
+<p>图文和状态不读取后面不断变化的动作，因而可以复用计算。动作块内部允许前后位置互看，模型能协调伸手、合拢、抬起的关系。这里能看到的是待生成的整串变量，部署时仍然看不到未来的真实相机帧。</p>
+</section>
+<section class="leaf">
+<h3>流匹配学的“速度”是哪一种速度</h3>
+<p>给定一段专家动作 <i>A</i> 和等形状的高斯噪声 ε，用一个从 0 变到 1 的插值变量 τ 把它们连起来。τ 是生成过程的进度。机器人此刻可以完全静止。</p>
+<div data-equation="path"><div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>A</mi><mi>&#x003C4;</mi></msup><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>&#x003C4;</mi><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><mi>&#x003F5;</mi><mo>&#x0002B;</mo><mi>&#x003C4;</mi><mi>A</mi><mo>&#x0002C;</mo><mspace width="2em" /><mfrac><mrow><mi>d</mi><msup><mi>A</mi><mi>&#x003C4;</mi></msup></mrow><mrow><mi>d</mi><mi>&#x003C4;</mi></mrow></mfrac><mo>&#x0003D;</mo><mi>A</mi><mo>&#x02212;</mo><mi>&#x003F5;</mi></mrow></math></div></div>
+<p>对 τ 求导得到目标方向 <i>A</i> − ε。训练时模型知道当前混合点和观测，试着预测这个方向。下面按<a href="https://arxiv.org/pdf/2410.24164v4#page=5">第 5 页的实际采样式</a>展开，把时间条件 τ 显式写出。论文用偏向低 τ 的采样分布，让模型更多练习噪声重的情况。<a href="https://arxiv.org/pdf/2410.24164v4#page=16">图 14</a></p>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02112;</mi><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">M</mi></mrow></msub><mo>&#x0003D;</mo><msub><mi>&#x1D53C;</mi><mrow><mi>o</mi><mo>&#x0002C;</mo><mi>A</mi><mo>&#x0002C;</mo><mi>&#x003F5;</mi><mo>&#x0002C;</mo><mi>&#x003C4;</mi></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mo fence="false" stretchy="false">&#x02016;</mo><msub><mi>v</mi><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>&#x003C4;</mi></msup><mo>&#x0002C;</mo><mi>o</mi><mo>&#x0002C;</mo><mi>&#x003C4;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mo stretchy="false">&#x00028;</mo><mi>A</mi><mo>&#x02212;</mo><mi>&#x003F5;</mi><mo stretchy="false">&#x00029;</mo><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mrow></math></div>
+<p>推理从噪声出发，用欧拉法反复沿预测的速度场前进一步。论文取 10 步，δ = 0.1。假设某个训练样本 ε = −1、目标 <i>A</i> = 0.6，那么 τ = 0.25 处的混合值为 −0.6，目标速度为 1.6。这是已知两端时的训练答案。实际模型只看到中间点和条件，学到的是条件下的平均方向，生成轨迹未必是一条直线。</p>
+<div class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>A</mi><mrow><mi>&#x003C4;</mi><mo>&#x0002B;</mo><mi>&#x003B4;</mi></mrow></msup><mo>&#x0003D;</mo><msup><mi>A</mi><mi>&#x003C4;</mi></msup><mo>&#x0002B;</mo><mi>&#x003B4;</mi><mspace width="0.167em" /><msub><mi>v</mi><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>&#x003C4;</mi></msup><mo>&#x0002C;</mo><mi>o</mi><mo>&#x0002C;</mo><mi>&#x003C4;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>A</mi><mn>0</mn></msup><mo>&#x0003D;</mo><mi>&#x003F5;</mi></mrow></math></div>
+<h3>一次生成 50 步，多久用一次新图像</h3>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2410.24164v4#page=16">Physical Intelligence · 表 I ↗</a>　在 RTX 4090 上测得的各部分推理用时，包含图像编码、观测前向、十次动作前向与网络延迟。<figcaption>读图提示　三路相机、RTX 4090。图像 14 ms，观测前向 32 ms，十次动作前向合计 27 ms。机载共 73 ms，外接计算加网络后 86 ms。</figcaption></figure>
+<p>原文附录 D 记录，UR5e 和 Franka 用 20 Hz，每次先执行 16 步，即约 0.8 秒。其他 50 Hz 机器人先执行 25 步，即约 0.5 秒。作者早期尝试时间集成后效果下降，最终采用片段内开环执行。即使把动作专家算得更快，若控制器仍然等 25 步才重算，观察更新间隔也不会自动缩短。</p>
+</section>
+<section class="leaf">
+<h3>先分清预训练、后训练和评估</h3>
+<p><strong>预训练。</strong>论文自采数据有 7 种机器人配置、68 类任务，共 9.03 亿时间步，其中 1.06 亿来自单臂、7.97 亿来自双臂。开源数据占混合权重 9.1%。图 4 与 § V‑A 说明采用 OXE Magic Soup 子集，并列出 Bridge v2、DROID 等。这里依照数据章节，不把概述里的 “entire OXE” 理解成全部样本等权使用。<a href="https://arxiv.org/pdf/2410.24164v4#page=4">§ III</a> · <a href="https://arxiv.org/pdf/2410.24164v4#page=5">图 4</a> · <a href="https://arxiv.org/pdf/2410.24164v4#page=6">第 6 页</a></p>
+<p>动作和状态对齐到最多 18 维，较小本体补零。采样按任务和机器人组合的样本量 <i>n</i><sup>0.43</sup> 加权，削弱大数据集的支配。补零能统一张量尺寸，但同一维度在不同机器人上未必具有相同的物理含义。</p>
+<p><strong>后训练。</strong>选用更流畅、策略较一致的高质量轨迹，让通用模型专门练习下游任务。图 7 则故意把这一步拿掉，问基座在预训练已覆盖的任务上直接执行得怎样。</p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2410.24164v4#page=8">Physical Intelligence · 图 7 ↗</a>　五项任务的直接评测，比较 π₀ 不同训练步数、小模型及 OpenVLA 和 Octo 等基线的任务进度。<figcaption>读图提示　每个方法每项任务 10 回合，纵轴为平均任务进度。以收桌为例，部分物品正确归位也能得分。深蓝是 70 万步，空心是 16 万步。</figcaption></figure>
+<p>按柱形近似读数，困难收桌从约 0.50 到约 0.88。它衡量的是归位进度，不能说“88% 的回合全部成功”。OpenVLA 训练 16 万步、Octo 32 万步，所谓 parity 只约束更新步数，计算量仍可能有差异。π₀-small 还同时改了规模、网络结构和预训练方式，单凭这一组对照也无法隔离 VLM 初始化的净贡献。<a href="https://arxiv.org/pdf/2410.24164v4#page=7">§ VI‑A</a> · <a href="https://arxiv.org/pdf/2410.24164v4#page=16">附录 C</a></p>
+</section>
+<section class="leaf">
+<h2 id="compare" data-short="同场对比">哪组实验真正比较了三种方法</h2>
+<p>最有价值的对照藏在 π₀ 图 11。它把 ACT、Diffusion Policy（DP）和 π₀ 放到同一个评测框架里。先找都画了黄、红、蓝三条线的子图，再看纵轴。图表按任务进度评分，每个任务条件平均 10 次试验。<a href="https://arxiv.org/pdf/2410.24164v4#page=9">微调设计</a></p>
+<figure><a target="_blank" rel="noreferrer" href="https://arxiv.org/pdf/2410.24164v4#page=10">Physical Intelligence · 图 11 ↗</a>　五项任务和平均得分随微调数据量的变化，蓝色实线表示预训练后的 π₀，虚线表示从头训练的 π₀。<figcaption>读图提示　先看下排中间的叠碗，再看右下把保鲜盒放进微波炉。蓝实线是预训练 π₀，蓝虚线是未经过同一机器人预训练的版本。黄色 ACT 只出现在两张子图中。</figcaption></figure>
+<h3>只摘同图、同任务、同预算的点</h3>
+<div class="scroll-table"><table><thead><tr><th>目标任务数据</th><th>ACT</th><th>DP</th><th>π₀</th><th>π₀ scratch</th></tr></thead><tbody>
+<tr><td>叠碗 · 1 小时</td><td>≈0.30</td><td>≈0.14</td><td>≈0.90</td><td>≈0.73</td></tr>
+<tr><td>叠碗 · 10 小时</td><td>≈0.90</td><td>≈0.60</td><td>≈1.00</td><td>≈0.93</td></tr>
+<tr><td>微波炉 · 5 小时</td><td>≈0.62</td><td>≈0.62</td><td>≈0.58</td><td>≈0.75</td></tr>
+</tbody></table></div>
+<p class="caption">图 11 目测近似值，仅用来辨别趋势。平均进度取值为 0～1，不是作者发布的逐点精确数表。图中没有误差条，不据此宣称小差异显著。</p>
+<p>叠碗和预训练动作相似。只有一小时下游数据时，预训练的优势明显。十小时后 ACT 已接近预训练曲线。微波炉这个新装置上，五小时处的蓝实线甚至低于几条基线。数据增加后曲线未必单调，也不宜仅凭这一个点断言负迁移。</p>
+</section>
+<section class="leaf">
+<h3>如果只能记住一张表</h3>
+<div class="scroll-table"><table class="compare"><thead><tr><th>设计选择</th><th>ACT</th><th>Diffusion Policy</th><th>π₀</th></tr></thead><tbody>
+<tr><td>目标</td><td>精细双臂示范</td><td>连贯地表达多种动作</td><td>共享语义与跨本体操作</td></tr>
+<tr><td>条件</td><td>多视角图像、关节、风格变量</td><td>近几帧视觉或状态</td><td>图像、语言、本体状态</td></tr>
+<tr><td>训练信号</td><td>动作重建与 KL 正则</td><td>预测动作中的噪声</td><td>拟合带噪动作的速度场</td></tr>
+<tr><td>生成</td><td>固定 z，并行给出目标</td><td>从随机噪声迭代去噪</td><td>从随机噪声积分</td></tr>
+<tr><td>纠偏</td><td>每步重算，融合重叠预测</td><td>先执行前缀，再滚动推理</td><td>按机器人执行 16 或 25 步后重算</td></tr>
+<tr><td>应优先消融</td><td>块长、融合权重、示范多样性</td><td>采样步数、执行长度、动作空间</td><td>数据配比、预训练与执行节奏</td></tr>
+</tbody></table></div>
+<h3>从这张对照表不能推出什么</h3>
+<p>图 11 给 ACT 和 DP 的是目标任务示范，π₀ 还带着上游知识。蓝色虚线用于检验机器人预训练的增益，不能简单当成没有任何先验的随机网络。OpenVLA 和 Octo 也只在部分数据量上评估。这个实验可以帮你决定拿到一小时示范后先试哪个系统，却没有控制到只剩“流匹配与扩散”一个变量。</p>
+<p>若要比较生成机制，我会固定视觉编码器、条件输入、动作表示、示范划分和预测长度，用同一个执行器，分别测相同网络调用次数和相同墙钟延迟。只匹配次数，单次网络开销可能不同。只匹配延迟，两边可用的迭代次数又不同。两组结果一起看才有解释力。</p>
+<div class="note"><b>回到开头的电池槽</b> ACT 有机会在下一次查询就看到位移，但旧预测仍会影响输出。滚动执行策略在前缀结束前通常不会根据新图像改写计划。模型算得快、观测更新快、误差消除快，分别需要计时验证。</div>
+</section>
+<section class="leaf">
+<h2 id="later" data-short="后续研究">后来的人分别改了哪一环</h2>
+<p>ACT 与 Diffusion Policy 是 2023 年前后的两项并行探索。π₀ 把连续动作生成放进大规模视觉语言模型。从这里再往下读，按技术问题找论文，比按发布日期排队更容易看出选择之间的关系。</p>
+<h3>动作一定要逐轮生成吗</h3>
+<p><a href="https://arxiv.org/pdf/2502.19645v2#page=1">OpenVLA‑OFT</a> 将并行解码、动作分块、连续表示和 L1 回归组合起来。它提醒我们，VLA 是输入与任务范围的选择，动作头仍可选择直接回归。<a href="https://arxiv.org/pdf/2501.09747v1#page=1">FAST</a> 则沿时间做离散余弦变换，压缩动作序列再分词。一个减少串行解码依赖，一个减少需要表达的符号，两者要分别计量。</p>
+<h3>语言规划与动作精度如何分工</h3>
+<p><a href="https://arxiv.org/pdf/2504.16054v1#page=1">π₀.₅</a> 把机器人轨迹、语义子任务和网络数据等放到共同训练中，关注陌生环境中的任务泛化。要检验语言起了什么作用，可以分别给整句任务和正确的逐步子指令。若后者提升大，瓶颈可能在下一步做什么。若都在插入瞬间失败，优先检查控制和感知。</p>
+<h3>下一块来不及怎么办</h3>
+<p><a href="https://arxiv.org/pdf/2506.07339v2#page=1">Real-Time Chunking</a> 在执行旧块的同时生成下一块。推理完成前必定发出的动作先固定，把剩余动作当成一个受约束的补全问题。这样做针对的是块边界不连续，仍需检查扰动后多久能真正改变走法。</p>
+<h3>接回论文库</h3>
+<ul>
+<li><button data-paper="2612.29037v1">DirectAct</button>　动作专家能否保留，直接预测整段动作？先看训练目标变了多少，再比较延迟。</li>
+<li><button data-paper="2612.37657v1">PipeKV</button>　生成多步时，哪些条件计算能够提前开始？把它与 π₀ 表 I 的时间拆分对照。</li>
+<li><button data-paper="2612.24268v1">WMH</button>　让模型自己决定何时停止执行旧块，怎样排除“只是调用次数变多”的解释？本期 WAM 周报继续讨论。</li>
+</ul>
+<p class="caption">上面四篇延伸论文链接到各自的 arXiv 版本。三篇近期工作来自公开日报，作为研究线索，未独立复现实验。</p>
+</section>
+<section class="leaf">
+<h2 id="practice" data-short="知识检查">用原图和公式检验你的判断</h2>
+<div data-recall></div>
+</section>
+<section class="leaf">
+<h2 id="lab" data-short="复习与原文">复习与原文</h2>
+<h3>读完后，试着回答三个问题</h3>
+<div class="quiz"><details><summary>预测 100 步的策略能比预测 16 步的策略更早纠偏吗？</summary><p>可以。ACT 开启时间集成时每步都查询。另一个策略即使只预测 16 步，也可能先执行 8 步。还需比较实际时延和旧预测权重。</p></details>
+<details><summary>为什么 0.91、95% 和 0.80 可以同时描述 Push‑T？</summary><p>0.91 是仿真视觉 CNN 版最佳检查点的覆盖率。95% 是真机端到端 CNN 版的成功比例，0.80 是这组真机试验的平均终态 IoU。</p></details>
+<details><summary>π₀ 能做得更好，是否已经证明流匹配优于扩散？</summary><p>没有。任务数据、上游预训练、骨干、采样方式与执行预算同时变化。图 11 比较的是完整方法，无法单独识别流匹配的收益。</p></details></div>
+<h3>原文与版本</h3>
+<p class="refs"><a href="https://arxiv.org/pdf/2304.13705v1#page=1">Zhao 等 · ACT · 2304.13705v1</a>　<a href="https://arxiv.org/pdf/2303.04137v5#page=1">Chi 等 · Diffusion Policy · 2303.04137v5</a>　<a href="https://arxiv.org/pdf/2410.24164v4#page=1">Physical Intelligence · π₀ · 2410.24164v4</a></p>
+<p class="caption">正文按上述 PDF 版本核对，页码指 PDF 文件页。原图表请点击对应链接查看。公式统一了变量名，示例数字由本导读补充。2024 指 π₀ 首次发布年份，本文使用其后修订的 v4。</p>
+</section>
