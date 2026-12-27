@@ -9,19 +9,19 @@ import re
 from scripts import plate_layout as layout
 from scripts.plates import REPORT
 
-RULE = 3
+RULE = 4
 HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
     "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
     "real": r"real franka|real[- ]?(world|robot|system|hardware)|sim.to.real|physical robot|on hardware|真机|实机|现实|真实",
-    "transfer": r"generaliz|zero.shot|unseen|cross.embod|out.of.distribution|泛化|未见|跨本体",
+    "transfer": r"generaliz|zero.shot|unseen|cross.source|cross.embod|out.of.distribution|泛化|未见|跨本体",
     "speed": r"inference cost|latency|wall.clock|inference time|throughput|efficien|speedup|耗时|延迟|加速|推理时间|吞吐",
-    "qualitative": r"qualitative|sample (generations|predictions)|example rollouts|可视化|定性",
+    "qualitative": r"qualitative|sample (generations|predictions)|example rollouts|time proceeds|failure cases|rollout examples|trajectory visuali[sz]ation|generated sequences|prediction examples|可视化|定性",
     "task": r"at a glance|illustrated tasks|task (example|setup|suite|scene)|tasks on|episode \(top|example scenes|stowing task|场景|任务示例",
     "dataset": r"dataset|data collection|benchmark suite|数据集|采集",
     "analysis": r"effect of|sensitivity|correlation|analysis of|scaling (law|curve)|影响|相关性",
 }
-METHOD = r"method[.:]|architecture|framework|pipeline|workflow|system diagram|data flow|training procedure"
+METHOD = r"method[.:]|architecture|framework|pipeline|workflow|system diagram|data flow|training procedure|problem and remedy|proposed (?:approach|method)|training and inference"
 FLOW = r"input|output|encod|decod|stream|branch|module|token|backbone|condition|expert|predict|compress|supervis|frozen|latent|attention|embedding|learned|project|inference|denois|process|policy|generator|network"
 RESULT = r"results?|quantitative|comparison|compar(?:ing|ed)|success|baseline|evaluat|accuracy|performance|benchmark|rollouts?|score|experiments?|control|planning|%|libero|robotwin"
 SETUP = r"related approaches|comparison of test.time adaptation strategies|tool(s)? available|hyper.?param|statistics|training (data|config|settings)|implementation detail|dataset (composition|comparison)|benchmark setup|related work|specifications|notation|conceptual comparison|comparison of .*datasets"
@@ -193,7 +193,16 @@ def rank(candidates, md, edition, title="", html=None):
                 continue
             if (
                 score < 1.5
-                or (c.page > 14 and not match("result") and "main " not in lead)
+                or (
+                    c.page > 14
+                    and not (
+                        category == "ablation"
+                        and re.search(RESULT, lead)
+                        and c.page <= 17
+                    )
+                    and not match("result")
+                    and "main " not in lead
+                )
                 or (
                     category in ("real", "speed", "transfer")
                     and not re.search(
@@ -230,10 +239,15 @@ def rank(candidates, md, edition, title="", html=None):
                 - 0.18 * c.page
                 + 4 * (survey and category == "dataset")
             )
+            if category == "qualitative" and not structural and not overview:
+                score -= 12
             if re.search(KINDS["task"], text) and not structural:
                 category = "task"
             if re.search(r"input|predict|encoder|backbone", lead) and flow >= 4:
                 score += 4
+            # An appendix often magnifies one submodule rather than the full method.
+            if c.page > 12 and not match("idea"):
+                score -= 14
             if c.page >= 9:
                 score -= 6
             if category in (
@@ -250,7 +264,14 @@ def rank(candidates, md, edition, title="", html=None):
             if (
                 score >= 4
                 and category != "task"
-                and (overview or structural or flow >= 3 or match("method") or survey)
+                and (
+                    overview
+                    or structural
+                    or (
+                        category != "qualitative"
+                        and (flow >= 3 or match("method") or survey)
+                    )
+                )
             ):
                 category = (
                     "dataset" if survey and category == "dataset" else "architecture"
@@ -360,7 +381,17 @@ def rank(candidates, md, edition, title="", html=None):
     take(
         sorted(
             extra,
-            key=lambda x: (x[2]["role"] != "task", x[2]["role"] != "method", -x[0]),
+            key=lambda x: (
+                not (
+                    x[2]["kind"] == "qualitative"
+                    and re.search(
+                        r"world|video|generat|predict|trajectory|motion", title, re.I
+                    )
+                ),
+                x[2]["role"] != "task",
+                x[2]["role"] != "method",
+                -x[0],
+            ),
         )
     )
     return [(c, v) for _, c, v in chosen]
