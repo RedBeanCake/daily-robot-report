@@ -9,7 +9,7 @@ import re
 from scripts import plate_layout as layout
 from scripts.plates import REPORT
 
-RULE = 4
+RULE = 5
 HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
     "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
@@ -136,7 +136,24 @@ def rank(candidates, md, edition, title="", html=None):
         mentions = bool(context)
         match = lambda role: refs.get((role, numeric(c.code)), {})
         if table:
+            # Isolate the subject before joining small caps. "TABLE I VGGT" must
+            # not become "TABLE IV..." or swallow a short first word.
+            stripped = layout.LABEL.sub("", c.box.text, count=1)
+            if re.match(r"^TABLE [IVX]+ ", c.box.text):
+                subject = re.split(r"\. +|: ", clean(stripped))[0][:125]
+            if re.search(
+                r"acceptance rule|task completion criteria|experiment configuration|configuration of|history cost to train",
+                subject,
+            ):
+                continue
             category = kind(subject)
+            if "versus closed-loop" in subject:
+                category = "main"
+            if re.search(
+                r"design analysis|controlled diagnostics|conditional refinement|factorial|component ablation|one-step predictions",
+                subject,
+            ):
+                category = "ablation"
             if re.search(
                 r"protocols? in |embodiment spectrum|setup details|parameter counts",
                 lead,
@@ -189,6 +206,15 @@ def rank(candidates, md, edition, title="", html=None):
                 r"compar|baseline|without", text
             ):
                 score += 5
+            if category == "ablation" and re.search(
+                "ablat|factorial|design analysis|conditional refinement", subject
+            ):
+                score += 6
+            if re.search(
+                r"versus closed-loop rollouts|closed-loop tracking|psnr|ssim|consistency metrics|physical turns|learning (?:individual|across)|parse|pose error",
+                subject,
+            ):
+                score += 6
             if category == "main" and len(subject) < 9 and not match("result"):
                 continue
             if (
@@ -217,6 +243,22 @@ def rank(candidates, md, edition, title="", html=None):
             flow = len(set(re.findall(FLOW, text)))
             overview = bool(re.search("overview|at a glance|design space", lead))
             structural = bool(re.search(METHOD, lead))
+            if (
+                re.search(
+                    r"parses .{1,55}routes|principle of|\blearns? .{1,65}(?:physics|dynamics|function|state|predict)",
+                    text[:210],
+                )
+                and c.page <= 6
+            ):
+                structural = True
+            if survey and re.search(
+                r"dataset (?:consists|contains)|dataset overview|generation pipeline",
+                lead,
+            ):
+                structural = True
+                category = "dataset"
+            if re.search(r"architectures? of .{0,25}baselines", lead):
+                continue
             score = (
                 10 * structural
                 + 5
@@ -358,6 +400,10 @@ def rank(candidates, md, edition, title="", html=None):
     if (
         len(primary) > 1
         and len(tabs) < 5
+        and not (
+            any(x[2]["kind"] == "ablation" for x in tabs)
+            and any(x[2]["kind"] == "real" for x in tabs)
+        )
         and primary[0][2]["n"] != primary[1][2]["n"]
         and primary[1][0] > 5
     ):
@@ -365,7 +411,12 @@ def rank(candidates, md, edition, title="", html=None):
     # Secondary outcomes must add a different role.
     for x in sorted(
         tabs,
-        key=lambda x: (x[1].page > 14, x[2]["kind"] not in ("ablation", "real"), -x[0]),
+        key=lambda x: (
+            x[1].page > 14,
+            x[2]["kind"] != "ablation",
+            x[2]["kind"] != "real",
+            -x[0],
+        ),
     ):
         if sum(t[1].code.startswith("tab") for t in chosen) >= 3:
             break
@@ -458,6 +509,28 @@ def locate(c, pgm):
         ]
         _, end = layout.bounds(replace(c, blocks=temporary))
     b = c.box
+    # A multi-line group label can look like prose. Only extend if an adjacent
+    # numeric column spans its rows. Stop again at the next genuine boundary.
+    if c.code.startswith("tab") and b.bottom < end < b.bottom + 110:
+        groups = [
+            x
+            for x in c.blocks
+            if x.y == end
+            and x.x >= c.left
+            and x.right <= c.right
+            and re.match(r"^[A-Z]\. ", x.text)
+            and not layout.LABEL.match(x.text)
+        ]
+        if groups and any(
+            x.x >= groups[0].right
+            and x.right <= c.right
+            and end < x.y < groups[0].bottom
+            and len(re.findall(r"\d+\.\d+", x.text)) >= 2
+            for x in c.blocks
+        ):
+            _, end = layout.bounds(
+                replace(c, blocks=[x for x in c.blocks if x not in groups])
+            )
 
     def frame(top, bottom):
         if top < 26 or bottom > len(ink) - 22 or bottom - top > 0.69 * c.height:
@@ -533,7 +606,9 @@ def locate(c, pgm):
             if any(not any(ink[i : i + 16]) for i in range(lo, hi - 15)):
                 break
             after = ink[far - 7 : far - 1] if up else ink[far + 2 : far + 8]
-            if not any(after) or far == same[-1]:
+            if far == same[-1] or (
+                not any(after) and (up or not b.bottom < far < b.bottom + 65)
+            ):
                 x1, x2 = bars[edge]
                 if (
                     x2 - x1 < 1.45 * (c.right - c.left)
@@ -584,6 +659,19 @@ def locate(c, pgm):
     if len(candidates) != 1:
         return None
     top, bottom = candidates[0]
+    if (
+        b.bottom < bottom
+        and bottom - b.bottom < 65
+        and not any(
+            x.x >= c.left
+            and x.right <= c.right
+            and x.y > b.bottom
+            and x.y < bottom
+            and re.search(r"\d|✓|×", x.text)
+            for x in c.blocks
+        )
+    ):
+        return None
     for x in c.blocks:
         if x.x < c.left or x.right > c.right or x == b:
             continue
