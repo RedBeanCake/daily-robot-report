@@ -25,6 +25,8 @@ with sync_playwright() as pw:
         )
         p.goto(base + "?date=2026-12-16&paper=2612.24268v1")
         fig = p.locator('figure[data-code="fig2"] img')
+        assert fig.get_attribute("src") is None
+        p.locator('figure[data-code="fig2"] .inline-source').click()
         assert fig.evaluate("async e=>{await e.decode();return e.naturalWidth}") > 600
         p.locator(".plate-mode").select_option("text")
         p.goto(base + "?date=2026-12-25&paper=2612.41454v1")
@@ -34,7 +36,7 @@ with sync_playwright() as pw:
         p.locator(".source-tools input").set_input_files(
             Path(folder) / "2612.41454v1.pdf"
         )
-        p.get_by_text("已从原文载入", exact=False).wait_for()
+        p.locator(".source-tools [role=status]").filter(has_text="已从原文载入").wait_for()
         assert p.locator("figure.plate img").count() == 3
         p.locator("figure.plate img").first.click()
         p.locator("dialog.plate-dialog img").wait_for()

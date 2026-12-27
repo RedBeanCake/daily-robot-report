@@ -162,7 +162,8 @@ async function plateRecord(report){
 """ + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
-    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n      attachResults(info,p,n).catch(()=>{});\n"+js[end:]
+    results='' if production else "      attachResults(info,p,n).catch(()=>{});\n"
+    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n"+results+js[end:]
 
 
 def vendor_files(target):
