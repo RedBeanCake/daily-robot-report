@@ -661,3 +661,14 @@ dialog.plate-dialog[open]{display:flex;flex-direction:column;width:min(97vw,1600
  .plate .plate-top b{padding:2px 5px}
  .plate .plate-top a{font-size:12px}
 }
+.source-tools{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.report .source-tools button{background:transparent;color:var(--accent);padding:7px 4px;font-size:13px;font-weight:600}
+.source-tools .plate-note{margin:0;font-variant-numeric:tabular-nums}
+.source-tools input[hidden]{display:none}
+.plate .plate-bottom small{margin-right:auto}
+.source-tools[hidden]{display:none}
+.report .source-tools button.read-source{background:#275c9a;color:white;padding:7px 12px;border-radius:8px}
+.source-tools button:disabled{opacity:.65}
+.source-tools .plate-note{flex-basis:100%}
+.source-tools [role=status]:empty{display:none}
+.source-space{background:var(--line);opacity:.45;max-height:65dvh;margin:6px 0;border-radius:6px}
