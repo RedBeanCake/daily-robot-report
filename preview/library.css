@@ -630,3 +630,34 @@ header{gap:18px;padding-inline:20px}
   #contents button,#contents>a{min-height:38px;display:inline-flex;align-items:center}
   #contents a:focus-visible{outline-offset:-2px}
 }
+
+.plate[hidden]{display:none!important}
+.report .plate-toggle{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid var(--line);border-radius:16px;color:var(--accent);margin:6px 0}
+.plate-note{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:4px}
+.plate .plate-image,.plate .plate-image:hover{background:white;opacity:1;filter:none}
+.plate img,.plate-dialog img{background:#fff;filter:none!important;opacity:1!important;mix-blend-mode:normal;color-scheme:light}
+.plate .plate-image img{max-height:65dvh;object-fit:contain}
+.plate .plate-bottom{display:flex;align-items:baseline;gap:4px}
+.plate .plate-bottom details{padding:0;background:none!important;border:none;margin:0}
+.plate .plate-bottom details[open]{flex-basis:100%}
+.plate .plate-bottom details div{margin-top:8px}
+.plate .plate-bottom button,.plate .plate-top a{padding:4px 0;margin:0}
+.plate-top strong{font-size:14px;min-width:84px}
+.plate-link{border-left:2px solid var(--line);padding-left:10px}
+dialog.plate-dialog[open]{display:flex;flex-direction:column;width:min(97vw,1600px);height:94dvh;overflow:hidden}
+.plate-dialog .plate-top{padding:8px;gap:5px;flex:none;background:#f7faff}
+.plate-dialog button{min-height:38px;min-width:38px;font-weight:600;padding:6px 9px;color:#18466e;background:#e4edfa}
+.plate-dialog button:disabled{color:#778ca4}
+.plate-dialog .plate-panel{flex:1;min-height:0;max-height:none;touch-action:none;user-select:none;overflow:auto;overscroll-behavior:contain}
+.plate-stage{display:flex;min-width:100%;min-height:100%;width:max-content}
+.plate-dialog .plate-stage img{max-height:none;max-width:none;margin:auto;flex:none;cursor:zoom-in}
+.plate-dialog .is-big img{cursor:grab}
+.plate-dialog .is-big img:active{cursor:grabbing}
+@media(max-width:560px){
+ .plate-dialog .plate-top strong{flex-basis:100%;text-align:center}
+ .plate-dialog .plate-top{justify-content:center}
+ .plate .plate-top strong{min-width:74px;font-size:13px}
+ .plate .plate-top{gap:5px}
+ .plate .plate-top b{padding:2px 5px}
+ .plate .plate-top a{font-size:12px}
+}
