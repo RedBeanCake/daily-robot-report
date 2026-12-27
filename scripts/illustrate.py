@@ -14,7 +14,7 @@ HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
     "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
     "real": r"real franka|real[- ]?(world|robot|system|hardware)|sim.to.real|physical robot|on hardware|真机|实机|现实|真实",
-    "transfer": r"generaliz|zero.shot|unseen|cross.source|cross.embod|out.of.distribution|泛化|未见|跨本体",
+    "transfer": r"generaliz|zero.shot|unseen|cross.embod|out.of.distribution|泛化|未见|跨本体",
     "speed": r"inference cost|latency|wall.clock|inference time|throughput|efficien|speedup|耗时|延迟|加速|推理时间|吞吐",
     "qualitative": r"qualitative|sample (generations|predictions)|example rollouts|time proceeds|failure cases|rollout examples|trajectory visuali[sz]ation|generated sequences|prediction examples|可视化|定性",
     "task": r"at a glance|illustrated tasks|task (example|setup|suite|scene)|tasks on|episode \(top|example scenes|stowing task|场景|任务示例",
@@ -364,7 +364,8 @@ def rank(candidates, md, edition, title="", html=None):
         chosen.append(primary[1])
     # Secondary outcomes must add a different role.
     for x in sorted(
-        tabs, key=lambda x: (x[2]["kind"] not in ("ablation", "real"), -x[0])
+        tabs,
+        key=lambda x: (x[1].page > 14, x[2]["kind"] not in ("ablation", "real"), -x[0]),
     ):
         if sum(t[1].code.startswith("tab") for t in chosen) >= 3:
             break
