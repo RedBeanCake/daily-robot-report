@@ -52,3 +52,16 @@ class TestSourceMap(TestCase):
         self.assertNotIn("Example", str(record))
         self.assertNotIn("images", str(record))
         self.assertNotIn("caption", str(record))
+
+    def test_no_header_only_table(self):
+        from scripts.illustrate import locate
+
+        label = Block(60, 100, 540, 130, "Table 1. Performance by method")
+        columns = [Block(x, 190, x + 38, 300, "0.15 0.25 0.76", 3) for x in (200, 300)]
+        c = Caption(1, "tab1", label, 40, 560, 600, 800, [label] + columns)
+        raw = bytearray(b"\xff" * (1200 * 1600))
+        for y in [137, 184]:
+            raw[y * 2400 + 120 : y * 2400 + 1080] = bytes(960)
+        for y in range(144, 184, 8):
+            raw[y * 2400 + 300 : y * 2400 + 340] = bytes(40)
+        self.assertIsNone(locate(c, b"P5\n1200 1600\n255\n" + raw))

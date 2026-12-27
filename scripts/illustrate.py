@@ -9,7 +9,7 @@ import re
 from scripts import plate_layout as layout
 from scripts.plates import REPORT
 
-RULE = 5
+RULE = 6
 HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
     "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
@@ -659,6 +659,21 @@ def locate(c, pgm):
     if len(candidates) != 1:
         return None
     top, bottom = candidates[0]
+    # Do not treat the line below a multi-level header as the end of a table
+    # if a block of aligned measurements begins directly after it. The same
+    # guard catches cuts through rows where Poppler split prose from columns.
+    if (
+        bottom > b.bottom
+        and sum(
+            bottom < x.y <= bottom + 9
+            and c.left <= x.x < x.right <= c.right
+            and x.lines >= 3
+            and len(re.findall(r"\d+", x.text)) >= 3
+            for x in c.blocks
+        )
+        >= 2
+    ):
+        return None
     if (
         b.bottom < bottom
         and bottom - b.bottom < 65
