@@ -1053,7 +1053,7 @@ async function attachPlates(node,p,n,explicit){
      !Array.isArray(record.plates))return message('mismatch');
   const sections={task:['研究问题','Task'],idea:['核心思路','Core Idea'],method:['技术方法','Methods'],result:['实验结果','Results']};
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
-  const children=[...node.children].filter(e=>!e.classList.contains("study-result")),placed=[],targets=[];
+  const children=[...node.children].filter(e=>!e.matches('.study-result,.result-supplement')),placed=[],targets=[];
   const toggle=el('button','plate-toggle');
   const key=plateKey+'.mode3';
   const select=el('select','plate-mode');
@@ -1164,6 +1164,45 @@ async function attachPlates(node,p,n,explicit){
 }
 
 const resultReports=new Set(["2612.14078v1-b566deb231f8ad90.md", "2612.20459v1-8d17b8bd2134b8b4.md", "2612.21654v1-721453252f1d676e.md", "2612.23210v1-78c86ca4e7905032.md", "2612.24268v1-5841fe072ba0e29f.md", "2612.28177v1-57b60ade4e790590.md", "2612.32909v2-6ad8db9e97c53153.md", "2612.33834v1-1f49bfc29b531c4a.md", "2612.38632v1-314b7aa70c0e737e.md", "2612.40588v1-da15e9e17f6e4fd3.md", "2612.41454v1-cd75cc45e3d04c76.md"]);
+// Read only the published evidence links. Older, edited L2s renumbered the Results list.
+function resultSources(node,edition){
+  const prefix='https://arxiv.org/html/'+edition+'#';
+  const targets=new Map(),edits=new Map();
+  for(const row of node.querySelectorAll(':scope > details > p')){
+    const label=row.textContent;
+    const edit=label.match(/^Results (\d+) → results:(\d+) →/);
+    if(edit){
+      edits.set(+edit[1],edits.has(+edit[1])?0:+edit[2]);
+      continue;
+    }
+    const match=label.match(/^(?:实验结果|Results) (\d+) · /);
+    if(!match)continue;
+    const refs=[...row.querySelectorAll('a')].map(a=>a.getAttribute('href'));
+    if(refs.length&&refs.every(ref=>ref?.startsWith(prefix)))
+      targets.set(+match[1],targets.has(+match[1])?[]:refs.map(ref=>ref.slice(prefix.length)));
+  }
+  return n=>targets.get(edits.size?edits.get(n):n)||[];
+}
+
+// A link to a full table may refer to other rows or protocols than the displayed slice.
+// Require two distinct results from the visible data as well as an exact edition anchor.
+function resultAnchor(paragraphs,sources,item){
+  const values=new Set();
+  for(const row of item.rows){
+    for(const cell of row.slice(1)){
+      const m=cell.match(/^([−+-]?\d+(?:\.\d+)?)\s*(?:%|±|$)/);
+      if(m)values.add(m[1].replace('−','-'));
+    }
+  }
+  const matching=paragraphs.filter((p,i)=>{
+    if(!sources(i+1).some(x=>x===item.anchor||x.startsWith(item.anchor+'.')))return false;
+    const numbers=p.textContent.replaceAll('−','-').match(/[+-]?\d+(?:\.\d+)?/g)||[];
+    return new Set(numbers.filter(x=>values.has(x))).size>=2;
+  });
+  // When one slice spans multiple cited tasks, place it after the last supported task.
+  return matching.at(-1);
+}
+
 // Human-reviewed projections only. Never infer rankings or inject source markup.
 async function attachResults(node,p,epoch){
   if(!resultReports.has(p.report)||!p.report.startsWith(pid(p)+'-'))return;
@@ -1173,16 +1212,15 @@ async function attachResults(node,p,epoch){
   const start=sections.findIndex(h=>h.tagName==='H4'&&h.textContent==='实验结果'||
     h.tagName==='H5'&&h.querySelector('small')?.textContent==='Results');
   if(start<0)return;
-  let cursor=sections[start];
+  const sources=resultSources(node,list.edition),tails=new Map();
+  let supplement;
   const paragraphs=[];
   for(const item of sections.slice(start+1)){
     if(/^H[45]$/.test(item.tagName))break;
     if(item.tagName==='P')paragraphs.push(item);
   }
-  for(const [i,t] of list.items.entries()){
-    const terms=t.title.match(/[a-zA-Z][a-zA-Z0-9-]{3,}|真机|消融/g)||[];
-    const anchor=paragraphs.find(p=>terms.some(word=>p.textContent.includes(word)))||paragraphs[Math.min(i,paragraphs.length-1)];
-    if(anchor&&anchor!==cursor&&cursor.compareDocumentPosition(anchor)&4)cursor=anchor;
+  for(const t of list.items){
+    const anchor=resultAnchor(paragraphs,sources,t);
     const card=el(t.fold?'details':'div','study-result');
     card.dataset.table=t.number;card.dataset.edition=list.edition;
     const title=el(t.fold?'summary':'div','result-title',t.title);
@@ -1228,7 +1266,19 @@ async function attachResults(node,p,epoch){
     };
     scroll.append(table);
     card.append(title,el('div','result-context',t.context),scroll,tools);
-    cursor.after(card);cursor=card;
+    if(anchor){
+      (tails.get(anchor)||anchor).after(card);
+      tails.set(anchor,card);
+    }else{
+      if(!supplement){
+        supplement=el('section','result-supplement');
+        supplement.append(el('strong','','补充实验结果'),el('span','','同篇论文的其他对照，条件见各表。'));
+        let end=paragraphs.at(-1)||sections[start];
+        while(end.nextElementSibling?.matches('figure.plate,.study-result'))end=end.nextElementSibling;
+        end.after(supplement);
+      }
+      supplement.append(card);
+    }
     const fig=node.querySelector('figure[data-code="tab'+t.number+'"]');
     if(fig)integrateOriginal(node,fig);
   }
