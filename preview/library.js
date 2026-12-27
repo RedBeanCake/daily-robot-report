@@ -633,6 +633,7 @@ function card(p){
   box.onkeydown=e=>{if(e.key==='Enter'&&e.target===box)box.click();};
   return box;
 }
+let intent=null;
 function choose(p,push=false,open=false){
   selected=p;
   if(open)document.body.classList.add('reading');
@@ -641,7 +642,7 @@ function choose(p,push=false,open=false){
   $$('.item').forEach(n=>n.classList.toggle('active',n.dataset.id===pid(p)));
   if(!mobile.matches)$('.item.active')?.scrollIntoView({block:'nearest'});
   updateButtons();
-  if(!mobile.matches||document.body.classList.contains('reading'))pendingArticle=show(p);
+  if(!mobile.matches||document.body.classList.contains('reading'))pendingArticle=show(p,open&&(push||intent===pid(p)));intent=null;
 }
 function link(text,href){
   const a=el('a','',text);
@@ -709,13 +710,29 @@ async function plateRecord(report){
     return {...record,plates,size:map.size};
   }catch{return record;}
 }
-const sourceReports=new Set(["2612.04896v1-db5325d7e8062afc.md", "2612.11851v1-71d2daebe49ec226.md", "2612.12116v1-c2fca33242872503.md", "2612.12304v1-2e34b557839148cc.md", "2612.12606v1-e89388aa96fa7108.md", "2612.12927v1-7711328f52731949.md", "2612.13532v1-f803204cc89620ba.md", "2612.14078v1-b566deb231f8ad90.md", "2612.14495v1-e4d9987cbf675076.md", "2612.14646v1-f3a0a5deedd3059c.md", "2612.16079v1-bfd1e5c73c5c4306.md", "2612.16256v1-0e981a153ba468c3.md", "2612.16438v1-adbec1f076a7fabf.md", "2612.17896v1-175aaa409b73d1d8.md", "2612.18343v1-d23451344718be6a.md", "2612.18383v1-8730916a0308d46e.md", "2612.19715v1-7ad1f6382b5d8115.md", "2612.19717v1-96c655d664b8ec08.md", "2612.20459v1-8d17b8bd2134b8b4.md", "2612.20826v1-d428af9fb2cdf022.md", "2612.22905v1-03e01f1fbb710906.md", "2612.23894v1-c58d74b4b457eeae.md", "2612.24268v1-5841fe072ba0e29f.md", "2612.24500v1-0fb7a2d818bd08a2.md", "2612.24602v1-8bcf9558923afc73.md", "2612.24836v1-b03efe238ba6e455.md", "2612.25122v1-e7a4be22fbf5d142.md", "2612.26675v1-27c6e7cef367a9b0.md", "2612.26898v1-0d19fd944c991812.md", "2612.26909v1-ffd9b1ad591a7e5c.md", "2612.27170v1-e60decb27eb42cc6.md", "2612.28310v2-6bac4d58939aa7f1.md", "2612.28519v1-a2e48a66fb84adf6.md", "2612.28983v2-f3bfd83ee5d062a8.md", "2612.29037v1-f4b80ae42afd30d2.md", "2612.29333v1-4262ce1ababbf2fb.md", "2612.29342v1-ff00d8d132a8b02b.md", "2612.29375v1-510318d1e6799361.md", "2612.30283v1-95203927a85f3597.md", "2612.30622v1-bab036b07587c639.md", "2612.30832v1-6de3f4dc7ce8cb33.md", "2612.30834v1-bfdc3e9044418e51.md", "2612.31136v1-1aebeb62e7f9d237.md", "2612.31641v1-a9a9f9f7bd5fd8be.md", "2612.31969v1-65ce6ff85221e922.md", "2612.32225v1-e5e92afe5ed36957.md", "2612.32909v2-6ad8db9e97c53153.md", "2612.34092v1-57f4cf0253910736.md", "2612.34257v1-cac9277fa4badf5c.md", "2612.35034v1-d3edf15f9fa668bd.md", "2612.35153v1-4f007ce533d4fff7.md", "2612.35193v1-3315b0384782fc90.md", "2612.35259v1-04e9016f76343c60.md", "2612.36088v1-5d9dbe05cdb8aa52.md", "2612.36161v1-ed847c6a09fed5cf.md", "2612.36166v1-611be3ff88e8939f.md", "2612.36281v1-49e44c0d03753872.md", "2612.36753v1-dc94089fe16da554.md", "2612.37657v1-679bf1e1a69bba88.md", "2612.38306v1-f68ad7f6bcaaa837.md", "2612.38679v1-cbf5d992472ed5a0.md", "2612.38769v1-88a8f3069eeaf4b9.md", "2612.38820v1-256f23b9b8f26226.md", "2612.39173v2-635f5846e1280e69.md", "2612.39254v1-19221cd2da97ca14.md", "2612.39633v1-dbd7f187757cc480.md", "2612.39639v1-87b5ea546a82b0bd.md", "2612.39768v1-6dc6396f9031f48e.md", "2612.39884v1-cfc72c822e851c0c.md", "2612.40013v1-8d20f05545292aff.md", "2612.40587v1-c4e3c917aabf9863.md", "2612.40834v1-bc42607a43a41195.md", "2612.40948v1-2c7aca766cee476f.md", "2612.41035v1-859a1cf84a14f6cc.md", "2612.41132v1-21840b98c9803603.md", "2612.41437v1-b7cf905b8a5814c8.md"]);
+const sourceReports=new Set(["2612.04896v1-db5325d7e8062afc.md", "2612.11851v1-71d2daebe49ec226.md", "2612.12116v1-c2fca33242872503.md", "2612.12304v1-2e34b557839148cc.md", "2612.12606v1-e89388aa96fa7108.md", "2612.12927v1-7711328f52731949.md", "2612.13532v1-f803204cc89620ba.md", "2612.14078v1-b566deb231f8ad90.md", "2612.14495v1-e4d9987cbf675076.md", "2612.14646v1-f3a0a5deedd3059c.md", "2612.16079v1-bfd1e5c73c5c4306.md", "2612.16256v1-0e981a153ba468c3.md", "2612.16438v1-adbec1f076a7fabf.md", "2612.17896v1-175aaa409b73d1d8.md", "2612.18343v1-d23451344718be6a.md", "2612.18383v1-8730916a0308d46e.md", "2612.19715v1-7ad1f6382b5d8115.md", "2612.19717v1-96c655d664b8ec08.md", "2612.20459v1-8d17b8bd2134b8b4.md", "2612.20826v1-d428af9fb2cdf022.md", "2612.22905v1-03e01f1fbb710906.md", "2612.23894v1-c58d74b4b457eeae.md", "2612.24268v1-5841fe072ba0e29f.md", "2612.24500v1-0fb7a2d818bd08a2.md", "2612.24602v1-8bcf9558923afc73.md", "2612.24836v1-b03efe238ba6e455.md", "2612.25122v1-e7a4be22fbf5d142.md", "2612.26675v1-27c6e7cef367a9b0.md", "2612.26898v1-0d19fd944c991812.md", "2612.26909v1-ffd9b1ad591a7e5c.md", "2612.27170v1-e60decb27eb42cc6.md", "2612.28310v2-6bac4d58939aa7f1.md", "2612.28519v1-a2e48a66fb84adf6.md", "2612.28983v2-f3bfd83ee5d062a8.md", "2612.29037v1-f4b80ae42afd30d2.md", "2612.29333v1-4262ce1ababbf2fb.md", "2612.29342v1-ff00d8d132a8b02b.md", "2612.29375v1-510318d1e6799361.md", "2612.30283v1-95203927a85f3597.md", "2612.30622v1-bab036b07587c639.md", "2612.30832v1-6de3f4dc7ce8cb33.md", "2612.30834v1-bfdc3e9044418e51.md", "2612.31136v1-1aebeb62e7f9d237.md", "2612.31641v1-a9a9f9f7bd5fd8be.md", "2612.31969v1-65ce6ff85221e922.md", "2612.32225v1-e5e92afe5ed36957.md", "2612.32909v2-6ad8db9e97c53153.md", "2612.34092v1-57f4cf0253910736.md", "2612.34257v1-cac9277fa4badf5c.md", "2612.35034v1-d3edf15f9fa668bd.md", "2612.35153v1-4f007ce533d4fff7.md", "2612.35193v1-3315b0384782fc90.md", "2612.35259v1-04e9016f76343c60.md", "2612.36088v1-5d9dbe05cdb8aa52.md", "2612.36161v1-ed847c6a09fed5cf.md", "2612.36166v1-611be3ff88e8939f.md", "2612.36281v1-49e44c0d03753872.md", "2612.36753v1-dc94089fe16da554.md", "2612.37516v2-fdf6883735c5bce6.md", "2612.37657v1-679bf1e1a69bba88.md", "2612.37900v1-5de416cd4a09b31b.md", "2612.38068v1-7325e2462c9bd05b.md", "2612.38306v1-f68ad7f6bcaaa837.md", "2612.38342v1-f89915cb80536693.md", "2612.38446v1-bd44fc93f9c2e4f8.md", "2612.38632v1-314b7aa70c0e737e.md", "2612.38679v1-cbf5d992472ed5a0.md", "2612.38769v1-88a8f3069eeaf4b9.md", "2612.38820v1-256f23b9b8f26226.md", "2612.39037v1-bddb295b4e4f6da9.md", "2612.39173v2-635f5846e1280e69.md", "2612.39254v1-19221cd2da97ca14.md", "2612.39633v1-dbd7f187757cc480.md", "2612.39639v1-87b5ea546a82b0bd.md", "2612.39768v1-6dc6396f9031f48e.md", "2612.39884v1-cfc72c822e851c0c.md", "2612.39984v1-ba0c2b8f52b3c5f3.md", "2612.40013v1-8d20f05545292aff.md", "2612.40587v1-c4e3c917aabf9863.md", "2612.40834v1-bc42607a43a41195.md", "2612.40948v1-2c7aca766cee476f.md", "2612.41035v1-859a1cf84a14f6cc.md", "2612.41074v1-258bc9197f89e32c.md", "2612.41132v1-21840b98c9803603.md", "2612.41437v1-b7cf905b8a5814c8.md", "2612.41448v1-50d55148cedafc0d.md", "2612.41454v1-cd75cc45e3d04c76.md"]);
 // One exact-edition document per active report. No persistent PDF, external script or upload.
 let activeSource=null,nextSourceRead=0;
-async function getOriginal(edition,size,signal){
+const trafficKey='ohana.arxiv.next.v1';
+const constrained=()=>{
+  const c=navigator.connection;
+  return c?.saveData||/2g|3g/.test(c?.effectiveType)||(c?.downlink>0&&c.downlink<5);
+};
+function autoEligible(size){
+  return !document.hidden&&navigator.onLine&&!constrained()&&size<=(mobile.matches?4:8)*1048576;
+}
+async function getOriginal(edition,size,signal,progress){
   if(!/^\d{4}\.\d{4,5}v\d+$/.test(edition)||!Number.isSafeInteger(size)||size<=0||size>41943040)throw Error();
-  if(Date.now()<nextSourceRead)throw Error('wait');
-  nextSourceRead=Date.now()+16000;
+  const reserve=()=>{
+    signal.throwIfAborted();
+    let due=nextSourceRead;
+    try{due=Math.max(due,Number(localStorage.getItem(trafficKey))||0);}catch{}
+    if(Date.now()<due)throw Error('wait');
+    nextSourceRead=Date.now()+16000;
+    try{localStorage.setItem(trafficKey,String(nextSourceRead));}catch{}
+  };
+  if(navigator.locks)await navigator.locks.request(trafficKey,{signal},reserve);
+  else reserve();
   const response=await fetch('https://arxiv.org/pdf/'+edition,{
     mode:'cors',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal,cache:'default'
   });
@@ -730,7 +747,7 @@ async function getOriginal(edition,size,signal){
     const {done,value}=await reader.read();
     if(done)break;
     if(value.length>size-pos){await reader.cancel();throw Error('edition');}
-    bytes.set(value,pos);pos+=value.length;
+    bytes.set(value,pos);pos+=value.length;progress(pos);
   }
   if(pos!==size)throw Error('edition');
   return bytes.buffer;
@@ -750,16 +767,40 @@ function sourceTools(record,p,targets,epoch){
   choose.onclick=()=>file.click();
   const direct=el('button','read-source','从 arXiv 载入原图');
   hint.textContent=pid(p)+' · '+(record.size/1048576).toFixed(1)+' MiB · 点击后直连原站，或选本机文件，仅在本页处理';
-  direct.onclick=()=>readDocument(signal=>getOriginal(pid(p),record.size,signal));
-  tools.append(direct,choose,file,hint,message);
+  const cancel=el('button','stop-source','取消');
+  cancel.hidden=true;
+  let cancelled=false,last=-1,complete=false;
+  function progress(bytes){
+    const pct=Math.floor(bytes*100/record.size);
+    if(last!==pct&&!cancelled&&live()){
+      message.textContent='正在读取原文 '+pct+'% · '+(bytes/1048576).toFixed(1)+' MiB';
+      last=pct;
+    }
+  }
+  function request(auto){
+    if(complete||!live()||choose.disabled)return;
+    if(auto&&(!autoEligible(record.size)||tools.hidden||!tools.isConnected))return;
+    if(!auto&&(record.size>(mobile.matches?8:16)*1048576||constrained())&&
+      !confirm('将从 arXiv 读取 '+(record.size/1048576).toFixed(1)+' MiB 原文，继续吗？'))return;
+    readDocument(signal=>getOriginal(pid(p),record.size,signal,progress));
+  }
+  direct.onclick=()=>request(false);
+  tools.append(direct,choose,file,cancel,hint,message);
   let task,render,controller,timer,urls=[],queue=Promise.resolve(),stopped=false;
   const live=()=>!stopped&&epoch===currentRead;
-  const check=()=>{if(!live())throw Error();};
+  const check=()=>{if(!live()||cancelled)throw Error();};
   function releaseDoc(){
     clearTimeout(timer);controller?.abort();render?.cancel();
     task?.destroy().catch(()=>{});task=null;
   }
-  activeSource={stop(){
+  function interrupt(){
+    if(!cancel.hidden){
+      cancelled=true;
+      releaseDoc();
+    }
+  }
+  cancel.onclick=interrupt;
+  activeSource={interrupt,auto:()=>request(true),stop(){
     stopped=true;releaseDoc();
     urls.forEach(u=>URL.revokeObjectURL(u));
   }};
@@ -776,7 +817,7 @@ function sourceTools(record,p,targets,epoch){
        page.view.some((x,i)=>Math.abs(x-v.view[i])>.02))throw Error();
     const [x,y,u,w]=v.rect;
     const ratio=Math.min(hd?(mobile.matches?4:5):2,(hd?3200:1300)/Math.max(u-x,w-y),
-      Math.sqrt((hd?5000000:1400000)/((u-x)*(w-y))));
+      Math.sqrt((hd?(mobile.matches?3200000:5000000):1400000)/((u-x)*(w-y))));
     if(!(ratio>=1&&x<u&&y<w))throw Error();
     const view=page.getViewport({scale:ratio});
     const [left,top]=view.convertToViewportPoint(x,w);
@@ -797,8 +838,9 @@ function sourceTools(record,p,targets,epoch){
     }
   }
   async function readDocument(getBytes){
-    if(choose.disabled||!live())return;
+    if(choose.disabled||!live()||complete)return;
     direct.disabled=choose.disabled=true;
+    cancelled=false;cancel.hidden=false;last=-1;
     for(const {figure,v} of targets){
       const [x,y,u,w]=v.rect;
       const area=el('div','source-space');
@@ -808,7 +850,7 @@ function sourceTools(record,p,targets,epoch){
     message.textContent='正在核对原文版本…';
     controller=new AbortController();
     let expired=false;
-    timer=setTimeout(()=>{expired=true;releaseDoc();},35000);
+    timer=setTimeout(()=>{expired=true;releaseDoc();},90000);
     try{
       const bytes=await getBytes(controller.signal);
       if(bytes.byteLength!==record.size||bytes.byteLength>41943040)throw Error('edition');
@@ -861,16 +903,26 @@ function sourceTools(record,p,targets,epoch){
           count++;
         }catch{check();}
       }
+      check();
       if(!count)throw Error();
+      complete=true;
       clearTimeout(timer);
       message.textContent='已从原文载入 '+count+' / '+targets.length+' 张'+(count<targets.length?'，其余请看原页':'');
     }catch(err){
       releaseDoc();
       if(!live())return;
+      for(const {figure} of targets){
+        figure.querySelector('.plate-image')?.remove();
+        figure.querySelector('.plate-bottom')?.remove();
+        figure.classList.add('plate-link');
+      }
+      urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
       direct.disabled=choose.disabled=false;
+      if(cancelled){message.textContent='已取消读取';return;}
       if(err.message==='wait'){message.textContent='请稍候再读取，避免频繁请求原站。';return;}
       message.textContent=err.message==='edition'?'文件与记录的版本不符，请使用指定版本原件。':'无法载入，请选取本机原件或打开原页。';
     }finally{
+      cancel.hidden=true;
       for(const {figure} of targets)figure.querySelector('.source-space')?.remove();
     }
   }
@@ -965,7 +1017,7 @@ function plateViewer(trigger,source,label,url,caption,width,height,high){
   observer.observe(panel);dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
 }
 
-async function attachPlates(node,p,n){
+async function attachPlates(node,p,n,explicit){
   let record;
   try{record=await plateRecord(p.report);}catch{record={status:'unavailable'};}
   if(!record&&p.plates){
@@ -980,17 +1032,41 @@ async function attachPlates(node,p,n){
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
   const children=[...node.children],placed=[],targets=[];
   const toggle=el('button','plate-toggle');
-  let hidden=false;
+  const key=plateKey+'.mode3';
+  const select=el('select','plate-mode');
+  select.setAttribute('aria-label','图表阅读方式');
+  for(const [name,value] of [['节省流量','manual'],['个人图文','personal'],['纯文字','text']])
+    select.add(new Option(name,value));
+  try{
+    const mode=localStorage.getItem(key);
+    if(['personal','text','manual'].includes(mode))select.value=mode;
+  }catch{}
+  let mode=select.value,hidden=false,controls;
   try{hidden=localStorage.getItem(plateKey)==='off';}catch{}
   function display(){
+    const text=mode==='text';
+    toggle.hidden=text;
     toggle.setAttribute('aria-expanded',String(!hidden));
     toggle.textContent=(hidden?'显示':'收起')+'原文图表 · '+placed.length;
+    if(controls)controls.hidden=hidden||text;
+    if(hidden||text)activeSource?.interrupt();
     for(const fig of placed){
-      fig.hidden=hidden;
+      fig.hidden=hidden&&!text;
+      fig.classList.toggle('plate-text',text);
       const img=fig.querySelector('img');
-      if(!hidden&&img&&!img.hasAttribute('src'))img.src=img.dataset.src;
+      if(!text&&!hidden&&img&&!img.hasAttribute('src'))img.src=img.dataset.src;
     }
   }
+  select.onchange=()=>{
+    if(select.value==='personal'&&!confirm('确认我有权个人阅读，并同意在本机主动选中论文后直接向 arXiv 请求该版本 PDF。原站会看到 IP 与论文编号。大文件、慢速网络仍需手动载入。')){
+      select.value=mode;return;
+    }
+    if(mode==='personal')activeSource?.interrupt();
+    mode=select.value;hidden=false;
+    try{localStorage.setItem(key,mode);localStorage.setItem(plateKey,'on');}catch{}
+    display();
+    if(mode==='personal')activeSource?.auto();
+  };
   toggle.onclick=()=>{
     hidden=!hidden;display();
     try{localStorage.setItem(plateKey,hidden?'off':'on');}catch{}
@@ -1042,12 +1118,13 @@ async function attachPlates(node,p,n){
   }
   if(!placed.length)return message('empty');
   if(targets.length){
-    const controls=sourceTools(record,p,targets,n);
+    controls=sourceTools(record,p,targets,n);
     node.prepend(controls);
-    controls.hidden=hidden;
-    toggle.addEventListener('click',()=>controls.hidden=hidden);
+
   }
-  node.prepend(toggle);display();
+  const bar=el('div','reading-plates');
+  bar.append(toggle,select);node.prepend(bar);display();
+  if(explicit&&mode==='personal'&&!hidden)activeSource?.auto();
 }
 
 async function paperInfo(node,p){
@@ -1100,7 +1177,7 @@ async function screening(node,p){
   }
   await addAbstract(node,p);
 }
-async function show(p){
+async function show(p,explicit=false){
   showWall(wallChoice);
   const n=advanceReader();
   const box=el('div');
@@ -1138,7 +1215,7 @@ async function show(p){
       if(n!==currentRead)return;
       scores(meta,p);
       renderReport(info,md);
-      attachPlates(info,p,n).catch(()=>{});
+      attachPlates(info,p,n,explicit).catch(()=>{});
       // Display the existing Core Idea verbatim. Never generate a replacement.
       const idea=[...info.children].find(h=>h.tagName==='H5'&&h.querySelector('small')?.textContent==='Core Idea');
       if(idea?.nextElementSibling?.matches('p.bullet')){
@@ -1192,7 +1269,7 @@ function toast(text){
   $('#toast').textContent=text;$('#toast').hidden=false;
   clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,2600);
 }
-function back(){
+function back(){if(mobile.matches)advanceReader();
   document.body.classList.remove('reading');
   syncReader();
 }
@@ -1432,7 +1509,7 @@ function story(p,index,parts){
   star.onclick=()=>{save(p,'saved');sync();};
   meta.append(star);
   const title=el('h3');
-  const enter=()=>{snapshot();remember();readAddress(p,true);setMode(false,true);filter(pid(p),true);};
+  const enter=()=>{intent=pid(p);snapshot();remember();readAddress(p,true);setMode(false,true);filter(pid(p),true);};
   const open=el('button','story-title',p.title);
   open.onclick=enter;
   title.append(open);
