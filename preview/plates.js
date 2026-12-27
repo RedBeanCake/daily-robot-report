@@ -1,13 +1,13 @@
-// This reader consumes only relative, digest-addressed local crops and exact editions.
+// Local approved assets or a user-initiated exact-edition source.
 const plateNames={architecture:'模型与流程',task:'任务示意',detail:'方法细节',qualitative:'定性对比',
   main:'主要实验',ablation:'消融实验',real:'真机实验',dataset:'数据与任务',transfer:'泛化评测',
   speed:'效率对照',analysis:'实验分析',comparison:'方法对照',overview:'研究概览',prediction:'预测评测'};
-const plateReasons={rights:'转载许可待确认',bounds:'裁切边界待复核',render:'原图生成失败',
+const plateReasons={rights:'转载许可待确认',geometry:'页面坐标待复核',bounds:'裁切边界待复核',render:'原图生成失败',
   unavailable:'图表索引暂不可用',pending:'原文图表尚未处理',mismatch:'论文版本不匹配',
   download:'PDF 获取失败',empty:'未识别到合适的图表',failed:'图表解析失败',budget:'图表容量待复核',
   review:'图表待复核',missing:'PDF 暂不可用'};
 const plateKey='ohana.figures.v2.'+plateRoot;
-function plateViewer(trigger,source,label,url,caption,width,height){
+function plateViewer(trigger,source,label,url,caption,width,height,high){
   const dialog=el('dialog','plate-dialog'),bar=el('div','plate-top');
   const panel=el('div','plate-panel'),full=el('img'),stage=el('div','plate-stage');
   const close=el('button','','关闭'),fit=el('button','','适应屏幕'),plus=el('button','','＋'),minus=el('button','','−');
@@ -69,6 +69,11 @@ function plateViewer(trigger,source,label,url,caption,width,height){
   };
   panel.onlostpointercapture=panel.onpointercancel=e=>touches.delete(e.pointerId);
   full.src=url;
+  if(high)high.then(src=>{
+    if(!dialog.open)return;
+    if(src)full.src=src;
+    else bar.querySelector('strong').textContent=label+' · 普清';
+  });
   resize(1);
   const observer=new ResizeObserver(()=>resize(scale));
   observer.observe(panel);dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
@@ -83,11 +88,11 @@ async function attachPlates(node,p,n){
   if(n!==currentRead)return;
   const message=key=>node.append(el('small','plate-note',plateReasons[key]||plateReasons.pending));
   if(!record||record.status)return message(record?.status);
-  if(![1,2].includes(record.schema)||record.report!==p.report||!p.report.startsWith(pid(p)+'-')||
+  if(![1,2,3].includes(record.schema)||record.report!==p.report||!p.report.startsWith(pid(p)+'-')||
      !Array.isArray(record.plates))return message('mismatch');
   const sections={task:['研究问题','Task'],idea:['核心思路','Core Idea'],method:['技术方法','Methods'],result:['实验结果','Results']};
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
-  const children=[...node.children],placed=[];
+  const children=[...node.children],placed=[],targets=[];
   const toggle=el('button','plate-toggle');
   let hidden=false;
   try{hidden=localStorage.getItem(plateKey)==='off';}catch{}
@@ -124,12 +129,17 @@ async function attachPlates(node,p,n){
     if(v.fragment&&/^[\w.:-]{1,100}$/.test(v.fragment))top.append(link('HTML ↗','https://arxiv.org/html/'+pid(p)+'#'+v.fragment));
     figure.append(top);target.after(figure);placed.push(figure);
     if(v.status!=='image'||!Object.hasOwn(licences,record.license)||!record.authors?.length||
-       v.images?.length!==2||!v.images.every(key=>/^[a-f0-9]{64}$/.test(key))){
+       ![1,2].includes(v.images?.length)||!v.images.every(key=>/^[a-f0-9]{64}$/.test(key))){
       figure.classList.add('plate-link');
+      if(v.status==='local'&&v.rect&&v.view&&record.size<=41943040){
+        targets.unshift({v,figure,label,title,source});
+        figure.append(el('small','plate-note','可从原文载入'));
+        continue;
+      }
       figure.append(el('small','plate-note',plateReasons[v.status]||plateReasons.rights));
       continue;
     }
-    const src=i=>record.schema===2?plateRoot+v.images[i]+'.webp':legacyRoot+v.images[i]+'.png';
+    const src=i=>record.schema===2?plateRoot+v.images[Math.min(i,v.images.length-1)]+'.webp':legacyRoot+v.images[i]+'.png';
     const open=el('button','plate-image'),image=el('img');
     open.setAttribute('aria-label','放大 '+label+' '+title);
     image.width=(v.box[2]-v.box[0])*2;image.height=(v.box[3]-v.box[1])*2;
@@ -141,8 +151,15 @@ async function attachPlates(node,p,n){
       el('span','','从原页裁切并缩放 · '),link(licences[record.license],'https://creativecommons.org/'+record.license+'/'));
     bottom.append(credit,expand);figure.append(open,bottom);
     image.onerror=()=>{open.replaceWith(el('small','plate-note','图片加载失败，可打开原文'));};
-    open.onclick=expand.onclick=e=>plateViewer(e.currentTarget,source.href,label+' · '+title,src(1),v.caption,4*(v.box[2]-v.box[0]),4*(v.box[3]-v.box[1]));
+    const zoom=v.images.length===1?3:4;
+    open.onclick=expand.onclick=e=>plateViewer(e.currentTarget,source.href,label+' · '+title,src(1),v.caption,zoom*(v.box[2]-v.box[0]),zoom*(v.box[3]-v.box[1]));
   }
   if(!placed.length)return message('empty');
+  if(targets.length){
+    const controls=sourceTools(record,p,targets,n);
+    node.prepend(controls);
+    controls.hidden=hidden;
+    toggle.addEventListener('click',()=>controls.hidden=hidden);
+  }
   node.prepend(toggle);display();
 }

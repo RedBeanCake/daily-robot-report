@@ -9,7 +9,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
 assets = {'bench.json', 'guide.part', 'topics.json','illustrations.json'}
-inputs = assets | {'views.js', 'web.css', 'routes.js','plates.js','plates.css'}
+inputs = assets | {'source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -20,7 +20,7 @@ def replace(s, old, new):
 
 
 def sources():
-    if {p.name for p in src.iterdir()} != inputs | {'plates'} or (src/'plates').is_symlink():
+    if {p.name for p in src.iterdir()} != inputs | {'plates','pdfjs'} or (src/'plates').is_symlink():
         raise ValueError('Unreviewed file set')
     files = {p.name:p.read_text() for p in [*(root/k for k in core),*src.iterdir()]
              if p.is_file() and not p.is_symlink()}
@@ -39,7 +39,7 @@ def shell(html):
     html = replace(html, '<head>', '''<head>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">''')
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://arxiv.org/pdf/; worker-src 'self'; font-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">''')
     html = re.sub(r'(src|href)="(?=avatar.png|history.html|background-|reader.webp)',r'\1="../',html)
     html = re.sub(r'<div id="modes">.*?</div>', '''<div role="navigation" id="modes" aria-label="主导航">
 <button id="quick">每日论文</button><button id="libraryMode">论文库</button>
@@ -107,7 +107,7 @@ def illustrations(f, target):
                     raise ValueError('Unexpected content in link')
                 continue
             if (data.get('license') not in {'licenses/by/4.0','licenses/by-sa/4.0','publicdomain/zero/1.0'}
-                    or not data.get('authors') or len(v['images'])!=2 or not v.get('caption')):
+                    or not data.get('authors') or len(v['images']) not in (1,2) or not v.get('caption')):
                 raise ValueError('Missing credit')
             expected.update(h+'.webp' for h in v['images'])
     folder = src/'plates'
@@ -130,25 +130,84 @@ def illustrated(js, reader):
     start = js.index('function placeEvidence(')
     end = js.index('async function paperInfo(',start)
     js = js[:start] + """const plateRoot='plates/',legacyRoot='../library/plates/';
-async function plateRecord(report){return (await resource('illustrations.json'))[report];}
+async function plateRecord(report){
+  const record=(await resource('illustrations.json'))[report];
+  if(!sourceReports.has(report))return record;
+  try{
+    const map=await fetch('locations/'+report+'.json'+release,{cache:'force-cache'}).then(r=>r.json());
+    if(map.report!==report||map.schema!==3||!Array.isArray(map.plates))return record;
+    if(!record)return map;
+    if(record.pdf!==map.pdf)return record;
+    const plates=record.plates.map(old=>{
+      const v=map.plates.find(x=>x.code===old.code&&x.page===old.page);
+      return v?.rect&&old.status!=='image'?{...old,...v}:old;
+    });
+    for(const v of map.plates)if(!plates.some(x=>x.code===v.code)&&plates.length<5)plates.push(v);
+    return {...record,plates,size:map.size};
+  }catch{return record;}
+}
 """ + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
     return js[:start]+"      attachPlates(info,p,n).catch(()=>{});\n"+js[end:]
 
 
+def maps(f,target):
+    # pdfjs-dist 6.5.438 from npm, unmodified build/*.min.mjs and license only.
+    vendor = src/'pdfjs'
+    pins={
+        'LICENSE':'0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594',
+        'pdf.min.mjs':'3a88402882cfa3e7e72c2c9b5149f52f0f88baf1c5b62aa11a41abdbc2072440',
+        'pdf.worker.min.mjs':'1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa',
+    }
+    if vendor.is_symlink() or set(p.name for p in vendor.iterdir())!=pins.keys():
+        raise ValueError('Unexpected vendor files')
+    (target/'pdfjs').mkdir()
+    for name,digest in pins.items():
+        p=vendor/name
+        if p.is_symlink() or not p.is_file() or sha256(p.read_bytes()).hexdigest()!=digest:
+            raise ValueError('Unexpected PDF.js build')
+        (target/'pdfjs'/name).write_bytes(p.read_bytes())
+    (target/'locations').mkdir()
+    for report,m in json.loads(f['locations.json']).items():
+        if (not re.fullmatch(r'[0-9]{4}\.[0-9]{4,5}v[0-9]+-[a-f0-9]{16}\.md',report)
+            or report!=m['report'] or m['schema']!=3 or not re.fullmatch('[a-f0-9]{64}',m['pdf'])
+            or set(m)!={'schema','report','size','pdf','rule','plates'}
+            or not 0<m['size']<=40*1024**2 or len(m['plates'])>5):
+            raise ValueError('Invalid edition')
+        for v in m['plates']:
+            if (v.keys()-{'view','rect','rotation','rights','status','page','code','fragment','kind','section','role','n'}
+                or not re.fullmatch(r'(fig|tab)([IVX]{1,5}|[0-9]{1,2})',v['code'])
+                or not 1<=v['page']<=24 or not 1<=v['n']<=48
+                or v['status'] not in ('bounds','geometry','local','render','review')
+                or not re.fullmatch(r'[a-z]+',v['kind'])
+                or not re.fullmatch(r'[a-zA-Z0-9_.:-]{0,100}',v['fragment'])):
+                raise ValueError('Invalid location')
+            if v['status']=='local':
+                l,b,r,t=v['view']
+                x,y,u,w=v['rect']
+                if v['rotation']!=0 or not (-3000<=l<=x<u<=r<=3000 and -3000<=b<=y<w<=t<=3000):
+                    raise ValueError('Invalid geometry')
+        payload=json.dumps(m,separators=(',',':'),allow_nan=False)
+        if len(payload)>10240:raise ValueError('Large location')
+        (target/'locations'/(report+'.json')).write_text(payload)
+
+
 def build(target):
     f=sources()
-    js=illustrated(adapt(f['library.js']),f['plates.js'])+'\n'+f['views.js']+'\n'+f['routes.js']
+    reader="const sourceReports=new Set("+json.dumps(sorted(json.loads(f['locations.json'])))+");\n"+f['source.js']+'\n'+f['plates.js']
+    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+f['routes.js']
+    js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']
     h=shell(f['index.html'])
-    version=sha256((js+css+h+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
+    version=sha256((js+css+h+f['locations.json']+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
     h=re.sub(r'library\.(css|js)\?v=[^"]+',r'library.\1?v='+version,h)
     target.mkdir(exist_ok=False)
     for k,v in {'index.html':h,'library.js':js,'library.css':css,**{k:f[k] for k in assets}}.items():
         (target/k).write_text(v)
     illustrations(f,target)
+    maps(f,target)
     subprocess.run(['node','--check',str(target/'library.js')],check=True)
     print('Preview', version)
 
