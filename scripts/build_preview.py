@@ -8,8 +8,8 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
-assets = {'bench.json', 'guide.part', 'topics.json'}
-inputs = assets | {'views.js', 'web.css', 'routes.js'}
+assets = {'bench.json', 'guide.part', 'topics.json','illustrations.json'}
+inputs = assets | {'views.js', 'web.css', 'routes.js','plates.js','plates.css'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -20,7 +20,7 @@ def replace(s, old, new):
 
 
 def sources():
-    if {p.name for p in src.iterdir()} != inputs:
+    if {p.name for p in src.iterdir()} != inputs | {'plates'} or (src/'plates').is_symlink():
         raise ValueError('Unreviewed file set')
     files = {p.name:p.read_text() for p in [*(root/k for k in core),*src.iterdir()]
              if p.is_file() and not p.is_symlink()}
@@ -95,17 +95,60 @@ def adapt(js):
     return js
 
 
+def illustrations(f, target):
+    # The release lock covers the complete manifest. The manifest pins every binary.
+    expected = set()
+    for report,data in json.loads(f['illustrations.json']).items():
+        if data['report']!=report or data['schema']!=2 or not re.fullmatch(r'\d{4}\.\d{4,5}v\d+-[a-f0-9]{16}\.md',report):
+            raise ValueError('Invalid report binding')
+        for v in data['plates']:
+            if v['status']!='image':
+                if {'images','caption','box'} & v.keys():
+                    raise ValueError('Unexpected content in link')
+                continue
+            if (data.get('license') not in {'licenses/by/4.0','licenses/by-sa/4.0','publicdomain/zero/1.0'}
+                    or not data.get('authors') or len(v['images'])!=2 or not v.get('caption')):
+                raise ValueError('Missing credit')
+            expected.update(h+'.webp' for h in v['images'])
+    folder = src/'plates'
+    if {p.name for p in folder.iterdir()}!=expected:
+        raise ValueError('Unexpected asset set')
+    dest = target/'plates'
+    dest.mkdir()
+    for name in expected:
+        path = folder/name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>3*1024**2:
+            raise ValueError('Unsafe asset')
+        blob = path.read_bytes()
+        if (sha256(blob).hexdigest()+'.webp'!=name or blob[:4]!=b'RIFF' or
+                blob[8:12]!=b'WEBP' or int.from_bytes(blob[4:8],'little')+8!=len(blob)):
+            raise ValueError('Bad WebP')
+        (dest/name).write_bytes(blob)
+
+
+def illustrated(js, reader):
+    start = js.index('function placeEvidence(')
+    end = js.index('async function paperInfo(',start)
+    js = js[:start] + """const plateRoot='plates/',legacyRoot='../library/plates/';
+async function plateRecord(report){return (await resource('illustrations.json'))[report];}
+""" + reader + '\n' + js[end:]
+    start = js.index('      if(p.plates){')
+    end = js.index('      // Display the existing Core Idea',start)
+    return js[:start]+"      attachPlates(info,p,n).catch(()=>{});\n"+js[end:]
+
+
 def build(target):
     f=sources()
-    js=adapt(f['library.js'])+'\n'+f['views.js']+'\n'+f['routes.js']
+    js=illustrated(adapt(f['library.js']),f['plates.js'])+'\n'+f['views.js']+'\n'+f['routes.js']
     js="(()=>{\n"+js+"\n})();"
-    css=f['library.css']+'\n'+f['web.css']
+    css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']
     h=shell(f['index.html'])
     version=sha256((js+css+h+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
     h=re.sub(r'library\.(css|js)\?v=[^"]+',r'library.\1?v='+version,h)
     target.mkdir(exist_ok=False)
     for k,v in {'index.html':h,'library.js':js,'library.css':css,**{k:f[k] for k in assets}}.items():
         (target/k).write_text(v)
+    illustrations(f,target)
     subprocess.run(['node','--check',str(target/'library.js')],check=True)
     print('Preview', version)
 
