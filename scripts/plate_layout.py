@@ -32,6 +32,11 @@ CC = {"licenses/by/4.0": "CC BY 4.0", "licenses/by-sa/4.0": "CC BY-SA 4.0",
       "publicdomain/zero/1.0": "CC0 1.0"}
 
 
+def license_key(value):
+    match = re.fullmatch(r"https?://creativecommons\.org/([a-z-]+/[a-z-]+/[0-9.]+)/?", (value or "").strip())
+    return match[1] if match and match[1] in CC else None
+
+
 def verify(raw, pid, version):
     first = extract(raw, first_page=True)
     stamps = STAMP.findall(first)
@@ -44,14 +49,21 @@ def verify(raw, pid, version):
     dc = "{http://purl.org/dc/elements/1.1/}"
     ids = {x.get(dc+"identifier") for x in meta.iter() if x.get(dc+"identifier")}
     ids.update(x.text for x in meta.iter(dc+"identifier"))
-    if ids and ids != {f"https://arxiv.org/abs/{pid}v{version}"}:
+    if any(not re.fullmatch(r"https?://arxiv\.org/abs/"+re.escape(pid)+f"v{version}/?", (i or "").strip()) for i in ids):
         raise ValueError("conflicting identifier")
-    licenses = {x.text for x in meta.findall(f".//{dc}rights//{{*}}li")}
-    authors = [x.text for x in meta.findall(f".//{dc}creator//{{*}}li") if x.text]
-    if (len(licenses) == 1 and ids and authors and not re.search(r"all\s+rights\s+reserved", first, re.I)):
-        for key, name in CC.items():
-            if next(iter(licenses)) in {f"{s}://creativecommons.org/{key}/" for s in ("http", "https")}:
-                return dict(license=key, authors=authors)
+    rights = [v for n in meta.iter(dc+"rights") for v in n.itertext() if v.strip()]
+    rights += [n.get(dc+"rights") for n in meta.iter() if n.get(dc+"rights")]
+    for n in meta.iter():
+        if n.tag.endswith("}license") or n.tag.endswith("}WebStatement"):
+            rights.append(n.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}resource") or n.text)
+    rights += re.findall(r"https?://(?:creativecommons\.org|arxiv\.org/licenses)/[^\s)]+",first)
+    keys = {license_key(v) for v in rights}
+    authors = [x.text.strip() for x in meta.findall(f".//{dc}creator//{{*}}li") if x.text and x.text.strip()]
+    conflict = re.search(r"all\s+rights\s+reserved|CC[- ]BY[- ](?:NC|ND)|non.?commercial|no derivatives", first, re.I)
+    if ids and authors and len(keys)==1 and None not in keys and not conflict:
+        key = next(iter(keys))
+        if not (re.search(r"CC[- ]BY[- ]SA",first,re.I) and key!="licenses/by-sa/4.0"):
+            return dict(license=key,authors=authors)
     return {}
 
 
