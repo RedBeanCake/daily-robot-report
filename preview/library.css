@@ -622,3 +622,11 @@ header{gap:18px;padding-inline:20px}
 .related a{display:inline-block;white-space:nowrap}
 #desk,#ask{--ink:#1c3046;--accent:#275c9a;--muted:#63768e;--line:#e1e7f0;color:var(--ink);color-scheme:light}
 #desk select{color:var(--ink);background:white}
+/* Keep the horizontal scrollbar clear of the chapter hit targets in WebKit. */
+@media(max-width:900px){
+  #contents div{scrollbar-width:none;padding-block:0}
+  #contents div::-webkit-scrollbar{display:none}
+  #contents div a{display:flex;align-items:center;min-height:40px;flex:none}
+  #contents button,#contents>a{min-height:38px;display:inline-flex;align-items:center}
+  #contents a:focus-visible{outline-offset:-2px}
+}
