@@ -1,0 +1,91 @@
+name: Enrich report illustrations
+on:
+  workflow_run:
+    workflows: ['Ohana Research Daily']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Papers to attempt (1-160, at most 56 network attempts)
+        default: 10
+        type: number
+      upgrade:
+        description: Include older locator rules
+        default: false
+        type: boolean
+      only:
+        description: Exact report filename for a targeted upgrade or retry
+        type: string
+        required: false
+      history:
+        description: Exclude the most recent L2 day
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: illustrations-only
+  cancel-in-progress: false
+jobs:
+  enrich:
+    if: >-
+      github.repository == 'RedBeanCake/daily-robot-report' && github.ref == 'refs/heads/main' && vars.OHANA_PLATES_PAUSED != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated Pages snapshot
+        run: |
+          set -eo pipefail
+          git fetch --depth=1 --no-tags origin refs/heads/gh-pages
+          echo "BASE=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/snapshot"
+          git archive FETCH_HEAD | tar xf - -C "$RUNNER_TEMP/snapshot"
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils
+          python -m pip install requests beautifulsoup4 Pillow
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/library.gpg
+          key: library-sealed-v1-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          restore-keys: library-sealed-v1-
+      - name: Reuse the encrypted cache read-only
+        continue-on-error: true
+        env:
+          LIBRARY_CACHE_KEY: ${{ secrets.LIBRARY_CACHE_KEY }}
+        run: python -m scripts.library_cache restore
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/plate-handoff
+          key: plate-map-v1-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+      - name: Process bounded queue without credentials
+        env:
+          LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.limit || 160 }}
+          ONLY: ${{ inputs.only }}
+          HISTORY: ${{ inputs.history }}
+          UPGRADE: ${{ inputs.upgrade }}
+        run: |
+          umask 077
+          args=()
+          if [[ "$HISTORY" == true ]]; then args+=(--history); fi
+          if [[ -n "$ONLY" ]]; then args+=(--only "$ONLY"); fi
+          if [[ "$UPGRADE" == true ]]; then args+=(--upgrade); fi
+          python -m scripts.plate_queue "$RUNNER_TEMP/snapshot" --fetch --limit "$LIMIT" "${args[@]}"
+      - name: Verify output and publish only the illustrations subtree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c 'import os, pathlib; from scripts.publish_pages import publish; publish("illustrations", pathlib.Path(os.environ["RUNNER_TEMP"])/"snapshot/illustrations",base=os.environ["BASE"])'

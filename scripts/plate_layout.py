@@ -32,6 +32,11 @@ CC = {"licenses/by/4.0": "CC BY 4.0", "licenses/by-sa/4.0": "CC BY-SA 4.0",
       "publicdomain/zero/1.0": "CC0 1.0"}
 
 
+def license_key(value):
+    match = re.fullmatch(r"https?://creativecommons\.org/([a-z-]+/[a-z-]+/[0-9.]+)/?", (value or "").strip())
+    return match[1] if match and match[1] in CC else None
+
+
 def verify(raw, pid, version):
     first = extract(raw, first_page=True)
     stamps = STAMP.findall(first)
@@ -44,14 +49,21 @@ def verify(raw, pid, version):
     dc = "{http://purl.org/dc/elements/1.1/}"
     ids = {x.get(dc+"identifier") for x in meta.iter() if x.get(dc+"identifier")}
     ids.update(x.text for x in meta.iter(dc+"identifier"))
-    if ids and ids != {f"https://arxiv.org/abs/{pid}v{version}"}:
+    if any(not re.fullmatch(r"https?://arxiv\.org/abs/"+re.escape(pid)+f"v{version}/?", (i or "").strip()) for i in ids):
         raise ValueError("conflicting identifier")
-    licenses = {x.text for x in meta.findall(f".//{dc}rights//{{*}}li")}
-    authors = [x.text for x in meta.findall(f".//{dc}creator//{{*}}li") if x.text]
-    if (len(licenses) == 1 and ids and authors and not re.search(r"all\s+rights\s+reserved", first, re.I)):
-        for key, name in CC.items():
-            if next(iter(licenses)) in {f"{s}://creativecommons.org/{key}/" for s in ("http", "https")}:
-                return dict(license=key, authors=authors)
+    rights = [v for n in meta.iter(dc+"rights") for v in n.itertext() if v.strip()]
+    rights += [n.get(dc+"rights") for n in meta.iter() if n.get(dc+"rights")]
+    for n in meta.iter():
+        if n.tag.endswith("}license") or n.tag.endswith("}WebStatement"):
+            rights.append(n.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}resource") or n.text)
+    rights += re.findall(r"https?://(?:creativecommons\.org|arxiv\.org/licenses)/[^\s)]+",first)
+    keys = {license_key(v) for v in rights}
+    authors = [x.text.strip() for x in meta.findall(f".//{dc}creator//{{*}}li") if x.text and x.text.strip()]
+    conflict = re.search(r"all\s+rights\s+reserved|CC[- ]BY[- ](?:NC|ND)|non.?commercial|no derivatives", first, re.I)
+    if ids and authors and len(keys)==1 and None not in keys and not conflict:
+        key = next(iter(keys))
+        if not (re.search(r"CC[- ]BY[- ]SA",first,re.I) and key!="licenses/by-sa/4.0"):
+            return dict(license=key,authors=authors)
     return {}
 
 
@@ -102,7 +114,63 @@ def columns(b, width):
     return margin, width-margin
 
 
-def captions(raw):
+def embedded_tables(nodes, page, width, height, blocks):
+    """A wraptable on the right sometimes shares a Poppler block/line with left prose."""
+    for node in nodes:
+        b = block(node)
+        if b.width >= width*.52 and " TABLE " in b.text:
+            # A large block may span a left paragraph and several IEEE tables
+            # on the right. A centered number alone is insufficient evidence.
+            words=node.findall('.//{*}word')
+            for i,word in enumerate(words[:-1]):
+                if word.text!='TABLE' or not re.fullmatch('[IVX]{1,5}',words[i+1].text or ''):
+                    continue
+                y=round(float(word.get('yMin')))
+                if not width*.60<float(word.get('xMin'))<width*.77:
+                    continue
+                line=[z for z in words if float(z.get('xMin'))>width*.50
+                      and y+5<float(z.get('yMin'))<y+14]
+                subtitle=' '.join(z.text or '' for z in line)
+                if not subtitle.isupper() or len(subtitle)<12 or not subtitle.endswith('.'):
+                    continue
+                code=words[i+1].text
+                label=Block(round(min(float(z.get('xMin')) for z in line)),y,
+                            round(max(float(z.get('xMax')) for z in line)),
+                            round(max(float(z.get('yMax')) for z in line)),
+                            'TABLE '+code+' '+subtitle,2)
+                yield Caption(page,'tab'+code,label,ceil(width/2)+2,width-36,width,height,blocks)
+        if b.width < width*.52 or not re.search(r'\sTable \d{1,2}[:.] ', b.text):
+            continue
+        words = [Block(*(round(float(w.get(k))) for k in ('xMin','yMin','xMax','yMax')),w.text or '')
+                 for w in node.findall('.//{*}word')]
+        for idx,w in enumerate(words[:-1]):
+            num = re.fullmatch(r'(\d{1,2})[:.]', words[idx+1].text)
+            if w.text!='Table' or not num or not width*.39<w.x<width*.60:
+                continue
+            left = [a.right for a in words if abs(a.y-w.y)<7 and a.x<w.x]
+            if not left or max(left)>w.x-6:
+                continue
+            values, bottom, lines = [], w.bottom, 0
+            for line in node.findall('.//{*}line'):
+                cells = [z for z in line.findall('.//{*}word') if float(z.get('xMin'))>=w.x-1]
+                if not cells:
+                    continue
+                y = round(float(cells[0].get('yMin')))
+                if y<w.y-2:
+                    continue
+                if y>bottom+4 or y>w.y+85 or abs(float(cells[0].get('xMin'))-w.x)>4:
+                    break
+                values.extend(z.text or '' for z in cells)
+                bottom = max(bottom,round(max(float(z.get('yMax')) for z in cells)))
+                lines += 1
+            text=' '.join(values)
+            if not text.startswith('Table ') or len(text)<22:
+                continue
+            label=Block(w.x,w.y,b.right,bottom,text,lines)
+            yield Caption(page,'tab'+num[1],label,w.x-4,b.right+5,width,height,blocks)
+
+
+def captions(raw, *, split_columns=False):
     root = xml(poppler(raw, "pdftotext", "-enc", "UTF-8", "-bbox-layout", "-l", "24", "-", "-"))
     found = []
     for i, page in enumerate(root.findall(".//{*}page"), 1):
@@ -110,6 +178,8 @@ def captions(raw):
         if not (400 <= width <= 850 and 500 <= height <= 1100):
             continue
         blocks = sorted(map(block, page.findall(".//{*}block")), key=lambda b: (b.y, b.x))
+        if split_columns:
+            found.extend(embedded_tables(page.findall(".//{*}block"), i, width, height, blocks))
         for b in blocks:
             m = LABEL.match(b.text)
             if not m or b.bottom-b.y > 155 or b.x < 35:
