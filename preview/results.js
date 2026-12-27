@@ -1,3 +1,42 @@
+// Read only the published evidence links. Older, edited L2s renumbered the Results list.
+function resultSources(node,edition){
+  const prefix='https://arxiv.org/html/'+edition+'#';
+  const targets=new Map(),edits=new Map();
+  for(const row of node.querySelectorAll(':scope > details > p')){
+    const label=row.textContent;
+    const edit=label.match(/^Results (\d+) → results:(\d+) →/);
+    if(edit){
+      edits.set(+edit[1],edits.has(+edit[1])?0:+edit[2]);
+      continue;
+    }
+    const match=label.match(/^(?:实验结果|Results) (\d+) · /);
+    if(!match)continue;
+    const refs=[...row.querySelectorAll('a')].map(a=>a.getAttribute('href'));
+    if(refs.length&&refs.every(ref=>ref?.startsWith(prefix)))
+      targets.set(+match[1],targets.has(+match[1])?[]:refs.map(ref=>ref.slice(prefix.length)));
+  }
+  return n=>targets.get(edits.size?edits.get(n):n)||[];
+}
+
+// A link to a full table may refer to other rows or protocols than the displayed slice.
+// Require two distinct results from the visible data as well as an exact edition anchor.
+function resultAnchor(paragraphs,sources,item){
+  const values=new Set();
+  for(const row of item.rows){
+    for(const cell of row.slice(1)){
+      const m=cell.match(/^([−+-]?\d+(?:\.\d+)?)\s*(?:%|±|$)/);
+      if(m)values.add(m[1].replace('−','-'));
+    }
+  }
+  const matching=paragraphs.filter((p,i)=>{
+    if(!sources(i+1).some(x=>x===item.anchor||x.startsWith(item.anchor+'.')))return false;
+    const numbers=p.textContent.replaceAll('−','-').match(/[+-]?\d+(?:\.\d+)?/g)||[];
+    return new Set(numbers.filter(x=>values.has(x))).size>=2;
+  });
+  // When one slice spans multiple cited tasks, place it after the last supported task.
+  return matching.at(-1);
+}
+
 // Human-reviewed projections only. Never infer rankings or inject source markup.
 async function attachResults(node,p,epoch){
   if(!resultReports.has(p.report)||!p.report.startsWith(pid(p)+'-'))return;
@@ -7,16 +46,15 @@ async function attachResults(node,p,epoch){
   const start=sections.findIndex(h=>h.tagName==='H4'&&h.textContent==='实验结果'||
     h.tagName==='H5'&&h.querySelector('small')?.textContent==='Results');
   if(start<0)return;
-  let cursor=sections[start];
+  const sources=resultSources(node,list.edition),tails=new Map();
+  let supplement;
   const paragraphs=[];
   for(const item of sections.slice(start+1)){
     if(/^H[45]$/.test(item.tagName))break;
     if(item.tagName==='P')paragraphs.push(item);
   }
-  for(const [i,t] of list.items.entries()){
-    const terms=t.title.match(/[a-zA-Z][a-zA-Z0-9-]{3,}|真机|消融/g)||[];
-    const anchor=paragraphs.find(p=>terms.some(word=>p.textContent.includes(word)))||paragraphs[Math.min(i,paragraphs.length-1)];
-    if(anchor&&anchor!==cursor&&cursor.compareDocumentPosition(anchor)&4)cursor=anchor;
+  for(const t of list.items){
+    const anchor=resultAnchor(paragraphs,sources,t);
     const card=el(t.fold?'details':'div','study-result');
     card.dataset.table=t.number;card.dataset.edition=list.edition;
     const title=el(t.fold?'summary':'div','result-title',t.title);
@@ -62,7 +100,19 @@ async function attachResults(node,p,epoch){
     };
     scroll.append(table);
     card.append(title,el('div','result-context',t.context),scroll,tools);
-    cursor.after(card);cursor=card;
+    if(anchor){
+      (tails.get(anchor)||anchor).after(card);
+      tails.set(anchor,card);
+    }else{
+      if(!supplement){
+        supplement=el('section','result-supplement');
+        supplement.append(el('strong','','补充实验结果'),el('span','','同篇论文的其他对照，条件见各表。'));
+        let end=paragraphs.at(-1)||sections[start];
+        while(end.nextElementSibling?.matches('figure.plate,.study-result'))end=end.nextElementSibling;
+        end.after(supplement);
+      }
+      supplement.append(card);
+    }
     const fig=node.querySelector('figure[data-code="tab'+t.number+'"]');
     if(fig)integrateOriginal(node,fig);
   }
