@@ -118,6 +118,27 @@ def embedded_tables(nodes, page, width, height, blocks):
     """A wraptable on the right sometimes shares a Poppler block/line with left prose."""
     for node in nodes:
         b = block(node)
+        if b.width >= width*.52 and " TABLE " in b.text:
+            # A large block may span a left paragraph and several IEEE tables
+            # on the right. A centered number alone is insufficient evidence.
+            words=node.findall('.//{*}word')
+            for i,word in enumerate(words[:-1]):
+                if word.text!='TABLE' or not re.fullmatch('[IVX]{1,5}',words[i+1].text or ''):
+                    continue
+                y=round(float(word.get('yMin')))
+                if not width*.60<float(word.get('xMin'))<width*.77:
+                    continue
+                line=[z for z in words if float(z.get('xMin'))>width*.50
+                      and y+5<float(z.get('yMin'))<y+14]
+                subtitle=' '.join(z.text or '' for z in line)
+                if not subtitle.isupper() or len(subtitle)<12 or not subtitle.endswith('.'):
+                    continue
+                code=words[i+1].text
+                label=Block(round(min(float(z.get('xMin')) for z in line)),y,
+                            round(max(float(z.get('xMax')) for z in line)),
+                            round(max(float(z.get('yMax')) for z in line)),
+                            'TABLE '+code+' '+subtitle,2)
+                yield Caption(page,'tab'+code,label,ceil(width/2)+2,width-36,width,height,blocks)
         if b.width < width*.52 or not re.search(r'\sTable \d{1,2}[:.] ', b.text):
             continue
         words = [Block(*(round(float(w.get(k))) for k in ('xMin','yMin','xMax','yMax')),w.text or '')

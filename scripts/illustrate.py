@@ -9,19 +9,19 @@ import re
 from scripts import plate_layout as layout
 from scripts.plates import REPORT
 
-RULE = 3
+RULE = 6
 HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
     "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
     "real": r"real franka|real[- ]?(world|robot|system|hardware)|sim.to.real|physical robot|on hardware|真机|实机|现实|真实",
     "transfer": r"generaliz|zero.shot|unseen|cross.embod|out.of.distribution|泛化|未见|跨本体",
     "speed": r"inference cost|latency|wall.clock|inference time|throughput|efficien|speedup|耗时|延迟|加速|推理时间|吞吐",
-    "qualitative": r"qualitative|sample (generations|predictions)|example rollouts|可视化|定性",
+    "qualitative": r"qualitative|sample (generations|predictions)|example rollouts|time proceeds|failure cases|rollout examples|trajectory visuali[sz]ation|generated sequences|prediction examples|可视化|定性",
     "task": r"at a glance|illustrated tasks|task (example|setup|suite|scene)|tasks on|episode \(top|example scenes|stowing task|场景|任务示例",
     "dataset": r"dataset|data collection|benchmark suite|数据集|采集",
     "analysis": r"effect of|sensitivity|correlation|analysis of|scaling (law|curve)|影响|相关性",
 }
-METHOD = r"method[.:]|architecture|framework|pipeline|workflow|system diagram|data flow|training procedure"
+METHOD = r"method[.:]|architecture|framework|pipeline|workflow|system diagram|data flow|training procedure|problem and remedy|proposed (?:approach|method)|training and inference"
 FLOW = r"input|output|encod|decod|stream|branch|module|token|backbone|condition|expert|predict|compress|supervis|frozen|latent|attention|embedding|learned|project|inference|denois|process|policy|generator|network"
 RESULT = r"results?|quantitative|comparison|compar(?:ing|ed)|success|baseline|evaluat|accuracy|performance|benchmark|rollouts?|score|experiments?|control|planning|%|libero|robotwin"
 SETUP = r"related approaches|comparison of test.time adaptation strategies|tool(s)? available|hyper.?param|statistics|training (data|config|settings)|implementation detail|dataset (composition|comparison)|benchmark setup|related work|specifications|notation|conceptual comparison|comparison of .*datasets"
@@ -136,7 +136,24 @@ def rank(candidates, md, edition, title="", html=None):
         mentions = bool(context)
         match = lambda role: refs.get((role, numeric(c.code)), {})
         if table:
+            # Isolate the subject before joining small caps. "TABLE I VGGT" must
+            # not become "TABLE IV..." or swallow a short first word.
+            stripped = layout.LABEL.sub("", c.box.text, count=1)
+            if re.match(r"^TABLE [IVX]+ ", c.box.text):
+                subject = re.split(r"\. +|: ", clean(stripped))[0][:125]
+            if re.search(
+                r"acceptance rule|task completion criteria|experiment configuration|configuration of|history cost to train",
+                subject,
+            ):
+                continue
             category = kind(subject)
+            if "versus closed-loop" in subject:
+                category = "main"
+            if re.search(
+                r"design analysis|controlled diagnostics|conditional refinement|factorial|component ablation|one-step predictions",
+                subject,
+            ):
+                category = "ablation"
             if re.search(
                 r"protocols? in |embodiment spectrum|setup details|parameter counts",
                 lead,
@@ -189,11 +206,29 @@ def rank(candidates, md, edition, title="", html=None):
                 r"compar|baseline|without", text
             ):
                 score += 5
+            if category == "ablation" and re.search(
+                "ablat|factorial|design analysis|conditional refinement", subject
+            ):
+                score += 6
+            if re.search(
+                r"versus closed-loop rollouts|closed-loop tracking|psnr|ssim|consistency metrics|physical turns|learning (?:individual|across)|parse|pose error",
+                subject,
+            ):
+                score += 6
             if category == "main" and len(subject) < 9 and not match("result"):
                 continue
             if (
                 score < 1.5
-                or (c.page > 14 and not match("result") and "main " not in lead)
+                or (
+                    c.page > 14
+                    and not (
+                        category == "ablation"
+                        and re.search(RESULT, lead)
+                        and c.page <= 17
+                    )
+                    and not match("result")
+                    and "main " not in lead
+                )
                 or (
                     category in ("real", "speed", "transfer")
                     and not re.search(
@@ -208,6 +243,22 @@ def rank(candidates, md, edition, title="", html=None):
             flow = len(set(re.findall(FLOW, text)))
             overview = bool(re.search("overview|at a glance|design space", lead))
             structural = bool(re.search(METHOD, lead))
+            if (
+                re.search(
+                    r"parses .{1,55}routes|principle of|\blearns? .{1,65}(?:physics|dynamics|function|state|predict)",
+                    text[:210],
+                )
+                and c.page <= 6
+            ):
+                structural = True
+            if survey and re.search(
+                r"dataset (?:consists|contains)|dataset overview|generation pipeline",
+                lead,
+            ):
+                structural = True
+                category = "dataset"
+            if re.search(r"architectures? of .{0,25}baselines", lead):
+                continue
             score = (
                 10 * structural
                 + 5
@@ -230,10 +281,15 @@ def rank(candidates, md, edition, title="", html=None):
                 - 0.18 * c.page
                 + 4 * (survey and category == "dataset")
             )
+            if category == "qualitative" and not structural and not overview:
+                score -= 12
             if re.search(KINDS["task"], text) and not structural:
                 category = "task"
             if re.search(r"input|predict|encoder|backbone", lead) and flow >= 4:
                 score += 4
+            # An appendix often magnifies one submodule rather than the full method.
+            if c.page > 12 and not match("idea"):
+                score -= 14
             if c.page >= 9:
                 score -= 6
             if category in (
@@ -250,7 +306,14 @@ def rank(candidates, md, edition, title="", html=None):
             if (
                 score >= 4
                 and category != "task"
-                and (overview or structural or flow >= 3 or match("method") or survey)
+                and (
+                    overview
+                    or structural
+                    or (
+                        category != "qualitative"
+                        and (flow >= 3 or match("method") or survey)
+                    )
+                )
             ):
                 category = (
                     "dataset" if survey and category == "dataset" else "architecture"
@@ -337,13 +400,23 @@ def rank(candidates, md, edition, title="", html=None):
     if (
         len(primary) > 1
         and len(tabs) < 5
+        and not (
+            any(x[2]["kind"] == "ablation" for x in tabs)
+            and any(x[2]["kind"] == "real" for x in tabs)
+        )
         and primary[0][2]["n"] != primary[1][2]["n"]
         and primary[1][0] > 5
     ):
         chosen.append(primary[1])
     # Secondary outcomes must add a different role.
     for x in sorted(
-        tabs, key=lambda x: (x[2]["kind"] not in ("ablation", "real"), -x[0])
+        tabs,
+        key=lambda x: (
+            x[1].page > 14,
+            x[2]["kind"] != "ablation",
+            x[2]["kind"] != "real",
+            -x[0],
+        ),
     ):
         if sum(t[1].code.startswith("tab") for t in chosen) >= 3:
             break
@@ -360,7 +433,17 @@ def rank(candidates, md, edition, title="", html=None):
     take(
         sorted(
             extra,
-            key=lambda x: (x[2]["role"] != "task", x[2]["role"] != "method", -x[0]),
+            key=lambda x: (
+                not (
+                    x[2]["kind"] == "qualitative"
+                    and re.search(
+                        r"world|video|generat|predict|trajectory|motion", title, re.I
+                    )
+                ),
+                x[2]["role"] != "task",
+                x[2]["role"] != "method",
+                -x[0],
+            ),
         )
     )
     return [(c, v) for _, c, v in chosen]
@@ -426,6 +509,28 @@ def locate(c, pgm):
         ]
         _, end = layout.bounds(replace(c, blocks=temporary))
     b = c.box
+    # A multi-line group label can look like prose. Only extend if an adjacent
+    # numeric column spans its rows. Stop again at the next genuine boundary.
+    if c.code.startswith("tab") and b.bottom < end < b.bottom + 110:
+        groups = [
+            x
+            for x in c.blocks
+            if x.y == end
+            and x.x >= c.left
+            and x.right <= c.right
+            and re.match(r"^[A-Z]\. ", x.text)
+            and not layout.LABEL.match(x.text)
+        ]
+        if groups and any(
+            x.x >= groups[0].right
+            and x.right <= c.right
+            and end < x.y < groups[0].bottom
+            and len(re.findall(r"\d+\.\d+", x.text)) >= 2
+            for x in c.blocks
+        ):
+            _, end = layout.bounds(
+                replace(c, blocks=[x for x in c.blocks if x not in groups])
+            )
 
     def frame(top, bottom):
         if top < 26 or bottom > len(ink) - 22 or bottom - top > 0.69 * c.height:
@@ -501,7 +606,9 @@ def locate(c, pgm):
             if any(not any(ink[i : i + 16]) for i in range(lo, hi - 15)):
                 break
             after = ink[far - 7 : far - 1] if up else ink[far + 2 : far + 8]
-            if not any(after) or far == same[-1]:
+            if far == same[-1] or (
+                not any(after) and (up or not b.bottom < far < b.bottom + 65)
+            ):
                 x1, x2 = bars[edge]
                 if (
                     x2 - x1 < 1.45 * (c.right - c.left)
@@ -552,6 +659,34 @@ def locate(c, pgm):
     if len(candidates) != 1:
         return None
     top, bottom = candidates[0]
+    # Do not treat the line below a multi-level header as the end of a table
+    # if a block of aligned measurements begins directly after it. The same
+    # guard catches cuts through rows where Poppler split prose from columns.
+    if (
+        bottom > b.bottom
+        and sum(
+            bottom < x.y <= bottom + 9
+            and c.left <= x.x < x.right <= c.right
+            and x.lines >= 3
+            and len(re.findall(r"\d+", x.text)) >= 3
+            for x in c.blocks
+        )
+        >= 2
+    ):
+        return None
+    if (
+        b.bottom < bottom
+        and bottom - b.bottom < 65
+        and not any(
+            x.x >= c.left
+            and x.right <= c.right
+            and x.y > b.bottom
+            and x.y < bottom
+            and re.search(r"\d|✓|×", x.text)
+            for x in c.blocks
+        )
+    ):
+        return None
     for x in c.blocks:
         if x.x < c.left or x.right > c.right or x == b:
             continue
