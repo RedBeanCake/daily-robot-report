@@ -9,7 +9,9 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
 assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustrations.json','wam.json'}
-inputs = assets | {'results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css'}
+panels = {'wam', 'vla', 'world', 'action', 'memory'}
+assets |= {slug+'.json' for slug in panels}
+inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -30,7 +32,9 @@ def sources():
     for k, text in files.items():
         if re.search(r'sk-[A-Za-z0-9_-]{22}|gh[pousr]_|github_pat_|api[_-]?key|sourceMappingURL|/workspace/|research-core|base64,[\w+/]{60}|/\.env|api\.openai|dashscope',text,re.I):
             raise ValueError('Unexpected material: '+k)
-    for k in ('topics.json','bench.json','wam.json'):
+    if set(json.loads(files['catalog.json'])['topics']) != panels:
+        raise ValueError('reviewed panels disagree')
+    for k in ('topics.json','bench.json','catalog.json',*(slug+'.json' for slug in panels)):
         json.loads(files[k])
     return files
 
@@ -218,7 +222,7 @@ def build(target):
                     for v in [t['title'],t['context'],*t['fields'],*t['bands'].values(),*(v for row in t['rows'] for v in row)])):
                 raise ValueError('fact slice')
     reader+='\nconst resultReports=new Set('+json.dumps(sorted(results))+');\n'+f['results.js']
-    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+f['wam.js']+'\n'+f['routes.js']
+    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(json.loads(f['catalog.json']),ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']+'\n'+f['wam.css']

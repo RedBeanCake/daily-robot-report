@@ -1,18 +1,20 @@
-// One versioned reader resource, loaded only on the WAM routes.
+// Share presentation across topics. Load just the requested article and keep independent reading state.
 const panorama=(()=>{
   const tabs={survey:['方向综述','Survey'],explore:['技术探索','Explore'],insights:['科研洞察','Insights'],weekly:['每周趋势','Weekly']};
   const modes={matrix:'技术矩阵',evolution:'思想演化',questions:'科学问题',compare:'方法对比'};
   const states={yes:'已确认',no:'明确没有',nr:'未报告',unknown:'待核实',na:'不适用'};
   const symbols={yes:'✓',no:'×',nr:'…',unknown:'?',na:'—'};
   const properties={goal:'目标与假设',mechanism:'结构与信息流',training:'训练与数据',inference:'推理与执行',limit:'验证与局限'};
-  const key='ohana.wam.v1.';
+  let topic='wam',key='ohana.wam.v1.';
+  const has=k=>Object.hasOwn(atlasCatalog.topics,k);
+  const storage=k=>'ohana.'+k+'.v1.';
   const valid=section=>!section||Object.hasOwn(tabs,section);
   const number=i=>String(i+1).padStart(2,'0');
   const unique=list=>[...new Set(list)];
   const path=(tab,args={})=>{
     const q=new URLSearchParams();
     for(const [k,v] of Object.entries(args))if(v)q.set(k,v);
-    return '#map/wam/'+tab+(q.size?'?'+q:'');
+    return '#map/'+topic+'/'+tab+(q.size?'?'+q:'');
   };
   const explore=args=>path('explore',args);
   const link=(href,label,attrs='')=>`<a href="${esc(href)}" ${attrs}>${esc(label)}</a>`;
@@ -20,7 +22,11 @@ const panorama=(()=>{
   const option=(id,label,selected)=>`<option value="${esc(id)}"${selected?' selected':''}>${esc(label)}</option>`;
   const keep=(name,value)=>{try{localStorage.setItem(key+name,value);}catch{}};
   const load=name=>{try{return localStorage.getItem(key+name);}catch{return null;}};
-  const resume=()=>path(valid(load('tab'))&&load('tab')||'survey');
+  function resume(k){
+    let t;
+    try{t=localStorage.getItem(storage(k)+'tab');}catch{}
+    return '#map/'+k+'/'+(valid(t)&&t||'survey');
+  }
   let data,methods,tracks,tags,facts,params,tab,view,basket,controller,raf,termPattern,terms;
   const list=ids=>unique((ids||'').split(',').filter(id=>methods.has(id)));
   function index(payload){
@@ -31,7 +37,7 @@ const panorama=(()=>{
     tags=new Map(data.axes.flatMap(axis=>Object.entries(axis.tags)));
     terms=new Map([...tags].filter(([,v])=>v.length>=4&&/^[\u4e00-\u9fffa-zA-Z ]+$/.test(v)).map(([k,v])=>[v,k]));
     const labels=[...terms.keys()].sort((a,b)=>b.length-a.length);
-    termPattern=new RegExp(['\\[([a-z0-9_-]+)\\]',...labels].join('|'),'g');
+    termPattern=new RegExp(['\\[([a-z0-9_.-]+)\\]',...labels].join('|'),'g');
     facts=new Map();
     for(const p of data.papers){
       const fields=new Map();
@@ -54,6 +60,10 @@ const panorama=(()=>{
   }
   function prose(text,seen){
     return esc(text).replace(termPattern,(s,id)=>{
+      if(id?.includes('.')&&Object.hasOwn(atlasCatalog.citations||{},id)){
+        const [slug,method]=id.split('.');
+        return link('#map/'+slug+'/explore?paper='+method,atlasCatalog.citations[id]+' ↗','class="w-term"');
+      }
       if(id)return methods.has(id)?marker(id,true):s;
       if(!seen||seen.has(s))return s;
       seen.add(s);
@@ -100,14 +110,15 @@ const panorama=(()=>{
     const seen=new Set();
     return `<div class="w-layout">${contents(items,'本篇目录')}
       <div class="w-essay">
-        <div class="w-preface"><span>综述</span><span>约 20 分钟 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
+        <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
         ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
           <p class="w-lead">${prose(s.lead)}</p>
           ${body(s.body.slice(0,1),seen)}${diagram(s.diagram)}${body(s.body.slice(1),seen)}
           <details><summary>代表论文与原文 · ${s.refs.length}</summary>${references(s.refs)}</details>
           ${also(routeLink(s.route),questionLink(s.question),insightLink(s.insight))}</section>`).join('')}
-        ${readingOrder()}</div></div>`;
+        ${readingOrder()}
+        ${atlasCatalog.bridge?.includes(topic)?also(link('#map/wam/survey?id=bridge','跨方向专题 · 机器人应该在什么时候放弃原计划？'),...atlasCatalog.bridge.filter(k=>k!==topic).map(k=>link('#map/'+k+'/survey',atlasCatalog.topics[k].title+' →'))):''}</div></div>`;
   }
   function insights(){
     return `<div class="w-layout">${contents(data.insights,'洞察索引')}
@@ -192,13 +203,7 @@ const panorama=(()=>{
   function filtered(filters,route,axis){
     return explore({axis,route,filters:[...filters].map(pair=>pair.join(':')).join(',')});
   }
-  const presets=[
-    ['双分支与梯度','dual:yes,grad:yes'],
-    ['辅助监督，推理不出视频','aux:yes,explicit:no'],
-    ['分噪声调度','schedule:yes'],
-    ['几何表示','geometry:yes'],
-    ['测试时干预未来','intervention:yes']
-  ];
+
   function matrix(){
     const filters=selectedFilters();
     const route=tracks.get(params.get('route'));
@@ -222,7 +227,7 @@ const panorama=(()=>{
       <div class="w-samples">${filters.size?'同时满足'+[...filters].map(([k,s])=>{
         const rest=new Map(filters);rest.delete(k);
         return link(filtered(rest,route?.id,axis.id),tags.get(k)+' · '+states[s]+' ×','title="移除此条件"');
-      }).join(''):'试一试'+presets.filter(([,term])=>term.split(',').every(t=>tags.has(t.split(':')[0]))).map(([label,term])=>link(explore({filters:term}),label)).join('')}</div>
+      }).join(''):'试一试'+atlasCatalog.topics[topic].presets.filter(([,term])=>term.split(',').every(t=>tags.has(t.split(':')[0]))).map(([label,term])=>link(choose(term.split(',').map(t=>t.split(':'))),label)).join('')}</div>
     </div>
     <div class="w-overline">矩阵列</div><div class="w-axis">${data.axes.map(a=>link(filtered(filters,route?.id,a.id),a.title,currentAttr(a===axis))).join('')}</div>
     <div class="w-key"><span id="wCount" role="status">${matches.length} / ${all.length} 项方法或变体
@@ -276,18 +281,22 @@ const panorama=(()=>{
     return `<div class="w-modes${view==='matrix'||view==='compare'?' w-pinned':''}">${['matrix','evolution','questions'].map(k=>link(explore({view:k}),modes[k],currentAttr(view===k))).join('')}${comparisonLink()}</div>
       ${pages[view]()}`;
   }
-  async function render(section,weekly){
-    const payload=await resource('wam.json');
-    if(current()!=='map/wam/'+section)return '';
-    index(payload);
+  async function render(section,weekly,slug){
+    if(!has(slug))return '';
+    const payload=await resource(slug+'.json');
+    if(current()!=='map/'+slug+'/'+section)return '';
+    topic=slug;
+    key=storage(topic);
+    const meta=atlasCatalog.topics[topic];
+    index(slug==='wam'&&atlasCatalog.article?{...payload,sections:[...payload.sections,atlasCatalog.article]}:payload);
     tab=section||'survey';
     params=new URLSearchParams(location.hash.split('?')[1]);
     view=Object.hasOwn(modes,params.get('view'))?params.get('view'):'matrix';
     basket=new Set(list(tab==='explore'&&view==='compare'&&params.has('ids')?params.get('ids'):load('compare')));
     const content=tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
     return `<div class="wrap wam w-${tab}">
-      <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>World Action Models</span></div>
-        <h1>世界动作模型</h1><small>资料截至 ${esc(data.asof)}</small></div>
+      <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>${esc(meta.en)}</span></div>
+        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small></div>
       <div class="w-tabs">${Object.entries(tabs).map(([k,[cn,en]])=>`<a href="${path(k)}"${currentAttr(k===tab)}>${cn}<small>${en}</small></a>`).join('')}<div class="w-progress"></div></div>
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
     </div>`;
@@ -316,6 +325,7 @@ const panorama=(()=>{
         ${field?`<div class="w-match"><b>${esc(tags.get(field))} · ${states[status(p.id,field)]}</b>
           ${active?source(active.e):'<p>尚未核实这个属性，不能据此推断该方法没有采用它。</p>'}</div>`:''}
         <dl>${Object.entries(properties).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p[k])}</dd>`).join('')}</dl>
+        ${also(...Object.entries(atlasCatalog.shared[p.ax]||{}).filter(([k])=>k!==topic).map(([k,id])=>link('#map/'+k+'/explore?paper='+id,'同版论文 · '+atlasCatalog.topics[k].title+' ↗')))}
         <h3>${active?'其他':''}原文依据</h3>
         ${p.evidence.filter(e=>e!==active?.e).map(source).join('')||'<p>暂无其他记录。</p>'}
         ${also(routeLink(p.route),data.edges.some(e=>e.from===p.id||e.to===p.id)?link(explore({view:'evolution',node:p.id}),'查看相关演化 →'):'')}
@@ -401,6 +411,7 @@ const panorama=(()=>{
         d.scrollTop=old.dialogY;
       }
     }
+    if(!old&&methods.has(params.get('paper')))evidence(methods.get(params.get('paper')));
     const chapters=$$('.w-chapter');
     if(!chapters.length)return;
     const menu=$('.w-select'),progress=$('.w-progress'),rail=$('.w-toc'),links=$$('.w-toc a');
@@ -427,5 +438,5 @@ const panorama=(()=>{
     window.addEventListener('resize',update,{signal});
     update();
   }
-  return {valid,resume,render,bind,snapshot:save,leave};
+  return {has,valid,resume,render,bind,snapshot:save,leave};
 })();
