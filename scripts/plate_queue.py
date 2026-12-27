@@ -13,6 +13,7 @@ from tempfile import gettempdir
 from paper_fulltext_fetch import (
     DownloadBatch,
     FetchConfig,
+    FetchError,
     accepted_document,
     cache_paths,
     private_cache,
@@ -462,7 +463,7 @@ def acquire(site, row, cache, batch, pdf_dir):
                 ),
                 document,
             )
-        except (ValueError, TypeError, KeyError, OSError):
+        except (FetchError, ValueError, TypeError, KeyError, OSError):
             return None, None
 
     def result(raw):
@@ -493,7 +494,7 @@ def acquire(site, row, cache, batch, pdf_dir):
         return result(read_local_body(cache, target, doc, "pdf"))
     if doc.get("retry_after_seconds") or doc["status"] == "rate_limited":
         batch.offline_until = (
-            int(time.time() + max(3600, doc.get("retry_after_seconds", 0))) + 1
+            int(time.time() + max(3600, doc.get("retry_after_seconds") or 0)) + 1
         )
     status = {
         "version_mismatch": "mismatch",
@@ -725,7 +726,7 @@ def update(
                 else (None, None, None)
             )
             if raw:
-                stats["cached"] += 1
+                stats["cached"] += int(not pdf_dir)
             elif batch and extra is None:
                 history = rows[r]["day"] < oldest_recent and not (history_only or only)
                 if (
@@ -756,6 +757,7 @@ def update(
             else:
                 stats["documents"] += 1
                 m = make(raw, rows[r], body, extra, lic)
+                stats["cached"] += int(bool(pdf_dir))
                 if previous.get("location"):
                     old = json.loads(
                         read(folder / (previous["location"] + ".json"), 10240)

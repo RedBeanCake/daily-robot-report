@@ -174,3 +174,71 @@ class Recovery(TestCase):
             q, "make", return_value=self.maps[self.key]
         ):
             self.assertEqual(self.runjob(only=self.key)["cached"], 1)
+
+    def test_identity_and_checksum_before_hit(self):
+        from paper_fulltext_fetch import DIAGNOSTICS_VERSION
+
+        k = self.key.split("-")[0]
+        digest = q.sha256(b"demo").hexdigest()
+        row = dict(
+            requested_id=k,
+            document_kind="pdf",
+            target_version=self.rows[self.key]["version"],
+            final_url="https://arxiv.org/pdf/" + k,
+            diagnostics_version=DIAGNOSTICS_VERSION,
+            expected_title_sha256=digest,
+            expected_abstract_sha256=digest,
+            bytes=3,
+            sha256=q.sha256(self.body.read_bytes()).hexdigest(),
+            status="available",
+            version_status="confirmed",
+            accepted_for_analysis=True,
+        )
+        with patch.object(q, "use_private_cache") as net, patch.object(
+            q, "make", return_value=self.maps[self.key]
+        ):
+            for key, value in [
+                ("target_version", 999),
+                ("returned_version", 999),
+                ("expected_title_sha256", ""),
+                ("expected_abstract_sha256", ""),
+                ("sha256", ""),
+                ("final_url", "https://arxiv.org/pdf/other"),
+                ("accepted_for_analysis", False),
+            ]:
+                self.meta.write_bytes(q.encode(dict(row, **{key: value})))
+                stats = self.runjob(only=self.key, network_limit=0)
+                self.assertEqual(
+                    (stats["cache_candidates"], stats["cached"], stats["network"]),
+                    (1, 0, 0),
+                )
+            self.meta.write_bytes(q.encode(row))
+            stats = self.runjob(only=self.key, network_limit=0)
+            self.assertEqual(
+                (stats["cached"], stats["documents"], stats["http_requests"]), (1, 1, 0)
+            )
+            net.assert_not_called()
+
+    def test_http_cooldown_survives_clean_snapshot(self):
+        for status, code in [
+            ("rate_limited", 429),
+            ("access_denied", 403),
+            ("failed", 503),
+        ]:
+            with self.subTest(status=status):
+                with patch.object(
+                    q,
+                    "use_private_cache",
+                    return_value=dict(
+                        status=status, http_status=code, retry_after_seconds=7200
+                    ),
+                ) as net:
+                    with patch.object(
+                        time,
+                        "time",
+                        return_value=100000 * {429: 1, 403: 2, 503: 3}[code],
+                    ):
+                        self.runjob(only=self.key, upgrade=True)
+                        (self.root / ".arxiv-until").unlink()
+                        self.runjob(only=list(self.rows)[1], upgrade=True)
+                        self.assertEqual(net.call_count, 1)
