@@ -1,6 +1,7 @@
 """Independent, bounded reader enrichment. The only writable site path is illustrations/."""
 
 import argparse
+from tempfile import TemporaryDirectory
 from datetime import date, timedelta
 import json
 import os
@@ -14,7 +15,6 @@ from paper_fulltext_fetch import (
     FetchConfig,
     accepted_document,
     cache_paths,
-    load_cache,
     private_cache,
     read_local_body,
     use_private_cache,
@@ -257,14 +257,85 @@ def validate(folder):
     return index
 
 
+def atomic(path, data):
+    temp = path.parent / ("." + path.name + ".tmp")
+    temp.write_bytes(data)
+    temp.replace(path)
+
+
+def journal(folder):
+    return folder.parent / ".plates-pending"
+
+
+def put(folder, name, data):
+    """Write-ahead list of new immutable objects. Single writer per snapshot."""
+    path = folder / name
+    if path.exists():
+        if read(path, len(data)) != data:
+            raise ValueError("asset collision")
+        return
+    log = journal(folder)
+    if log.is_file():
+        items = json.loads(read(log, MIB))
+        items.append(name)
+        atomic(log, encode(items))
+    temp = folder.parent / ".plate-blob"
+    temp.write_bytes(data)
+    temp.replace(path)
+
+
+def recover(folder):
+    log = journal(folder)
+    if not log.exists():
+        return
+    # A completed index swap can precede log clearing. Never undo a committed pointer.
+    entries = json.loads(read(log, MIB))
+    if entries:
+        index = json.loads(read(folder / "index.json", 8 * MIB))
+        referenced = set()
+        for state in index.values():
+            referenced.update(state.get("prior", []))
+            if "location" in state:
+                referenced.add(state["location"])
+            if "digest" in state:
+                h = state["digest"]
+                if not HASH.fullmatch(h):
+                    raise ValueError("digest")
+                referenced.add(h)
+                for item in json.loads(read(folder / (h + ".json"), 65536))["plates"]:
+                    referenced.update(item.get("images", []))
+        extras = set()
+        for name in entries:
+            if not re.fullmatch(r"[a-f0-9]{64}\.(json|webp)", name):
+                raise ValueError("journal")
+            if name[:64] in referenced or not (folder / name).exists():
+                continue
+            if sha256(read(folder / name, 3 * MIB)).hexdigest() != name[:64]:
+                raise ValueError("bad pending asset")
+            extras.add(name)
+        if extras:
+            # Validate the entire previous snapshot before removing only our own uncommitted files.
+            with TemporaryDirectory(dir=folder.parent) as d:
+                for f in folder.iterdir():
+                    if f.name not in extras:
+                        if f.is_symlink() or not f.is_file():
+                            raise ValueError("unexpected entry")
+                        os.link(f, Path(d) / f.name)
+                validate(Path(d))
+            for name in extras:
+                (folder / name).unlink()
+    validate(folder)
+    log.unlink()
+
+
 def store(folder, ledger, data, blobs):
     raw = encode(data)
     digest = sha256(raw).hexdigest()
     for h, b in blobs.items():
         if sha256(b).hexdigest() != h:
             raise ValueError("image digest")
-        (folder / (h + ".webp")).write_bytes(b)
-    (folder / (digest + ".json")).write_bytes(raw)
+        put(folder, h + ".webp", b)
+    put(folder, digest + ".json", raw)
     states = {v["status"] for v in data["plates"]}
     status = (
         "empty"
@@ -337,7 +408,7 @@ def store_location(folder, ledger, m):
         if any(v.get("rect") for v in m["plates"])
         else "review" if m["plates"] else "empty"
     )
-    (folder / (key + ".json")).write_bytes(raw)
+    put(folder, key + ".json", raw)
     ledger[report] = state
 
 
@@ -373,35 +444,39 @@ def acquire(site, row, cache, batch, pdf_dir):
         if (x["id"], x["version"]) == (row["id"], row["version"])
     )
     target = dict(row, expected_abstract=abstract)
-    meta = load_cache(
-        *cache_paths(cache, k, "html"),
-        k,
-        row["version"],
-        sha256(row["title"].encode()).hexdigest(),
-        sha256(abstract.encode()).hexdigest(),
-    )
-    html = read_local_body(cache, target, meta, "html") if meta else None
-    body, meta_file = cache_paths(cache, k, "pdf")
-    if body.exists() and body.stat().st_size > LIMIT:
+
+    def verified(kind):
+        body, record = cache_paths(cache, k, kind)
+        try:
+            if not record.is_file() or not body.is_file():
+                return None, None
+            document = json.loads(read(record, MIB))
+            # One read and hash. Includes identity, parser version, URL and admission checks.
+            if not isinstance(document, dict) or document.get(
+                "returned_version"
+            ) not in (None, row["version"]):
+                return None, None
+            return (
+                read_local_body(
+                    cache, target, dict(document, local_file_available=True), kind
+                ),
+                document,
+            )
+        except (ValueError, TypeError, KeyError, OSError):
+            return None, None
+
+    def result(raw):
+        html, meta = verified("html")
+        return raw, html, (meta or {}).get("license")
+
+    body, _ = cache_paths(cache, k, "pdf")
+    if body.is_file() and body.stat().st_size > LIMIT:
         return None, "large", None
     if batch is None:
-        cached = load_cache(
-            body,
-            meta_file,
-            k,
-            row["version"],
-            sha256(row["title"].encode()).hexdigest(),
-            sha256(abstract.encode()).hexdigest(),
-        )
-        if not accepted_document(cached):
-            return None, None, None
-        return (
-            read_local_body(cache, target, cached, "pdf"),
-            html,
-            (meta or {}).get("license"),
-        )
+        raw, _ = verified("pdf")
+        return result(raw) if raw else (None, None, None)
     if getattr(batch, "offline_until", 0) > time.time():
-        return acquire(site, row, cache, None, None)
+        return None, None, None
     doc = use_private_cache(
         batch,
         cache,
@@ -412,13 +487,10 @@ def acquire(site, row, cache, batch, pdf_dir):
         expected_abstract=abstract,
         require_local_body=True,
         verify_stamp=True,
+        cache_checked=True,
     )
-    if accepted_document(doc):
-        return (
-            read_local_body(cache, target, doc, "pdf"),
-            html,
-            (meta or {}).get("license"),
-        )
+    if accepted_document(doc) and doc.get("returned_version") in (None, row["version"]):
+        return result(read_local_body(cache, target, doc, "pdf"))
     if doc.get("retry_after_seconds") or doc["status"] == "rate_limited":
         batch.offline_until = (
             int(time.time() + max(3600, doc.get("retry_after_seconds", 0))) + 1
@@ -550,37 +622,61 @@ def update(
     folder = site / "illustrations"
     rows = reports(site)
     today = today or date.today().isoformat()
+    recover(folder)
     cap = capacity(site)
     if cap["total"] >= MAX_SITE - 4 * MIB:
         raise ValueError("site budget")
     ledger = validate(folder) if folder.exists() else {}
-    if batch:
-        batch.offline_until = max(
-            (e.get("cooldown", 0) for e in ledger.values()), default=0
-        )
     folder.mkdir(exist_ok=True)
     initial = size(folder)
+    if not (folder / "index.json").exists():
+        atomic(folder / "index.json", b"{}")
+    log = journal(folder)
+    atomic(log, b"[]")
+    gate = site / ".arxiv-until"
+    until = max((e.get("cooldown", 0) for e in ledger.values()), default=0)
+    if gate.exists():
+        until = max(until, int(read(gate, 64)))
+    if batch:
+        batch.offline_until = max(until, getattr(batch, "offline_until", 0))
+
+    def save():
+        if ledger and until > time.time():
+            ledger[min(ledger)]["cooldown"] = until
+        atomic(folder / "index.json", encode(ledger))
+        atomic(log, b"[]")
+
     if install:
         seed(folder, ledger, rows, cap["available"])
-    stats = dict(handoff=0, rebound=0, cached=0, network=0, located=0, failures=0)
+    save()
+    stats = dict(
+        handoff=0,
+        rebound=0,
+        cached=0,
+        cache_candidates=0,
+        network=0,
+        documents=0,
+        located=0,
+        failures=0,
+        history_network=0,
+    )
     if staged:
         for f in sorted(staged.glob("*.md.json")):
             r = f.stem
             if r not in rows or ledger.get(r, {}).get("location"):
                 continue
-            check_body(site, r)
-            m = validate_map(json.loads(read(f, 10240)), r)
-            if m["rule"] != RULE:
+            try:
+                check_body(site, r)
+                m = validate_map(json.loads(read(f, 10240)), r)
+                if m["rule"] != RULE:
+                    continue
+                store_location(folder, ledger, m)
+            except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
+                stats["failures"] += 1
+                print("bad handoff", r, type(exc).__name__)
                 continue
-            store_location(folder, ledger, m)
+            save()
             stats["handoff"] += 1
-
-    def save():
-        tmp = folder.parent / ".index.pending"
-        tmp.write_bytes(encode(ledger))
-        tmp.replace(folder / "index.json")
-
-    save()
     if only:
         if only not in rows:
             raise ValueError("unknown report")
@@ -611,25 +707,8 @@ def update(
         if rows
         else today
     )
-    history_attempts = 0
     for r in work[:limit]:
-        if (
-            batch
-            and not only
-            and not history_only
-            and not local(r)
-            and rows[r]["day"] < oldest_recent
-        ):
-            if history_attempts >= 8:
-                continue
-            history_attempts += 1
-        if batch and (
-            batch.stop_reason or batch.exhausted or time.monotonic() >= batch.deadline
-        ):
-            break
-        if batch and batch.offline_until > time.time() and not local(r):
-            break
-        if batch and stats["network"] >= network_limit and not local(r):
+        if batch and time.monotonic() >= batch.deadline:
             break
         previous = ledger.get(r, {})
         try:
@@ -638,16 +717,44 @@ def update(
                 stats["rebound"] += 1
                 save()
                 continue
-            available = local(r)
-            if batch and not available:
+            candidate = local(r)
+            stats["cache_candidates"] += int(candidate)
+            raw, extra, lic = (
+                acquire(site, rows[r], cache, None, pdf_dir)
+                if candidate or not batch
+                else (None, None, None)
+            )
+            if raw:
+                stats["cached"] += 1
+            elif batch and extra is None:
+                history = rows[r]["day"] < oldest_recent and not (history_only or only)
+                if (
+                    batch.stop_reason
+                    or batch.exhausted
+                    or batch.offline_until > time.time()
+                    or stats["network"] >= network_limit
+                    or (history and stats["history_network"] >= 8)
+                ):
+                    continue
                 stats["network"] += 1
-            raw, extra, lic = acquire(site, rows[r], cache, batch, pdf_dir)
+                stats["history_network"] += int(history)
+                try:
+                    raw, extra, lic = acquire(site, rows[r], cache, batch, None)
+                finally:
+                    if batch.offline_until > until:
+                        until = int(batch.offline_until)
+                        atomic(gate, str(until).encode())
+                        if not ledger:
+                            ledger[r] = dict(
+                                status="download", tries=1, rule=RULE, after=today
+                            )
+                        save()
             if raw is None:
                 status = extra
                 if not status:
                     continue
             else:
-                stats["cached"] += int(available)
+                stats["documents"] += 1
                 m = make(raw, rows[r], body, extra, lic)
                 if previous.get("location"):
                     old = json.loads(
@@ -661,7 +768,13 @@ def update(
                 stats["located"] += int(any(v.get("rect") for v in m["plates"]))
                 save()
                 continue
+        except OSError as exc:
+            if journal(folder).read_bytes() != b"[]":
+                raise
+            status = "failed"
         except Exception as exc:
+            if journal(folder).read_bytes() != b"[]":
+                raise
             status = (
                 "mismatch"
                 if str(exc)
@@ -679,6 +792,12 @@ def update(
             ledger[r]["cooldown"] = batch.offline_until
         save()
     validate(folder)
+    log.unlink()
+    counters = batch.stats() if batch else {}
+    stats.update(
+        http_requests=counters.get("http_requests", 0),
+        downloaded_bytes=counters.get("downloaded_bytes", 0),
+    )
     if cap["total"] + size(folder) - initial > MAX_SITE:
         raise ValueError("site budget")
     print(
@@ -705,6 +824,7 @@ def main():
     source.add_argument("--handoff", type=Path)
     source.add_argument("--plan", action="store_true")
     cli.add_argument("--limit", type=int, default=10)
+    cli.add_argument("--network-limit", type=int, choices=range(57), default=0)
     cli.add_argument("--upgrade", action="store_true")
     cli.add_argument("--only")
     cli.add_argument("--history", action="store_true")
@@ -745,6 +865,7 @@ def main():
             args.site,
             args.limit,
             batch=batch,
+            network_limit=args.network_limit,
             cache=cache,
             pdf_dir=args.pdf_dir,
             upgrade=args.upgrade,

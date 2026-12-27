@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: Papers to attempt (1-160, at most 56 network attempts)
+        description: Papers to attempt (1-160, cache and handoff only)
         default: 10
         type: number
       upgrade:
@@ -83,7 +83,7 @@ jobs:
           if [[ "$HISTORY" == true ]]; then args+=(--history); fi
           if [[ -n "$ONLY" ]]; then args+=(--only "$ONLY"); fi
           if [[ "$UPGRADE" == true ]]; then args+=(--upgrade); fi
-          python -m scripts.plate_queue "$RUNNER_TEMP/snapshot" --fetch --limit "$LIMIT" "${args[@]}"
+          python -m scripts.plate_queue "$RUNNER_TEMP/snapshot" --fetch --network-limit 0 --limit "$LIMIT" "${args[@]}"
       - name: Verify output and publish only the illustrations subtree
         env:
           GH_TOKEN: ${{ github.token }}

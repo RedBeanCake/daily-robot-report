@@ -448,12 +448,12 @@ def store_cache(downloaded, body, record, result):
 
 
 def use_private_cache(batch, cache, pid, version, title, kind, previous=None, *,
-                      expected_abstract=None, reuse_repair_plan=False, require_local_body=False, verify_stamp=False):
+                      expected_abstract=None, reuse_repair_plan=False, require_local_body=False, verify_stamp=False, cache_checked=False):
     identifier = f"{pid}v{version}"
     title_hash = sha256(title.encode()).hexdigest()
     abstract_hash = sha256(expected_abstract.encode()).hexdigest() if expected_abstract else None
     body, record = cache_paths(cache, identifier, kind)
-    if cached := load_cache(body, record, identifier, version, title_hash, abstract_hash):
+    if not cache_checked and (cached := load_cache(body, record, identifier, version, title_hash, abstract_hash)):
         return cached
     if not require_local_body and fits_target(previous, identifier, version, title_hash, abstract_hash) and (
         reusable_document(previous) or (reuse_repair_plan and pdf_repair_planned(previous))
