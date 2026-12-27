@@ -97,7 +97,7 @@ async function attachPlates(node,p,n,explicit){
      !Array.isArray(record.plates))return message('mismatch');
   const sections={task:['研究问题','Task'],idea:['核心思路','Core Idea'],method:['技术方法','Methods'],result:['实验结果','Results']};
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
-  const children=[...node.children].filter(e=>!e.classList.contains("study-result")),placed=[],targets=[];
+  const children=[...node.children].filter(e=>!e.matches('.study-result,.result-supplement')),placed=[],targets=[];
   const toggle=el('button','plate-toggle');
   const key=plateKey+'.mode3';
   const select=el('select','plate-mode');
