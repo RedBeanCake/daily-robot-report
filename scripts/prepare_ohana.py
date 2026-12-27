@@ -2,6 +2,7 @@
 from datetime import date as calendar_date
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -135,6 +136,22 @@ def prepare(root, output, *, require_digest=False):
     for name in ("index.html", "history.html", "library.js", "library.css", "reader.webp", "background-anpu.webp", "background-mikasa.webp", "background-qin.webp", "avatar.png",
                  "library/index.json", "data/legacy-filters.json"):
         copy(name)
+    if os.getenv("OHANA_PLATES_PAUSED")!="true" and (root/"preview/plates.js").is_file():
+        # Share the viewer, never copy Preview's catalog, routes or preferences.
+        from scripts.build_preview import illustrated, vendor_files
+        try:
+            reader=source("preview/source.js").read_text()+"\n"+source("preview/plates.js").read_text()
+            js = illustrated(source("library.js").read_text(), reader, production=True).replace('++currentRead','advanceReader()')
+            vendor_files(output)
+            css = source("library.css").read_text()+"\n"+source("preview/plates.css").read_text()
+        except (OSError, ValueError):
+            shutil.rmtree(output/"pdfjs",ignore_errors=True)
+            print("::warning::Using the bundled reader without incremental illustrations")
+        else:
+            target("library.js").write_text(js)
+            target("library.css").write_text(css)
+            version = sha256((js+css).encode()).hexdigest()[:16]
+            target("index.html").write_text(re.sub(r'(library\.(?:js|css)\?v=)[^"]+', r'\g<1>'+version, source("index.html").read_text()))
     history = source("history.html").read_text(encoding="utf-8")
     archives = re.findall(r"\((archive/[\w-]+\.html)\)", history)
     if not archives or len(archives) != history.count("(archive/"):

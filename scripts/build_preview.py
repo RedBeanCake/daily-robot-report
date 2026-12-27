@@ -126,22 +126,30 @@ def illustrations(f, target):
         (dest/name).write_bytes(blob)
 
 
-def illustrated(js, reader):
+def illustrated(js, reader, *, production=False):
     js=replace(js,"async function show(p){","async function show(p,explicit=false){")
-    js=replace(js,"contains('reading'))show(p);" if "pendingArticle=show(p);" not in js else "pendingArticle=show(p);",
-               "contains('reading'))show(p,open&&(push||intent===pid(p)));intent=null;" if "pendingArticle=show(p);" not in js else "pendingArticle=show(p,open&&(push||intent===pid(p)));intent=null;")
+    previous="pendingArticle=show(p);" if "pendingArticle=show(p);" in js else "contains('reading'))show(p);"
+    js=replace(js,previous,previous.replace("show(p);","show(p,open&&(push||intent===pid(p)));intent=null;"))
     js=replace(js,"const enter=()=>{","const enter=()=>{intent=pid(p);")
     js=replace(js,"function back(){","function back(){if(mobile.matches)advanceReader();")
     js=replace(js,"function choose(p,push=false,open=false){","let intent=null;\nfunction choose(p,push=false,open=false){")
     start = js.index('function placeEvidence(')
     end = js.index('async function paperInfo(',start)
-    js = js[:start] + """const plateRoot='plates/',legacyRoot='../library/plates/';
+    if production:
+        prelude=(root/'scripts/production_plates.js').read_text()
+    else:
+        prelude="""const plateRoot='plates/',legacyRoot='../library/plates/';
 async function plateRecord(report){
   const record=(await resource('illustrations.json'))[report];
   if(!sourceReports.has(report))return record;
   try{
     const map=await fetch('locations/'+report+'.json'+release,{cache:'force-cache'}).then(r=>r.json());
     if(map.report!==report||map.schema!==3||!Array.isArray(map.plates))return record;
+    return mergeLocations(record,map);
+  }catch{return record;}
+}
+"""
+    js=js[:start]+prelude+"""function mergeLocations(record,map){
     if(!record)return map;
     if(record.pdf!==map.pdf)return record;
     const plates=record.plates.map(old=>{
@@ -150,15 +158,15 @@ async function plateRecord(report){
     });
     for(const v of map.plates)if(!plates.some(x=>x.code===v.code)&&plates.length<5)plates.push(v);
     return {...record,plates,size:map.size};
-  }catch{return record;}
-}
+ }
 """ + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
-    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n      attachResults(info,p,n).catch(()=>{});\n"+js[end:]
+    results='' if production else "      attachResults(info,p,n).catch(()=>{});\n"
+    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n"+results+js[end:]
 
 
-def maps(f,target):
+def vendor_files(target):
     # pdfjs-dist 6.5.438 from npm, unmodified build/*.min.mjs and license only.
     vendor = src/'pdfjs'
     pins={
@@ -174,6 +182,10 @@ def maps(f,target):
         if p.is_symlink() or not p.is_file() or sha256(p.read_bytes()).hexdigest()!=digest:
             raise ValueError('Unexpected PDF.js build')
         (target/'pdfjs'/name).write_bytes(p.read_bytes())
+
+
+def maps(f,target):
+    vendor_files(target)
     (target/'locations').mkdir()
     for report,m in json.loads(f['locations.json']).items():
         if (not re.fullmatch(r'[0-9]{4}\.[0-9]{4,5}v[0-9]+-[a-f0-9]{16}\.md',report)

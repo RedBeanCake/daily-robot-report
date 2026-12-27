@@ -28,6 +28,9 @@ permissions:
   contents: write
   pages: write
 
+env:
+  OHANA_PLATES_PAUSED: ${{ vars.OHANA_PLATES_PAUSED }}
+
 jobs:
   invalid-backfill:
     if: (inputs.external_only && (inputs.paper_ids != '' || inputs.backfill_date != '')) || inputs.backfill_date != '' && (vars.PAPER_LIBRARY_ENABLED != 'true' || inputs.paper_ids != '' || github.ref != 'refs/heads/main')
@@ -173,8 +176,6 @@ jobs:
       - uses: ./.github/actions/plates
         timeout-minutes: 8
         continue-on-error: true
-        with:
-          fetch: '8'
 
       - name: Publish Ohana Research
         env:
@@ -188,6 +189,27 @@ jobs:
       - name: Persist delivery outcome
         if: always() && inputs.backfill_date == '' && steps.process.outcome == 'success'
         run: bash scripts/library_checkpoint.sh
+
+      # The text site and delivery checkpoint have both completed. Forward only vetted
+      # coordinates, never a source file. The independent worker can run without this.
+      - name: Locate already cached L2 originals offline
+        if: vars.OHANA_PLATES_PAUSED != 'true'
+        continue-on-error: true
+        timeout-minutes: 6
+        id: maps
+        run: |
+          umask 077
+          python -m scripts.plate_queue _site --handoff "$RUNNER_TEMP/plate-handoff"
+          if compgen -G "$RUNNER_TEMP/plate-handoff/*.md.json" >/dev/null; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache/save@v4
+        if: steps.maps.outputs.ready == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: ${{ runner.temp }}/plate-handoff
+          key: plate-map-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
   external:
     permissions:

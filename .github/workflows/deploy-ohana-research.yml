@@ -6,6 +6,9 @@ on:
 permissions:
   contents: write
 
+env:
+  OHANA_PLATES_PAUSED: ${{ vars.OHANA_PLATES_PAUSED }}
+
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'

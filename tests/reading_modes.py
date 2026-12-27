@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     p.once('dialog',lambda d:d.accept())
     mode.select_option('personal')
     p.locator('.stop-source').click()
-    p.get_by_text('已取消读取').wait_for()
+    p.locator('.source-tools [role=status]').filter(has_text='已取消读取').wait_for()
     assert len(p.evaluate('calls'))==1
     p.reload()
     mode.wait_for()
@@ -42,5 +42,7 @@ with sync_playwright() as pw:
     assert mode.input_value()=='text' and p.locator('figure.plate a').first.is_visible()
     assert not p.locator('figure.plate img[src]').count()
     mode.select_option('manual')
+    assert not p.locator('figure.plate img[src]').count()
+    p.locator('figure[data-code="fig2"] .inline-source').click()
     assert p.locator('figure.plate img[src]').count()
     b.close()

@@ -23,8 +23,8 @@ def oid(*args, **kwargs):
     return git(*args, **kwargs).decode().strip()
 
 
-def tree(folder):
-    if not folder.is_dir() or folder.is_symlink() or not (folder/'index.html').stat().st_size:
+def tree(folder, required="index.html"):
+    if not folder.is_dir() or folder.is_symlink() or not (folder/required).stat().st_size:
         raise ValueError('Incomplete static build')
     if any(p.is_symlink() or p.name=='.git' for p in folder.rglob('*')):
         raise ValueError('Unexpected link or repository')
@@ -49,12 +49,25 @@ def latest():
     return oid('rev-parse','FETCH_HEAD')
 
 
-def publish(mode, path=None, restore=None):
-    if mode not in ('production','preview'):
+def split_art(root):
+    art = [e for e in root if e.endswith(b'\tillustrations')]
+    return [e for e in root if e not in art], art
+
+
+def publish(mode, path=None, restore=None, *, base=None):
+    if mode not in ('production','preview','illustrations'):
         raise ValueError('Unknown mode')
     public = mode=='production'
-    if public:
-        if restore or (path/'preview').exists() or not (path/'library/index.json').is_file():
+    art_mode = mode=='illustrations'
+    if art_mode:
+        if not base or not re.fullmatch('[0-9a-f]{40}',base) or restore:
+            raise ValueError('Need exact Pages baseline')
+        from scripts.plate_queue import validate
+        validate(path)
+        expected = split_art(split(base)[0])[1]
+        incoming = [b'040000 tree '+tree(path, 'index.json').encode()+b'\tillustrations']
+    elif public:
+        if (path/'illustrations').exists() or restore or (path/'preview').exists() or not (path/'library/index.json').is_file():
             raise ValueError('Production must only contain the prepared site')
         (path/'.nojekyll').touch()
         incoming = split(tree(path))[0]
@@ -80,14 +93,25 @@ def publish(mode, path=None, restore=None):
         root, preview = split(head)
         if not any(e.endswith(b'\tindex.html') for e in root):
             raise ValueError('Missing root')
-        owned = root if public else preview
+        daily, art = split_art(root)
+        if art_mode and art!=expected:
+            raise RuntimeError('Stale illustration snapshot')
+        owned = art if art_mode else daily if public else preview
         if incoming == owned:
             print('Already current',head)
             return head
         if attempt and previous!=owned:
             raise RuntimeError('Another writer updated the same site')
         previous = owned
-        root,preview = (incoming,preview) if public else (root,incoming)
+        if (public and not art and (path/'library.js').is_file()
+                and b"plateRoot='illustrations/'" in (path/'library.js').read_bytes()):
+            empty = oid('hash-object','-w','--stdin',data=b'{}')
+            sub = oid('mktree',data=b'100644 blob '+empty.encode()+b'\tindex.json\n')
+            art = [b'040000 tree '+sub.encode()+b'\tillustrations']
+        if art_mode or public:
+            root = sorted(daily+incoming if art_mode else incoming+art, key=lambda x:x.split(b'\t')[1]+(b'/' if x.startswith(b'040000') else b''))
+        else:
+            preview = incoming
         merged = oid('mktree','-z',data=b'\0'.join(root+([preview] if preview else []))+b'\0')
         if split(merged)!=(root,preview):
             raise RuntimeError('Tree mismatch')

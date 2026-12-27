@@ -45,12 +45,21 @@ def digest(page, url, width):
 
 def figures(page, url, site, width):
     checked = opened = 0
+    root=site/'illustrations'
+    ledger=json.loads((root/'index.json').read_bytes()) if (root/'index.json').exists() else {}
     for path in sorted((site/"library/days").glob('*.json')):
         for row in json.loads(path.read_text()):
-            if not row.get("plates"):
+            state=ledger.get(row.get("report"),{})
+            if not (row.get("plates") or state.get("digest") or state.get("location")):
                 continue
             pid = f"{row['id']}v{row['version']}"
-            entries = json.loads((site/"library/plates"/(row['report']+'.json')).read_bytes())['plates']
+            entries=[]
+            for key in ('digest','location'):
+                if state.get(key):
+                    for plate in json.loads((root/(state[key]+'.json')).read_bytes())['plates']:
+                        if len(entries)<5 and all(v['code']!=plate['code'] for v in entries):entries.append(plate)
+            if not entries and row.get("plates") and not state.get("location"):
+                entries=json.loads((site/"library/plates"/(row['report']+'.json')).read_bytes())['plates']
             if not entries:
                 continue
             if width == 320 and row['id'] not in ('2612.29375','2612.24836','2612.14078'):
@@ -71,11 +80,10 @@ def figures(page, url, site, width):
                 fig.locator('.plate-image').click()
                 full = page.locator('dialog[open] img')
                 expect(full).to_be_visible()
-                assert full.evaluate('async e=>{await e.decode();return e.naturalWidth}') == (v['box'][2]-v['box'][0])*4
-                if width < 680:
-                    assert page.locator('.plate-panel.readable').evaluate('p=>p.scrollWidth>p.clientWidth')
-                page.locator('dialog[open] button').first.click()
-                expect(page.locator('.plate-panel.is-big')).to_have_count(int(width > 680))
+                assert full.evaluate('async e=>{await e.decode();return e.naturalWidth}') == (v['box'][2]-v['box'][0])*(3 if len(v['images'])==1 else 4)
+                page.locator('dialog[open] [aria-label="放大"]').click(click_count=2)
+                expect(page.locator('.plate-panel.is-big')).to_have_count(1)
+                assert page.locator('.plate-panel').evaluate('p=>p.scrollWidth>p.clientWidth')
                 page.keyboard.press('Escape')
                 expect(page.locator('dialog[open]')).to_have_count(0)
                 opened += 1
