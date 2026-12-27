@@ -114,7 +114,42 @@ def columns(b, width):
     return margin, width-margin
 
 
-def captions(raw):
+def embedded_tables(nodes, page, width, height, blocks):
+    """A wraptable on the right sometimes shares a Poppler block/line with left prose."""
+    for node in nodes:
+        b = block(node)
+        if b.width < width*.52 or not re.search(r'\sTable \d{1,2}[:.] ', b.text):
+            continue
+        words = [Block(*(round(float(w.get(k))) for k in ('xMin','yMin','xMax','yMax')),w.text or '')
+                 for w in node.findall('.//{*}word')]
+        for idx,w in enumerate(words[:-1]):
+            num = re.fullmatch(r'(\d{1,2})[:.]', words[idx+1].text)
+            if w.text!='Table' or not num or not width*.39<w.x<width*.60:
+                continue
+            left = [a.right for a in words if abs(a.y-w.y)<7 and a.x<w.x]
+            if not left or max(left)>w.x-6:
+                continue
+            values, bottom, lines = [], w.bottom, 0
+            for line in node.findall('.//{*}line'):
+                cells = [z for z in line.findall('.//{*}word') if float(z.get('xMin'))>=w.x-1]
+                if not cells:
+                    continue
+                y = round(float(cells[0].get('yMin')))
+                if y<w.y-2:
+                    continue
+                if y>bottom+4 or y>w.y+85 or abs(float(cells[0].get('xMin'))-w.x)>4:
+                    break
+                values.extend(z.text or '' for z in cells)
+                bottom = max(bottom,round(max(float(z.get('yMax')) for z in cells)))
+                lines += 1
+            text=' '.join(values)
+            if not text.startswith('Table ') or len(text)<22:
+                continue
+            label=Block(w.x,w.y,b.right,bottom,text,lines)
+            yield Caption(page,'tab'+num[1],label,w.x-4,b.right+5,width,height,blocks)
+
+
+def captions(raw, *, split_columns=False):
     root = xml(poppler(raw, "pdftotext", "-enc", "UTF-8", "-bbox-layout", "-l", "24", "-", "-"))
     found = []
     for i, page in enumerate(root.findall(".//{*}page"), 1):
@@ -122,6 +157,8 @@ def captions(raw):
         if not (400 <= width <= 850 and 500 <= height <= 1100):
             continue
         blocks = sorted(map(block, page.findall(".//{*}block")), key=lambda b: (b.y, b.x))
+        if split_columns:
+            found.extend(embedded_tables(page.findall(".//{*}block"), i, width, height, blocks))
         for b in blocks:
             m = LABEL.match(b.text)
             if not m or b.bottom-b.y > 155 or b.x < 35:

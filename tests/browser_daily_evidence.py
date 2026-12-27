@@ -72,10 +72,9 @@ def figures(page, url, site, width):
                 full = page.locator('dialog[open] img')
                 expect(full).to_be_visible()
                 assert full.evaluate('async e=>{await e.decode();return e.naturalWidth}') == (v['box'][2]-v['box'][0])*4
-                if width < 680:
-                    assert page.locator('.plate-panel.readable').evaluate('p=>p.scrollWidth>p.clientWidth')
-                page.locator('dialog[open] button').first.click()
-                expect(page.locator('.plate-panel.is-big')).to_have_count(int(width > 680))
+                page.locator('dialog[open] [aria-label="放大"]').click(click_count=2)
+                expect(page.locator('.plate-panel.is-big')).to_have_count(1)
+                assert page.locator('.plate-panel').evaluate('p=>p.scrollWidth>p.clientWidth')
                 page.keyboard.press('Escape')
                 expect(page.locator('dialog[open]')).to_have_count(0)
                 opened += 1

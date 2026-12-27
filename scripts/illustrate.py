@@ -9,10 +9,10 @@ import re
 from scripts import plate_layout as layout
 from scripts.plates import REPORT
 
-RULE = 2
+RULE = 3
 HEAD = {**layout.HEADINGS, "Task": "task", "研究问题": "task"}
 KINDS = {
-    "ablation": r"without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
+    "ablation": r"separate and joint|effect of (?:unlabeled |training )?data|without |w/o |ablat|contributions? of|component (study|analysis)|消融|移除|去掉|去除",
     "real": r"real franka|real[- ]?(world|robot|system|hardware)|sim.to.real|physical robot|on hardware|真机|实机|现实|真实",
     "transfer": r"generaliz|zero.shot|unseen|cross.embod|out.of.distribution|泛化|未见|跨本体",
     "speed": r"inference cost|latency|wall.clock|inference time|throughput|efficien|speedup|耗时|延迟|加速|推理时间|吞吐",
@@ -21,10 +21,10 @@ KINDS = {
     "dataset": r"dataset|data collection|benchmark suite|数据集|采集",
     "analysis": r"effect of|sensitivity|correlation|analysis of|scaling (law|curve)|影响|相关性",
 }
-METHOD = r"architecture|framework|pipeline|workflow|system diagram|data flow|training procedure"
+METHOD = r"method[.:]|architecture|framework|pipeline|workflow|system diagram|data flow|training procedure"
 FLOW = r"input|output|encod|decod|stream|branch|module|token|backbone|condition|expert|predict|compress|supervis|frozen|latent|attention|embedding|learned|project|inference|denois|process|policy|generator|network"
 RESULT = r"results?|quantitative|comparison|compar(?:ing|ed)|success|baseline|evaluat|accuracy|performance|benchmark|rollouts?|score|experiments?|control|planning|%|libero|robotwin"
-SETUP = r"hyper.?param|statistics|training (data|config|settings)|implementation detail|dataset (composition|comparison)|benchmark setup|related work|specifications|notation|conceptual comparison|comparison of .*datasets"
+SETUP = r"related approaches|comparison of test.time adaptation strategies|tool(s)? available|hyper.?param|statistics|training (data|config|settings)|implementation detail|dataset (composition|comparison)|benchmark setup|related work|specifications|notation|conceptual comparison|comparison of .*datasets"
 THIRD = r"©|copyright|reproduced|adapted from|courtesy|permission|reprint|taken from|image credits?|all rights reserved|source\s*:|borrowed from|after \[\d+"
 
 
@@ -115,6 +115,7 @@ def rank(candidates, md, edition, title="", html=None):
     )
     pool = []
     for c in candidates:
+        c = complete(c)
         table = c.code.startswith("tab")
         anchor, extra, _ = meta.get(numeric(c.code), ("", "", 0))
         if extra and layout.overlaps(extra, c.box.text) < 2:
@@ -179,6 +180,17 @@ def rank(candidates, md, edition, title="", html=None):
                     )
                 )
             )
+            if re.search(
+                r"^(?:main |overall )?(?:results|planning success|full.task success|quantitative)",
+                subject,
+            ):
+                score += 4
+            if re.search(r"\bgains?\b|improvement", subject) and re.search(
+                r"compar|baseline|without", text
+            ):
+                score += 5
+            if category == "main" and len(subject) < 9 and not match("result"):
+                continue
             if (
                 score < 1.5
                 or (c.page > 14 and not match("result") and "main " not in lead)
@@ -198,6 +210,16 @@ def rank(candidates, md, edition, title="", html=None):
             structural = bool(re.search(METHOD, lead))
             score = (
                 10 * structural
+                + 5
+                * bool(
+                    re.search(
+                        r"method[.:]|framework of|pipeline of|architecture of", subject
+                    )
+                )
+                - 4
+                * bool(
+                    re.search(r"qualitative|visualization|experimental setup", subject)
+                )
                 + 7 * overview
                 + min(8, flow) * 1.35
                 + min(4, layout.overlaps(text, method))
@@ -254,7 +276,7 @@ def rank(candidates, md, edition, title="", html=None):
             line = lines[n - 1]
             tags = {k for k, r in KINDS.items() if re.search(r, clean(line))}
             return (
-                6 * (n in match(role))
+                14 * (n in match(role))
                 + min(5, layout.overlaps(line, text))
                 + 7 * (category in tags)
                 - 3
@@ -262,11 +284,24 @@ def rank(candidates, md, edition, title="", html=None):
             )
 
         n = max(range(1, len(lines) + 1), key=alignment)
-        if alignment(n) <= 0 or (
+        fallback = alignment(n) <= 0 or (
             category in ("ablation", "real", "transfer", "speed", "qualitative")
             and not match(role)
             and not any(re.search(KINDS[category], clean(x)) for x in lines)
-        ):
+        )
+        # Don't present a mere shared model name, experiment type or an explicit
+        # reference to another table (including supplements) as an exact match.
+        if role == "result" and n not in match(role):
+            cited = re.findall(
+                r"(?:table|表)\s*([AS]?\d+|[IVX]+)\b", lines[n - 1], re.I
+            )
+            if cited and numeric(c.code) not in {
+                numeric("tab" + s.upper()) for s in cited
+            }:
+                fallback = True
+            if layout.overlaps(lines[n - 1], text) < 2:
+                fallback = True
+        if fallback:
             n = len(lines)
         fragment = anchor or match(role).get(n, "")
         pool.append(
@@ -280,6 +315,7 @@ def rank(candidates, md, edition, title="", html=None):
                     n=n,
                     kind=category,
                     fragment=fragment,
+                    section=fallback,
                 ),
             )
         )
@@ -344,6 +380,19 @@ def complete(c):
                 and x.lines <= 2
                 and not layout.LABEL.match(x.text)
                 and not b.text.rstrip().endswith(".")
+            ):
+                b = replace(b, bottom=x.bottom, text=b.text + " " + x.text)
+    if b.text.startswith("Table") and b.width >= 145:
+        for x in c.blocks:
+            if (
+                0 <= x.y - b.bottom <= 3
+                and abs(x.x - b.x) <= 3
+                and x.right <= c.right + 2
+                and x.width >= 0.7 * b.width
+                and x.text[:1].islower()
+                and len(x.text) > 20
+                and not b.text.endswith((".", "!", "?"))
+                and x.bottom - b.y < 110
             ):
                 b = replace(b, bottom=x.bottom, text=b.text + " " + x.text)
     # Allow wide plates to extend beyond the nominal text measure.
@@ -553,13 +602,23 @@ def make(raw, row, body, html=None, html_license=None):
     credit = layout.verify(raw, row["id"], row["version"])
     if html_license and layout.license_key(html_license) != credit.get("license"):
         credit = {}
-    choices = rank(layout.captions(raw), body.decode(), m[1], row["title"], html)
+    choices = rank(
+        layout.captions(raw, split_columns=True),
+        body.decode(),
+        m[1],
+        row["title"],
+        html,
+    )
     assets, plates = {}, []
     for candidate, v in choices:
         c = complete(candidate)
         plates.append(v)
         v["status"] = "rights"
-        if not credit or re.search(THIRD, c.box.text, re.I):
+        if (
+            not credit
+            or re.search(THIRD, c.box.text, re.I)
+            or layout.CONTINUED.search(c.box.text)
+        ):
             continue
         try:
             box = locate(candidate, layout.raster(raw, c.page))
