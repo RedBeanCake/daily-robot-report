@@ -1,0 +1,1529 @@
+{
+ "2612.12116v1-c2fca33242872503.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.12116v1-c2fca33242872503.md",
+  "pdf": "c334007f144576595bc99386678e2c9fd12f46092bc1c75e99ad832ba41dd316",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     43,
+     48,
+     569,
+     201
+    ],
+    "images": [
+     "91a8677f482858e891d5d772d0fa0bd9dcc74af317afdb891df079b665e15538",
+     "9ce064b63c2da65adea908c7734894af56811c7775f3c556a1cef49d8e9d916e"
+    ],
+    "caption": "Fig. 2. WrenchVLA architectures. (a) Adapter: a pretrained position-action VLA provides a pose plan; a learned wrench head converts it, together with a language latent z and the measured force/torque, end-effector velocity, and task-space inertia Λ(q), into a chunk of K wrench commands. (b) Wrench-native: the VLA’s action expert is repurposed as a wrench expert. From a robot token, which encodes the same measurements, and K learned query tokens, it outputs wrench and gripper commands directly, without a pose plan. The blue color indicates frozen and red stands for trained/fine-tuned."
+   },
+   {
+    "code": "tabI",
+    "page": 4,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S5.T1.2",
+    "status": "bounds"
+   },
+   {
+    "code": "tabII",
+    "page": 5,
+    "role": "result",
+    "n": 5,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     308,
+     49,
+     569,
+     142
+    ],
+    "images": [
+     "2d3229863b7573614ee3660e80c7bc300228d2b34ed5368aa0f6e4c7375cea9c",
+     "1af606c2983af81bea2e71f87daaee042c7c375ed89e525be56570e8fc2acab4"
+    ],
+    "caption": "TABLE II A BLATION OF THE DYNAMICS LOSS ON LIBERO (W RENCH VLA-N, π 0.5 ). S UCCESS RATES IN %; INFERENCE TIME PER FORWARD PASS ON AN NVIDIA H100 BESIDE THE PREDICTION FORM . B OLD : BEST .",
+    "section": true
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Yannik Blei",
+   "Reihaneh Mirjalili",
+   "Seongjin Bien",
+   "Michael Krawez",
+   "Lukas Rosenberger Schmid",
+   "Wolfram Burgard"
+  ]
+ },
+ "2612.12304v1-2e34b557839148cc.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.12304v1-2e34b557839148cc.md",
+  "pdf": "f66ad806ead75db3e51a309f111488ae9a69af56c2bc2372753d5b403df3fdc9",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig1",
+    "page": 3,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     102,
+     67,
+     511,
+     290
+    ],
+    "images": [
+     "a706bf275f9e4efada8bca32b0f7718b5c0dc10ee37e13b3dee02d0df22b6417",
+     "b3048f1104fa2d3401660c59ca5d6dab45c5a44dd82e2320a499f032c3f02080"
+    ],
+    "caption": "Figure 1: Method overview. E XPLORE is a test-time reinforcement learning framework for VLA models. It coordinates exploitation and exploration to generate diverse candidate action chunks, evaluates them with physics-grounded process rewards, executes the highest-scoring chunk, and updates the policy online with an architecture-adaptive GRPO (A 2 -GRPO)."
+   },
+   {
+    "code": "fig2",
+    "page": 8,
+    "role": "result",
+    "n": 5,
+    "kind": "qualitative",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     102,
+     67,
+     511,
+     376
+    ],
+    "images": [
+     "9d1c396fdbc6baa3bc3476619a0913b6289fe8a76379f99eb542cb4e2d2f20a7",
+     "19d11375368985f2b1e8308e196e17e7cc18ee386d4d0502e3a3df481ae8ab0c"
+    ],
+    "caption": "Figure 2: Qualitative comparison between ExploreVLA and the baselines. (a) ExploreVLA maintains object-center alignment throughout the stacking task, whereas UniVLA drifts during transfer yet still proceeds with the placement. (b) ExploreVLA’s physics feedback enables coordinated bimanual actions that complete the assembly, while ACG fails to synchronize the two arms.",
+    "section": true
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Xinying Yi",
+   "Jingjing Jiang",
+   "Chao Ma"
+  ]
+ },
+ "2612.14078v1-b566deb231f8ad90.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.14078v1-b566deb231f8ad90.md",
+  "pdf": "fa176247cc827f064415b86b9bbd17b15ba743fefa81695d9d49926e5a48e881",
+  "html": "anchors-reviewed",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "S3.F2",
+    "status": "image",
+    "box": [
+     51,
+     68,
+     560,
+     366
+    ],
+    "images": [
+     "5db3139b0d36affcb89ec629db5ba30e00708e8baf49a3b6eff74b469cfb2ef0",
+     "5909130c5e16e7126ce430d713f0291fc70ef5a00a855ed02ea1248403645868"
+    ],
+    "caption": "Figure 2. GPS-VLA. A π 0.5 VLA with two memories built from the same observations. The symbolic memory (orange, Sec. 3.3) is updated from the robot’s observations by a parameter-free writer and read by a learned reader as one token per record in the language prefix. The perceptual memory (blue,Sec. 3.2) compresses every frame into four tokens with a frozen encoder that was pretrained to reconstruct its input; frames sampled uniformly over the whole episode, stamped with their time and recency, condition every layer of the action expert through memory cross-attention and FiLM. A goal-cell head (dashed, Sec. 3.4) is used only in training. Regardless of episode length, the perceptual memory token is fixed to 512."
+   },
+   {
+    "code": "tab1",
+    "page": 7,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T1",
+    "status": "image",
+    "box": [
+     52,
+     67,
+     561,
+     302
+    ],
+    "images": [
+     "cbb12dcb130ca4642871e34c588b025cb2f49d61ce73c95d375b9fede5207e7e",
+     "f644ae8434e2a7ed177b8bdc03ed00ea989ac7f77eaf586f8c7e5f6465df5ca4"
+    ],
+    "caption": "Table 1. RoboMME per-task success (%), test split, 50 episodes per task, grouped into the benchmark’s four memory suites; task abbreviations as in [9]. Data multipliers are relative to the benchmark demonstrations. GPS-VLA uses at most 512 memory tokens. SimpleMemVLA, listed separately, uses a different VLM backbone and feeds the full timestamped video history as context."
+   },
+   {
+    "code": "tab2",
+    "page": 8,
+    "role": "result",
+    "n": 5,
+    "kind": "ablation",
+    "fragment": "S4.T2",
+    "status": "image",
+    "box": [
+     311,
+     248,
+     561,
+     388
+    ],
+    "images": [
+     "f78b1f7d84f3705ab83d7d8679b9c16e76fe8b739b2fb773b85eb0c0d33bc088",
+     "34a542163905dbd3dd3efba92d6c28254318b99e46812a45c55edcfa4c522c85"
+    ],
+    "caption": "Table 2. Ablations on RoboMME (success rate % over three seeds). Rows within each block share the training data."
+   },
+   {
+    "code": "fig1",
+    "page": 1,
+    "role": "task",
+    "n": 1,
+    "kind": "task",
+    "fragment": "S0.F1",
+    "status": "image",
+    "box": [
+     52,
+     263,
+     560,
+     502
+    ],
+    "images": [
+     "6632e390ebb5f5ad5ccd13278b06fd508dc42d9188742089f6635a2fe63cee1f",
+     "7b4c0f173882f58eaf69ee9ac005f4f78aded616805134da49f9ae19cdea516a"
+    ],
+    "caption": "Figure 1. Overview of GPS-VLA. GPS-VLA solves long-horizon, memory-dependent tasks requiring both fine-grained perceptual memory and high-level symbolic memory. As we can see, finding which cup hides the cube requires symbolic memory, whereas following a path requires finer perceptual memory. We show that clever conditioning and strong grounding help GPS-VLA achieve high performance across varying memory-dependent tasks. Illustrated tasks: VideoUnmaskSwap (top) and RouteStick (bottom) from the RoboMME benchmark."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Kumar Manas",
+   "Sanjay Haresh",
+   "Pankhuri Vanjani",
+   "Zhuoyue Li",
+   "Rudolf Lioutikov",
+   "Georgia Chalvatzaki"
+  ]
+ },
+ "2612.14495v1-e4d9987cbf675076.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.14495v1-e4d9987cbf675076.md",
+  "pdf": "fdd034d33ccae43703d25c69c1ebfed56edf0cce23e86b68cb8ba6693fb07e45",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig1",
+    "page": 3,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     52,
+     71,
+     560,
+     381
+    ],
+    "images": [
+     "cc32153c500166e2317f4948391551ac9b9fe8961f7a589c89bb9dfc34dc15dc",
+     "26678f197a92426e383a1f7cfa9df1c637fa690a02ee4bfe24f22120f0467aa1"
+    ],
+    "caption": "Figure 1. Overview of HERM-VLA. Recurrent Working Memory tracks task progress through memory tokens and is updated from write- query outputs via a gated update. Episodic Evidence Memory stores past visual key-value states as per-view entries, which hybrid memory attention retrieves by relevance to each query. After each decision, the current views are written to the episodic memory for later retrieval."
+   },
+   {
+    "code": "tab1",
+    "page": 6,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T1.7.1",
+    "status": "image",
+    "box": [
+     52,
+     69,
+     560,
+     307
+    ],
+    "images": [
+     "1bb4ca4f411ea7a4d3c76a4095dd7334bfca84127f6cd66539325142575b1a13",
+     "0c63af82c73c0057c18de5153f5371683ef21366672909f34e564a82ee3388d9"
+    ],
+    "caption": "Table 1. Performance comparison on RMBench across nine memory-dependent manipulation tasks. HERM-VLA achieves the best overall performance among the compared methods. Bold and underlined values indicate the best and second-best results, respectively."
+   },
+   {
+    "code": "tab8",
+    "page": 8,
+    "role": "result",
+    "n": 5,
+    "kind": "real",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     315,
+     246,
+     555,
+     316
+    ],
+    "images": [
+     "e1166125b98e22d5bc958617be39520f17949c2a3407996a27d1667e785710ee",
+     "2fb8a31c19411ad5b73ba6771ab4139965c65a0cbe5ccb2442316f09b637b01c"
+    ],
+    "caption": "Table 8. Real-world performance on Pick Blocks over 12 trials.",
+    "section": true
+   },
+   {
+    "code": "tab2",
+    "page": 6,
+    "role": "result",
+    "n": 3,
+    "kind": "ablation",
+    "fragment": "S4.T2.5.1",
+    "status": "image",
+    "box": [
+     311,
+     304,
+     560,
+     417
+    ],
+    "images": [
+     "33202c73456a6cabc3d4e2a740460df4864710a550b87251e9bb3351ba3e17e2",
+     "d997774a847febc154a4cdb794e71b4d5479e08f738a21a06ddfd37e1b6fb40c"
+    ],
+    "caption": "Table 2. Ablation of temporal context and memory components in HERM-VLA. Temporal context is the historical frames in O t ."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Jiacong Zhou",
+   "Jiaxu Miao",
+   "Yourun Lin",
+   "Tian Xu",
+   "Xiaoxing You",
+   "Jun Yu"
+  ]
+ },
+ "2612.20826v1-d428af9fb2cdf022.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.20826v1-d428af9fb2cdf022.md",
+  "pdf": "0efbaffc9e737cdf956d75f029b4d1c76bd9ca3aacd910ac1a112b27df89cefd",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig3",
+    "page": 4,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tab1",
+    "page": 7,
+    "role": "result",
+    "n": 3,
+    "kind": "main",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tab5",
+    "page": 8,
+    "role": "result",
+    "n": 3,
+    "kind": "real",
+    "fragment": "S4.T5",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tab2",
+    "page": 7,
+    "role": "result",
+    "n": 3,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.23894v1-c58d74b4b457eeae.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.23894v1-c58d74b4b457eeae.md",
+  "pdf": "de7eb39652b50be4627f20084146f89ad0ae75ea39d50746bb8c9be8422d8df8",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig1",
+    "page": 3,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     48,
+     46,
+     564,
+     304
+    ],
+    "images": [
+     "d65388aba2c3d93c6c586f60ad031fc4b117d69c9d12dbccd03bd2f0559c24fd",
+     "eef4de81be859d7966a2f20de65d40fad629ff3283b1a0d24ab81117a415ea57"
+    ],
+    "caption": "Fig. 1. Overview of SIFT-VLA. SIFT-VLA computes instruction relevance and subset-dependent feature diversity directly from hidden representations. Cross-objective gaps adapt their relative influence during iterative subset construction until K visual tokens are retained, without explicit attention-map extraction."
+   },
+   {
+    "code": "tabII",
+    "page": 6,
+    "role": "result",
+    "n": 3,
+    "kind": "main",
+    "fragment": "S4.T2.1.1",
+    "status": "image",
+    "box": [
+     52,
+     242,
+     304,
+     424
+    ],
+    "images": [
+     "e034b30984424d7060ddb92b96b287239674990af91884c4236ce34e7c5e4e78",
+     "1c0cece69643579b76e665bbeea47ae482932eed9b2eee62804f23eadd9b25c0"
+    ],
+    "caption": "TABLE II SIMPLER RESULTS WITH C OG ACT UNDER V ISUAL M ATCHING AND V ARIANT A GGREGATION AT 25% TOKEN RETENTION ."
+   },
+   {
+    "code": "tabI",
+    "page": 5,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T1.3.1",
+    "status": "image",
+    "box": [
+     50,
+     45,
+     562,
+     381
+    ],
+    "images": [
+     "11777fc12751d09efe952c9f1966941ae667844ff6ad814933a00cb6cc62ce17",
+     "6f65892f11d39f926cc2ef0b7b7795d428dcc8c102a9997eee7b75a071d570f5"
+    ],
+    "caption": "TABLE I LIBERO RESULTS WITH O PEN VLA AND π 0.5 ACROSS TOKEN - RETENTION RATIOS . W E REPORT SUCCESS RATE , FLOP S , AND LATENCY . SIFT-VLA DENOTES OUR METHOD . † DENOTES F LASH A TTENTION ."
+   },
+   {
+    "code": "tabIII",
+    "page": 6,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     308,
+     242,
+     564,
+     379
+    ],
+    "images": [
+     "9203785b107543181aef6b3d42fbf2e0f0c01685ee6a65fea1a301474b3b1667",
+     "416ec57fc85ff674e77c9b9d6a80d54fe8fc587b0fe6dde243aaefb5ee424da3"
+    ],
+    "caption": "TABLE III A BLATION OF RELEVANCE – DIVERSITY SELECTION ON LIBERO AT 25% AND 12.5% TOKEN RETENTION . A VERAGE SUCCESS RATES (%) ARE REPORTED .",
+    "section": true
+   },
+   {
+    "code": "fig2",
+    "page": 6,
+    "role": "result",
+    "n": 4,
+    "kind": "qualitative",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     48,
+     48,
+     564,
+     233
+    ],
+    "images": [
+     "7daa145175e53093ac7355817707be2e7e93186e25ebda08909dc7ab0c750623",
+     "6d52e2a13bda35f84344bf68b1920d10f6bc4ff4e06fdc40cf8071318148e378"
+    ],
+    "caption": "Fig. 2. Qualitative comparison of visual-token selection. Retained visual-token locations at 50% and 12.5% retention. Darkened patches indicate pruned tokens. SIFT-VLA preserves instruction-relevant regions while maintaining complementary visual context, with the difference becoming more pronounced under aggressive token reduction.",
+    "section": true
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Woo-Jin Wang",
+   "Eun-Sol Park",
+   "Seong-Jun Kim",
+   "Su-Min Kim",
+   "Yong-Goo Shin"
+  ]
+ },
+ "2612.24836v1-b03efe238ba6e455.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.24836v1-b03efe238ba6e455.md",
+  "pdf": "06979800f1e43a5de9a7f6f71b25891b1ed9a3a608b1689bcfcf80a250ccb41d",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tab1",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "main",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "fig1",
+    "page": 2,
+    "role": "task",
+    "n": 1,
+    "kind": "task",
+    "fragment": "",
+    "status": "rights"
+   }
+  ]
+ },
+ "2612.28519v1-a2e48a66fb84adf6.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.28519v1-a2e48a66fb84adf6.md",
+  "pdf": "0b8bdd257b042f78b0430c48ef9592f846adadd590a492b0556a30182539f90a",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig3",
+    "page": 5,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "S3.F3",
+    "status": "image",
+    "box": [
+     52,
+     68,
+     561,
+     216
+    ],
+    "images": [
+     "1597642e51588fcf01a35fdf8e51f397e683fd0e55e3b128e026b04fdccb0651",
+     "ed52eeddb94683dd444bd0b51f7ff4cd0588799c59a2a8c5556a21c3dbdb0ff9"
+    ],
+    "caption": "Figure 3. Budget-adaptive inference in CoWM. The framework supports three inference modes with different computational requirements. The action mode generates N proposals using S flow steps. Prediction uses a single proposal (N = 1, K = 0). Selection evaluates multiple predicted futures using the goal cost J and selects the lowest-cost proposal (N > 1, K = 0). Refinement further applies K bounded gradient-based updates of the selected sequence (N > 1, K > 0). All DiT blocks share parameters."
+   },
+   {
+    "code": "tab1",
+    "page": 6,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T1.7",
+    "status": "image",
+    "box": [
+     52,
+     68,
+     561,
+     369
+    ],
+    "images": [
+     "60c50dc40f04b987da8cfc9a1d80671652a0e3193487cb87d547190b51bfb144",
+     "0ac1381a6c2f5368c2902739a54055fb1fd8ee9894e06d92260bb4e4cfd1170f"
+    ],
+    "caption": "Table 1. Closed-loop success (%). Mean±SD over six evaluation seeds. CoWM supports three inference modes using the same checkpoint. Params.: panel-wise maximum system parameters (M). † Released model weights."
+   },
+   {
+    "code": "tab3",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     52,
+     246,
+     302,
+     375
+    ],
+    "images": [
+     "08c8703a2fcd907c45d190ce1b99c7ea8c9394cad02a795faea459d5e2d1531e",
+     "91db90a06435b3f4b12f45d7ac78d2b8fb6f20d4c9115e6099da0d31ba9c16a6"
+    ],
+    "caption": "Table 3. Training ablations. Four-task mean success over three training seeds. Params.: maximum system parameters across tasks. Shading denotes CoWM.",
+    "section": true
+   },
+   {
+    "code": "tab2",
+    "page": 7,
+    "role": "result",
+    "n": 3,
+    "kind": "speed",
+    "fragment": "S4.T2.7",
+    "status": "image",
+    "box": [
+     52,
+     229,
+     561,
+     389
+    ],
+    "images": [
+     "6a5fa21f86e2a71ed8dc2748d6b25515ae48723622963cad17bdf73615b4701b",
+     "a04eebc23703c33b7f2b7091fbc90a599dc10f255c805e7dbed34dc8a9d53741"
+    ],
+    "caption": "Table 2. Decision latency (ms). Mean latency across the four standard tasks, with ten warm-up calls followed by 250 timed calls per task. ∗ Ten timed calls per task due to latencies exceeding 20 s."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Xin Wen",
+   "Jiahua Ma",
+   "Wangxin Liu",
+   "Ruimao Zhang"
+  ]
+ },
+ "2612.29342v1-ff00d8d132a8b02b.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.29342v1-ff00d8d132a8b02b.md",
+  "pdf": "0fc5124b13660d20b749bf24d28e635ed6ff508ccffbc7c437c15b584d203886",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tab1",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "main",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tab4",
+    "page": 14,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.29375v1-510318d1e6799361.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.29375v1-510318d1e6799361.md",
+  "pdf": "f38a822d008021cd23ff2c59dea81e23ea69deb80c2a8ce7a5d1531de4bd1764",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig1",
+    "page": 1,
+    "role": "idea",
+    "n": 2,
+    "kind": "overview",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tab4",
+    "page": 21,
+    "role": "result",
+    "n": 4,
+    "kind": "real",
+    "fragment": "S6.T4.2",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.31136v1-1aebeb62e7f9d237.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.31136v1-1aebeb62e7f9d237.md",
+  "pdf": "df9291f9052451ce983844fa4a1d5ab6c5c9d2ad3e69530f9c4ff7db7fcc2922",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "tab3",
+    "page": 13,
+    "role": "result",
+    "n": 4,
+    "kind": "main",
+    "fragment": "S5.T3.3",
+    "status": "image",
+    "box": [
+     66,
+     161,
+     546,
+     294
+    ],
+    "images": [
+     "59b2c402a3a8210ade4aa3fa191599d12b7706966e506fdc6c970ef8f311df40",
+     "5f1677c88c4c2bdfb61957a2cc86d83a6f8b3ee731654b7e2ef05f53d8cfb4af"
+    ],
+    "caption": "Table 3: Closed-loop visual control performance. Percentage of episode steps spent at the goal, reported as mean ± standard deviation over 10 training trials, each evaluated on 10 control subtasks. Higher is better."
+   },
+   {
+    "code": "tab2",
+    "page": 12,
+    "role": "result",
+    "n": 3,
+    "kind": "main",
+    "fragment": "S5.T2.6",
+    "status": "image",
+    "box": [
+     66,
+     299,
+     547,
+     449
+    ],
+    "images": [
+     "975e71e3e071413cec367597e1fe192fb9d4a913e2eb76461e6542417363b874",
+     "4661da036d2995becb8cf86ec4be97ac9bba577be97a44bf351c40ecd6142fcb"
+    ],
+    "caption": "Table 2: Controllability and finite-horizon control authority on Planar. Reachable fractions and mean ± standard deviation over 15 independent trials for the standardized Gramian and steering-energy measures. Arrows indicate preferred directions."
+   }
+  ],
+  "license": "licenses/by-sa/4.0",
+  "authors": [
+   "Avirup Das",
+   "Jaeyoung Lee",
+   "Samuel Kaski"
+  ]
+ },
+ "2612.31969v1-65ce6ff85221e922.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.31969v1-65ce6ff85221e922.md",
+  "pdf": "45179f48107363ee56eaef4eff0a238c51af67e3adc95e210ee42a87d6e77e84",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     102,
+     79,
+     510,
+     296
+    ],
+    "images": [
+     "6424204b59636e3e8f9f810d66d32a0f857350d6559cef8072a180057af56167",
+     "9a84bac9457301923ea4dc3b2471164d0c976ce8eaf2b5d328054fc93efb8117"
+    ],
+    "caption": "Figure 2: BDM overview. A factored flow-matching DiT, conditioned only on pre-contact signals (frozen DINOv3 pre-stow image features, segmentation, depth, and the planned sweep), jointly generates a physics latent and a post-stow vision latent; the physics latent decodes to the force/torque and trajectory trace, while the vision latent is supervised toward the frozen DINOv3 embedding of the real post-stow image."
+   },
+   {
+    "code": "tab1",
+    "page": 7,
+    "role": "result",
+    "n": 2,
+    "kind": "main",
+    "fragment": "S5.T1.2.1",
+    "status": "image",
+    "box": [
+     101,
+     184,
+     510,
+     292
+    ],
+    "images": [
+     "e4e071b4ae46e632db0de0928ee0d64e457da2223b72af82569d44c12daffe7f",
+     "176f9ce0349d892532ee26786713ac4acdb6393833330954f60150bc029e01ad"
+    ],
+    "caption": "Table 1: Probabilistic trace prediction on 24,783 held-out cycles (K=50, SDE sampler). Deterministic models produce a single trace. Their distributional scores are marked “dnmu” - does not model uncertainty. π 0 , π 0.5 and ForceVLA do not model force (F/T entries marked “dnm” - does not model force)."
+   },
+   {
+    "code": "tab2",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     102,
+     78,
+     509,
+     174
+    ],
+    "images": [
+     "95ed43663f18c5d065f666c82c44f9810279db71597673d7d08970a4456f84c2",
+     "d217887c4684da69cf7a675f2d57672acf3968e6781e56cfe93169a52684a2fe"
+    ],
+    "caption": "Table 2: Architectural and conditioning ablations that evaluate each design choice.",
+    "section": true
+   },
+   {
+    "code": "fig1",
+    "page": 2,
+    "role": "task",
+    "n": 1,
+    "kind": "task",
+    "fragment": "S1.F1",
+    "status": "image",
+    "box": [
+     102,
+     80,
+     510,
+     298
+    ],
+    "images": [
+     "cc080531bc28212b4544e72d207c99520ed06f2ed151b74650822551e914fb47",
+     "94c5ab3ebc50cd6e55579a79f1891c9a4ea65d35e67d0df420c8128922d96c4f"
+    ],
+    "caption": "Figure 1: Blade-sweep stowing task. Top: pre- and post-contact RGB views of the bin, before and after the robot blade sweep. Bottom: the blade is inserted into a packed bin and swept to displace items and open space for a new one. As the items the blade will contact might be occluded from the pre-stow view, similar-looking bins can yield very different force traces and outcomes, motivating a generative model of contact dynamics."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Shivani Kamtikar",
+   "Ninad Khargonkar",
+   "Joao Marcos Correia Marques",
+   "Aditya Mehrotra",
+   "Mudit Agrawal",
+   "Harpreet Sawhney"
+  ]
+ },
+ "2612.36753v1-dc94089fe16da554.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.36753v1-dc94089fe16da554.md",
+  "pdf": "a8e0e3e38c98d14cfbc4b08264b71131044829f2b8f1ac3e19cb6c181c9aa1a9",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 5,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "S3.F2",
+    "status": "rights"
+   },
+   {
+    "code": "tab1",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "main",
+    "fragment": "S4.T1.2",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tab3",
+    "page": 9,
+    "role": "result",
+    "n": 4,
+    "kind": "main",
+    "fragment": "S4.T3.2",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tab2",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "S4.T2.2",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.37657v1-679bf1e1a69bba88.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.37657v1-679bf1e1a69bba88.md",
+  "pdf": "d24a08adb7bd15bbca3a1a30c4ab31c48d1fbfbf008bab85883fc055143a3319",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     52,
+     68,
+     560,
+     363
+    ],
+    "images": [
+     "151393f0642cf3d50a16a50c479a93487e266ea300cbc0eb8ba4a61dd12550ec",
+     "89b0ecf3a689eb536b515b92dc582dd040132d62c2ca0b1a24a2a17894da56c0"
+    ],
+    "caption": "Figure 2. Overview of PipeKV. VLM encoding overlaps with AE denoising. The predeﬁned frontier F i selects current (blue) or historical (orange) KV with matching masks and positional information. Each step executes all L AE layers and an Euler update. Here, n = S is the conﬁgurable step count."
+   },
+   {
+    "code": "tab2",
+    "page": 6,
+    "role": "result",
+    "n": 3,
+    "kind": "main",
+    "fragment": "S4.T2.4",
+    "status": "image",
+    "box": [
+     52,
+     488,
+     302,
+     643
+    ],
+    "images": [
+     "8720e8ce5f92cd7d8a5226e426d5c032d350336f271eaec55ab668359e72d9d1",
+     "5f5706882418af5f9aca3051ac3e189fcf57afd9a6deff3f5a1be7fc731d53a3"
+    ],
+    "caption": "Table 2. Success rates under the standard RoboTwin 2.0 evalu- ation (%). PipeKV builds on Fast-WAM and follows its training procedure and evaluation protocol."
+   },
+   {
+    "code": "tab5",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "real",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     52,
+     421,
+     301,
+     524
+    ],
+    "images": [
+     "2e7a3d0a1a5e42e5e7ffd5bf184288dcf36162688f9da90aeb8d3ba90d7f0f4e",
+     "064607e7d5ca8b8168e812942d424c2beff8e28477ec70012b990acc08648110"
+    ],
+    "caption": "Table 5. Success rates on two real-robot tasks. Each method is evaluated in 30 trials per task. Success rates are percentages; bold indicates the higher success rate for each task.",
+    "section": true
+   },
+   {
+    "code": "tab4",
+    "page": 7,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     311,
+     69,
+     560,
+     196
+    ],
+    "images": [
+     "5d8917c7848212ae149a9e0f6b022e011435587c7671c9d34c6ba58222bb4785",
+     "179d75127f7bf5335b48b5c3451c82c605d77e41f153eebe8a3011e4619c33c2"
+    ],
+    "caption": "Table 4. Ablation of KV usage strategies. Task success rates and inference latency are compared across conﬁgurations on LIBERO.",
+    "section": true
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Di Wu",
+   "Xiaohui Wang",
+   "Rongtian Shen",
+   "Lihao Shang",
+   "Zhiwei Feng"
+  ]
+ },
+ "2612.38769v1-88a8f3069eeaf4b9.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.38769v1-88a8f3069eeaf4b9.md",
+  "pdf": "1a3899f9a6ab2adf72d6737cde512008ff409c209b97a36770cc9419b0a10403",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig1",
+    "page": 2,
+    "role": "idea",
+    "n": 1,
+    "kind": "comparison",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     101,
+     81,
+     511,
+     351
+    ],
+    "images": [
+     "b372d6f9281314275699e8974badbfb44ca0c8a19647dd400d34a29709c90bdd",
+     "ea55135d888f1c438e98ab345c4c815b37ee86caec71f29c0af591662d96fae2"
+    ],
+    "caption": "Figure 1: Training policies on unlabeled video. (a) Pseudo-labeling freezes IDM-inferred actions. (b) Forward prediction can ignore the action. (c) ReCycle requires an inferred latent action â to reproduce the transition, training both passes end-to-end. (d) Plug-and-play: added on top of L policy with no new parameters or inference changes, it improves Cosmos Policy, UVA, and Video Policy on LIBERO-10 (L) and RoboCasa (R)."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Aniket Roy",
+   "Yichi Zhang",
+   "Van Thanh Le",
+   "Sriram Narayanan",
+   "Rajnish Gupta",
+   "Ziyu Jiang",
+   "Yu-Kai Huang",
+   "Zaid Tasneem",
+   "Manmohan Chandraker"
+  ]
+ },
+ "2612.39173v2-635f5846e1280e69.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.39173v2-635f5846e1280e69.md",
+  "pdf": "95068dd7342b7797a4fd682a0264f9e1920b8b5af1f2e33aa68ce5b5180f4286",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig3",
+    "page": 4,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "S3.F3",
+    "status": "image",
+    "box": [
+     52,
+     72,
+     560,
+     305
+    ],
+    "images": [
+     "c9ecc534f56e5e23d26df7dfa74dca290889591d7a9109e9e2b2043f9c276544",
+     "6242cd9ee7895fc4a2be9d23fe5869a636f5f6b73a00dfa564a950331b7d5928"
+    ],
+    "caption": "Fig. 3. Overview of DreamTamer. (a) The denoising trajectory is branched at a sampled step, and each branch is scored against the ground truth. (b) Reward differences among branches provide the learning signal for that step. DreamTamer rescales this signal per step, samples steps according to their influence on the outcome, and applies a stronger penalty to below-average samples."
+   },
+   {
+    "code": "tab1",
+    "page": 6,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T1.8",
+    "status": "image",
+    "box": [
+     52,
+     68,
+     560,
+     277
+    ],
+    "images": [
+     "a41bbb8e49d36aefb9ce0c6fb362a854484b5e127fa32bf053af262d529a4109",
+     "cee95be58dcc156b91e56ee3907a0af9b1f8abf9dea2c4508df302cf71b1a957"
+    ],
+    "caption": "Table 1. Prediction quality and sampling reliability on Genie Envisioner (four samples per condition; 1,000 short and 750 long conditions). Main is the head view; Wrist averages the two wrist views. See the supplementary material for camera-averaged results."
+   },
+   {
+    "code": "tab5",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "prediction",
+    "fragment": "S4.T5.8",
+    "status": "image",
+    "box": [
+     311,
+     68,
+     560,
+     186
+    ],
+    "images": [
+     "a2a89823b2a2ffcbc36b4c139372bb3c65a0565ba8ae15870d24c753ee8ff821",
+     "7c9ffa8453582cc13ae0807911f9a06a6d809d175de9f6691b2192e1fdcb3308"
+    ],
+    "caption": "Table 5. Task-outcome prediction on RoboArena (128 real- robot trajectories, four samples each; %)."
+   },
+   {
+    "code": "tab4",
+    "page": 8,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "bounds",
+    "section": true
+   },
+   {
+    "code": "fig1",
+    "page": 1,
+    "role": "task",
+    "n": 1,
+    "kind": "task",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     52,
+     237,
+     560,
+     551
+    ],
+    "images": [
+     "ef9e70fb231c0277e43f5fba856629c454128cc4482c5f2fcce24b9f1cbabead",
+     "f27d5228905f2a28ee35aa578d706032165241c4eabe7ccc844619c761091355"
+    ],
+    "caption": "Fig. 1. Same history, same actions, different outcomes. An action-conditioned world model should predict one outcome for a given history and action sequence, yet the pretrained model does not. Here the robot lifts a bowl with its right arm (ground truth, top). Changing only the sampling seed, the base model places the bowl at a different location in each of three samples (middle row, red boxes), whereas DreamTamer places it at the same location in all three, close to the ground truth (bottom row). Right: DreamTamer shifts probability mass from incorrect outcomes toward the correct one."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Haobo Li",
+   "Yanhong Zeng",
+   "Zeyu Lou",
+   "ZePeng Lin",
+   "Haoran Qian",
+   "Qin Zhao",
+   "Zhihao Xie",
+   "Yujun Shen",
+   "Zhipeng Zhang"
+  ]
+ },
+ "2612.39633v1-dbd7f187757cc480.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.39633v1-dbd7f187757cc480.md",
+  "pdf": "297d5717be1e6e60618bd79a00882c02d2cd4a8300d9c554500ea8ecf9eddbc7",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig4",
+    "page": 5,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     56,
+     62,
+     539,
+     264
+    ],
+    "images": [
+     "ea35a222d08c466159cbb59310225ff6f568e3dd1b6ab2d54e563f06f31d73e1",
+     "8d97a07f129aa9795005aab8571d5b557089445ee0a23d8038ff77b423a6c123"
+    ],
+    "caption": "Figure 4: History selects update directions and actions mix their coordinates. The predicted state enters the next history, so the update subspace evolves over time. Each of the 𝐻 heads reads and writes 𝑟/𝐻 features from 𝑑/𝐻 channels, and a dense action-dependent mixer couples all heads. WEMReg (Fang et al., 2026) discourages representation collapse."
+   },
+   {
+    "code": "tab2",
+    "page": 6,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S4.T2.2",
+    "status": "image",
+    "box": [
+     56,
+     84,
+     540,
+     226
+    ],
+    "images": [
+     "c87f73ffd62101282a323eef0a5e4669bc5cc92cba79ff8a809c74abfbaf787d",
+     "55de1f2e4bf2dd3e9086b20f3f85b2dd05a021f1be08e4eb4bcdce4c822f11b2"
+    ],
+    "caption": "Table 2: Planning performance and efficiency across three training seeds. Each cell reports mean success rate ± standard deviation in percent alongside solve latency in milliseconds, where speedup is each baseline’s mean latency divided by that of L 2 WM. LeWM WEMReg shares the LeWM architecture and latency."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Yupu Yao",
+   "Lu Cheng"
+  ]
+ },
+ "2612.39639v1-87b5ea546a82b0bd.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.39639v1-87b5ea546a82b0bd.md",
+  "pdf": "78211188d30573ae9c284f64e90c9bdbcd3c7afaace762b1b47cacab773f534a",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 3,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tabI",
+    "page": 5,
+    "role": "result",
+    "n": 3,
+    "kind": "real",
+    "fragment": "S3.T1.2",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tabIII",
+    "page": 8,
+    "role": "result",
+    "n": 3,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tabII",
+    "page": 7,
+    "role": "result",
+    "n": 3,
+    "kind": "transfer",
+    "fragment": "S4.T2.2",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.39768v1-6dc6396f9031f48e.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.39768v1-6dc6396f9031f48e.md",
+  "pdf": "f53278ce0c34c98df819ec0a56d7e2cc73eaae0007e40fd9d248292bd7df7d94",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 3,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     43,
+     62,
+     569,
+     341
+    ],
+    "images": [
+     "9f1de0b897eb81bd78f255cc54a5c7ba8c63d3cdac72662ef052615b31c623a5",
+     "05ac5680c33843155d3f2035504b3ca5a491df6e6458af315c8f4828f64dcf6a"
+    ],
+    "caption": "Fig. 2. Overview of MimicNow. The learned world model f ϕ serves two roles alongside physics simulation. In the physics simulator (1), rollout outcomes update Thompson sampling priorities so repeated failures keep receiving practice while false positives lose priority, and cached carried states let mid-clip resets resume with accumulated drift. During policy updates (2), the reflection-equivariant policy π θ (Eq. (3)) is updated by differentiating through H-step imagined rollouts in frozen f ϕ while the soft reliable-region barrier c V (Eq. (4)) penalizes small limb clearances. During fast world-model screening (3), frozen (π θ , f ϕ ) periodically rolls out the full library (∼28.9 s, no additional physics rollouts) to flag high-risk segments (ψ w > 0.6, localized at t ∗ w ; Eq. (2)) and their mirrors."
+   },
+   {
+    "code": "tabI",
+    "page": 5,
+    "role": "result",
+    "n": 2,
+    "kind": "main",
+    "fragment": "S5.T1.8.1",
+    "status": "image",
+    "box": [
+     308,
+     50,
+     569,
+     309
+    ],
+    "images": [
+     "96dcbd4f69d41470cd967357e8a4329f02ca8171fd1cab6a2d31280cc1a237a9",
+     "629c464f4476aa16bb3a700dc71c3b020669dd98665e0febea55b8e0a150317d"
+    ],
+    "caption": "Table I: Full-library simulation evaluation on 129,514 BONES-SEED clips. a Reported H100 results [17]. b 15-min runs trained on 1×RTX 5090 with self-collisions enabled (5 seeds for baselines and ablations; 10 seeds for MimicNow). Failed clips are mean ± SD; R̄ is mean normalized return. Protocol details are in Sec. V and Appendix A."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Yen-Jen Wang",
+   "Shuying Deng",
+   "Haozhe Jiang",
+   "S. Shankar Sastry",
+   "Haozhi Qi",
+   "Pieter Abbeel"
+  ]
+ },
+ "2612.40013v1-8d20f05545292aff.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.40013v1-8d20f05545292aff.md",
+  "pdf": "afd09c2e2595d599652b69c1dafde81333ccff3d7d9e3185474ae5185accf672",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 3,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tabII",
+    "page": 5,
+    "role": "result",
+    "n": 4,
+    "kind": "real",
+    "fragment": "S4.T2.2",
+    "status": "rights",
+    "section": true
+   },
+   {
+    "code": "tabIV",
+    "page": 6,
+    "role": "result",
+    "n": 4,
+    "kind": "ablation",
+    "fragment": "",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.40948v1-2c7aca766cee476f.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.40948v1-2c7aca766cee476f.md",
+  "pdf": "3ad3c055594c8a5b66e4eb7db270c0c2c068588717f7036947faf818003bb81d",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 3,
+    "role": "idea",
+    "n": 1,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "rights"
+   },
+   {
+    "code": "tab3",
+    "page": 6,
+    "role": "result",
+    "n": 4,
+    "kind": "transfer",
+    "fragment": "S4.T3.1",
+    "status": "rights",
+    "section": true
+   }
+  ]
+ },
+ "2612.41035v1-859a1cf84a14f6cc.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.41035v1-859a1cf84a14f6cc.md",
+  "pdf": "0aa33b31f831126441b66b38ca022ed35be277ee081a9b2781d1096fc1cc8b8a",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig2",
+    "page": 4,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     96,
+     113,
+     516,
+     434
+    ],
+    "images": [
+     "20343ad557c0abee5e7e556b846957c11b561a68e06bf1163e73c8d067dac656",
+     "3b39cf87e63a328cba73c1d4098be619ea77cb6c6d20102b12c9b12ae1df0238"
+    ],
+    "caption": "Figure 2. From calibration images to robot behavior. (a) Each group shows the same physical state under different visual conditions. (b) The program pools image pairs across tasks and edits only the projection W . It aims to move the output Z for a blurred image toward the clean output Y while preserving the response to the clean image. (c) X-VLA starts from the same state in four trials. The first column shows the initial scene input. The other columns show the robot at step 90 and report each trial’s final outcome. In the bottom row, the simulator views show the book clearly, while the policy receives blurred images throughout the trial."
+   },
+   {
+    "code": "tab2",
+    "page": 7,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S5.T2.5",
+    "status": "image",
+    "box": [
+     96,
+     448,
+     516,
+     597
+    ],
+    "images": [
+     "344906f325a078367cfe169d9b305e91515209935e91c019805aaee805e3342d",
+     "fe87d834a9dfdaa310abf8ed69c5c44d31746f29b249f22829752528084ba015"
+    ],
+    "caption": "Table 2. SmolVLA on twelve LIBERO tasks. Angle-matched transfer uses an update from another task at the same four camera angles. The last two rows use identical image pairs and differ only in the penalty coeﬀicients in Eq. (1)."
+   },
+   {
+    "code": "tab4",
+    "page": 9,
+    "role": "result",
+    "n": 3,
+    "kind": "main",
+    "fragment": "S5.T4.5",
+    "status": "image",
+    "box": [
+     96,
+     393,
+     516,
+     641
+    ],
+    "images": [
+     "7c9e0b307beaa7f77b92f83e0724b2bf0027dd393b7087a84381af0283081d5d",
+     "9099dc2a4b1e7501f2b1c69d7c64f985b19bc3b1d4471040a07eaacce4bbc9cf"
+    ],
+    "caption": "Table 4. Successes on tasks outside the calibration set. We compare the original policy with the protected edit and two alternatives (Section 5.4). Within each row, each method uses the same weights and image correction, if any, on clean and perturbed inputs. For both models under blur, we evaluate the two alternatives in follow-ups on the same initial states."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Hankyeol Kim",
+   "Jinwoo Park",
+   "Woojun Lee",
+   "Jaeik Park",
+   "Pilsung Kang"
+  ]
+ },
+ "2612.41437v1-b7cf905b8a5814c8.md": {
+  "schema": 2,
+  "rule": 2,
+  "report": "2612.41437v1-b7cf905b8a5814c8.md",
+  "pdf": "8f2a10e32e39cb53c369fd96137c1d2a2c78d05879715ddcc5839f556e8a44b7",
+  "html": "unavailable",
+  "plates": [
+   {
+    "code": "fig3",
+    "page": 4,
+    "role": "idea",
+    "n": 2,
+    "kind": "architecture",
+    "fragment": "",
+    "status": "image",
+    "box": [
+     55,
+     53,
+     558,
+     392
+    ],
+    "images": [
+     "5c7757438b4c22e20030038396b84fe33901e0d72bb4ccb63fee3b3af5cc7d93",
+     "97b3c8023c8609897e39c9a01089c025df5d32b2938180e73979cf1de1abd9a0"
+    ],
+    "caption": "Figure 3. Co-Designed Method Architecture of RUA-R1. (a) RUA-Harness unifies closed-loop robot interaction into active 0B736F AC4C22 feedback and dynamic 6C3EB2 RGB-D 3D 3153A6 perception and multi-step chunked actuation with structured execution context compaction. (b) DAGPO propagates trajectory-level outcome advantages jointly across perception and action turns under a two-stage 4C62EE 15988F DA6D34 8651D8 heterogeneous frontier curriculum. (c) RUA-Infra time-shares collocated RL GPUs between rollout and actor while coupling disaggregated simulator pools through episode-level braking, and per-simulator F5F0FF batch quotas. EFF4FF ECF8F6 slot release, ready-buffer FFF3EA"
+   },
+   {
+    "code": "tab2",
+    "page": 13,
+    "role": "result",
+    "n": 1,
+    "kind": "main",
+    "fragment": "S5.T2.8",
+    "status": "image",
+    "box": [
+     53,
+     52,
+     559,
+     270
+    ],
+    "images": [
+     "9e02e8e7e81ff6f668c35d0adaeedbe9727a6e60f86a46fc2ee61b6aca67e0e0",
+     "f1120ac7a0b40fdc2ecbaf95f0f3dd187120fcafe2d19b607134523b907a08ce"
+    ],
+    "caption": "Table 2. Main Simulation Results Across Nine Benchmarks. We report success rates for eight manipulation benchmarks and visual similarity for RoboPaint OOD. Avg. averages LIBERO, LIBERO-PRO, RoboLab, and RoboTwin. Post-Train lists demonstration counts and RL training steps."
+   }
+  ],
+  "license": "licenses/by/4.0",
+  "authors": [
+   "Zhexuan Xu",
+   "Yuchen Yan",
+   "Zuojun Li",
+   "Ke Cheng",
+   "Changwei Peng",
+   "Hao Lin",
+   "Chunyang Zhu",
+   "Zhen Guo",
+   "Zhanpeng Huang",
+   "Ranwen Jia",
+   "Caizimu Shen",
+   "Jialin Zhang",
+   "Xu Fu",
+   "Lei Ke",
+   "Zhijun Chen",
+   "Yanghao Li",
+   "Wenhao Tang",
+   "Wenbo Li",
+   "Yinuo Chen",
+   "Qi Yao",
+   "Ke Yang",
+   "Weiyang Wang",
+   "Shengbang Liu",
+   "Yufan Chen",
+   "Haoyang Yu",
+   "Tianlin Li",
+   "Quanlu Zhang",
+   "Boxun Li",
+   "Feng Gao",
+   "Chao Yu",
+   "Yu Wang"
+  ]
+ }
+}
