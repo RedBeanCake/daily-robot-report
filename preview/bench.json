@@ -1,0 +1,8136 @@
+{
+ "boards": {
+  "RoboMemArena": [
+   {
+    "kind": "项目榜单",
+    "info": "26 项记忆任务。TSR 是整任务成功率，CSR 按累计进度计。榜单包含不同团队与论文的结果。",
+    "labels": [
+     "TSR 整任务",
+     "CSR 累计"
+    ],
+    "units": [
+     "%",
+     "%"
+    ],
+    "on": "2026-07-21",
+    "source": "https://robomemarena.github.io/leaderboard.html",
+    "revision": "https://github.com/RoboMemArena/RoboMemArena.github.io/blob/3d8436aa29b2b06295212fda1b4a8fa8eda244bf/leaderboard_data.json",
+    "groups": {
+     "仿真 · 26 项任务": [
+      {
+       "name": "FrameSamp+Modul",
+       "note": "RoboMME · RoboMME ",
+       "v": [
+        46.15,
+        63.93
+       ]
+      },
+      {
+       "name": "PrediMem",
+       "note": "HKUST (Guangzhou) · Paper Dual-system memory baseline with keyframe bank and predictive coding.",
+       "v": [
+        38.5,
+        55.2
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "Physical Intelligence · Paper Reactive VLA baseline.",
+       "v": [
+        21.5,
+        38.7
+       ]
+      },
+      {
+       "name": "MemER*",
+       "note": "Stanford University · Paper Matched reimplementation baseline.",
+       "v": [
+        27.3,
+        49.1
+       ]
+      },
+      {
+       "name": "HiF-VLA",
+       "note": "Westlake University · Paper Benchmark baseline.",
+       "v": [
+        16.9,
+        39.8
+       ]
+      },
+      {
+       "name": "MemoryVLA",
+       "note": "Dexmal (Yuanli Lingji) · Paper Benchmark baseline.",
+       "v": [
+        15.0,
+        35.3
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "LIBERO-Plus": [
+   {
+    "kind": "项目对照表",
+    "info": "10,030 个扰动任务，采用项目 README 的 Total。模型输入和训练数据各异，OFT+ 混合训练用到 Plus 数据。日期取项目版本。",
+    "labels": [
+     "Total",
+     "相机",
+     "初始姿态",
+     "语言",
+     "光照",
+     "背景",
+     "噪声",
+     "布局"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%",
+     "%",
+     "%",
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-01-21",
+    "source": "https://github.com/sylvestf/LIBERO-plus#-libero-plus-benchmark-leaderboard",
+    "revision": "https://github.com/sylvestf/LIBERO-plus/blob/4976dc30028e805ff8094b55501d532c48fec182/README.md",
+    "groups": {
+     "项目对照 · 七类扰动": [
+      {
+       "name": "OpenVLA",
+       "note": "配置见项目表",
+       "v": [
+        15.6,
+        0.8,
+        3.5,
+        23.0,
+        8.1,
+        34.8,
+        15.2,
+        28.5
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "配置见项目表",
+       "v": [
+        69.6,
+        56.4,
+        31.9,
+        79.5,
+        88.7,
+        93.3,
+        75.8,
+        74.2
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT_w",
+       "note": "配置见项目表",
+       "v": [
+        55.8,
+        10.4,
+        38.7,
+        70.5,
+        76.8,
+        93.6,
+        49.9,
+        69.9
+       ]
+      },
+      {
+       "name": "NORA",
+       "note": "配置见项目表",
+       "v": [
+        39.0,
+        2.2,
+        37.0,
+        65.1,
+        45.7,
+        58.6,
+        12.8,
+        62.1
+       ]
+      },
+      {
+       "name": "WorldVLA",
+       "note": "配置见项目表",
+       "v": [
+        25.0,
+        0.1,
+        27.9,
+        41.6,
+        43.7,
+        17.1,
+        10.9,
+        38.0
+       ]
+      },
+      {
+       "name": "UniVLA",
+       "note": "配置见项目表",
+       "v": [
+        43.9,
+        1.8,
+        46.2,
+        69.6,
+        69.0,
+        81.0,
+        21.2,
+        31.9
+       ]
+      },
+      {
+       "name": "π₀",
+       "note": "配置见项目表",
+       "v": [
+        53.6,
+        13.8,
+        6.0,
+        58.8,
+        85.0,
+        81.4,
+        79.0,
+        68.9
+       ]
+      },
+      {
+       "name": "π₀-Fast",
+       "note": "配置见项目表",
+       "v": [
+        61.6,
+        65.1,
+        21.6,
+        61.0,
+        73.2,
+        73.2,
+        74.4,
+        68.8
+       ]
+      },
+      {
+       "name": "RIPT-VLA",
+       "note": "配置见项目表",
+       "v": [
+        68.4,
+        55.2,
+        31.2,
+        77.6,
+        88.4,
+        91.6,
+        73.5,
+        74.2
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT_m",
+       "note": "配置见项目表",
+       "v": [
+        67.9,
+        55.6,
+        21.7,
+        81.0,
+        92.7,
+        91.0,
+        78.6,
+        68.7
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT+ (Ours)",
+       "note": "含混合微调",
+       "v": [
+        79.6,
+        92.8,
+        30.3,
+        85.8,
+        94.9,
+        93.9,
+        89.3,
+        77.6
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "LIBERO": [
+   {
+    "kind": "第三方汇编",
+    "info": "LIBERO-Plus 作者汇编的原版 LIBERO 结果。视角、输入和训练方式有差异，仅供查找。四个子项算术均值与 Avg 相差超过 0.11 点的行暂不展示。日期取汇编仓库版本。",
+    "labels": [
+     "Avg",
+     "空间",
+     "物体",
+     "目标",
+     "长程"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-01-21",
+    "source": "https://github.com/sylvestf/LIBERO-plus/blob/main/libero_res.md",
+    "revision": "https://github.com/sylvestf/LIBERO-plus/blob/4976dc30028e805ff8094b55501d532c48fec182/libero_res.md",
+    "groups": {
+     "文献汇编 · 非统一复测": [
+      {
+       "name": "OCTO",
+       "note": "3rd, lang",
+       "v": [
+        75.1,
+        78.9,
+        85.7,
+        84.6,
+        51.1
+       ]
+      },
+      {
+       "name": "OpenVLA",
+       "note": "3rd, lang",
+       "v": [
+        76.5,
+        84.7,
+        88.4,
+        79.2,
+        53.7
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        97.1,
+        97.6,
+        98.4,
+        97.9,
+        94.5
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT*",
+       "note": "3rd, lang",
+       "v": [
+        95.3,
+        96.2,
+        98.3,
+        96.2,
+        90.7
+       ]
+      },
+      {
+       "name": "MiniVLA",
+       "note": "3rd, lang",
+       "v": [
+        76.5,
+        84.7,
+        88.4,
+        79.2,
+        53.7
+       ]
+      },
+      {
+       "name": "SpatialVLA",
+       "note": "3rd, lang",
+       "v": [
+        78.1,
+        88.2,
+        89.9,
+        78.6,
+        55.5
+       ]
+      },
+      {
+       "name": "UniVLA",
+       "note": "3rd, lang",
+       "v": [
+        95.5,
+        95.4,
+        98.8,
+        93.6,
+        94.0
+       ]
+      },
+      {
+       "name": "PI0_LIBERO",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        94.15,
+        96.8,
+        98.8,
+        95.8,
+        85.2
+       ]
+      },
+      {
+       "name": "PI0_FAST_LIBERO",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        85.5,
+        96.4,
+        96.8,
+        88.6,
+        60.2
+       ]
+      },
+      {
+       "name": "SmolVLA (0.24B)",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        82.75,
+        87.0,
+        93.0,
+        88.0,
+        63.0
+       ]
+      },
+      {
+       "name": "SmolVLA (0.45B)",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        87.3,
+        90.0,
+        96.0,
+        92.0,
+        71.0
+       ]
+      },
+      {
+       "name": "SmolVLA (2.25B)",
+       "note": "3rd + wrist, prop, lang",
+       "v": [
+        88.75,
+        93.0,
+        94.0,
+        91.0,
+        77.0
+       ]
+      },
+      {
+       "name": "NORA-Fine-tuned-AC",
+       "note": "3rd, lang",
+       "v": [
+        79.5,
+        85.6,
+        89.4,
+        80.0,
+        63.0
+       ]
+      },
+      {
+       "name": "NORA-Long-Fine-tuned",
+       "note": "3rd, lang",
+       "v": [
+        87.9,
+        92.2,
+        95.4,
+        89.4,
+        74.6
+       ]
+      },
+      {
+       "name": "TraceVLA",
+       "note": "3rd, lang, visual trace",
+       "v": [
+        74.8,
+        84.6,
+        85.2,
+        75.1,
+        54.1
+       ]
+      },
+      {
+       "name": "WorldVLA-512×512",
+       "note": "3rd, lang",
+       "v": [
+        81.8,
+        87.6,
+        96.2,
+        83.4,
+        60.0
+       ]
+      },
+      {
+       "name": "WorldVLA-256×256",
+       "note": "3rd, lang",
+       "v": [
+        79.1,
+        85.6,
+        89.0,
+        82.6,
+        59.0
+       ]
+      },
+      {
+       "name": "ThinkAct",
+       "note": "3rd, lang, prop",
+       "v": [
+        84.4,
+        88.3,
+        91.4,
+        87.1,
+        70.9
+       ]
+      },
+      {
+       "name": "RIPT-VLA",
+       "note": "3rd, lang",
+       "v": [
+        97.5,
+        99.0,
+        98.6,
+        98.6,
+        93.8
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "RoboDojo Real": [
+   {
+    "kind": "官方榜镜像",
+    "info": "RoboTwin 收录的 RoboDojo 真机榜快照。Score 为榜单分，SR 为任务成功率。按原始数据文件展示全部条目，镜像可能滞后。",
+    "labels": [
+     "Score 得分",
+     "SR 成功率"
+    ],
+    "units": [
+     " 分",
+     "%"
+    ],
+    "on": "2026-10-09",
+    "source": "https://robodojo-benchmark.com/LeaderBoard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/293893a47090320f7b29d1b58ca4f466b29ff75c/data/robodojo_real_leaderboard.json",
+    "groups": {
+     "综合": [
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        37.6,
+        24.4
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        22.9,
+        12.8
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        12,
+        7.2
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        9,
+        4.4
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        7.9,
+        3.9
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        7.6,
+        3.3
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        5.9,
+        1.7
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        5.8,
+        1.7
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        4.1,
+        1.7
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        1.6,
+        0.6
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "ARX X5": [
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        39,
+        23.3
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        27.7,
+        13.3
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        10,
+        3.3
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        3.4,
+        0
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        15,
+        8.3
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        6.8,
+        1.7
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        9.3,
+        1.7
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        8.1,
+        0
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "Piper": [
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        46.7,
+        36.7
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        32,
+        21.7
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        23.2,
+        18.3
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        22,
+        13.3
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        7.6,
+        3.3
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        15.9,
+        8.3
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        6.8,
+        3.3
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        9,
+        5
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        12,
+        5
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        4,
+        1.7
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "Piper X": [
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        27.2,
+        13.3
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        9.1,
+        3.3
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        2.7,
+        0
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.7,
+        0
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        1.2,
+        0
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.1,
+        0
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        1.4,
+        0
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.3,
+        0
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.5,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.7,
+        0
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "RoboDojo": [
+   {
+    "kind": "官方榜镜像",
+    "info": "RoboTwin 收录的 RoboDojo 仿真榜快照。Score 为榜单分，SR 为任务成功率。按原始数据文件展示全部条目，镜像可能滞后。",
+    "labels": [
+     "Score 得分",
+     "SR 成功率"
+    ],
+    "units": [
+     " 分",
+     "%"
+    ],
+    "on": "2026-10-09",
+    "source": "https://robodojo-benchmark.com/LeaderBoard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/293893a47090320f7b29d1b58ca4f466b29ff75c/data/robodojo_leaderboard.json",
+    "groups": {
+     "综合": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        39.26,
+        32.26
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        36.27,
+        31.38
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        35.34,
+        29.64
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        33.95,
+        27.96
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        33.79,
+        27.44
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        31.4,
+        25.62
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        30.77,
+        23.91
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        30.74,
+        25.52
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        29.24,
+        24.23
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        28.97,
+        22.48
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        24.9,
+        19.34
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        21.67,
+        15.99
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        20.23,
+        14.88
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        20.07,
+        13.93
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        17.78,
+        11.51
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        17.18,
+        11.92
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        14.95,
+        9.53
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        14.34,
+        10.34
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        13.07,
+        8.8
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        13.02,
+        8.8
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        12.58,
+        9.27
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        12.38,
+        8.04
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        11.44,
+        6.93
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        11.15,
+        7.14
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        10.81,
+        7.51
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        10.65,
+        7.58
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        10.13,
+        6.52
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        8.99,
+        5.03
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        8.25,
+        4.67
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        8.18,
+        4.82
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        7.69,
+        3.83
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        6.93,
+        4.18
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        6.4,
+        3.24
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        6.2,
+        3.27
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        5.82,
+        2.96
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        5.5,
+        2.96
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        4.97,
+        2.81
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        4.82,
+        2.39
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.67,
+        1.73
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        3.48,
+        2.03
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.48,
+        1.53
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        2.99,
+        1.92
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        2.85,
+        1.31
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        2.48,
+        1.08
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.82,
+        0.85
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        1.66,
+        0.54
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        1.13,
+        0.88
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.08,
+        0.47
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.99,
+        0.53
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.67,
+        0.12
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.51,
+        0.13
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.45,
+        0.05
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.38,
+        0.02
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.28,
+        0.02
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.23,
+        0.14
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.22,
+        0.07
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.21,
+        0.02
+       ]
+      }
+     ],
+     "不含 Open": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        47.93,
+        39.31
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        38.12,
+        33
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        38.15,
+        31.33
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        40.15,
+        32.82
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        40.57,
+        32.78
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        37.79,
+        30.67
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        35.76,
+        27.34
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        36.76,
+        30.57
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        35.78,
+        29.64
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        27.63,
+        20.36
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        30.51,
+        23.66
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        25.63,
+        18.65
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        24.86,
+        18.21
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        24.11,
+        16.52
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        21.27,
+        13.59
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        21.13,
+        14.63
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        17.55,
+        10.85
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        17.21,
+        12.26
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        16.17,
+        10.86
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        15.22,
+        10.04
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        15.52,
+        11.4
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        15.03,
+        9.65
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        13.8,
+        8.25
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        13.58,
+        8.58
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        13.01,
+        8.89
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        12.72,
+        8.92
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        12.52,
+        8.02
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        10.04,
+        5.18
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        9.82,
+        5.36
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        9.88,
+        5.7
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        9.47,
+        4.73
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        8.61,
+        5.18
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        7.83,
+        3.9
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        7.62,
+        3.97
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        7.1,
+        3.53
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        6.69,
+        3.53
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        6.01,
+        3.33
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        5.81,
+        2.79
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        4.41,
+        1.99
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        4.25,
+        2.43
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        4.29,
+        1.85
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        2.12,
+        0.83
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        3.52,
+        1.59
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        3.06,
+        1.31
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        2.28,
+        1.06
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        2.06,
+        0.66
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.7,
+        0.42
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.35,
+        0.59
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.22,
+        0.64
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.81,
+        0.13
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.64,
+        0.17
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.57,
+        0.06
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.48,
+        0.03
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.33,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.29,
+        0.18
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.22,
+        0.03
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.24,
+        0
+       ]
+      }
+     ],
+     "泛化": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        36.38,
+        29.5
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        21.3,
+        15.62
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        30.31,
+        23.84
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        35.09,
+        27.95
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        34.05,
+        26.05
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        31.34,
+        24.62
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        30.09,
+        22.78
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        24.99,
+        18.61
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        25.36,
+        19.11
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        33.36,
+        30.5
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        15.77,
+        10.95
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        21.81,
+        15.34
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        18.46,
+        12.83
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        23.54,
+        17
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        16.07,
+        8.78
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        20.71,
+        14.83
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        13.75,
+        8.17
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        12.78,
+        9.28
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        11.78,
+        8.39
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        14.02,
+        8.61
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        6.36,
+        3.95
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        14.12,
+        9.34
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        13.38,
+        8.17
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        10.35,
+        6.83
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        11.22,
+        8.05
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        9.54,
+        6.28
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        10.47,
+        6.78
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        8.53,
+        4.67
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        7.96,
+        5.28
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        7.41,
+        4.78
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        7.39,
+        3.33
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        7.43,
+        5.55
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        3.94,
+        2.33
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        5.34,
+        2.89
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        4.54,
+        2.83
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        6.71,
+        4.28
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        3.95,
+        1.94
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        5.79,
+        3.27
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        5.73,
+        3.5
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        2.33,
+        1.11
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.94,
+        2.55
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        2.42,
+        1.67
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        2.16,
+        1.22
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        2.86,
+        1.83
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.68,
+        1.22
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.81,
+        0.11
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.2,
+        0
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        0.69,
+        0.56
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.58,
+        1.22
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.49,
+        0.22
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.55,
+        0.33
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.49,
+        0.06
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.49,
+        0.11
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.16,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.8,
+        0.5
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.03,
+        0
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.04,
+        0
+       ]
+      }
+     ],
+     "精度": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        43.03,
+        35.17
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        38.05,
+        32.5
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        39.65,
+        33.5
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        34.35,
+        26.92
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        32.82,
+        23.83
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        33.75,
+        25.58
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        31.98,
+        23.25
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        38.28,
+        33.17
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        36.6,
+        31.08
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        12.65,
+        4
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        24.82,
+        16.75
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        24.23,
+        15.92
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        28.25,
+        20.42
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        26.69,
+        18.83
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        24.2,
+        16.67
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        18.45,
+        9.25
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        16.77,
+        7.75
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        20.54,
+        14.58
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        13.81,
+        8
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        15.65,
+        9.92
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        7.42,
+        2.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        17.32,
+        10.58
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        12.4,
+        5.5
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        15.23,
+        10.17
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        17.77,
+        12.5
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        20.57,
+        15.17
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        18.32,
+        12
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        10.92,
+        4.5
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        9.56,
+        4.67
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        16.08,
+        10.17
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        6.72,
+        1.83
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        8.42,
+        4.58
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        9.9,
+        4.33
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        6.15,
+        1.83
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        8.1,
+        3.83
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        5.33,
+        1.83
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        10.13,
+        5.75
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        5.86,
+        2.42
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        5.5,
+        1.75
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        1.96,
+        0
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.56,
+        0.75
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        1.75,
+        0
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        2.54,
+        0.67
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        3,
+        0.92
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        2.87,
+        0.33
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        3.33,
+        0.67
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.42,
+        0
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        0.85,
+        0
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.45,
+        0.42
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.41,
+        0
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.38,
+        0
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.61,
+        0
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.49,
+        0
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.09,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.03,
+        0
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.05,
+        0
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.2,
+        0
+       ]
+      }
+     ],
+     "长程": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        56.28,
+        37
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        46.37,
+        37.33
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        40.36,
+        26.75
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        57.84,
+        43.42
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        46.89,
+        33
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        35.31,
+        22.17
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        46.29,
+        29.33
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        45.98,
+        33.17
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        45.5,
+        32.92
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        21.45,
+        8.25
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        33.7,
+        19.5
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        32.96,
+        20.58
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        44.12,
+        32.25
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        38.39,
+        23.67
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        36.66,
+        22.25
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        34.93,
+        25.33
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        29.61,
+        18.58
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        27.35,
+        18.17
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        25.74,
+        14.92
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        26.4,
+        18.08
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        14.58,
+        5.5
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        23.26,
+        14.58
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        23.54,
+        14.67
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        23.8,
+        13.75
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        18.46,
+        11
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        20.12,
+        13.67
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        16.53,
+        9.75
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        15.2,
+        7
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        16.18,
+        7.17
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        14.28,
+        6.17
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        17.47,
+        9.08
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        13.51,
+        6.92
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        14.15,
+        6.5
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        15.51,
+        8.92
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        12.6,
+        5.58
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        10.89,
+        5.25
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        5.05,
+        0.83
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        8.61,
+        2.67
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.96,
+        0.5
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        9.14,
+        5.17
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        6.19,
+        2
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        2.12,
+        0
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        8.3,
+        3.58
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        4.79,
+        1.17
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.22,
+        0.25
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        1.98,
+        0.08
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.51,
+        0
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        1.73,
+        0.92
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.13,
+        0.25
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        2.23,
+        0.17
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        1.13,
+        0
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.97,
+        0.08
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.82,
+        0
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.07,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.11,
+        0
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.67,
+        0
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.7,
+        0
+       ]
+      }
+     ],
+     "记忆": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        56.01,
+        55.56
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        46.74,
+        46.56
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        42.27,
+        41.22
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        33.33,
+        33
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        48.53,
+        48.22
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        50.78,
+        50.33
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        34.67,
+        34
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        37.77,
+        37.33
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        35.68,
+        35.44
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        43.04,
+        38.67
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        47.74,
+        47.44
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        23.53,
+        22.78
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        8.61,
+        7.33
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        7.81,
+        6.56
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        8.16,
+        6.67
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        10.41,
+        9.11
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        10.06,
+        8.89
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        8.18,
+        7
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        13.37,
+        12.11
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        4.82,
+        3.56
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        33.71,
+        33.22
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        5.43,
+        4.11
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        5.89,
+        4.67
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        4.93,
+        3.56
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        4.59,
+        4
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        0.66,
+        0.56
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        4.76,
+        3.56
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        5.53,
+        4.56
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        5.6,
+        4.33
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        1.74,
+        1.67
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        6.32,
+        4.67
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        5.07,
+        3.67
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        3.34,
+        2.44
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.46,
+        2.22
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        3.17,
+        1.89
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        3.82,
+        2.78
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        4.92,
+        4.78
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        2.97,
+        2.78
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        2.44,
+        2.22
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        3.55,
+        3.44
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        3.47,
+        2.11
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        2.17,
+        1.67
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        1.06,
+        0.89
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        1.58,
+        1.33
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        3.35,
+        2.44
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        2.11,
+        1.78
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        1.67,
+        1.67
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        2.15,
+        0.89
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.7,
+        0.67
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.12,
+        0.11
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.49,
+        0.33
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.2,
+        0.11
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.12,
+        0
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0.22,
+        0.22
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.11,
+        0.11
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "开放": [
+      {
+       "name": "VPP2",
+       "note": "RobotEra",
+       "v": [
+        4.61,
+        4.08
+       ]
+      },
+      {
+       "name": "PhysicalRSI",
+       "note": "HKU MMLab & KAI",
+       "v": [
+        28.88,
+        24.92
+       ]
+      },
+      {
+       "name": "Awomo-0.5",
+       "note": "Awomo",
+       "v": [
+        24.09,
+        22.92
+       ]
+      },
+      {
+       "name": "Simate-beta",
+       "note": "Simate",
+       "v": [
+        9.12,
+        8.5
+       ]
+      },
+      {
+       "name": "Rex-M1 Preview",
+       "note": "FT Lab & VisIncept",
+       "v": [
+        6.67,
+        6.08
+       ]
+      },
+      {
+       "name": "VPP2-Preview",
+       "note": "RobotEra",
+       "v": [
+        5.83,
+        5.42
+       ]
+      },
+      {
+       "name": "InternW0-Δ",
+       "note": "Shanghai AI Lab",
+       "v": [
+        10.84,
+        10.17
+       ]
+      },
+      {
+       "name": "Liber-0 Preview",
+       "note": "LiberAI",
+       "v": [
+        6.68,
+        5.33
+       ]
+      },
+      {
+       "name": "Liber-0 Lite",
+       "note": "LiberAI",
+       "v": [
+        3.06,
+        2.58
+       ]
+      },
+      {
+       "name": "GPT-6-Astra",
+       "note": "RoboDojo Team",
+       "v": [
+        34.36,
+        31
+       ]
+      },
+      {
+       "name": "DM0.5",
+       "note": "Dexmal",
+       "v": [
+        2.43,
+        2.08
+       ]
+      },
+      {
+       "name": "ME-Brain-1.0",
+       "note": "Li Auto Inc.",
+       "v": [
+        5.83,
+        5.33
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0.5)",
+       "note": "Galaxea AI",
+       "v": [
+        1.73,
+        1.58
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-1",
+       "note": "Xiaomi Robotics",
+       "v": [
+        3.94,
+        3.58
+       ]
+      },
+      {
+       "name": "MachEmbodied-U0",
+       "note": "Li Auto Inc.",
+       "v": [
+        3.78,
+        3.17
+       ]
+      },
+      {
+       "name": "OpenWAM-α",
+       "note": "OpenWAM Team",
+       "v": [
+        1.41,
+        1.08
+       ]
+      },
+      {
+       "name": "Meituan-Robotics-0",
+       "note": "Meituan Robotics",
+       "v": [
+        4.54,
+        4.25
+       ]
+      },
+      {
+       "name": "HWM-CogWAM",
+       "note": "Horizon Robotics",
+       "v": [
+        2.86,
+        2.67
+       ]
+      },
+      {
+       "name": "Hy-Embodied-0.5-VLA",
+       "note": "Tencent Robotics X",
+       "v": [
+        0.65,
+        0.58
+       ]
+      },
+      {
+       "name": "KinRT",
+       "note": "IIGroup",
+       "v": [
+        4.23,
+        3.83
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "SimpleMemVLA Team",
+       "v": [
+        0.85,
+        0.75
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "OpenHelix Robotics",
+       "v": [
+        1.78,
+        1.58
+       ]
+      },
+      {
+       "name": "Pi-05",
+       "note": "RoboDojo Team",
+       "v": [
+        1.98,
+        1.67
+       ]
+      },
+      {
+       "name": "InternVLA-A1.5",
+       "note": "InternVLA Team",
+       "v": [
+        1.43,
+        1.42
+       ]
+      },
+      {
+       "name": "StarVLA-PI_v3",
+       "note": "StarVLA Team",
+       "v": [
+        2.03,
+        2
+       ]
+      },
+      {
+       "name": "VLAct",
+       "note": "StarVLA Team",
+       "v": [
+        2.37,
+        2.25
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.55,
+        0.5
+       ]
+      },
+      {
+       "name": "MolmoAct2",
+       "note": "MolmoAct2 Team",
+       "v": [
+        4.75,
+        4.42
+       ]
+      },
+      {
+       "name": "StarVLA-GR00T",
+       "note": "StarVLA Team",
+       "v": [
+        1.95,
+        1.92
+       ]
+      },
+      {
+       "name": "StarVLA-OFT",
+       "note": "StarVLA Team",
+       "v": [
+        1.41,
+        1.33
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "X-WAM Team",
+       "v": [
+        0.57,
+        0.25
+       ]
+      },
+      {
+       "name": "Xiaomi-Robotics-0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.22,
+        0.17
+       ]
+      },
+      {
+       "name": "StarVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.67,
+        0.58
+       ]
+      },
+      {
+       "name": "GigaWorld-Policy-0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.54,
+        0.5
+       ]
+      },
+      {
+       "name": "GalaxeaVLA (G0)",
+       "note": "RoboDojo Team",
+       "v": [
+        0.7,
+        0.67
+       ]
+      },
+      {
+       "name": "LingBot-VLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.72,
+        0.67
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "SJTU ScaleLab",
+       "v": [
+        0.8,
+        0.75
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "SJTU ScaleLab",
+       "v": [
+        0.88,
+        0.83
+       ]
+      },
+      {
+       "name": "ABot-M0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.72,
+        0.67
+       ]
+      },
+      {
+       "name": "Fast-WAM",
+       "note": "RoboDojo Team",
+       "v": [
+        0.42,
+        0.42
+       ]
+      },
+      {
+       "name": "Pi-0",
+       "note": "RoboDojo Team",
+       "v": [
+        0.25,
+        0.25
+       ]
+      },
+      {
+       "name": "DeepSeek-Flash",
+       "note": "RoboDojo Team",
+       "v": [
+        6.5,
+        6.25
+       ]
+      },
+      {
+       "name": "GROOT-N1.7",
+       "note": "RoboDojo Team",
+       "v": [
+        0.18,
+        0.17
+       ]
+      },
+      {
+       "name": "InternVLA-A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.17,
+        0.17
+       ]
+      },
+      {
+       "name": "SmolVLA (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "LDA-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.08,
+        0.08
+       ]
+      },
+      {
+       "name": "GPT-5.5",
+       "note": "RoboDojo Team",
+       "v": [
+        2.87,
+        2.75
+       ]
+      },
+      {
+       "name": "ACT (Single Task)",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "GO-1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.08,
+        0.08
+       ]
+      },
+      {
+       "name": "H-RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.08,
+        0.08
+       ]
+      },
+      {
+       "name": "RDT",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "DM0",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "Dexora-1B",
+       "note": "RoboDojo Team",
+       "v": [
+        0.01,
+        0
+       ]
+      },
+      {
+       "name": "A1",
+       "note": "RoboDojo Team",
+       "v": [
+        0.08,
+        0.08
+       ]
+      },
+      {
+       "name": "Spirit v1.5",
+       "note": "RoboDojo Team",
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "name": "TinyVLA",
+       "note": "RoboDojo Team",
+       "v": [
+        0.25,
+        0.25
+       ]
+      },
+      {
+       "name": "OpenVLA-OFT",
+       "note": "RoboDojo Team",
+       "v": [
+        0.08,
+        0.08
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "RoboTwin 2.0": [
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-10-11",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/0f1ddc6ac4f8eaa6eceae3d9eff8acf009611afd/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 深度信息未列",
+       "v": [
+        67.35,
+        66.8,
+        67.9
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        58.35,
+        70.7,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        47.9,
+        70.0,
+        25.8
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        44.45,
+        68.0,
+        20.9
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        40.55,
+        62.9,
+        18.2
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        40.65,
+        65.6,
+        15.7
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        33.75,
+        64.3,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        39.85,
+        77.8,
+        1.9
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        51.97,
+        77.2,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        37.71,
+        62.7,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 深度信息未列",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 深度信息未列",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 深度信息未列",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 深度信息未列",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 深度信息未列",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 深度信息未列",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 深度信息未列",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 深度信息未列",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-10-21",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/45e2031ad49e3b6b8cba48d297f72f903ebba6a8/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 深度信息未列",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 深度信息未列",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 深度信息未列",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 深度信息未列",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 深度信息未列",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 深度信息未列",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 深度信息未列",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 深度信息未列",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 深度信息未列",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 深度信息未列",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "Phoenix-MWA",
+       "note": "OpenPhoenix Team · 深度信息未列",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 深度信息未列",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-10-25",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/2af4e31c5730cd3b745f0aa105b78ac8c7193df7/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AgiBot · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-10-30",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/bc2a70e686025138154e65a22f68274fe305329e/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AGIBOT · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      },
+      {
+       "name": "EWAM",
+       "note": "EWAM Team · 无需深度",
+       "v": [
+        77.12,
+        82.16,
+        72.08
+       ]
+      },
+      {
+       "name": "PICA-WAM",
+       "note": "Yude Zou · 无需深度",
+       "v": [
+        82.69,
+        90.68,
+        74.7
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-11-15",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/941819fb55d28b20e86156b67087a20b7815c0e2/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM-Preview",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AGIBOT · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      },
+      {
+       "name": "EWAM",
+       "note": "EWAM Team · 无需深度",
+       "v": [
+        77.12,
+        82.16,
+        72.08
+       ]
+      },
+      {
+       "name": "PICA-WAM",
+       "note": "Yude Zou · 无需深度",
+       "v": [
+        82.69,
+        90.68,
+        74.7
+       ]
+      },
+      {
+       "name": "SLA",
+       "note": "HKUST(GZ) & OLA · 无需深度",
+       "v": [
+        79.15,
+        85.96,
+        72.34
+       ]
+      },
+      {
+       "name": "Awomo-0.6",
+       "note": "Awomo · 无需深度",
+       "v": [
+        86.47,
+        88.16,
+        84.78
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        88.98,
+        95.28,
+        82.68
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-11-20",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/d6d92d6825f15f6f7e9e437afe758b8ce39fc571/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM-Preview",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AGIBOT · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      },
+      {
+       "name": "EWAM",
+       "note": "EWAM Team · 无需深度",
+       "v": [
+        77.12,
+        82.16,
+        72.08
+       ]
+      },
+      {
+       "name": "PICA-WAM",
+       "note": "Yude Zou · 无需深度",
+       "v": [
+        82.69,
+        90.68,
+        74.7
+       ]
+      },
+      {
+       "name": "SLA",
+       "note": "HKUST(GZ) & OLA · 无需深度",
+       "v": [
+        79.15,
+        85.96,
+        72.34
+       ]
+      },
+      {
+       "name": "Awomo-0.6",
+       "note": "Awomo · 无需深度",
+       "v": [
+        86.47,
+        88.16,
+        84.78
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        88.98,
+        95.28,
+        82.68
+       ]
+      },
+      {
+       "name": "HumanWAM-Goal",
+       "note": "Open-HumanWAM Team (DAGroup, PKU) · 无需深度 · Visual steering: uses externally generated goal images from GPT Image 2.5 at inference. The published generation procedure includes task-specific agent-generated reference annotations.",
+       "v": [
+        89.58,
+        92.66,
+        86.5
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-11-26",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/84e9c39c1cc8b1638f07e1689f9e6a6cddca8a58/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM-Preview",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AGIBOT · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      },
+      {
+       "name": "EWAM",
+       "note": "EWAM Team · 无需深度",
+       "v": [
+        77.12,
+        82.16,
+        72.08
+       ]
+      },
+      {
+       "name": "PICA-WAM",
+       "note": "Yude Zou · 无需深度",
+       "v": [
+        82.69,
+        90.68,
+        74.7
+       ]
+      },
+      {
+       "name": "SLA",
+       "note": "HKUST(GZ) & OLA · 无需深度",
+       "v": [
+        79.15,
+        85.96,
+        72.34
+       ]
+      },
+      {
+       "name": "Awomo-0.6",
+       "note": "Awomo · 无需深度",
+       "v": [
+        86.47,
+        88.16,
+        84.78
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        88.98,
+        95.28,
+        82.68
+       ]
+      },
+      {
+       "name": "HumanWAM-Goal",
+       "note": "Open-HumanWAM Team (DAGroup, PKU) · 无需深度 · Visual steering: uses externally generated goal images from GPT Image 2.5 at inference. The published generation procedure includes task-specific agent-generated reference annotations.",
+       "v": [
+        89.58,
+        92.66,
+        86.5
+       ]
+      },
+      {
+       "name": "Motubrain 2.0",
+       "note": "Motubrain · 需深度",
+       "v": [
+        87.29,
+        91.42,
+        83.16
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "项目榜单",
+    "info": "Aloha-AgileX 双臂，50 项任务，每项 50 条干净场景示范。干净和随机环境各测 100 次，综合为两者成功率的等权平均。带深度和其他额外输入的条目按原榜保留，详见行内说明。",
+    "labels": [
+     "综合均值",
+     "干净场景 C2C",
+     "随机场景 C2R"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-12-02",
+    "source": "https://robotwin-platform.github.io/leaderboard",
+    "revision": "https://github.com/RoboTwin-Platform/RoboTwin-Platform.github.io/blob/293893a47090320f7b29d1b58ca4f466b29ff75c/data/robotwin_leaderboard.json",
+    "groups": {
+     "50 任务联合训练": [
+      {
+       "name": "GigaBrain-0.7",
+       "note": "GigaAI · 无需深度",
+       "v": [
+        67.36,
+        66.8,
+        67.92
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        58.33,
+        70.66,
+        46.0
+       ]
+      },
+      {
+       "name": "X-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        47.91,
+        69.98,
+        25.84
+       ]
+      },
+      {
+       "name": "X-VLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        44.46,
+        67.96,
+        20.95
+       ]
+      },
+      {
+       "name": "Xiaomi Robotics-0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.54,
+        62.86,
+        18.22
+       ]
+      },
+      {
+       "name": "EventVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        40.66,
+        65.58,
+        15.74
+       ]
+      },
+      {
+       "name": "AHA-WAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        33.76,
+        64.32,
+        3.2
+       ]
+      },
+      {
+       "name": "FastWAM",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        39.84,
+        77.76,
+        1.92
+       ]
+      },
+      {
+       "name": "Spatial Forcing",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        51.96,
+        77.18,
+        26.74
+       ]
+      },
+      {
+       "name": "starVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.84,
+        46.52,
+        3.16
+       ]
+      },
+      {
+       "name": "Abot-M0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        43.88,
+        57.4,
+        30.36
+       ]
+      },
+      {
+       "name": "GalaxeaVLA",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        37.72,
+        62.72,
+        12.72
+       ]
+      },
+      {
+       "name": "4D-WAM",
+       "note": "OpenHelix Robotics · 无需深度",
+       "v": [
+        61.65,
+        81.5,
+        41.8
+       ]
+      },
+      {
+       "name": "OLA-Geo",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        58.3,
+        82.96,
+        33.64
+       ]
+      },
+      {
+       "name": "UniWAM",
+       "note": "OLA-HKUSTGZ · 无需深度",
+       "v": [
+        71.34,
+        75.12,
+        67.56
+       ]
+      },
+      {
+       "name": "ME-Dex-1.0",
+       "note": "Li Auto Inc. · 无需深度",
+       "v": [
+        78.85,
+        89.58,
+        68.12
+       ]
+      },
+      {
+       "name": "WorldScape Policy 2.0",
+       "note": "ManiFold AI · 无需深度",
+       "v": [
+        61.71,
+        84.92,
+        38.5
+       ]
+      },
+      {
+       "name": "PatchWAM",
+       "note": "PatchWAM Team · 无需深度",
+       "v": [
+        79.14,
+        91.56,
+        66.72
+       ]
+      },
+      {
+       "name": "Discrete Forcing",
+       "note": "OpenHelix Team · 无需深度",
+       "v": [
+        35.26,
+        59.32,
+        11.2
+       ]
+      },
+      {
+       "name": "ViGAR",
+       "note": "PKU DAGroup & AGIBOT · 无需深度",
+       "v": [
+        74.51,
+        82.0,
+        67.02
+       ]
+      },
+      {
+       "name": "CloudRobo-WM-Preview",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        81.95,
+        88.9,
+        75.0
+       ]
+      },
+      {
+       "name": "MWA-Phoenix",
+       "note": "Anyverse & OpenPhoenix · 无需深度",
+       "v": [
+        79.48,
+        86.54,
+        72.42
+       ]
+      },
+      {
+       "name": "PrismWAM",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        70.57,
+        87.98,
+        53.16
+       ]
+      },
+      {
+       "name": "PrismWAM*",
+       "note": "THU & NVIDIA · 需深度",
+       "v": [
+        83.67,
+        91.84,
+        75.5
+       ]
+      },
+      {
+       "name": "WorldLA",
+       "note": "ISCAS · 无需深度",
+       "v": [
+        64.46,
+        82.18,
+        46.74
+       ]
+      },
+      {
+       "name": "GO-3 Nano Preview",
+       "note": "AGIBOT · 无需深度",
+       "v": [
+        85.01,
+        88.54,
+        81.48
+       ]
+      },
+      {
+       "name": "EWAM",
+       "note": "EWAM Team · 无需深度",
+       "v": [
+        77.12,
+        82.16,
+        72.08
+       ]
+      },
+      {
+       "name": "PICA-WAM",
+       "note": "Yude Zou · 无需深度",
+       "v": [
+        82.69,
+        90.68,
+        74.7
+       ]
+      },
+      {
+       "name": "SLA",
+       "note": "HKUST(GZ) & OLA · 无需深度",
+       "v": [
+        79.15,
+        85.96,
+        72.34
+       ]
+      },
+      {
+       "name": "Awomo-0.6",
+       "note": "Awomo · 无需深度",
+       "v": [
+        86.47,
+        88.16,
+        84.78
+       ]
+      },
+      {
+       "name": "CloudRobo-WM",
+       "note": "CloudRobo Team · 无需深度",
+       "v": [
+        88.98,
+        95.28,
+        82.68
+       ]
+      },
+      {
+       "name": "HumanWAM-Goal",
+       "note": "Open-HumanWAM Team (DAGroup, PKU) · 无需深度 · Visual steering: uses externally generated goal images from GPT Image 2.5 at inference. The published generation procedure includes task-specific agent-generated reference annotations.",
+       "v": [
+        89.58,
+        92.66,
+        86.5
+       ]
+      },
+      {
+       "name": "Motubrain 2.0",
+       "note": "Motubrain · 需深度",
+       "v": [
+        87.29,
+        91.42,
+        83.16
+       ]
+      },
+      {
+       "name": "Noe-0-Preview",
+       "note": "Noematrix · 无需深度",
+       "v": [
+        90.87,
+        94.3,
+        87.44
+       ]
+      }
+     ],
+     "逐任务微调": [
+      {
+       "name": "RDT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        24.11,
+        34.5,
+        13.72
+       ]
+      },
+      {
+       "name": "π0",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        31.38,
+        46.42,
+        16.34
+       ]
+      },
+      {
+       "name": "ACT",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        15.74,
+        29.74,
+        1.74
+       ]
+      },
+      {
+       "name": "DP",
+       "note": "RoboTwin Team · 无需深度",
+       "v": [
+        14.34,
+        28.04,
+        0.64
+       ]
+      },
+      {
+       "name": "DP3",
+       "note": "RoboTwin Team · 需深度",
+       "v": [
+        30.1,
+        55.24,
+        4.96
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "RoboMME": [
+   {
+    "kind": "项目榜单",
+    "info": "常规测试集 16 项任务，按项目标签区分 Agent、额外数据与交互开发。按任务等权平均，排除人类、预言机、仅供参考和 OOD 项。日期取项目版本。",
+    "labels": [
+     "综合均值",
+     "计数",
+     "物体恒存",
+     "指代",
+     "模仿"
+    ],
+    "units": [
+     "%",
+     "%",
+     "%",
+     "%",
+     "%"
+    ],
+    "on": "2026-12-22",
+    "source": "https://robomme.github.io/leaderboard.html",
+    "revision": "https://github.com/RoboMME/robomme.github.io/blob/a16a599b81bb198275ab3e32adcaeef9e4479800/leaderboard.html",
+    "groups": {
+     "常规 · Agent": [
+      {
+       "name": "SimpleSG+Gemini",
+       "note": "RoboMME Team · N/A",
+       "v": [
+        23.25,
+        39.0,
+        13.5,
+        22.5,
+        18.0
+       ]
+      },
+      {
+       "name": "GroundSG+Gemini",
+       "note": "RoboMME Team · N/A",
+       "v": [
+        11.56,
+        12.75,
+        15.75,
+        11.25,
+        6.5
+       ]
+      },
+      {
+       "name": "Embodied-Astra",
+       "note": "Harvard · N/A",
+       "v": [
+        92.13,
+        87.5,
+        97.0,
+        99.0,
+        85.0
+       ]
+      },
+      {
+       "name": "Code-as-Memory",
+       "note": "RoboMME Team · N/A",
+       "v": [
+        99.38,
+        98.5,
+        100.0,
+        99.0,
+        100.0
+       ]
+      },
+      {
+       "name": "Astra-Guide",
+       "note": "SYSU & TengenX · N/A",
+       "v": [
+        97.13,
+        97.0,
+        97.5,
+        97.0,
+        97.0
+       ]
+      },
+      {
+       "name": "3-tier Astra",
+       "note": "Stanford · N/A",
+       "v": [
+        79.13,
+        69.5,
+        94.0,
+        92.0,
+        61.0
+       ]
+      },
+      {
+       "name": "MEMI-Astra-Act",
+       "note": "Stanford & SNU & Umich & Harvard · N/A",
+       "v": [
+        97.0,
+        98.5,
+        97.0,
+        98.0,
+        94.5
+       ]
+      },
+      {
+       "name": "COMPASS2",
+       "note": "SJTU & Xiaomi Robotics · 3.3B",
+       "v": [
+        93.63,
+        90.0,
+        96.5,
+        97.5,
+        90.5
+       ]
+      }
+     ],
+     "常规 · 非 Agent": [
+      {
+       "name": "SimpleSG+QwenVL",
+       "note": "RoboMME Team · 7.79B",
+       "v": [
+        29.0,
+        44.61,
+        19.61,
+        25.22,
+        26.56
+       ]
+      },
+      {
+       "name": "GroundSG+QwenVL",
+       "note": "RoboMME Team · 7.79B",
+       "v": [
+        32.7,
+        38.0,
+        39.34,
+        31.56,
+        21.89
+       ]
+      },
+      {
+       "name": "TokenDrop+Context",
+       "note": "RoboMME Team · 3.36B",
+       "v": [
+        34.5,
+        57.89,
+        26.89,
+        23.72,
+        29.5
+       ]
+      },
+      {
+       "name": "TokenDrop+Modul",
+       "note": "RoboMME Team · 3.44B",
+       "v": [
+        38.04,
+        52.33,
+        26.83,
+        34.72,
+        38.28
+       ]
+      },
+      {
+       "name": "TokenDrop+Expert",
+       "note": "RoboMME Team · 3.56B",
+       "v": [
+        34.86,
+        59.45,
+        23.61,
+        25.33,
+        31.06
+       ]
+      },
+      {
+       "name": "FrameSamp+Context",
+       "note": "RoboMME Team · 3.36B",
+       "v": [
+        30.68,
+        50.14,
+        23.31,
+        20.95,
+        28.33
+       ]
+      },
+      {
+       "name": "FrameSamp+Modul",
+       "note": "RoboMME Team · 3.44B",
+       "v": [
+        44.51,
+        65.22,
+        25.11,
+        36.33,
+        51.39
+       ]
+      },
+      {
+       "name": "FrameSamp+Expert",
+       "note": "RoboMME Team · 3.56B",
+       "v": [
+        36.25,
+        66.78,
+        25.17,
+        24.11,
+        28.95
+       ]
+      },
+      {
+       "name": "TTT+Context",
+       "note": "RoboMME Team · 3.36B",
+       "v": [
+        22.28,
+        36.06,
+        21.39,
+        22.0,
+        9.67
+       ]
+      },
+      {
+       "name": "TTT+Modul",
+       "note": "RoboMME Team · 3.44B",
+       "v": [
+        21.96,
+        34.53,
+        22.17,
+        20.42,
+        10.72
+       ]
+      },
+      {
+       "name": "TTT+Expert",
+       "note": "RoboMME Team · 3.56B",
+       "v": [
+        22.35,
+        36.0,
+        22.95,
+        19.67,
+        10.78
+       ]
+      },
+      {
+       "name": "RMT+Context",
+       "note": "RoboMME Team · 3.36B",
+       "v": [
+        19.46,
+        32.17,
+        15.39,
+        19.72,
+        10.56
+       ]
+      },
+      {
+       "name": "RMT+Modul",
+       "note": "RoboMME Team · 3.44B",
+       "v": [
+        20.17,
+        34.14,
+        15.78,
+        21.11,
+        9.67
+       ]
+      },
+      {
+       "name": "RMT+Expert",
+       "note": "RoboMME Team · 3.56B",
+       "v": [
+        18.15,
+        34.39,
+        15.72,
+        14.72,
+        7.75
+       ]
+      },
+      {
+       "name": "π0.5",
+       "note": "RoboMME Team · 3.35B",
+       "v": [
+        17.93,
+        28.78,
+        17.0,
+        17.17,
+        8.78
+       ]
+      },
+      {
+       "name": "π0.5 w/ action history",
+       "note": "RoboMME Team · 3.35B",
+       "v": [
+        19.73,
+        29.09,
+        22.75,
+        15.92,
+        11.17
+       ]
+      },
+      {
+       "name": "SAM2Act",
+       "note": "RoboMME Team · ≈150M",
+       "v": [
+        21.37,
+        35.33,
+        26.0,
+        16.83,
+        7.33
+       ]
+      },
+      {
+       "name": "MemER",
+       "note": "RoboMME Team · 7.79B",
+       "v": [
+        42.38,
+        48.83,
+        53.17,
+        38.0,
+        29.5
+       ]
+      },
+      {
+       "name": "PonderPounce",
+       "note": "MAUM.AI & SNU · 13.6B",
+       "v": [
+        60.83,
+        74.67,
+        62.83,
+        72.17,
+        33.67
+       ]
+      },
+      {
+       "name": "PonderPounce-WM",
+       "note": "MAUM.AI & SNU · 13.6B",
+       "v": [
+        67.42,
+        84.83,
+        68.83,
+        72.0,
+        44.0
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "RoboMME Team · 5.71B",
+       "v": [
+        79.83,
+        87.5,
+        67.33,
+        79.67,
+        84.83
+       ]
+      },
+      {
+       "name": "GPS-VLA",
+       "note": "TU Darmstadt · 3.45B",
+       "v": [
+        77.71,
+        85.33,
+        92.0,
+        81.67,
+        51.83
+       ]
+      },
+      {
+       "name": "T²Mem",
+       "note": "RoboMME Team · ≈3.42B",
+       "v": [
+        56.83,
+        78.17,
+        49.17,
+        38.67,
+        61.34
+       ]
+      },
+      {
+       "name": "DP-Unet",
+       "note": "RoboMME Team · ≈75M",
+       "v": [
+        7.11,
+        10.34,
+        6.0,
+        6.92,
+        5.17
+       ]
+      }
+     ],
+     "额外数据 · 非 Agent": [
+      {
+       "name": "LTM-π",
+       "note": "RoboMME Team · 3.76B",
+       "v": [
+        87.5,
+        95.0,
+        84.0,
+        76.0,
+        95.0
+       ]
+      },
+      {
+       "name": "SimpleMemVLA",
+       "note": "RoboMME Team · 5.71B",
+       "v": [
+        87.8,
+        89.5,
+        95.65,
+        82.2,
+        83.85
+       ]
+      },
+      {
+       "name": "ZoeInside-MemVLA",
+       "note": "Zoellent · 5.71B",
+       "v": [
+        88.11,
+        90.15,
+        94.85,
+        82.9,
+        84.55
+       ]
+      }
+     ],
+     "交互开发 · 非 Agent": [
+      {
+       "name": "GR-SAC",
+       "note": "Zoellent · 5.71B",
+       "v": [
+        87.94,
+        90.25,
+        95.9,
+        82.05,
+        83.55
+       ]
+      }
+     ],
+     "交互开发 · Agent": [
+      {
+       "name": "COMPASS2-High",
+       "note": "SJTU & Xiaomi Robotics · 3.3B",
+       "v": [
+        99.63,
+        99.0,
+        100.0,
+        99.5,
+        100.0
+       ]
+      },
+      {
+       "name": "GigaEvo-Robotics",
+       "note": "AXXX & MIRAI & MISIS & LMSU · N/A",
+       "v": [
+        99.63,
+        99.5,
+        100.0,
+        99.5,
+        99.5
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "papers": [
+  {
+   "b": "LIBERO-Ladder",
+   "pid": "2612.37227v1",
+   "day": "2026-12-23",
+   "model": "COMET (π0.5)",
+   "n": "87.0",
+   "track": "复合扰动",
+   "detail": "复合扰动平均成功率，使用同一训练集静态微调的对照，区别于最难四轴子组。"
+  },
+  {
+   "b": "LIBERO-Ladder",
+   "pid": "2612.37227v1",
+   "day": "2026-12-23",
+   "model": "COMET (π0.5)",
+   "n": "91.6",
+   "track": "单轴扰动",
+   "detail": "15 个单轴条件的分布外平均成功率。基线在同一训练集上静态微调。"
+  },
+  {
+   "b": "SimplerEnv",
+   "pid": "2612.37079v1",
+   "day": "2026-12-23",
+   "model": "OneFlow",
+   "n": "67.3",
+   "track": "Google Robot · VA · 单次推理",
+   "detail": "GR00T N1.7，外观变化条件下同样限制为一次前向计算。仅比较该计算预算下的成功率。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.36972v1",
+   "day": "2026-12-23",
+   "model": "JEPA Dots 2",
+   "n": "92.250",
+   "track": "40 个已见任务",
+   "detail": "闭环总成功率，四套件各 1,000 次，共计 4,000 次。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.36753v1",
+   "day": "2026-12-23",
+   "model": "HA-WAM",
+   "n": "81.9",
+   "track": "完整扰动集总成功率",
+   "detail": "完整协议，10,030 个扰动测试的总体成功率。基线从零训练，训练差异待查。"
+  },
+  {
+   "b": "RLBench",
+   "pid": "2612.36514v1",
+   "day": "2026-12-23",
+   "model": "HingeTrace + ACT",
+   "n": "43.47",
+   "track": "375 回合 · 轨迹条件",
+   "detail": "闭环成功率，预测三维轨迹辅助 ACT，给真值三维轨迹时为 46.93%。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.36341v1",
+   "day": "2026-12-23",
+   "model": "State-WAM",
+   "n": "53.75",
+   "track": "四套件 · 16 项",
+   "detail": "每任务 50 个保留回合，三个推理噪声种子。报告 ±0.45。"
+  },
+  {
+   "b": "Meta-World",
+   "pid": "2612.36206v1",
+   "day": "2026-12-23",
+   "model": "PlanSpan（SmolVLA）",
+   "n": "73.40",
+   "track": "50 任务 · SmolVLA",
+   "detail": "50 项任务等权平均成功率，每任务 200 个种子，同主干。需要逐任务训练执行长度策略。"
+  },
+  {
+   "b": "Meta-World",
+   "pid": "2612.36206v1",
+   "day": "2026-12-23",
+   "model": "PlanSpan（π0.5）",
+   "n": "73.11",
+   "track": "50 任务 · π0.5",
+   "detail": "50 项任务等权平均成功率，每任务 200 个种子，同主干。需要逐任务训练执行长度策略。"
+  },
+  {
+   "b": "LIBERO-VPro",
+   "pid": "2612.35193v1",
+   "day": "2026-12-22",
+   "model": "DR-JEPA",
+   "n": "58.9",
+   "track": "过期相机流",
+   "detail": "过期相机流条件下的成功率，DR-JEPA 仅用第三方相机，对照输入条件待查。"
+  },
+  {
+   "b": "RoboCasa365",
+   "pid": "2612.34417v1",
+   "day": "2026-12-22",
+   "model": "Awomo-0.5I + TreeHarness",
+   "n": "78.7",
+   "track": "50 任务 · 禁止恢复状态",
+   "detail": "文中称采用官方协议，1,500 个评测单元。选取不恢复仿真状态的总体成功率。"
+  },
+  {
+   "b": "RLBench",
+   "pid": "2612.34336v1",
+   "day": "2026-12-22",
+   "model": "StateVLA",
+   "n": "89.3",
+   "track": "18 任务 · 四路 RGB-D",
+   "detail": "四路标定 RGB-D，18 个任务平均成功率，各任务 100 条专家演示。对照复测条件待查。"
+  },
+  {
+   "b": "R2R-CE",
+   "pid": "2612.34244v1",
+   "day": "2026-12-22",
+   "model": "RING-Nav-GPT4o",
+   "n": "60.0",
+   "track": "免训练 · GPT-4o",
+   "detail": "同基座免训练导航的成功率，未注明路线子集，不与特定小样本开发集换算。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.34096v1",
+   "day": "2026-12-22",
+   "model": "WeaveMem",
+   "n": "85.00",
+   "track": "扩展训练 · 9 倍",
+   "detail": "14,400 条训练轨迹，90K 步。对照使用 20 帧。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.34096v1",
+   "day": "2026-12-22",
+   "model": "WeaveMem",
+   "n": "61.17",
+   "track": "仿真 · 16 项",
+   "detail": "每任务 50 回合。下方对照来自文内基线表。"
+  },
+  {
+   "b": "RoboCasa365",
+   "pid": "2612.33875v1",
+   "day": "2026-12-22",
+   "model": "EmbodiMind",
+   "n": "97.16",
+   "track": "50 任务 · 仿真智能体",
+   "detail": "任务平均成功率。2,500 回合完成 2,429 回合，使用技能、提示和工具，需区分直接策略。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.33800v1",
+   "day": "2026-12-22",
+   "model": "PRIME",
+   "n": "56.5",
+   "track": "零样本操作",
+   "detail": "比较同接口、同提示词的零样本操作成功率，不与任务内训练混排。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.33364v1",
+   "day": "2026-12-22",
+   "model": "Democritus",
+   "n": "97.8",
+   "track": "Full",
+   "detail": "任务成功率。同一预训练起点、机器人演示与名义训练预算，单独保留 Full 协议。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.33364v1",
+   "day": "2026-12-22",
+   "model": "Democritus",
+   "n": "91.0",
+   "track": "记忆任务",
+   "detail": "任务成功率，评测样本与训练条件仍需核查。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.33364v1",
+   "day": "2026-12-22",
+   "model": "Democritus",
+   "n": "71.0",
+   "track": "Clean2Random · 随机场景",
+   "detail": "只用干净环境演示，测试随机场景的成功率。同文对照共享演示与预训练起点。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.33253v1",
+   "day": "2026-12-22",
+   "model": "NoteVLA + VLM 审计",
+   "n": "64.6",
+   "track": "消融 · 额外审计",
+   "detail": "260 次试验，给训练完成的策略外挂 VLM 核验任务完成情况。"
+  },
+  {
+   "b": "LIBERO-Mem",
+   "pid": "2612.33253v1",
+   "day": "2026-12-22",
+   "model": "NoteVLA",
+   "n": "93.0",
+   "track": "记忆操作 · 10 项",
+   "detail": "每任务 60 次，训练示教第 95 百分位步数上限，最多 600 步。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.33253v1",
+   "day": "2026-12-22",
+   "model": "NoteVLA",
+   "n": "58.5",
+   "track": "基础模型 · 26 项",
+   "detail": "每任务 10 次试验，平均任务成功率。基线复测细节需核对。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.33052v1",
+   "day": "2026-12-22",
+   "model": "CLEAR",
+   "n": "99.1",
+   "track": "四套件均值",
+   "detail": "四套件平均成功率。未确认对照的训练预算与种子一致。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.32937v1",
+   "day": "2026-12-22",
+   "model": "TARGET-VLA",
+   "n": "88.8",
+   "track": "零样本计数加权",
+   "detail": "在 LIBERO 训练，零样本测试。成功率按数量加权，π0.5 的报告均值是否同权重未核实。"
+  },
+  {
+   "b": "PushT",
+   "pid": "2612.32619v1",
+   "day": "2026-12-22",
+   "model": "SlotWorld",
+   "n": "82.0",
+   "track": "目标偏移 25 步",
+   "detail": "相同 CEM 规划器，每任务 150 个案例，比较达到 25 步后目标的成功率。"
+  },
+  {
+   "b": "LIBERO-Pro",
+   "pid": "2612.32225v1",
+   "day": "2026-12-22",
+   "model": "π0.5 + ShiftBack",
+   "n": "74.0",
+   "track": "物体重定位",
+   "detail": "物体重定位成功率，成对对照中 291 次转为成功、2 次转为失败。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.32223v1",
+   "day": "2026-12-22",
+   "model": "panel-only",
+   "n": "88.1",
+   "track": "1,003 任务分片",
+   "detail": "成功率，同骨干同设置，仅评测 1,003 个任务的分片，不代表完整扰动集。"
+  },
+  {
+   "b": "PushT",
+   "pid": "2612.30832v1",
+   "day": "2026-12-21",
+   "model": "Res-JEPA",
+   "n": "89.40",
+   "track": "平面推块 · 视觉目标",
+   "detail": "成功率为 89.40% ± 1.60%，Delta-JEPA 为 89.07% ± 1.90%。不足以据此判断差异显著。"
+  },
+  {
+   "b": "OGBench",
+   "pid": "2612.30832v1",
+   "day": "2026-12-21",
+   "model": "Res-JEPA",
+   "n": "95.40",
+   "track": "Cube · 三维抓放",
+   "detail": "Cube 单项成功率为 95.40% ± 1.20%，Delta-JEPA 为 79.27% ± 1.81%。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.30686v1",
+   "day": "2026-12-21",
+   "model": "Flow-GRO",
+   "n": "99.2",
+   "track": "四套件均值",
+   "detail": "0.5B 语言骨干，四套件平均成功率。对照的训练与复测条件未核实。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.30683v1",
+   "day": "2026-12-21",
+   "model": "FastWAM + PSF",
+   "n": "58.9",
+   "track": "零样本总体成功率",
+   "detail": "无额外训练或适配。论文报告总体成功率 58.9±2.8% 与 51.4±1.9%。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.30683v1",
+   "day": "2026-12-21",
+   "model": "FastWAM + PSF",
+   "n": "97.3",
+   "track": "闭环总体成功率",
+   "detail": "3 次独立训练，平均成功率与标准差分别为 97.3±0.6% 和 96.3±0.7%。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.30630v1",
+   "day": "2026-12-21",
+   "model": "Solis",
+   "n": "87.60",
+   "track": "Randomized · 50 任务",
+   "detail": "随机场景平均成功率，50 项双臂任务，每任务 100 回合。训练条件需另核实。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.30630v1",
+   "day": "2026-12-21",
+   "model": "Solis",
+   "n": "88.94",
+   "track": "Clean · 50 任务",
+   "detail": "干净场景平均成功率，50 项双臂任务，每任务 100 回合。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.30630v1",
+   "day": "2026-12-21",
+   "model": "Solis",
+   "n": "98.3",
+   "track": "四套件均值",
+   "detail": "联合模式，每轮策略更新前向一次，四套件各 500 回合，闭环平均成功率。"
+  },
+  {
+   "b": "RoboTwin-MeM",
+   "pid": "2612.30283v1",
+   "day": "2026-12-21",
+   "model": "CrossMemVLA",
+   "n": "84.0",
+   "track": "记忆操作 · 8 项",
+   "detail": "报告为 8 个任务的平均成功率。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.30283v1",
+   "day": "2026-12-21",
+   "model": "CrossMemVLA",
+   "n": "83.2",
+   "track": "平均 · 9 项",
+   "detail": "每项 100 次，成功 749 次，共 900 次。"
+  },
+  {
+   "b": "RLBench",
+   "pid": "2612.30258v2",
+   "day": "2026-12-21",
+   "model": "LOGIC",
+   "n": "71",
+   "track": "18 任务 · 仿真真值",
+   "detail": "模拟器提供物体状态。5 个独立种子，每种子 50 个留出回合，报告平均成功率。"
+  },
+  {
+   "b": "HM3D-OVON",
+   "pid": "2612.30218v2",
+   "day": "2026-12-21",
+   "model": "Etak",
+   "n": "82.7",
+   "track": "未见验证集 · 300 项任务",
+   "detail": "300 个 val-unseen 任务的成功率。路径效率指标 SPL 另为 50.8%，不纳入本项。"
+  },
+  {
+   "b": "HM3D-OVON",
+   "pid": "2612.30215v1",
+   "day": "2026-12-21",
+   "model": "WorldWalker-122B",
+   "n": "71.3",
+   "track": "开放词汇物体导航",
+   "detail": "只取开放词汇目标的导航成功率，不采用四个导航基准的合并均值。本条没有任务数。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.29141v1",
+   "day": "2026-12-18",
+   "model": "OpenWAM-α + Spec-WAM",
+   "n": "94.01",
+   "track": "Clean / Random 平均 · 未见指令",
+   "detail": "50 任务，每任务 100 回合，双 GPU。平均成功率，反馈到动作延迟从 286.13 ms 降至 224.00 ms。"
+  },
+  {
+   "b": "RoboDojo",
+   "pid": "2612.28879v1",
+   "day": "2026-12-18",
+   "model": "Native-RUA-9B",
+   "n": "51.3",
+   "track": "后训练 · 42 项双臂任务",
+   "detail": "按后训练协议评测 6300 回合，五维平均成功率。Native-RUA 使用纯 RGB 和 32k 上下文。"
+  },
+  {
+   "b": "Meta-World",
+   "pid": "2612.28528v1",
+   "day": "2026-12-18",
+   "model": "A²-JEPA",
+   "n": "71.9",
+   "track": "7 任务 · 偏移目标",
+   "detail": "7 项操作任务平均成功率，模型共享训练预算、架构和 CEM 规划器，用相同起点与目标对评估。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.28387v1",
+   "day": "2026-12-18",
+   "model": "GAF-WAM",
+   "n": "92.37",
+   "track": "Clean / Random 平均",
+   "detail": "双臂任务干净与随机化环境平均成功率。各场景回合数待查。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.28387v1",
+   "day": "2026-12-18",
+   "model": "GAF-WAM",
+   "n": "99.15",
+   "track": "四套件均值",
+   "detail": "单臂闭环四套件平均成功率。对照是否同样复测暂未确认。"
+  },
+  {
+   "b": "SimplerEnv",
+   "pid": "2612.28005v1",
+   "day": "2026-12-18",
+   "model": "SRS",
+   "n": "71.3",
+   "track": "WidowX 与 Google · 13 项任务",
+   "detail": "同一基础策略出发的在线强化学习。平均成功率为 71.3% ± 8.2%，DSRL 为 59.8% ± 5.1%。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.26742v1",
+   "day": "2026-12-17",
+   "model": "Astra-Guide",
+   "n": "97.1",
+   "track": "Agent · 跨回合更新",
+   "detail": "16 项任务各 50 次，测试中可积累经验。与固定策略分开。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.26488v1",
+   "day": "2026-12-17",
+   "model": "CoLa-WAM-B",
+   "n": "98.8",
+   "track": "四套件均值",
+   "detail": "平均成功率，单随机种子，每任务 50 个官方初始状态，动作块长 16。"
+  },
+  {
+   "b": "RoboDojo",
+   "pid": "2612.26417v2",
+   "day": "2026-12-17",
+   "model": "XR-Harness + GPT-6.3-Astra",
+   "n": "92.2",
+   "track": "Agent Track · 42 项桌面任务",
+   "detail": "公开布局，每个模型版本 252 次，输入为 RGB、本体感受和动作回执。固定框架换基座，仅列成功率。"
+  },
+  {
+   "b": "ManiSkill3",
+   "pid": "2612.25992v1",
+   "day": "2026-12-17",
+   "model": "FourSight",
+   "n": "40.8",
+   "track": "PegInsertionSide · 单任务",
+   "detail": "单任务成功率，同一基座和仿真预算。额外训练种子，GPU 耗时并未对齐。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.25745v1",
+   "day": "2026-12-17",
+   "model": "Web-VLA",
+   "n": "76.22",
+   "track": "Clean2Random · 随机场景",
+   "detail": "50 任务随机泛化平均成功率。对照从零训练，未核对种子与各任务采样数。"
+  },
+  {
+   "b": "RoboTwin-MeM",
+   "pid": "2612.24836v1",
+   "day": "2026-12-16",
+   "model": "AMiND",
+   "n": "92.1",
+   "track": "记忆操作 · 8 项",
+   "detail": "逐任务微调，与 RoboTwin 2.0 主榜分开。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.24836v1",
+   "day": "2026-12-16",
+   "model": "AMiND",
+   "n": "95.8",
+   "track": "逐任务微调 · 9 项",
+   "detail": "含额外脚本数据和单独训练的检测器。九类记忆任务平均成功率。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.24579v1",
+   "day": "2026-12-16",
+   "model": "PHASE-QwenOFT",
+   "n": "77.1",
+   "track": "消融 · QwenOFT",
+   "detail": "同一宿主模型，考察历史读取。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.24579v1",
+   "day": "2026-12-16",
+   "model": "PHASE-X-VLA",
+   "n": "58.2",
+   "track": "消融 · X-VLA",
+   "detail": "同配方，考察历史读取。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.24271v1",
+   "day": "2026-12-16",
+   "model": "DRAWAM",
+   "n": "98.7",
+   "track": "四套件均值",
+   "detail": "标准四套件分布内平均成功率，每任务 50 次。对照的种子与复测情况未核实。"
+  },
+  {
+   "b": "RoboCasa",
+   "pid": "2612.24268v1",
+   "day": "2026-12-16",
+   "model": "WMH",
+   "n": "75.25",
+   "track": "8 任务 · 动态执行",
+   "detail": "冻结 Cosmos-Policy，动作预测长度 32。8 个任务平均成功率。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.24268v1",
+   "day": "2026-12-16",
+   "model": "WMH",
+   "n": "89.22",
+   "track": "15 任务 · 动态执行",
+   "detail": "冻结 Motus，预测长度为 16，15 个代表任务平均成功率。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.24257v1",
+   "day": "2026-12-16",
+   "model": "Foresight-JEPA",
+   "n": "39.29",
+   "track": "终端成功 · 24 项",
+   "detail": "2,400 次配对启动，差值的 95% bootstrap 区间为 +3.25 至 +7.08 个百分点。"
+  },
+  {
+   "b": "SimplerEnv",
+   "pid": "2612.23894v1",
+   "day": "2026-12-16",
+   "model": "SIFT-VLA†",
+   "n": "74.7",
+   "track": "Visual Matching · CogACT",
+   "detail": "CogACT 保留 25% 视觉词元时的平均成功率，未与外观变化赛道合并。"
+  },
+  {
+   "b": "ManiSkill3",
+   "pid": "2612.23210v1",
+   "day": "2026-12-16",
+   "model": "RoboWorld4D + DiT",
+   "n": "87.2",
+   "track": "方块操作 · 3 任务",
+   "detail": "PushCube、PickCube、StackCube 平均成功率，按任务微调与采样细节待查。"
+  },
+  {
+   "b": "RoboDojo",
+   "pid": "2612.22483v3",
+   "day": "2026-12-15",
+   "model": "Uni-MapX + GPT-6.3 Astra",
+   "n": "98.7",
+   "track": "Agent Track · 46 项非开放任务",
+   "detail": "每任务前 5 个有效布局的成功率。另报 98.58 分为分级得分，不能与成功率相减。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.21728v1",
+   "day": "2026-12-15",
+   "model": "AuxGeoWAM",
+   "n": "74.72",
+   "track": "七类扰动均值",
+   "detail": "策略无适配，比较七类扰动平均成功率。对照为重训版本，区别于原始公开成绩。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.21728v1",
+   "day": "2026-12-15",
+   "model": "AuxGeoWAM",
+   "n": "93.17",
+   "track": "Clean / Random 平均",
+   "detail": "两种环境的成功率均值。仿真用 Fast-WAM-Joint 主干，回合数待查。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.21728v1",
+   "day": "2026-12-15",
+   "model": "AuxGeoWAM",
+   "n": "99.25",
+   "track": "2,000 次试验",
+   "detail": "成功 1,985 次，共 2,000 次。基线引用公开报告，未确认同条件复测。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.20826v1",
+   "day": "2026-12-15",
+   "model": "DuplexWAM",
+   "n": "72.6",
+   "track": "已见指令 · 9 项",
+   "detail": "联合训练，干净环境，每项 100 次。"
+  },
+  {
+   "b": "VLABench",
+   "pid": "2612.20742v2",
+   "day": "2026-12-15",
+   "model": "RageVLA 2.0",
+   "n": "70.3",
+   "track": "完整测试集 · 每集一次",
+   "detail": "2460 个测试回合中 1730 个成功。文中提到的前作最高值未在本条指明方法。"
+  },
+  {
+   "b": "RoboDojo-Open",
+   "pid": "2612.19032v2",
+   "day": "2026-12-14",
+   "model": "VTA + PPO 密集视频奖励",
+   "n": "31.50",
+   "track": "视觉计划 · PPO 奖励消融",
+   "detail": "在 RoboDojo-Open 对比任务平均成功率。该指标与视频指令遵循诊断分开。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.19032v2",
+   "day": "2026-12-14",
+   "model": "VTA",
+   "n": "83.80",
+   "track": "Clean2Random · 随机场景",
+   "detail": "50 项任务，只在干净场景训练。两模型按相同设置测试随机场景成功率。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.18403v2",
+   "day": "2026-12-14",
+   "model": "WorldMemory",
+   "n": "82.46",
+   "track": "TSR · 26 项",
+   "detail": "模拟厨房整任务成功率。该行另含 CSR，未把分阶段完成率计入此数。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.18403v2",
+   "day": "2026-12-14",
+   "model": "WorldMemory",
+   "n": "86.67",
+   "track": "消融 · 记忆预训练",
+   "detail": "9 个双臂长程操作任务的平均成功率。"
+  },
+  {
+   "b": "PushT",
+   "pid": "2612.18243v1",
+   "day": "2026-12-14",
+   "model": "FCP-Generated",
+   "n": "78",
+   "track": "真机 · 50 组匹配初态",
+   "detail": "相同 50 组初始配置，执行 60 秒，覆盖率超过 0.85 且持续 0.5 秒判定成功。"
+  },
+  {
+   "b": "Meta-World",
+   "pid": "2612.17132v2",
+   "day": "2026-12-11",
+   "model": "WM4VLA",
+   "n": "58.93",
+   "track": "MT50 · 延迟 d=1",
+   "detail": "冻结 π0.5，延迟 d=1，宏平均成功率。对照训练条件待核。"
+  },
+  {
+   "b": "SimplerEnv",
+   "pid": "2612.16918v1",
+   "day": "2026-12-11",
+   "model": "MiDiVLA",
+   "n": "64.6",
+   "track": "EgoDex 预训练 · 4 项操作",
+   "detail": "堆叠、胡萝卜入盘、勺子放毛巾和茄子入篮的平均成功率。与 SSv2 预训练消融分开。"
+  },
+  {
+   "b": "RoboDojo",
+   "pid": "2612.16642v1",
+   "day": "2026-12-11",
+   "model": "LoopROS",
+   "n": "80.33",
+   "track": "跨回合更新 · 42 项任务",
+   "detail": "不含 DLC。每项 10 回合，五类等权平均成功率。同套评测，LoopROS 可跨回合更新。"
+  },
+  {
+   "b": "RoboCasa",
+   "pid": "2612.16123v1",
+   "day": "2026-12-11",
+   "model": "IGAC",
+   "n": "61.9",
+   "track": "24 任务 · 执行长度",
+   "detail": "同一 GR00T N1.5，每任务 100 回合，按任务数加权平均成功率。同表 AutoHorizon 为 62.1%。"
+  },
+  {
+   "b": "RoboDojo",
+   "pid": "2612.15277v1",
+   "day": "2026-12-10",
+   "model": "Astra + Steer-S1",
+   "n": "42",
+   "track": "控制效率子集 · 50 例",
+   "detail": "50 个案例的成功率。推理投入、观测和资源限制匹配，直接控制使用相同的局部运动规划与控制器。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.15208v2",
+   "day": "2026-12-10",
+   "model": "Genius-Holo",
+   "n": "99.2",
+   "track": "四套件均值",
+   "detail": "标准协议，后训练版本，四套件成功率均值。对照来自论文表格，复测条件未核实。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.15177v1",
+   "day": "2026-12-10",
+   "model": "Atom-0.5 + Memory",
+   "n": "51.5",
+   "track": "消融 · 记忆模块",
+   "detail": "任务成功率 TSR。未确认各组评估次数。"
+  },
+  {
+   "b": "LIBERO-Pro",
+   "pid": "2612.15093v1",
+   "day": "2026-12-10",
+   "model": "RoboLive",
+   "n": "84.1",
+   "track": "实时操作 · 500 秒",
+   "detail": "成功率，预算 500 秒，模拟器以 20 Hz 连续运行，不适用于短时预算。"
+  },
+  {
+   "b": "GOAT-Bench",
+   "pid": "2612.14496v1",
+   "day": "2026-12-10",
+   "model": "PRUDENT-Nav",
+   "n": "78.42",
+   "track": "成功半径 0.25 米",
+   "detail": "未见验证集，36 条路线、278 个子任务。判定半径更严格，须与 1 米成绩分列。"
+  },
+  {
+   "b": "GOAT-Bench",
+   "pid": "2612.14496v1",
+   "day": "2026-12-10",
+   "model": "PRUDENT-Nav",
+   "n": "81.65",
+   "track": "成功半径 1 米",
+   "detail": "未见验证集，36 条路线、278 个子任务。导航成功率，对照来自跨论文表格。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.14495v1",
+   "day": "2026-12-10",
+   "model": "HERM-VLA · 相关性路由",
+   "n": "83.6",
+   "track": "消融 · 路由策略",
+   "detail": "同一训练模型，替换读取路由规则。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.14443v1",
+   "day": "2026-12-10",
+   "model": "DSAL",
+   "n": "61.44",
+   "track": "六类非语言扰动",
+   "detail": "6 类非语言扰动平均成功率，3 个种子，每个种子 1,200 回合。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.14443v1",
+   "day": "2026-12-10",
+   "model": "DSAL",
+   "n": "94.08",
+   "track": "视觉运动控制",
+   "detail": "成功率，3 个随机种子，每个种子 800 回合。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.14388v1",
+   "day": "2026-12-10",
+   "model": "RoboMemo",
+   "n": "60.13",
+   "track": "消融 · 写入时机",
+   "detail": "同一训练策略的语义触发与周期写入，主实验 16 任务，每项 50 回合，种子 7。"
+  },
+  {
+   "b": "RMBench",
+   "pid": "2612.14388v1",
+   "day": "2026-12-10",
+   "model": "RoboMemo",
+   "n": "76.2",
+   "track": "平均 · 9 项",
+   "detail": "每项 100 次有效评测。文内基线的评测来源需另核。"
+  },
+  {
+   "b": "BEHAVIOR-1K",
+   "pid": "2612.14377v1",
+   "day": "2026-12-10",
+   "model": "MobileRUA + GPT-6.2-sol",
+   "n": "42.0",
+   "track": "家务移动操作 · 100 项任务",
+   "detail": "在 OmniGibson v3.9.1 使用 R1 Pro v2。按成功率协议记分，不能与 Q-score 比较。"
+  },
+  {
+   "b": "RoboCasa",
+   "pid": "2612.14342v1",
+   "day": "2026-12-10",
+   "model": "Native FT + RayWrist",
+   "n": "37.75",
+   "track": "24 任务 · 头部相机",
+   "detail": "仅头部相机，24 项任务，每项 50 回合，训练 30,000 步。指标为成功率。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.14234v1",
+   "day": "2026-12-10",
+   "model": "WriteBack r=0.45",
+   "n": "92.6",
+   "track": "四套件原生引擎",
+   "detail": "原生引擎，四套件 6,000 回合，比较启用与关闭引导的成功率。"
+  },
+  {
+   "b": "LIBERO-CF",
+   "pid": "2612.14234v1",
+   "day": "2026-12-10",
+   "model": "WriteBack",
+   "n": "22.8",
+   "track": "三套件指令成功率",
+   "detail": "Spatial、Object 和 OOD 三套件均值，40 个任务，每种条件 2,000 回合。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.14078v1",
+   "day": "2026-12-10",
+   "model": "GPS-VLA",
+   "n": "86.0",
+   "track": "消融 · 2.2 倍数据",
+   "detail": "3 个种子，使用扩充数据，考察目标网格损失。"
+  },
+  {
+   "b": "LIBERO-Mem",
+   "pid": "2612.14078v1",
+   "day": "2026-12-10",
+   "model": "GPS-VLA",
+   "n": "66.8",
+   "track": "未见初始状态",
+   "detail": "整任务成功率。初始状态划分和步数与其他论文需另核。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.14078v1",
+   "day": "2026-12-10",
+   "model": "GPS-VLA",
+   "n": "77.7",
+   "track": "仅基准示范",
+   "detail": "每项 50 回合，3 个种子。未合并额外训练数据结果。"
+  },
+  {
+   "b": "OGBench",
+   "pid": "2612.13857v1",
+   "day": "2026-12-10",
+   "model": "EgoExoWM",
+   "n": "55",
+   "track": "Cube 与 Scene · 合并",
+   "detail": "每项任务 100 回合，5 个规划种子平均成功率。涵盖方块和抽屉等场景。"
+  },
+  {
+   "b": "RoboCasa365",
+   "pid": "2612.13848v1",
+   "day": "2026-12-10",
+   "model": "APE-guided AWR",
+   "n": "69.0",
+   "track": "PnP · 权重消融",
+   "detail": "成功率。同一批 108 条训练轨迹，训练配置一致，仅动作片段权重变化。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.13296v1",
+   "day": "2026-12-09",
+   "model": "ADAPT (π0)",
+   "n": "47.4",
+   "track": "完整扰动集总成功率",
+   "detail": "π0 基座，10,030 个扰动任务的总成功率。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.13296v1",
+   "day": "2026-12-09",
+   "model": "ADAPT (π0.5)",
+   "n": "90.61",
+   "track": "四套件均值",
+   "detail": "π0.5 基座，10 个随机种子，四套件平均成功率。"
+  },
+  {
+   "b": "LIBERO",
+   "pid": "2612.13296v1",
+   "day": "2026-12-09",
+   "model": "ADAPT (π0)",
+   "n": "87.75",
+   "track": "四套件均值",
+   "detail": "π0 基座，10 个随机种子，四套件平均成功率。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.13192v1",
+   "day": "2026-12-09",
+   "model": "GraphGit",
+   "n": "66.5",
+   "track": "非视频子集 · 7 项",
+   "detail": "每项 150 次，允许特权图更新，仅覆盖非视频任务。"
+  },
+  {
+   "b": "RoboTwin 2.0",
+   "pid": "2612.12927v1",
+   "day": "2026-12-09",
+   "model": "StED-R2",
+   "n": "74.14",
+   "track": "11 任务 · 直接执行",
+   "detail": "同场景固定检查点，三次评估，无测试时搜索或评价器选择。指标为执行成功率。"
+  },
+  {
+   "b": "RLBench",
+   "pid": "2612.12818v1",
+   "day": "2026-12-09",
+   "model": "RoboAct-WorldVLA",
+   "n": "76.4",
+   "track": "4 任务 · 候选消融",
+   "detail": "表 4 的四任务子集成功率。同一个生成器检查点，从 6 个候选选择。"
+  },
+  {
+   "b": "OGBench",
+   "pid": "2612.12812v1",
+   "day": "2026-12-09",
+   "model": "SLING",
+   "n": "57.8",
+   "track": "Scene · 多阶段规划",
+   "detail": "同一冻结世界模型，预算 300 个动作，按仿真状态判定成功，3 个采样种子取平均。"
+  },
+  {
+   "b": "CALVIN",
+   "pid": "2612.12715v1",
+   "day": "2026-12-09",
+   "model": "Qwen3.5-9B + STAMP",
+   "n": "15.2",
+   "track": "D→D · 规划 T=4",
+   "detail": "规划成功率，T=4。两者共用流程，区别在于提案器训练。与 ABC→D 的平均任务链长度分开。"
+  },
+  {
+   "b": "RoboMME",
+   "pid": "2612.12668v1",
+   "day": "2026-12-09",
+   "model": "RAEM + RL_Seg+Mem",
+   "n": "60.0",
+   "track": "GroundedSG",
+   "detail": "依赖记忆的操作，GroundedSG 接口。平均任务成功率。"
+  },
+  {
+   "b": "RoboMemArena",
+   "pid": "2612.12668v1",
+   "day": "2026-12-09",
+   "model": "RAEM + RL_Seg+Mem",
+   "n": "50.0",
+   "track": "消融 · 记忆奖励",
+   "detail": "相同监督微调基座和记忆库，比较任务成功率 TSR。"
+  },
+  {
+   "b": "SimplerEnv",
+   "pid": "2612.12304v1",
+   "day": "2026-12-09",
+   "model": "Explore",
+   "n": "81.25",
+   "track": "WidowX · 4 项任务",
+   "detail": "UniVLA 自回归头，4 个语言条件任务平均成功率。表 1 采用同一评测流程。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.11791v1",
+   "day": "2026-12-09",
+   "model": "RoT-WAM",
+   "n": "80.56",
+   "track": "同条件架构对照",
+   "detail": "LingBot-Video-1.3B，3 个种子。共享初始化、数据、增强、优化器及评测，比较成功率。"
+  },
+  {
+   "b": "RoboCasa365",
+   "pid": "2612.11741v1",
+   "day": "2026-12-09",
+   "model": "Awomo-0.5I",
+   "n": "64.4",
+   "track": "50 任务 · 加权总体",
+   "detail": "1,500 回合，总体成功率按 18∶16∶16 加权。对照复测条件待核实。"
+  },
+  {
+   "b": "LIBERO-Plus",
+   "pid": "2612.11741v1",
+   "day": "2026-12-09",
+   "model": "Awomo-0.5I",
+   "n": "95.9",
+   "track": "扰动类别均值",
+   "detail": "10,030 个实例各运行一次，按扰动类别平均成功率。选定检查点，与按实例加权口径分开。"
+  }
+ ],
+ "cutoff": "2026-12-23",
+ "checked": "2026-12-27"
+}
