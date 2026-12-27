@@ -19435,5 +19435,89 @@
       "cached_tokens": 0,
       "reasoning_tokens": null
     }
+  },
+  "fe73161fe3e0fcd5beae1d6fa2a19446ec45e968e343db28303bc7de271aeda0": {
+    "title_zh": "HyLin：面向高效长上下文视觉-语言模型的模态感知混合注意力机制",
+    "research_question": "随着视觉-语言模型处理超长序列，softmax 注意力的二次复杂度成为多模态理解和视频生成的瓶颈。现有的层间混合方法仍保留昂贵的全注意力层，而层内混合方法忽略了视觉与文本 token 在计算需求上的显著异质性（如视觉行可压缩、文本行需精确检索），导致效率与性能难以兼顾。本文旨在解决如何根据模态特性动态分配注意力算子，在大幅降低计算和内存开销的同时保持模型性能的问题。",
+    "core_idea": "作者提出 HyLin 架构，核心是模态路由的混合注意力模块 HLWA。针对可替换层，HLWA 将视觉 query 路由至恒定状态的 Linear Attention（如 Gated DeltaNet）进行全局压缩，同时对文本 query 应用覆盖完整前缀的因果 softmax 注意力以确保持续精确检索，最后恢复原始多模态顺序。为解决层间可替换性差异，引入理论引导的校准和下游敏感性分析，仅保留高风险的 25% 层作为全注意力以维持跨模态交互。训练采用四阶段课程策略：算子对齐、层选择、视觉-语言蒸馏及监督微调。对于视频 DiT，则实例化双向 ReLU 线性注意力结合局部 softmax 的策略，实现全局压缩与精确检索的统一。",
+    "body_sha256": "6f76b4766217c5ae50552a188c7926b1afbc77f0aeec269d5fad0cf8c6c7325c",
+    "checksum": "853b5663c1df9e877b643b8f4044ed849bf32c8d9d0d3d05606dac41680d1aca",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 11880,
+      "output_tokens": 308,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "33b69ce1be0f87f6b2fce75fa437c65260bc16311c54c1f96d9aa590e18e03d3": {
+    "title_zh": "WorldGPT：基于几何约束的视频合成，兼顾重访一致性与输入保真度",
+    "research_question": "本文研究如何从可执行3D世界场景程序生成逼真视频。现有方法在利用渲染条件引导视频模型时，难以同时保证细粒度输入结构的保留（如文字字形、手部姿态）和跨视角/时间的外观一致性。具体困难在于：全局损失函数下微小结构区域贡献低导致细节丢失；而依赖估计几何或视觉检索的历史外观对齐易受重建误差影响，导致重访时外观突变。",
+    "core_idea": "作者提出WorldGPT框架及配套数据集。针对输入保真度，引入region-aware flow-matching supervision，在训练中对标注的文字和手部小区域施加额外加权损失，强化局部结构监督。针对重访一致性，构建geometry-addressed appearance memory，利用已知场景几何和相机参数建立精确的表面对应关系，将历史外观对齐至目标视图，并通过有效性过滤排除错误关联，无需从生成图像中重新估计几何。数据方面，结合Blender渲染场景与真实手部视频，构造包含配对指导/目标视频及轨迹对的24K样本，支持编辑与一致性评测。",
+    "body_sha256": "73c6a776cc369dd33dbe653e5492d355006120d9a6f411c18052d7c714c0f8fd",
+    "checksum": "5d25a0e41e89e19ad5ec9cc1170e321823675457aef5456c62c0222fe66158f7",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 9931,
+      "output_tokens": 259,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "9b0d122572387a0e62736cd4e7dd23a89312abaf8679afe9628b19b4a3616d4d": {
+    "title_zh": "DemenCare：面向非正式痴呆症照护者的以照护者为中心的指标体系与试点评估",
+    "research_question": "现有医疗大模型评测主要关注临床正确性或检索忠实度，难以满足非正式痴呆症照护者在压力、时间和资源受限下的实际需求。即便回答事实准确，若过于抽象、缺乏共情或在家务场景中不可行，仍无法提供有效支持。本文旨在解决缺乏专门针对该群体的系统性评估框架及人本导向的人类评测协议的问题，构建一套能衡量安全性、可执行性、共情力、清晰度和落地性的指标体系，以审计AI生成的教育支持内容是否真正贴合照护者的生活现实。",
+    "core_idea": "作者提出了DemenCare评估框架，将传统NLP相似度指标替换为涵盖安全、可执行性、共情、清晰度和落地性五大类的十项具体指标（如Redirection, Solution-to-Theory Ratio等），并制定了详细的5分制评分细则。通过两项人类评分研究验证该框架：Study 1对比在线论坛同伴回答与基于REACH Caregiver Notebook的RAG系统生成回答；Study 2进一步对比零样本LLM与RAG系统的表现。由具备ADRD经验及无经验的内部人员组成评分小组，对45个问答对进行打分。结果发现，尽管AI生成回答在多数维度得分高于同伴回答，且RAG在可读性上优于基线LLM，但单纯的检索增强并未显著提升共情能力或危机情境下的引导效果，揭示了仅靠事实接地不足以保证情感支持和实际可用性。",
+    "body_sha256": "f3175d1e34a0fb78ba1582d1f66d35d16e6a3b9894415699757c18d1de9545c5",
+    "checksum": "15ed60681f98e5e6b1f1ee626d8a48598cfa49de52f77a034bcb7bb90eef471b",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 20148,
+      "output_tokens": 339,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "3110483356bddbf82e870a8487468971c47df8ea2bf700860b55461608ee980d": {
+    "title_zh": "Allo3DLM：基于环境上下文的无视频运动描述生成",
+    "research_question": "现有动作理解方法多依赖第一人称视频，但受隐私、功耗等限制难以持续获取。本文提出“环境感知动作描述”任务，旨在仅利用预扫描的静态 3D 点云和人体运动数据（如 IMU），在不使用实时视频的情况下，准确描述用户动作及其与环境的交互关系，解决因缺乏视觉上下文导致的动作语义歧义问题。",
+    "core_idea": "Allo3DLM 通过两部分核心改进实现目标：首先，设计运动-环境编码器，将 SMPL 运动参数与场景点云耦合。它利用 Part-aware VAE 提取身体部位运动特征，构建包含位置与语义信息的查询 Token，并通过几何偏置交叉注意力机制聚焦于运动轨迹附近的场景元素，从而显式建模“做什么”与“在哪做”。其次，针对训练数据中参考描述不完整易引发幻觉的问题，提出 Claim-accounted pair selection (CAP) 策略优化 Direct Preference Optimization。CAP 将生成的描述拆解为原子声明，依据是否被其他采样结果或参考支持来筛选偏好对，并引入长度匹配以抑制模型通过堆砌冗长内容来迎合评分器，从而提升描述的准确性与事实一致性。",
+    "body_sha256": "85bcc87ee7b67289394b6275147ab6fb46f6f0a45afee0b1d1a701e184d8498e",
+    "checksum": "ecbe2b2616dbc078f4c04d92a072cc9f69204826ec41b974856cc1b67038a6a1",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 13218,
+      "output_tokens": 283,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "79766185456a25b148d6ec04114ddc825e168ded5d36c9b87a9583f65209f7ed": {
+    "title_zh": "Stein 变分梯度下降的改进分析",
+    "research_question": "本文旨在解决 Stein 变分梯度下降（SVGD）在平均场和有限粒子两种设定下收敛性分析假设过强的问题。现有理论往往要求势函数满足严格的平滑性或目标分布具备特定结构，导致连常见的高斯混合模型或高斯分布都无法被覆盖。作者试图在更弱的假设条件下，建立更具普适性的收敛保证，以缩小理论与实际应用的差距。",
+    "core_idea": "针对 Mean-Field SVGD，作者将势函数的条件从 β-smooth 放宽至 β-upper smooth，证明在此条件下仍保持 O(1/T) 收敛率且涵盖高斯混合分布，并提出自适应步长优化高阶项。针对 Finite-Particle SVGD，作者去除了排除高斯目标的 growth condition 及核导数衰减等限制，通过新的不等式控制轨迹上的平均势能，证明了在 T=N² 迭代下达到 O(1/N) 收敛率；若进一步移除可选假设，则在 T=N^(3/2) 时获得 O(N^(-2/3)) 速率，显著改进了迭代复杂度并扩展了适用场景。",
+    "body_sha256": "1ed94b4b73ff8fb0e8cf8e22e768ec8bd2646f24c6aa2979b8e2828610fb84aa",
+    "checksum": "e32b6cc0b0b5dc8fc948a468486880ba393b921b0ba17f1f598e0ca81b11f4fb",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 15752,
+      "output_tokens": 262,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
+  },
+  "357fc8284af0020d259b45b3c44d17a56d035e0bf1510bc7c4d7bc5fe78eac29": {
+    "title_zh": "StreamFork：超快速并行流式视频推理",
+    "research_question": "流式视频助手需在每个更新时刻决定保持沉默、记录或回复，但现有方案（如OneStreamer）每次等待决策都调用昂贵的自回归生成器，导致延迟远超帧间隔。此外，多请求并发时，独立监控会重复编码相同帧，而联合评分又可能因注意力机制导致不同请求的决策相互干扰。本文旨在解决如何在极低延迟下高效处理大量“等待”决策，并在共享视觉上下文的同时保证各请求决策的独立性。",
+    "core_idea": "提出双系统框架StreamFork：轻量级Monitor负责高频决策，冻结Responder仅在需要时调用。核心创新包括：1. 无解码决策，Monitor通过输出层logits直接对预定义选项打分，避免文本生成；2. AV-Fork Attention，将每个更新仅编码一次存入有界KV缓存，为每个活跃请求创建私有分支并行读取，数学上等价于独立路径计算，消除冗余编码且防止跨请求干扰；3. 时序校准，结合CUSUM累积和规则与可微分首次命中时间目标进行两阶段训练，优化报警时机。该方法大幅减少Responder调用次数并提升并发监控效率。",
+    "body_sha256": "f9f8bc61becbbac442cae2ab4f785f91919a7707a566a7a7d50161b67741bc67",
+    "checksum": "ca9a7993828e91a264cc8af574566f7dac3c84b1ed7d1990ff1b5ad195aea6a4",
+    "model": "qwen3.8-flash",
+    "usage": {
+      "input_tokens": 17595,
+      "output_tokens": 272,
+      "cached_tokens": 0,
+      "reasoning_tokens": null
+    }
   }
 }
