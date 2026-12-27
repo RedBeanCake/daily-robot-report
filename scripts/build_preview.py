@@ -8,8 +8,8 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
-assets = {'bench.json', 'guide.part', 'topics.json','illustrations.json'}
-inputs = assets | {'source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css'}
+assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustrations.json'}
+inputs = assets | {'results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -155,7 +155,7 @@ async function plateRecord(report){
 """ + reader + '\n' + js[end:]
     start = js.index('      if(p.plates){')
     end = js.index('      // Display the existing Core Idea',start)
-    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n"+js[end:]
+    return js[:start]+"      attachPlates(info,p,n,explicit).catch(()=>{});\n      attachResults(info,p,n).catch(()=>{});\n"+js[end:]
 
 
 def maps(f,target):
@@ -202,10 +202,26 @@ def maps(f,target):
 def build(target):
     f=sources()
     reader="const sourceReports=new Set("+json.dumps(sorted(json.loads(f['locations.json'])))+");\n"+f['source.js']+'\n'+f['plates.js']
+    results=json.loads(f['results.json'])
+    for key,d in results.items():
+        if (not re.fullmatch(r'\d{4}\.\d{4,5}v[1-9]\d*-[a-f0-9]{16}\.md',key)
+            or set(d)!={'edition','sha256','items'} or d['edition']!=key.split('-')[0]
+            or not re.fullmatch('[a-f0-9]{64}',d['sha256']) or not 1<=len(d['items'])<=3):
+            raise ValueError('edition')
+        for t in d['items']:
+            if (set(t)!={'number','anchor','title','context','fields','rows','bands','fold'}
+                or not re.fullmatch(r'[A-Za-z0-9.:-]{1,80}',t['anchor'])
+                or not re.fullmatch(r'[IVX]+|[0-9]+',t['number'])
+                or not 2<=len(t['fields'])<=10 or not 1<=len(t['rows'])<=16
+                or any(len(row)!=len(t['fields']) for row in t['rows'])
+                or any(not isinstance(v,str) or len(v)>180 or re.search(r'[<>\x00-\x1f]',v)
+                    for v in [t['title'],t['context'],*t['fields'],*t['bands'].values(),*(v for row in t['rows'] for v in row)])):
+                raise ValueError('fact slice')
+    reader+='\nconst resultReports=new Set('+json.dumps(sorted(results))+');\n'+f['results.js']
     js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
-    css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']
+    css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']
     h=shell(f['index.html'])
     version=sha256((js+css+h+f['locations.json']+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
     h=re.sub(r'library\.(css|js)\?v=[^"]+',r'library.\1?v='+version,h)
