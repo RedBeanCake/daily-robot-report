@@ -87,12 +87,17 @@ async function attachPlates(node,p,n,explicit){
   }
   if(n!==currentRead)return;
   const message=key=>node.append(el('small','plate-note',plateReasons[key]||plateReasons.pending));
-  if(!record||record.status)return message(record?.status);
+  if(!record||record.status){
+    if(typeof resultReports!=='undefined'&&resultReports.has(p.report))return;
+    message(record?.status);
+    if(p.report.startsWith(pid(p)+'-'))node.append(link('查看该版本原文 ↗','https://arxiv.org/abs/'+pid(p)));
+    return;
+  }
   if(![1,2,3].includes(record.schema)||record.report!==p.report||!p.report.startsWith(pid(p)+'-')||
      !Array.isArray(record.plates))return message('mismatch');
   const sections={task:['研究问题','Task'],idea:['核心思路','Core Idea'],method:['技术方法','Methods'],result:['实验结果','Results']};
   const licences={'licenses/by/4.0':'CC BY 4.0','licenses/by-sa/4.0':'CC BY-SA 4.0','publicdomain/zero/1.0':'CC0 1.0'};
-  const children=[...node.children],placed=[],targets=[];
+  const children=[...node.children].filter(e=>!e.classList.contains("study-result")),placed=[],targets=[];
   const toggle=el('button','plate-toggle');
   const key=plateKey+'.mode3';
   const select=el('select','plate-mode');
@@ -116,7 +121,7 @@ async function attachPlates(node,p,n,explicit){
       fig.hidden=hidden&&!text;
       fig.classList.toggle('plate-text',text);
       const img=fig.querySelector('img');
-      if(!text&&!hidden&&img&&!img.hasAttribute('src'))img.src=img.dataset.src;
+      if(!text&&!hidden&&img&&!img.closest('[hidden]')&&!img.hasAttribute('src'))img.src=img.dataset.src;
     }
   }
   select.onchange=()=>{
@@ -152,12 +157,15 @@ async function attachPlates(node,p,n,explicit){
     top.append(el('b','',label),el('strong','',(v.section?'本节参考 · ':'')+title),source);
     if(v.fragment&&/^[\w.:-]{1,100}$/.test(v.fragment))top.append(link('HTML ↗','https://arxiv.org/html/'+pid(p)+'#'+v.fragment));
     figure.append(top);target.after(figure);placed.push(figure);
+    if(table&&typeof integrateOriginal==='function')integrateOriginal(node,figure);
     if(v.status!=='image'||!Object.hasOwn(licences,record.license)||!record.authors?.length||
        ![1,2].includes(v.images?.length)||!v.images.every(key=>/^[a-f0-9]{64}$/.test(key))){
       figure.classList.add('plate-link');
       if(v.status==='local'&&v.rect&&v.view&&record.size<=41943040){
         targets.unshift({v,figure,label,title,source});
-        figure.append(el('small','plate-note','可从原文载入'));
+        const ask=el('button','inline-source', (table?'查看原表':v.kind==='architecture'?'查看架构图':'查看原图')+' · '+(record.size/1048576).toFixed(1)+' MiB');
+        ask.onclick=()=>controls?.querySelector('.read-source').click();
+        figure.append(ask);
         continue;
       }
       figure.append(el('small','plate-note',plateReasons[v.status]||plateReasons.rights));
@@ -173,7 +181,17 @@ async function attachPlates(node,p,n,explicit){
     credit.append(el('summary','','原文图注与出处'),el('div','',v.caption),
       el('div','',p.title+' · '+pid(p)),el('div','',record.authors.join(', ')),
       el('span','','从原页裁切并缩放 · '),link(licences[record.license],'https://creativecommons.org/'+record.license+'/'));
-    bottom.append(credit,expand);figure.append(open,bottom);
+    bottom.append(credit,expand);
+    const ask=el('button','inline-source',table?'查看原表':v.kind==='architecture'?'查看架构图':'查看原图');
+    ask.setAttribute('aria-expanded','false');
+    open.hidden=bottom.hidden=true;
+    ask.onclick=()=>{
+      open.hidden=bottom.hidden=!open.hidden;
+      ask.setAttribute('aria-expanded',String(!open.hidden));
+      ask.textContent=ask.textContent.replace(/^(查看|收起)/,open.hidden?'查看':'收起');
+      if(!open.hidden&&!image.hasAttribute('src'))image.src=image.dataset.src;
+    };
+    figure.append(ask,open,bottom);
     image.onerror=()=>{open.replaceWith(el('small','plate-note','图片加载失败，可打开原文'));};
     const zoom=v.images.length===1?3:4;
     open.onclick=expand.onclick=e=>plateViewer(e.currentTarget,source.href,label+' · '+title,src(1),v.caption,zoom*(v.box[2]-v.box[0]),zoom*(v.box[3]-v.box[1]));

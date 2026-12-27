@@ -1,0 +1,27 @@
+.report .study-result{min-width:0;max-width:100%;margin:18px 0 24px;padding:0 0 4px;border:0;border-top:2px solid var(--accent);border-radius:0;background:transparent;color:var(--ink)}
+.result-title{padding:11px 0 5px;color:var(--ink);font-size:15px;line-height:1.55;font-weight:650}
+summary.result-title{cursor:pointer;color:var(--accent)}
+.result-context{color:var(--muted);font-size:13px;line-height:1.65;margin-bottom:9px}
+.result-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin}
+.result-scroll table{width:100%;border-spacing:0;line-height:1.45;color:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+.result-scroll :is(th,td){padding:7px 11px;border:0;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+.result-scroll th{font-weight:550}
+.result-scroll thead th{background:var(--tint);font-size:13px}
+.result-scroll th:is([scope=row],.result-band),.result-scroll thead tr:first-child th:first-child{text-align:left}
+.result-scroll th[scope=row]{max-width:min(210px,39vw);white-space:normal;overflow-wrap:anywhere}
+.result-scroll .result-band{font-size:13px;color:var(--accent);padding-top:10px}
+.result-scroll th[scope=colgroup]{text-align:center;border-left:2px solid var(--line)}
+.result-scroll tbody tr:hover{background:var(--tint)}
+.result-tools{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.report .result-tools :is(button,a),.report .inline-source{font-size:13px;padding:6px 2px;font-weight:550;background:none;color:var(--accent);margin:0}
+.report .plate [hidden]{display:none!important}
+@media(max-width:760px){
+ .result-scroll :is(th,td){padding:7px 8px}
+ .result-scroll th[scope=row],.result-scroll thead tr:first-child th:first-child{position:sticky;left:0;background:var(--tint);border-right:1px solid var(--line);min-width:108px}
+ .result-scroll th[scope=row]{font-size:13px}
+}
+.report .study-result .result-original{margin:0;padding:0 0 6px;border:0;background:none}
+.report .result-original .plate-top{float:right;padding:0;margin:0}
+.result-original:after{display:block;content:"";clear:both}
+.result-original .plate-image{clear:both}
+.result-original.plate-text .plate-top{float:none}
