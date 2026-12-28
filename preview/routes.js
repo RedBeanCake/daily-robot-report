@@ -64,7 +64,7 @@ async function route(){
   const paper=page==='paper'?key:args.get('paper');
   const edition=hash&&page==='daily'&&!paper?args.get('date'):args.get('issue');
   const quick=page==='daily'&&!paper&&!(!hash&&location.search);
-  const tab=quick||edition?'daily':paper||!hash?'library':page;
+  const tab=page==='map'?'map':quick||edition?'daily':paper||!hash?'library':page;
   const extra=['map','bench','study'].includes(page);
   panorama.leave();
   switching=true;clearTimeout(delay);++currentLoad;++currentRead;++queryId;

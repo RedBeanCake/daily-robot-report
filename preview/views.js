@@ -53,18 +53,19 @@ async function indexed(){
 const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}"><time>${esc(p.date.slice(5))}</time><span>${esc(p.title_zh||p.title)}${p.title_zh?'<small>'+esc(p.title)+'</small>':''}</span><small>${p.report?'L2':'索引'}</small></a>`).join('')||'<p>当前索引中没有匹配的论文。</p>';
 const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.topic}/${a.id}"><time>${a.dates}</time><strong>${esc(a.title)}</strong><span>→</span></a>`).join('');
 const studyLink=jumpTo('study/act','从 ACT 到 π₀');
+const atlasCounts=t=>'全景收录 '+t.editions+' 个论文版本（去重） · 矩阵 '+t.methods+' 项方法及变体';
 async function atlas(key,section){
   const {topics,landscapes,issues}=await topicsData();
   const wamHistory=panorama.has(key)&&section==='weekly';
   if(panorama.has(key)&&!wamHistory&&panorama.valid(section))return panorama.render(section,null,key);
   const {records,days}=await indexed();
   const group=t=>[...records.values()].filter(p=>belongs(p,t));
-  const source='按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
+  const source='近期索引按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
   const block=([title,body,...ids])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
   if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
     <div class="split"><div><h2>研究方向</h2><div class="grid">${topics.map(t=>{
       const rows=group(t);
-      return `<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>${rows.length} 篇</em></b><span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
+      return `<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
     }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
@@ -90,13 +91,13 @@ async function atlas(key,section){
     ${links?'<h2>相关 Benchmark</h2>'+links:''}<h2>延伸阅读</h2>${studyLink}</div></div>`,key);
   return `<div class="wrap">${nav}${heading(t.en,t.title,t.about)}
     <div class="split"><div class="long">${landscapes[key]?'<div class="kicker">方向全景　 /　技术路线</div>'+landscapes[key].map(block).join(''):'<p>当前提供论文索引，技术路线综述尚未整理。</p>'}
-    <h2 id="recent">相关论文 · ${rows.length}</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
+    <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
     <div class="journal"><h2>每周科研趋势</h2><div class="window">${windowText(0)}<br>${windowText(7)}</div>
     <p class="caption">滚动窗口，按最近公告日计算。收录量变化不能直接说明技术路线变化。</p>
     ${weekly.length?journals(weekly):'暂无已整理周报'}
     ${links?'<h2>相关 Benchmark</h2>'+links:''}
     ${['wam','vla','action'].includes(key)?'<h2>延伸阅读</h2>'+studyLink:''}
-    <h2>最近收录</h2>${listPapers(rows.slice(0,4))}<button id="allRelated">查看全部 ${rows.length} 篇 ↓</button></div></div></div>`;
+    <h2>最近收录</h2>${listPapers(rows.slice(0,4))}<button id="allRelated">查看近期索引 ${rows.length} 篇 ↓</button></div></div></div>`;
 }
 
 const scopeOf={'RoboTwin 2.0':'双臂操作 · 50 项','RoboMME':'记忆 · 16 项','RoboMemArena':'记忆 · 26 项','LIBERO':'持续学习 · 四套','LIBERO-Plus':'鲁棒性 · 七类扰动','RoboDojo':'操作 · 多赛道','RoboDojo Real':'操作 · 三种平台','RMBench':'记忆 · 9 项','PushT':'平面推物','R2R-CE':'语言导航','GOAT-Bench':'多目标导航','HM3D-OVON':'开放词汇导航','VLABench':'语言操作','CALVIN':'长程操作','OGBench':'目标条件学习','BEHAVIOR-1K':'家庭活动','SimplerEnv':'仿真迁移','Meta-World':'多任务操作','RLBench':'操作规划','ManiSkill3':'技能学习','RoboCasa':'厨房操作','RoboCasa365':'厨房操作'};
