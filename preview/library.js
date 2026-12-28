@@ -1917,18 +1917,19 @@ async function indexed(){
 const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}"><time>${esc(p.date.slice(5))}</time><span>${esc(p.title_zh||p.title)}${p.title_zh?'<small>'+esc(p.title)+'</small>':''}</span><small>${p.report?'L2':'索引'}</small></a>`).join('')||'<p>当前索引中没有匹配的论文。</p>';
 const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.topic}/${a.id}"><time>${a.dates}</time><strong>${esc(a.title)}</strong><span>→</span></a>`).join('');
 const studyLink=jumpTo('study/act','从 ACT 到 π₀');
+const atlasCounts=t=>'全景收录 '+t.editions+' 个论文版本（去重） · 矩阵 '+t.methods+' 项方法及变体';
 async function atlas(key,section){
   const {topics,landscapes,issues}=await topicsData();
   const wamHistory=panorama.has(key)&&section==='weekly';
   if(panorama.has(key)&&!wamHistory&&panorama.valid(section))return panorama.render(section,null,key);
   const {records,days}=await indexed();
   const group=t=>[...records.values()].filter(p=>belongs(p,t));
-  const source='按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
+  const source='近期索引按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
   const block=([title,body,...ids])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
   if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
     <div class="split"><div><h2>研究方向</h2><div class="grid">${topics.map(t=>{
       const rows=group(t);
-      return `<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>${rows.length} 篇</em></b><span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
+      return `<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
     }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
@@ -1954,13 +1955,13 @@ async function atlas(key,section){
     ${links?'<h2>相关 Benchmark</h2>'+links:''}<h2>延伸阅读</h2>${studyLink}</div></div>`,key);
   return `<div class="wrap">${nav}${heading(t.en,t.title,t.about)}
     <div class="split"><div class="long">${landscapes[key]?'<div class="kicker">方向全景　 /　技术路线</div>'+landscapes[key].map(block).join(''):'<p>当前提供论文索引，技术路线综述尚未整理。</p>'}
-    <h2 id="recent">相关论文 · ${rows.length}</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
+    <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
     <div class="journal"><h2>每周科研趋势</h2><div class="window">${windowText(0)}<br>${windowText(7)}</div>
     <p class="caption">滚动窗口，按最近公告日计算。收录量变化不能直接说明技术路线变化。</p>
     ${weekly.length?journals(weekly):'暂无已整理周报'}
     ${links?'<h2>相关 Benchmark</h2>'+links:''}
     ${['wam','vla','action'].includes(key)?'<h2>延伸阅读</h2>'+studyLink:''}
-    <h2>最近收录</h2>${listPapers(rows.slice(0,4))}<button id="allRelated">查看全部 ${rows.length} 篇 ↓</button></div></div></div>`;
+    <h2>最近收录</h2>${listPapers(rows.slice(0,4))}<button id="allRelated">查看近期索引 ${rows.length} 篇 ↓</button></div></div></div>`;
 }
 
 const scopeOf={'RoboTwin 2.0':'双臂操作 · 50 项','RoboMME':'记忆 · 16 项','RoboMemArena':'记忆 · 26 项','LIBERO':'持续学习 · 四套','LIBERO-Plus':'鲁棒性 · 七类扰动','RoboDojo':'操作 · 多赛道','RoboDojo Real':'操作 · 三种平台','RMBench':'记忆 · 9 项','PushT':'平面推物','R2R-CE':'语言导航','GOAT-Bench':'多目标导航','HM3D-OVON':'开放词汇导航','VLABench':'语言操作','CALVIN':'长程操作','OGBench':'目标条件学习','BEHAVIOR-1K':'家庭活动','SimplerEnv':'仿真迁移','Meta-World':'多任务操作','RLBench':'操作规划','ManiSkill3':'技能学习','RoboCasa':'厨房操作','RoboCasa365':'厨房操作'};
@@ -2091,7 +2092,7 @@ function activate(page,key,section,args,old){
   }).catch(()=>{});
 }
 
-const atlasCatalog={"article": {"body": ["先做一个思想实验。机器人接到指令，把两只相同的杯子中靠左的那只放到托盘。遮挡结束后它发现夹爪空了。现在桌边有人补充了一句“放右边”。这句话改的是目标杯子，还是托盘上的位置？杯子已经放好，还是中途滑落？不妨先把请求澄清、暂时不动和保留两种选择都当作基线，歧义未必能从记忆里解开。这段场景为讨论而设，下文引用的论文各自只检验其中一部分。", "从视觉语言动作策略看，最先要作废的可能是句子里已经完成的动作。[vla.planmix] 在一组到达放置位置的恢复状态上比较整段计划与删去已完成阶段的指令。保留更多正确文字，反而可能把动作拉回上一步。这提醒我把“指令仍是真的”和“指令现在还应该驱动手”分开。恢复状态来自特定构造，不能由此建议所有模型都删历史。", "从记忆看，删掉过去同样危险。夹爪空了，仍需要记住当时选择了哪只杯子。[memory.jev] 里打乱循环状态会让一些原先成功的回合失败，也会让少数原先失败的回合成功。应该长留的是目标身份，应该随着新测量更新的是持有关系。一次成功抓取可以同时生成这两条记录，但它们没有理由一起失效。", "从世界模型看，纠错还有第三种寿命，刚才那份预测误差能解释下一拍多久？[world.cwm] 把同一次物理事件换动作重试和随后连续行动分开。同一事件下，只有换动作后仍共享的那部分预测误差能抵消。若动作改变接触方式，这个条件可能失效。把残差带到下一拍，还要它对下一拍的误差有预测力。无扰动的对照里，回到同一事件再试仍有提高，继续向前重规划却下降。遇到持续故障又有不同结果。所以成功解释一次滑落的残差，未必应该写进下一次抓取。", "从 WAM 看，即使预测能指出杯子要掉，控制路径还得给它一次否决旧动作的机会。[beyond] 的池内上界和学习选择器之间有明显落差。若只在生成结束后展示未来，夹爪仍按原计划运动，改进这段视频不会自动带来挽救。与此相对，[ology] 的测试期替换表明某些策略确实读取了这路信息。依赖存在、有更好选择和挽救成功，是三份需要分别拿到的证据。", "从动作控制看，真正的截止时间还要扣掉队列。[streaming] 让已承诺的前缀同时影响两个分支；[action.pace] 的调速意味着同样数目的路径点可能占用不同时间。再看 [vla.recover]，在指令尚未确定时先走一段能保留多个目标的动作，是另一种利用时间的办法。它有预知目标集合与预解码的条件，不能把仿真步预算直接当作真机延迟。", "五条路线能共用一份很小的记录。现在追踪谁，已经真的做到哪一步，哪种偏差还会持续，哪些动作不能再改。这里有两处可能的替代。新视角能辨认杯子时，可以减少对旧外观的依赖；误差很快消散时，可以让当前测量取代上次的残差。它们都替代不了不可见的任务约定，也不能让已经发出去的命令撤回。", "我会先用现有策略做一个交叉试验。从同一模拟器初态分支。只在画面上遮蔽身份标志，不改物体。接触时注入等幅的一次扰动或从该刻开始的持续偏置。再控制纠正消息在队列锁定之前或之后送达。每种组合内部共用决策前的历史、观测、候选和随机数。比较原策略、只更新阶段、只更新持有关系、两者都更新，以及两者都更新后再沿用上次残差。第一轮给正确字段，第二轮再让模型自己估计，这样能把读不出来与读了也没用分开。", "评价先冻结动作候选，看各条件下纠正挽回多少、又害掉多少。再开放重新提议，检查可行方案是否从无到有。[memory.pass] 的 45 次挽救和 24 次损害是记录双向变化的好例子，只是同种子并未固定整池候选。匹配计算时间、候选数和选择器，再用同一执行器检验新候选。只有新增了能成功的路径，才有理由先改提议覆盖。如果只在持续故障下有益，就应该优先估计偏差会延续多久。", "最能让我改变方向的结果，是简单的阶段标志配上及时反馈，已经复现上面的收益。那时下一步应该改善观测与执行对时。如果观测同样及时，利用历史仍能在相同预算内减小任务损失，我才会为那项关系专门设计记忆。两种状态并不需要动作方向相反，向右运动时安全速度区间互不重叠就够了。"], "diagram": {"note": "这是待检验的分工。共同的约束是信息到达时还有哪一拍可以改。", "rows": [["目标身份", "由指令指定", "改目标时再改"], ["物体仍在手中", "由接触建立", "滑落后须更新"], ["最近一次误差", "来自实测和预测之差", "先辨认是否持续"]], "title": "同一动作留下三种不同期限的信息"}, "id": "bridge", "insight": "age", "lead": "我会优先研究一件看起来不太像记忆的问题。策略刚刚拿到一条纠正，怎样知道它只在刚才那一次有效？", "question": "handoff", "refs": ["beyond", "ology", "streaming"], "route": "plan", "title": "跨方向专题 · 机器人应该在什么时候放弃原计划？"}, "bridge": ["wam", "vla", "world", "action", "memory"], "citations": {"action.pace": "RoboPace", "memory.jev": "MemJev", "memory.pass": "Pass-Critic", "vla.planmix": "PlanMix 组合诊断", "vla.recover": "延迟指令与可恢复性", "world.cwm": "Counterfactual WM"}, "shared": {"1605.07157v4": {"wam": "cdna", "world": "cdna"}, "1610.00696v2": {"action": "visual", "wam": "visual", "world": "visual"}, "1803.10122v4": {"wam": "world", "world": "world"}, "1811.04551v5": {"wam": "planet", "world": "planet"}, "1911.08265v2": {"wam": "muzero", "world": "muzero"}, "1912.01603v3": {"wam": "dreamer", "world": "dreamer"}, "2109.12098v1": {"action": "clip", "vla": "cliport"}, "2205.09991v2": {"action": "diffuser", "wam": "diffuser"}, "2209.05451v2": {"action": "peract", "vla": "peract"}, "2302.00111v3": {"action": "unipi", "wam": "unipi"}, "2303.04137v5": {"action": "dp", "vla": "dp", "wam": "dp"}, "2304.13705v1": {"action": "act", "vla": "act", "wam": "act"}, "2310.08576v1": {"action": "avdc", "wam": "avdc"}, "2312.13139v2": {"vla": "gr1", "wam": "gr1"}, "2402.15391v1": {"wam": "genie", "world": "genie"}, "2410.11758v2": {"vla": "lapa", "wam": "lapa"}, "2410.24164v4": {"action": "pi0", "vla": "pi0", "wam": "pi0"}, "2501.09747v1": {"action": "fast", "vla": "fast"}, "2502.19645v2": {"action": "oft", "vla": "oft"}, "2505.15659v1": {"vla": "flare", "wam": "flare"}, "2506.07339v2": {"action": "rtc", "vla": "rtc", "wam": "rtc"}, "2506.09985v1": {"vla": "vjepa", "world": "jepa"}, "2512.01031v2": {"action": "vlash", "vla": "vlash", "wam": "vlash"}, "2512.05964v2": {"action": "trainrtc", "wam": "trainrtc"}, "2609.16074v1": {"wam": "survey", "world": "survey"}, "2609.24745v1": {"action": "beyond", "wam": "beyond"}, "2609.28927v1": {"action": "streaming", "wam": "streaming"}, "2610.07949v1": {"action": "commit", "wam": "commit"}, "2611.39268v1": {"wam": "identity", "world": "identity"}, "2612.18403v2": {"memory": "wm", "wam": "memory"}, "2612.23210v1": {"wam": "four", "world": "four"}, "2612.24268v1": {"action": "wmh", "wam": "wmh"}, "2612.39884v1": {"action": "swift", "wam": "swift"}}, "topics": {"action": {"en": "Action Generation", "presets": [["整块连续回归", "openloop:yes,lone:yes"], ["只生成动作的扩散", "diffusion:yes,trajectory:no"], ["用未来选择前缀", "future:yes,adapt:yes"], ["训练模拟接管", "offset:yes,queue:yes"], ["块内切换候选", "switch:yes,branch:yes"]], "title": "动作表示、生成与闭环控制"}, "memory": {"en": "Embodied Memory", "presets": [["交换或打乱记忆", "shuffle:yes,sim:yes"], ["三维信息检索", "space:yes,query:yes"], ["跨回合存库，冻结底座", "bankcarry:yes,base:no"], ["持续学习不回放", "sequence:yes,replay:no"], ["动作候选由记忆打分", "rank:yes"], ["评测中追加历史", "evalwrite:yes,across:yes"]], "title": "具身记忆、适应与持续学习"}, "vla": {"en": "VLA", "presets": [["图文混训与数据消融", "web:yes,data:yes"], ["离散监督与连续专家", "aux:yes,flow:yes"], ["并行读出对照", "ar:no,decoder:yes"], ["换指令并干预中间量", "swap:yes,patch:yes"], ["异步动作块", "asyncp:yes,chunk:yes"], ["留出组合与训练来源", "combo:yes,data:yes"]], "title": "视觉语言动作模型"}, "wam": {"en": "World Action Models", "presets": [["双分支与梯度", "dual:yes,grad:yes"], ["辅助监督，推理不出视频", "aux:yes,explicit:no"], ["分噪声调度", "schedule:yes"], ["几何表示", "geometry:yes"], ["测试时干预未来", "intervention:yes"], ["命令推算接管状态", "projected:yes"], ["世界特征交叉注意", "cross:yes"]], "title": "世界动作模型"}, "world": {"en": "World Models", "presets": [["生成视频来选动作", "decode:yes,search:yes"], ["隐空间规划不解码", "lat:yes,search:yes,decode:no"], ["用模型训练策略", "learn:yes,roll:yes"], ["换动作检验响应", "branch:yes,act:yes"], ["末端价值补远期", "tail:yes,search:yes"], ["实机滚动重规划", "real:yes,close:yes"]], "title": "具身世界模型"}}};
+const atlasCatalog={"article": {"body": ["先做一个思想实验。机器人接到指令，把两只相同的杯子中靠左的那只放到托盘。遮挡结束后它发现夹爪空了。现在桌边有人补充了一句“放右边”。这句话改的是目标杯子，还是托盘上的位置？杯子已经放好，还是中途滑落？不妨先把请求澄清、暂时不动和保留两种选择都当作基线，歧义未必能从记忆里解开。这段场景为讨论而设，下文引用的论文各自只检验其中一部分。", "从视觉语言动作策略看，最先要作废的可能是句子里已经完成的动作。[vla.planmix] 在一组到达放置位置的恢复状态上比较整段计划与删去已完成阶段的指令。保留更多正确文字，反而可能把动作拉回上一步。这提醒我把“指令仍是真的”和“指令现在还应该驱动手”分开。恢复状态来自特定构造，不能由此建议所有模型都删历史。", "从记忆看，删掉过去同样危险。夹爪空了，仍需要记住当时选择了哪只杯子。[memory.jev] 里打乱循环状态会让一些原先成功的回合失败，也会让少数原先失败的回合成功。应该长留的是目标身份，应该随着新测量更新的是持有关系。一次成功抓取可以同时生成这两条记录，但它们没有理由一起失效。", "从世界模型看，纠错还有第三种寿命，刚才那份预测误差能解释下一拍多久？[world.cwm] 把同一次物理事件换动作重试和随后连续行动分开。同一事件下，只有换动作后仍共享的那部分预测误差能抵消。若动作改变接触方式，这个条件可能失效。把残差带到下一拍，还要它对下一拍的误差有预测力。无扰动的对照里，回到同一事件再试仍有提高，继续向前重规划却下降。遇到持续故障又有不同结果。所以成功解释一次滑落的残差，未必应该写进下一次抓取。", "从 WAM 看，即使预测能指出杯子要掉，控制路径还得给它一次否决旧动作的机会。[beyond] 的池内上界和学习选择器之间有明显落差。若只在生成结束后展示未来，夹爪仍按原计划运动，改进这段视频不会自动带来挽救。与此相对，[ology] 的测试期替换表明某些策略确实读取了这路信息。依赖存在、有更好选择和挽救成功，是三份需要分别拿到的证据。", "从动作控制看，真正的截止时间还要扣掉队列。[streaming] 让已承诺的前缀同时影响两个分支；[action.pace] 的调速意味着同样数目的路径点可能占用不同时间。再看 [vla.recover]，在指令尚未确定时先走一段能保留多个目标的动作，是另一种利用时间的办法。它有预知目标集合与预解码的条件，不能把仿真步预算直接当作真机延迟。", "五条路线能共用一份很小的记录。现在追踪谁，已经真的做到哪一步，哪种偏差还会持续，哪些动作不能再改。这里有两处可能的替代。新视角能辨认杯子时，可以减少对旧外观的依赖；误差很快消散时，可以让当前测量取代上次的残差。它们都替代不了不可见的任务约定，也不能让已经发出去的命令撤回。", "我会先用现有策略做一个交叉试验。从同一模拟器初态分支。只在画面上遮蔽身份标志，不改物体。接触时注入等幅的一次扰动或从该刻开始的持续偏置。再控制纠正消息在队列锁定之前或之后送达。每种组合内部共用决策前的历史、观测、候选和随机数。比较原策略、只更新阶段、只更新持有关系、两者都更新，以及两者都更新后再沿用上次残差。第一轮给正确字段，第二轮再让模型自己估计，这样能把读不出来与读了也没用分开。", "评价先冻结动作候选，看各条件下纠正挽回多少、又害掉多少。再开放重新提议，检查可行方案是否从无到有。[memory.pass] 的 45 次挽救和 24 次损害是记录双向变化的好例子，只是同种子并未固定整池候选。匹配计算时间、候选数和选择器，再用同一执行器检验新候选。只有新增了能成功的路径，才有理由先改提议覆盖。如果只在持续故障下有益，就应该优先估计偏差会延续多久。", "最能让我改变方向的结果，是简单的阶段标志配上及时反馈，已经复现上面的收益。那时下一步应该改善观测与执行对时。如果观测同样及时，利用历史仍能在相同预算内减小任务损失，我才会为那项关系专门设计记忆。两种状态并不需要动作方向相反，向右运动时安全速度区间互不重叠就够了。"], "diagram": {"note": "这是待检验的分工。共同的约束是信息到达时还有哪一拍可以改。", "rows": [["目标身份", "由指令指定", "改目标时再改"], ["物体仍在手中", "由接触建立", "滑落后须更新"], ["最近一次误差", "来自实测和预测之差", "先辨认是否持续"]], "title": "同一动作留下三种不同期限的信息"}, "id": "bridge", "insight": "age", "lead": "我会优先研究一件看起来不太像记忆的问题。策略刚刚拿到一条纠正，怎样知道它只在刚才那一次有效？", "question": "handoff", "refs": ["beyond", "ology", "streaming"], "route": "plan", "title": "跨方向专题 · 机器人应该在什么时候放弃原计划？"}, "bridge": ["wam", "vla", "world", "action", "memory"], "citations": {"action.pace": "RoboPace", "memory.jev": "MemJev", "memory.pass": "Pass-Critic", "vla.planmix": "PlanMix 组合诊断", "vla.recover": "延迟指令与可恢复性", "world.cwm": "Counterfactual WM"}, "shared": {"1605.07157v4": {"wam": "cdna", "world": "cdna"}, "1610.00696v2": {"action": "visual", "wam": "visual", "world": "visual"}, "1803.10122v4": {"wam": "world", "world": "world"}, "1811.04551v5": {"wam": "planet", "world": "planet"}, "1911.08265v2": {"wam": "muzero", "world": "muzero"}, "1912.01603v3": {"wam": "dreamer", "world": "dreamer"}, "2109.12098v1": {"action": "clip", "vla": "cliport"}, "2205.09991v2": {"action": "diffuser", "wam": "diffuser"}, "2209.05451v2": {"action": "peract", "vla": "peract"}, "2302.00111v3": {"action": "unipi", "wam": "unipi"}, "2303.04137v5": {"action": "dp", "vla": "dp", "wam": "dp"}, "2304.13705v1": {"action": "act", "vla": "act", "wam": "act"}, "2310.08576v1": {"action": "avdc", "wam": "avdc"}, "2312.13139v2": {"vla": "gr1", "wam": "gr1"}, "2402.15391v1": {"wam": "genie", "world": "genie"}, "2410.11758v2": {"vla": "lapa", "wam": "lapa"}, "2410.24164v4": {"action": "pi0", "vla": "pi0", "wam": "pi0"}, "2501.09747v1": {"action": "fast", "vla": "fast"}, "2502.19645v2": {"action": "oft", "vla": "oft"}, "2505.15659v1": {"vla": "flare", "wam": "flare"}, "2506.07339v2": {"action": "rtc", "vla": "rtc", "wam": "rtc"}, "2506.09985v1": {"vla": "vjepa", "world": "jepa"}, "2512.01031v2": {"action": "vlash", "vla": "vlash", "wam": "vlash"}, "2512.05964v2": {"action": "trainrtc", "wam": "trainrtc"}, "2609.16074v1": {"wam": "survey", "world": "survey"}, "2609.24745v1": {"action": "beyond", "wam": "beyond"}, "2609.28927v1": {"action": "streaming", "wam": "streaming"}, "2610.07949v1": {"action": "commit", "wam": "commit"}, "2611.39268v1": {"wam": "identity", "world": "identity"}, "2612.18403v2": {"memory": "wm", "wam": "memory"}, "2612.23210v1": {"wam": "four", "world": "four"}, "2612.24268v1": {"action": "wmh", "wam": "wmh"}, "2612.39884v1": {"action": "swift", "wam": "swift"}}, "topics": {"action": {"en": "Action Generation", "presets": [["整块连续回归", "openloop:yes,lone:yes"], ["只生成动作的扩散", "diffusion:yes,trajectory:no"], ["用未来选择前缀", "future:yes,adapt:yes"], ["训练模拟接管", "offset:yes,queue:yes"], ["块内切换候选", "switch:yes,branch:yes"]], "title": "动作表示、生成与闭环控制", "editions": 29, "methods": 29}, "memory": {"en": "Embodied Memory", "presets": [["交换或打乱记忆", "shuffle:yes,sim:yes"], ["三维信息检索", "space:yes,query:yes"], ["跨回合存库，冻结底座", "bankcarry:yes,base:no"], ["持续学习不回放", "sequence:yes,replay:no"], ["动作候选由记忆打分", "rank:yes"], ["评测中追加历史", "evalwrite:yes,across:yes"]], "title": "具身记忆、适应与持续学习", "editions": 40, "methods": 40}, "vla": {"en": "VLA", "presets": [["图文混训与数据消融", "web:yes,data:yes"], ["离散监督与连续专家", "aux:yes,flow:yes"], ["并行读出对照", "ar:no,decoder:yes"], ["换指令并干预中间量", "swap:yes,patch:yes"], ["异步动作块", "asyncp:yes,chunk:yes"], ["留出组合与训练来源", "combo:yes,data:yes"]], "title": "视觉语言动作模型", "editions": 44, "methods": 44}, "wam": {"en": "World Action Models", "presets": [["双分支与梯度", "dual:yes,grad:yes"], ["辅助监督，推理不出视频", "aux:yes,explicit:no"], ["分噪声调度", "schedule:yes"], ["几何表示", "geometry:yes"], ["测试时干预未来", "intervention:yes"], ["命令推算接管状态", "projected:yes"], ["世界特征交叉注意", "cross:yes"]], "title": "世界动作模型", "editions": 61, "methods": 70}, "world": {"en": "World Models", "presets": [["生成视频来选动作", "decode:yes,search:yes"], ["隐空间规划不解码", "lat:yes,search:yes,decode:no"], ["用模型训练策略", "learn:yes,roll:yes"], ["换动作检验响应", "branch:yes,act:yes"], ["末端价值补远期", "tail:yes,search:yes"], ["实机滚动重规划", "real:yes,close:yes"]], "title": "具身世界模型", "editions": 37, "methods": 37}}};
 // Share presentation across topics. Load just the requested article and keep independent reading state.
 const panorama=(()=>{
   const tabs={survey:['方向综述','Survey'],explore:['技术探索','Explore'],insights:['科研洞察','Insights'],weekly:['每周趋势','Weekly']};
@@ -2121,7 +2122,7 @@ const panorama=(()=>{
     try{t=localStorage.getItem(storage(k)+'tab');}catch{}
     return '#map/'+k+'/'+(valid(t)&&t||'survey');
   }
-  let data,methods,tracks,tags,facts,params,tab,view,basket,controller,raf,termPattern,terms;
+  let data,axes,methods,tracks,tags,facts,params,tab,view,basket,controller,raf,termPattern,terms;
   const list=ids=>unique((ids||'').split(',').filter(id=>methods.has(id)));
   function index(payload){
     if(data===payload)return;
@@ -2129,9 +2130,6 @@ const panorama=(()=>{
     methods=new Map(data.papers.map(p=>[p.id,p]));
     tracks=new Map(data.routes.map(r=>[r.id,r]));
     tags=new Map(data.axes.flatMap(axis=>Object.entries(axis.tags)));
-    terms=new Map([...tags].filter(([,v])=>v.length>=4&&/^[\u4e00-\u9fffa-zA-Z ]+$/.test(v)).map(([k,v])=>[v,k]));
-    const labels=[...terms.keys()].sort((a,b)=>b.length-a.length);
-    termPattern=new RegExp(['\\[([a-z0-9_.-]+)\\]',...labels].join('|'),'g');
     facts=new Map();
     for(const p of data.papers){
       const fields=new Map();
@@ -2140,6 +2138,14 @@ const panorama=(()=>{
       }
       facts.set(p.id,fields);
     }
+    // Hide only globally unrecorded columns. Keep the full tag map for saved links.
+    const recorded=new Set([...facts.values()].flatMap(fields=>[...fields.keys()]));
+    axes=data.axes.map(axis=>({...axis,tags:Object.fromEntries(
+      Object.entries(axis.tags).filter(([k])=>recorded.has(k))
+    )})).filter(axis=>Object.keys(axis.tags).length);
+    terms=new Map([...tags].filter(([k,v])=>recorded.has(k)&&v.length>=4&&/^[\u4e00-\u9fffa-zA-Z ]+$/.test(v)).map(([k,v])=>[v,k]));
+    const labels=[...terms.keys()].sort((a,b)=>b.length-a.length);
+    termPattern=new RegExp(['\\[([a-z0-9_.-]+)\\]',...labels].join('|'),'g');
   }
   const status=(id,k)=>facts.get(id).get(k)?.state||'unknown';
   const routeMatch=(p,k)=>!k||p.route===k||status(p.id,k)==='yes';
@@ -2299,10 +2305,11 @@ const panorama=(()=>{
   }
 
   function matrix(){
+    if(!axes.length)return '<p>技术属性尚未整理。</p>';
     const filters=selectedFilters();
     const route=tracks.get(params.get('route'));
-    const axis=data.axes.find(x=>x.id===params.get('axis'))||
-      data.axes.find(x=>Object.hasOwn(x.tags,filters.keys().next().value))||data.axes[0];
+    const axis=axes.find(x=>x.id===params.get('axis'))||
+      axes.find(x=>Object.hasOwn(x.tags,filters.keys().next().value))||axes[0];
     const all=data.papers.filter(p=>routeMatch(p,route?.id));
     const matches=all.filter(p=>[...filters].every(([k,s])=>status(p.id,k)===s));
     const columns=unique([...filters.keys(),...Object.keys(axis.tags)]);
@@ -2314,7 +2321,7 @@ const panorama=(()=>{
     const choose=extra=>filtered(new Map([...filters,...extra]),route?.id,axis.id);
     return `<div class="w-filters">
       <div class="w-bar">${selectRoute(route?.id)}
-        <select id="wField" aria-label="技术属性">${data.axes.map(a=>`<optgroup label="${esc(a.title)}">${Object.entries(a.tags).map(([k,v],i)=>option(k,v,a===axis&&i===0)).join('')}</optgroup>`).join('')}</select>
+        <select id="wField" aria-label="技术属性">${axes.map(a=>`<optgroup label="${esc(a.title)}">${Object.entries(a.tags).map(([k,v],i)=>option(k,v,a===axis&&i===0)).join('')}</optgroup>`).join('')}</select>
         <select id="wState" aria-label="证据状态">${Object.entries(states).map(([k,v])=>option(k,v)).join('')}</select>
         <button id="wApply">添加条件</button>${link(explore({axis:axis.id}),'清空','id="wReset"')}</div>
       ${route?`<p class="w-bound">${esc(route.summary)}</p>`:''}
@@ -2323,7 +2330,7 @@ const panorama=(()=>{
         return link(filtered(rest,route?.id,axis.id),tags.get(k)+' · '+states[s]+' ×','title="移除此条件"');
       }).join(''):'试一试'+atlasCatalog.topics[topic].presets.filter(([,term])=>term.split(',').every(t=>tags.has(t.split(':')[0]))).map(([label,term])=>link(choose(term.split(',').map(t=>t.split(':'))),label)).join('')}</div>
     </div>
-    <div class="w-overline">矩阵列</div><div class="w-axis">${data.axes.map(a=>link(filtered(filters,route?.id,a.id),a.title,currentAttr(a===axis))).join('')}</div>
+    <div class="w-overline">矩阵列</div><div class="w-axis">${axes.map(a=>link(filtered(filters,route?.id,a.id),a.title,currentAttr(a===axis))).join('')}</div>
     <div class="w-key"><span id="wCount" role="status">${matches.length} / ${all.length} 项方法或变体
       ${matches.length?'<button id="wJump" aria-label="跳至技术矩阵">看表 ↓</button>':''}</span>
       <div class="w-legend">${Object.keys(states).map(s=>`<span><b class="w-${s}">${symbols[s]}</b> ${states[s]}</span>`).join('')}</div>
@@ -2364,7 +2371,7 @@ const panorama=(()=>{
         <thead><tr><th>设计选择</th>${selected.map(p=>`<th>${methodHeading(p)}</th>`).join('')}</tr></thead>
         <tbody>${Object.entries(properties).map(([k,label])=>line(label,p=>prose(p[k]))).join('')}
         ${line('版本依据',p=>publicPaper(p.ax,p.ax)+' '+linkToL2(p))}
-        ${data.axes.map(a=>line(a.title,p=>fields(p,a))).join('')}</tbody></table></div>
+        ${axes.map(a=>line(a.title,p=>fields(p,a))).join('')}</tbody></table></div>
         <div class="w-key">${Object.keys(states).map(s=>`<span><b class="w-${s}">${symbols[s]}</b> ${states[s]}</span>`).join('')}</div>`:''}`;
   }
   function comparisonLink(){
@@ -2390,7 +2397,8 @@ const panorama=(()=>{
     const content=tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
     return `<div class="wrap wam w-${tab}">
       <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>${esc(meta.en)}</span></div>
-        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small></div>
+        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small>
+        <div>${atlasCounts(meta)}</div></div>
       <div class="w-tabs">${Object.entries(tabs).map(([k,[cn,en]])=>`<a href="${path(k)}"${currentAttr(k===tab)}>${cn}<small>${en}</small></a>`).join('')}<div class="w-progress"></div></div>
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
     </div>`;
@@ -2601,7 +2609,7 @@ async function route(){
   const paper=page==='paper'?key:args.get('paper');
   const edition=hash&&page==='daily'&&!paper?args.get('date'):args.get('issue');
   const quick=page==='daily'&&!paper&&!(!hash&&location.search);
-  const tab=quick||edition?'daily':paper||!hash?'library':page;
+  const tab=page==='map'?'map':quick||edition?'daily':paper||!hash?'library':page;
   const extra=['map','bench','study'].includes(page);
   panorama.leave();
   switching=true;clearTimeout(delay);++currentLoad;advanceReader();++queryId;
