@@ -55,6 +55,13 @@ def exercise(page, base):
     assert first("#wRoute").input_value()==""
     n = page.locator(matrix+" tbody tr").count()
     assert n>2
+    import json
+    from pathlib import Path
+    papers=json.loads((Path(__file__).resolve().parents[1]/'preview/wam.json').read_text())['papers']
+    recorded={k for p in papers for e in p['evidence'] for state in ('yes','no','nr','na') for k in e.get(state,[])}
+    assert set(page.locator('#wField option').evaluate_all("opts=>opts.map(o=>o.value)"))==recorded
+    summary=f"全景收录 {len({p['ax'] for p in papers})} 个论文版本（去重） · 矩阵 {len(papers)} 项方法及变体"
+    assert summary in first('.w-mast').inner_text()
     click("#wJump", matrix)
     assert first(".w-scroll").bounding_box()["y"]<260
     # The label in each cell must match its own five-way evidence state.
@@ -95,7 +102,9 @@ def exercise(page, base):
     method=first(matrix+' .w-l2').evaluate("a=>a.closest('.w-identity').querySelector('[data-method]').dataset.method")
     click(matrix+f' .w-marker[data-method="{method}"]',modal)
     click(modal+" .w-l2",".w-paper-back")
+    assert page.locator('#libraryMode.active').count()
     click(".w-paper-back",modal)
+    assert page.locator('#atlas.active').count()
     assert first(modal).get_attribute("data-method")==method
     click("#wClose",matrix)
     first(modal).wait_for(state="hidden")
@@ -156,9 +165,12 @@ def exercise(page, base):
     wait(modal)
     click(modal+' a[href*="action/explore?paper=streaming"]',modal)
     page.wait_for_function("()=>location.hash.startsWith('#map/action')&&document.querySelector('.w-mast h1')?.textContent.includes('闭环')")
+    assert page.locator('#atlas.active').count() and not page.locator('#libraryMode.active').count()
     assert '2609.28927v1' in page.locator(modal).inner_text()
     page.goto(base+'#map')
     wait('.topicRow')
+    card=first('[data-atlas=wam]').inner_text()
+    assert '近期索引' in card and summary in card
     enabled=page.locator('[data-atlas]').evaluate_all('a=>a.map(x=>x.dataset.atlas)')
     for k in enabled:
         if k=='wam':continue
@@ -179,5 +191,10 @@ def exercise(page, base):
         assert urlsplit(page.url).fragment=='map/'+k+'/weekly'
         # Avoid WebKit history rate limits shared by all views in this document.
         if webkit:page.reload(wait_until='domcontentloaded')
+    page.goto(base+'#daily')
+    wait('.story')
+    for theme in ('qin','anpu-reading'):
+        page.locator(f'[data-quick-theme="{theme}"]:visible').first.click()
+        page.wait_for_selector(f'body[data-active-theme="{theme}"]')
     assert not failures,failures
     return {"topics":enabled,"chapters":chapters,"methods":n,"grad":counts,"dual_grad":joined,"l2":method,"insights":insights}

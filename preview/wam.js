@@ -27,7 +27,7 @@ const panorama=(()=>{
     try{t=localStorage.getItem(storage(k)+'tab');}catch{}
     return '#map/'+k+'/'+(valid(t)&&t||'survey');
   }
-  let data,methods,tracks,tags,facts,params,tab,view,basket,controller,raf,termPattern,terms;
+  let data,axes,methods,tracks,tags,facts,params,tab,view,basket,controller,raf,termPattern,terms;
   const list=ids=>unique((ids||'').split(',').filter(id=>methods.has(id)));
   function index(payload){
     if(data===payload)return;
@@ -35,9 +35,6 @@ const panorama=(()=>{
     methods=new Map(data.papers.map(p=>[p.id,p]));
     tracks=new Map(data.routes.map(r=>[r.id,r]));
     tags=new Map(data.axes.flatMap(axis=>Object.entries(axis.tags)));
-    terms=new Map([...tags].filter(([,v])=>v.length>=4&&/^[\u4e00-\u9fffa-zA-Z ]+$/.test(v)).map(([k,v])=>[v,k]));
-    const labels=[...terms.keys()].sort((a,b)=>b.length-a.length);
-    termPattern=new RegExp(['\\[([a-z0-9_.-]+)\\]',...labels].join('|'),'g');
     facts=new Map();
     for(const p of data.papers){
       const fields=new Map();
@@ -46,6 +43,14 @@ const panorama=(()=>{
       }
       facts.set(p.id,fields);
     }
+    // Hide only globally unrecorded columns. Keep the full tag map for saved links.
+    const recorded=new Set([...facts.values()].flatMap(fields=>[...fields.keys()]));
+    axes=data.axes.map(axis=>({...axis,tags:Object.fromEntries(
+      Object.entries(axis.tags).filter(([k])=>recorded.has(k))
+    )})).filter(axis=>Object.keys(axis.tags).length);
+    terms=new Map([...tags].filter(([k,v])=>recorded.has(k)&&v.length>=4&&/^[\u4e00-\u9fffa-zA-Z ]+$/.test(v)).map(([k,v])=>[v,k]));
+    const labels=[...terms.keys()].sort((a,b)=>b.length-a.length);
+    termPattern=new RegExp(['\\[([a-z0-9_.-]+)\\]',...labels].join('|'),'g');
   }
   const status=(id,k)=>facts.get(id).get(k)?.state||'unknown';
   const routeMatch=(p,k)=>!k||p.route===k||status(p.id,k)==='yes';
@@ -205,10 +210,11 @@ const panorama=(()=>{
   }
 
   function matrix(){
+    if(!axes.length)return '<p>技术属性尚未整理。</p>';
     const filters=selectedFilters();
     const route=tracks.get(params.get('route'));
-    const axis=data.axes.find(x=>x.id===params.get('axis'))||
-      data.axes.find(x=>Object.hasOwn(x.tags,filters.keys().next().value))||data.axes[0];
+    const axis=axes.find(x=>x.id===params.get('axis'))||
+      axes.find(x=>Object.hasOwn(x.tags,filters.keys().next().value))||axes[0];
     const all=data.papers.filter(p=>routeMatch(p,route?.id));
     const matches=all.filter(p=>[...filters].every(([k,s])=>status(p.id,k)===s));
     const columns=unique([...filters.keys(),...Object.keys(axis.tags)]);
@@ -220,7 +226,7 @@ const panorama=(()=>{
     const choose=extra=>filtered(new Map([...filters,...extra]),route?.id,axis.id);
     return `<div class="w-filters">
       <div class="w-bar">${selectRoute(route?.id)}
-        <select id="wField" aria-label="技术属性">${data.axes.map(a=>`<optgroup label="${esc(a.title)}">${Object.entries(a.tags).map(([k,v],i)=>option(k,v,a===axis&&i===0)).join('')}</optgroup>`).join('')}</select>
+        <select id="wField" aria-label="技术属性">${axes.map(a=>`<optgroup label="${esc(a.title)}">${Object.entries(a.tags).map(([k,v],i)=>option(k,v,a===axis&&i===0)).join('')}</optgroup>`).join('')}</select>
         <select id="wState" aria-label="证据状态">${Object.entries(states).map(([k,v])=>option(k,v)).join('')}</select>
         <button id="wApply">添加条件</button>${link(explore({axis:axis.id}),'清空','id="wReset"')}</div>
       ${route?`<p class="w-bound">${esc(route.summary)}</p>`:''}
@@ -229,7 +235,7 @@ const panorama=(()=>{
         return link(filtered(rest,route?.id,axis.id),tags.get(k)+' · '+states[s]+' ×','title="移除此条件"');
       }).join(''):'试一试'+atlasCatalog.topics[topic].presets.filter(([,term])=>term.split(',').every(t=>tags.has(t.split(':')[0]))).map(([label,term])=>link(choose(term.split(',').map(t=>t.split(':'))),label)).join('')}</div>
     </div>
-    <div class="w-overline">矩阵列</div><div class="w-axis">${data.axes.map(a=>link(filtered(filters,route?.id,a.id),a.title,currentAttr(a===axis))).join('')}</div>
+    <div class="w-overline">矩阵列</div><div class="w-axis">${axes.map(a=>link(filtered(filters,route?.id,a.id),a.title,currentAttr(a===axis))).join('')}</div>
     <div class="w-key"><span id="wCount" role="status">${matches.length} / ${all.length} 项方法或变体
       ${matches.length?'<button id="wJump" aria-label="跳至技术矩阵">看表 ↓</button>':''}</span>
       <div class="w-legend">${Object.keys(states).map(s=>`<span><b class="w-${s}">${symbols[s]}</b> ${states[s]}</span>`).join('')}</div>
@@ -270,7 +276,7 @@ const panorama=(()=>{
         <thead><tr><th>设计选择</th>${selected.map(p=>`<th>${methodHeading(p)}</th>`).join('')}</tr></thead>
         <tbody>${Object.entries(properties).map(([k,label])=>line(label,p=>prose(p[k]))).join('')}
         ${line('版本依据',p=>publicPaper(p.ax,p.ax)+' '+linkToL2(p))}
-        ${data.axes.map(a=>line(a.title,p=>fields(p,a))).join('')}</tbody></table></div>
+        ${axes.map(a=>line(a.title,p=>fields(p,a))).join('')}</tbody></table></div>
         <div class="w-key">${Object.keys(states).map(s=>`<span><b class="w-${s}">${symbols[s]}</b> ${states[s]}</span>`).join('')}</div>`:''}`;
   }
   function comparisonLink(){
@@ -296,7 +302,8 @@ const panorama=(()=>{
     const content=tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
     return `<div class="wrap wam w-${tab}">
       <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>${esc(meta.en)}</span></div>
-        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small></div>
+        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small>
+        <div>${atlasCounts(meta)}</div></div>
       <div class="w-tabs">${Object.entries(tabs).map(([k,[cn,en]])=>`<a href="${path(k)}"${currentAttr(k===tab)}>${cn}<small>${en}</small></a>`).join('')}<div class="w-progress"></div></div>
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
     </div>`;

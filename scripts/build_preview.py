@@ -222,7 +222,12 @@ def build(target):
                     for v in [t['title'],t['context'],*t['fields'],*t['bands'].values(),*(v for row in t['rows'] for v in row)])):
                 raise ValueError('fact slice')
     reader+='\nconst resultReports=new Set('+json.dumps(sorted(results))+');\n'+f['results.js']
-    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(json.loads(f['catalog.json']),ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
+    # Summarize the pinned editions without loading every panorama on the map.
+    catalog=json.loads(f['catalog.json'])
+    for slug, topic in catalog['topics'].items():
+        papers=json.loads(f[slug+'.json'])['papers']
+        topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers))
+    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']+'\n'+f['wam.css']
