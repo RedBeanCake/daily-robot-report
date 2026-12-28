@@ -55,7 +55,8 @@ function readAddress(p,push){
   if(!switching&&desk.hidden)setAddress(url(p).hash,push);
 }
 async function route(){
-  if(/^#map\/wam\/?$/.test(location.hash.split('?')[0]))history.replaceState(null,'',location.hash.replace(/^#map\/wam\/?/,panorama.resume()));
+  const bare=/^#map\/([a-z]+)\/?$/.exec(location.hash.split('?')[0]);
+  if(bare&&panorama.has(bare[1]))history.replaceState(null,'',panorama.resume(bare[1])+location.hash.slice(bare[0].length));
   const mine=++turn, hash=location.hash;
   const [page,key,section]=current().split('/');
   const args=new URLSearchParams(hash?hash.split('?')[1]||'':location.search);

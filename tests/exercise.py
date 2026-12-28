@@ -127,5 +127,57 @@ def exercise(page, base):
     click(".wrap.prose a[href='#map/wam/weekly']",".issueLink")
     click(".w-mast a",".topicRow")
     click('.topicRow[href="#map/wam"]',".w-weekly .issueLink")
+    page.goto(base+'#map/wam/explore?route=joint&axis=coupling')
+    wait(".w-samples a")
+    click('.w-samples a[href*="dual"]','.w-samples a[title]')
+    shared=page.url
+    def check_filters():
+        page.wait_for_function("()=>document.querySelectorAll('.w-samples a[title]').length===2")
+        assert "route=joint" in page.url and first('#wRoute').input_value()=='joint'
+        assert 'axis=coupling' in page.url
+        assert page.locator('.w-matrix tbody tr').count() and page.locator('.w-matrix tbody tr').count()==page.locator('.w-matrix tbody tr:has(.w-yes[data-field=dual]):has(.w-yes[data-field=grad])').count()
+    check_filters()
+    page.reload(wait_until='domcontentloaded')
+    check_filters()
+    back('.w-samples a[href*="dual"]')
+    assert first('#wRoute').input_value()=='joint'
+    page.goto(shared)
+    check_filters()
+    page.goto(base+'#map/wam/explore?filters=intervention:yes')
+    wait('.w-matrix [data-method=ology]')
+    page.goto(base+'#map/wam/survey?id=bridge')
+    bridge='[data-chapter="bridge"]'
+    wait(bridge)
+    click(bridge+' a[href*="paper=planmix"]',modal)
+    assert '2612.30380v1' in page.locator(modal).inner_text()
+    back(bridge)
+    assert 'id=bridge' in page.url
+    page.goto(base+'#map/wam/explore?paper=streaming')
+    wait(modal)
+    click(modal+' a[href*="action/explore?paper=streaming"]',modal)
+    page.wait_for_function("()=>location.hash.startsWith('#map/action')&&document.querySelector('.w-mast h1')?.textContent.includes('闭环')")
+    assert '2609.28927v1' in page.locator(modal).inner_text()
+    page.goto(base+'#map')
+    wait('.topicRow')
+    enabled=page.locator('[data-atlas]').evaluate_all('a=>a.map(x=>x.dataset.atlas)')
+    for k in enabled:
+        if k=='wam':continue
+        page.goto(base+'#map/'+k+'/survey')
+        wait('.w-survey .w-diagram')
+        assert urlsplit(page.url).fragment=='map/'+k+'/survey'
+        click('.w-tabs a[href$="/explore"]',matrix)
+        click('.w-samples a','.w-samples a[title]')
+        wait('.w-matrix tbody tr')
+        click('.w-matrix [data-method]',modal)
+        assert page.locator(modal+' .w-source a').count()
+        click('#wClose',matrix)
+        click('.w-tabs a[href$="/insights"]','.w-insight')
+        assert page.locator('.w-insight').count()>=3
+        click('.w-tabs a[href$="/weekly"]','.w-weekly #recent')
+        page.goto(base+'#map/'+k)
+        wait('.w-weekly #recent')
+        assert urlsplit(page.url).fragment=='map/'+k+'/weekly'
+        # Avoid WebKit history rate limits shared by all views in this document.
+        if webkit:page.reload(wait_until='domcontentloaded')
     assert not failures,failures
-    return {"chapters":chapters,"methods":n,"grad":counts,"dual_grad":joined,"l2":method,"insights":insights}
+    return {"topics":enabled,"chapters":chapters,"methods":n,"grad":counts,"dual_grad":joined,"l2":method,"insights":insights}
