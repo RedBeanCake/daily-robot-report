@@ -1,10 +1,10 @@
 {
   "topics": [
-    ["wam","世界动作模型","WAM","未来预测如何参与当前动作选择？","世界动作模型|世界行动模型|世界-动作|\\b\\w*WAMs?\\b|world[- ]action|WAMology|2612\\.(24777|24268|21654|35153|24836)","RoboTwin 2.0","RoboCasa"],
+    ["wam","世界动作模型","WAM","未来预测如何参与当前动作选择？","世界动作模型|世界行动模型|世界-动作|\\b\\w*WAMs?\\b|world[- ]action|WAMology","RoboTwin 2.0","RoboCasa"],
     ["vla","视觉语言动作模型","VLA","视觉、指令和机器人状态如何变成动作条件？","视觉[-、]?语言[-、]?动作|\\w*VLA\\b|vision.language.action","LIBERO","RoboTwin 2.0","VLABench"],
     ["world","具身世界模型","World Models","用哪种未来表征支持预测、规划和策略学习？","世界模型|world model|动力学模型","RoboCasa365"],
     ["action","动作生成与控制","Action Generation","从动作表征到闭环执行，哪些设计决定纠偏机会？","动作生成|动作分块|动作专家|运动控制|动作预测|action (generation|chunk|expert)|diffusion polic|flow matching.*robot","PushT","CALVIN","RLBench"],
-    ["memory","具身记忆","Embodied Memory","遮挡、物体身份与任务进度分别需要保留什么？","具身.*记忆|记忆.*操作|场景记忆|agent 记忆|长时序记忆|2612\\.(24836|20826|35153)|memor(y|ies).*?(manipulation|robot|embodied|navigation|world.action)|(vla|robot|embodied|navigation|manipulation).*memor(y|ies)","RoboMME","RoboMemArena","RMBench","LIBERO-Mem","RoboTwin-MeM"],
+    ["memory","具身记忆","Embodied Memory","遮挡、物体身份与任务进度分别需要保留什么？","具身.*记忆|记忆.*操作|场景记忆|agent 记忆|长时序记忆|memor(y|ies).*?(manipulation|robot|embodied|navigation|world.action)|(vla|robot|embodied|navigation|manipulation).*memor(y|ies)","RoboMME","RoboMemArena","RMBench","LIBERO-Mem","RoboTwin-MeM"],
     ["space","空间智能、三维感知与导航","Spatial Intelligence","如何把局部观察组织成可用于导航的空间信息？","空间智能|导航|空间推理|navigation|spatial reasoning|三维重建|SLAM|3D reconstruction","GOAT-Bench","HM3D-OVON","R2R-CE"],
     ["hand","灵巧操作、抓取与双臂协同","Dexterity","怎样抓才给后面的交接和使用留出余地？","灵巧|抓取|双臂|双手|grasp|bimanual|dexterous|in.hand manipulation"],
     ["touch","触觉、力觉与接触控制","Touch & Contact","接触后是缺信息，还是来不及纠偏？","触觉|力觉|力控|接触控制|滑移|tactile|visuotactile|haptic|force.control|contact.rich|slip detection"],
@@ -15,7 +15,11 @@
     ["transfer","跨本体迁移与通用策略","Cross-Embodiment","更换形态和执行器后，哪些经验仍然有效？","跨本体|跨形态|跨机器人|cross.embodiment|cross.robot|retargeting","RoboDojo Real","RoboDojo"],
     ["data","机器人数据、采集与规模","Robot Data","下一小时该多录几遍，还是换一批容易卡住的起点？","机器人数据|数据采集|数据规模|遥操作|干预数据|数据合成|robot(?:ic)? data|scaling law|teleoperation|data (?:quality|selection|collection|flywheel|curation)"],
     ["sim","物理仿真、辨识与 Sim2Real","Simulation & Identification","哪些物理误差会改变机器人实际选择的动作？","物理仿真|系统辨识|物理引擎|接触求解|域随机化|仿真到现实|sim.?to.?real|sim2real|real2sim|system identification|differentiable physics|physics simulation|domain randomization"],
-    ["eval","评测与泛化","Generalization","评测如何区分记忆训练分布和适应新环境？","泛化|基准测试|评测基准|评估基准|benchmark|generalization","LIBERO-Plus","LIBERO-Ladder","SimplerEnv","BEHAVIOR-1K"]
+    ["agent","长时程规划与具身 Agent","Planning & Agents","如何确认子目标完成，何时该重看、重试或换计划？","长时程|长程任务|技能库|任务规划|具身智能体|任务分解|失败恢复|long.horizon|skill librar|task planning|embodied agent|replanning|failure recovery"],
+    ["runtime","实时推理、状态估计与部署","Real-Time Control","模型输出抵达时，机器人和物体已经到了哪里？","异步推理|推理延迟|端侧部署|状态估计|实时控制|流式视频|latency|delay compensation|asynchronous inference|real.time (control|action|inference)|state estimat|streaming video"],
+    ["eval","泛化、鲁棒性、安全与评测","Generalization & Safety","怎样分开真实泛化、重试带来的收益与评测泄漏？","泛化|基准测试|评测基准|评估基准|鲁棒性|失效检测|安全约束|benchmark|generali[sz]ation|robustness|failure detection|out.of.distribution|safety constraint","LIBERO-Plus","LIBERO-Ladder","SimplerEnv","BEHAVIOR-1K"],
+    ["hri","人机交互与共享自主","Human–Robot Interaction","人接手后任务完成了，机器人下次能独立完成吗？","人机交互|人机协作|共享自主|接管|意图推断|人类偏好|human.robot|shared autonomy|human intervention|language correction|human preference|assistive robot"],
+    ["swarm","多机器人协作与分布式决策","Multi-Robot Systems","队友的地图、意图与位置，哪些信息值得及时传递？","多机器人|分布式决策|多智能体协作|多机协同|群体智能|multi.robot|decentralized|swarm robotics|multi.agent (cooperat|collaborat|path|coordination|reinforcement)|cooperative manipulation"]
   ],
   "landscapes": {
     "wam": [
