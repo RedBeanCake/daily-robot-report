@@ -145,14 +145,14 @@ const panorama=(()=>{
         ${data.insights.map((s,i)=>`<section class="w-insight w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
           <p class="w-lead">${prose(s.lead)}</p>${body(s.body)}
-          <h3>还有一种解释</h3><p>${prose(s.rival)}</p>
+          <h3>另一种解释</h3><p>${prose(s.rival)}</p>
           <div class="w-pair">
             <div><b>支持材料</b>${references(s.support)}</div>
             <div><b>反例与限制</b>${references(s.against)}</div>
           </div>
-          <p class="w-bound">${prose(s.bound)}</p>
-          <div class="w-notebook"><h3>怎样推翻这个判断？</h3><p>${prose(s.test)}</p>
-            <h3>下一步研究建议</h3><p>${prose(s.next)}</p></div>
+          <p class="w-bound"><b>判断的边界　</b>${prose(s.bound)}</p>
+          <div class="w-notebook"><h3>怎样区分</h3><p>${prose(s.test)}</p>
+            <h3>下一步研究与修订</h3><p>${prose(s.next)}</p></div>
           ${also(routeLink(s.route),questionLink(s.question),link(explore({view:'compare',ids:unique([...s.support,...s.against]).join(',')}),'对比相关方法 ↗'))}
         </section>`).join('')}
       </div></div>`;
@@ -160,7 +160,7 @@ const panorama=(()=>{
   function pairing(g){
     const question=data.questions.find(q=>q.id===g.question);
     const names=g.ids.map(id=>methods.get(id).name).join(' × ');
-    return link(explore({view:'compare',ids:g.ids.join(',')}),question.title+'　'+names+' ↗','class="w-pair"');
+    return link(explore({view:'compare',ids:g.ids.join(',')}),question.title+'　'+names+' ↗','class="w-recommend"');
   }
   function suggestions(open=false){
     return `<details class="w-sets"${open?' open':''}><summary>按科研问题选一组方法</summary>
@@ -305,9 +305,10 @@ const panorama=(()=>{
       <p>只比较有明确肯定与否定依据的属性。未报告、待核实、不适用均无法说明两种方法做法相同或相反。</p></details>`;
   }
   function compare(){
-    const selected=[...basket].map(id=>methods.get(id));
     const options=data.papers.filter(m=>!basket.has(m.id));
     const group=data.comparisons.find(g=>g.ids.length===basket.size&&g.ids.every(id=>basket.has(id)));
+    // The prose refers to these columns in editorial order. Free comparisons keep pick order.
+    const selected=(group?.ids||[...basket]).map(id=>methods.get(id));
     const priority=selected.length>1?focus(selected,group):[];
     const rest=[...tags.keys()].filter(k=>!priority.includes(k));
     const line=(label,make)=>`<tr><th scope="row">${esc(label)}</th>${selected.map(p=>`<td>${make(p)}</td>`).join('')}</tr>`;
@@ -417,8 +418,8 @@ const panorama=(()=>{
   }
   function save(){
     if(!$('.wam'))return;
-    const d=$('#wamEvidence'),s=$('.w-scroll');
-    return {x:s?.scrollLeft,y:s?.scrollTop,
+    const d=$('#wamEvidence');
+    return {scrolls:$$('.wam .w-scroll').map(s=>[s.scrollLeft,s.scrollTop]),
       opened:$$('.wam details').map((item,i)=>item.open?i:-1).filter(i=>i>=0),
       method:d.open?d.dataset.method:null,field:d.dataset.field,dialogY:d.scrollTop,
       fieldChoice:$('#wField')?.value,state:$('#wState')?.value};
@@ -465,9 +466,13 @@ const panorama=(()=>{
     d.addEventListener('close',scheduleSave,{signal});
     d.addEventListener('keydown',e=>e.stopPropagation(),{signal});
     if(old){
-      if(s){s.scrollLeft=old.x||0;s.scrollTop=old.y||0;}
       if(fields&&tags.has(old.fieldChoice)){fields.value=old.fieldChoice;state.value=old.state;}
       $$('.wam details').forEach((item,i)=>{item.open=old.opened?.includes(i);});
+      $$('.wam .w-scroll').forEach((box,i)=>{
+        const [x,y]=old.scrolls?.[i]||(i===0?[old.x,old.y]:[]);
+        box.scrollLeft=x||0;
+        box.scrollTop=y||0;
+      });
       if(methods.has(old.method)){
         evidence(methods.get(old.method),old.field);
         d.scrollTop=old.dialogY;

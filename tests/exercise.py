@@ -93,7 +93,7 @@ def exercise(page, base):
     if page.viewport_size and page.viewport_size["width"]==390:
         assert x>0
     if x:
-        page.wait_for_function("()=>history.state?.wam?.x>0")
+        page.wait_for_function("()=>history.state?.wam?.scrolls?.[0]?.[0]>0")
         page.reload(wait_until="domcontentloaded")
         wait(matrix)
         page.wait_for_function("x=>Math.abs(document.querySelector('.w-scroll').scrollLeft-x)<4",arg=x)
@@ -186,8 +186,8 @@ def exercise(page, base):
         back('[data-chapter="physics"]')
         back('.w-survey .w-diagram')
         click('.w-tabs a[href$="/explore"]',matrix)
-        click('.w-sets summary','.w-sets[open] .w-pair')
-        click('.w-sets .w-pair','.w-context')
+        click('.w-sets summary','.w-sets[open] .w-recommend')
+        click('.w-sets .w-recommend','.w-context')
         wait('.w-compare .w-identity')
         assert page.locator('.w-context .w-marker').count()>=2
         assert not first('.w-rest').evaluate('e=>e.open')
