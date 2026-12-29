@@ -10,8 +10,11 @@
     ["touch","触觉、力觉与接触控制","Touch & Contact","接触后是缺信息，还是来不及纠偏？","触觉|力觉|力控|接触控制|滑移|tactile|visuotactile|haptic|force.control|contact.rich|slip detection"],
     ["mobile","移动操作与主动视角","Mobile Manipulation","是相机动了，还是物体真动了？","移动操作|移动抓取|主动视角|主动感知|视角选择|mobile manipulat|active (vision|view|perception)|viewpoint selection|next.best.view|loco.manipulat"],
     ["body","足式运动、人形与全身控制","Whole-Body Control","换了负载和地面，身体还能完成同一动作吗？","全身控制|足式|四足|人形|双足|平衡控制|humanoid|legged|locomotion|whole.body|quadruped|biped"],
-    ["rl","强化学习与后训练","Reinforcement Learning","奖励、在线交互与离线数据各自提供了什么信号？","强化学习|后训练|reinforcement learning|post.training","OGBench","Meta-World","ManiSkill3"],
-    ["transfer","跨本体迁移","Cross-Embodiment","更换形态和执行器后，哪些经验仍然有效？","跨本体|跨形态|跨机器人|cross.embodiment|cross.robot|retargeting","RoboDojo Real","RoboDojo"],
+    ["imitation","模仿与人类视频学习","Imitation Learning","哪些动作可以从录像恢复，哪些信息必须在执行时重新获取？","模仿学习|行为克隆|人类视频|潜动作|逆动力学|imitation learning|behavior(?:al)? cloning|latent action|learning from (?:observation|human)|human video|inverse dynamics"],
+    ["rl","强化学习、奖励与后训练","Reinforcement Learning","奖励、在线交互与离线数据各自提供了什么信号？","强化学习|后训练|reinforcement learning|post.training","OGBench","Meta-World","ManiSkill3"],
+    ["transfer","跨本体迁移与通用策略","Cross-Embodiment","更换形态和执行器后，哪些经验仍然有效？","跨本体|跨形态|跨机器人|cross.embodiment|cross.robot|retargeting","RoboDojo Real","RoboDojo"],
+    ["data","机器人数据、采集与规模","Robot Data","下一小时该多录几遍，还是换一批容易卡住的起点？","机器人数据|数据采集|数据规模|遥操作|干预数据|数据合成|robot(?:ic)? data|scaling law|teleoperation|data (?:quality|selection|collection|flywheel|curation)"],
+    ["sim","物理仿真、辨识与 Sim2Real","Simulation & Identification","哪些物理误差会改变机器人实际选择的动作？","物理仿真|系统辨识|物理引擎|接触求解|域随机化|仿真到现实|sim.?to.?real|sim2real|real2sim|system identification|differentiable physics|physics simulation|domain randomization"],
     ["eval","评测与泛化","Generalization","评测如何区分记忆训练分布和适应新环境？","泛化|基准测试|评测基准|评估基准|benchmark|generalization","LIBERO-Plus","LIBERO-Ladder","SimplerEnv","BEHAVIOR-1K"]
   ],
   "landscapes": {

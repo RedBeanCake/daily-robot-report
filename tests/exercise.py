@@ -93,7 +93,7 @@ def exercise(page, base):
     if page.viewport_size and page.viewport_size["width"]==390:
         assert x>0
     if x:
-        page.wait_for_function("()=>history.state?.wam?.x>0")
+        page.wait_for_function("()=>history.state?.wam?.scrolls?.[0]?.[0]>0")
         page.reload(wait_until="domcontentloaded")
         wait(matrix)
         page.wait_for_function("x=>Math.abs(document.querySelector('.w-scroll').scrollLeft-x)<4",arg=x)
@@ -172,7 +172,10 @@ def exercise(page, base):
     card=first('[data-atlas=wam]').inner_text()
     assert '近期索引' in card and summary in card
     enabled=page.locator('[data-atlas]').evaluate_all('a=>a.map(x=>x.dataset.atlas)')
-    assert len(enabled)==10
+    assert len(enabled)==15
+    click('.entry[href$="id=capacity"]','[data-chapter=capacity]')
+    click('.w-essay a[href*="explore?paper="]',modal+' .w-source a')
+    back('[data-chapter=capacity]')
     for k in enabled:
         page.goto(base+'#map/'+k+'/survey')
         wait('.w-survey .w-diagram')
@@ -183,6 +186,13 @@ def exercise(page, base):
         back('[data-chapter="physics"]')
         back('.w-survey .w-diagram')
         click('.w-tabs a[href$="/explore"]',matrix)
+        click('.w-sets summary','.w-sets[open] .w-recommend')
+        click('.w-sets .w-recommend','.w-context')
+        wait('.w-compare .w-identity')
+        assert page.locator('.w-context .w-marker').count()>=2
+        assert not first('.w-rest').evaluate('e=>e.open')
+        click('.w-rest summary','.w-rest[open] .w-field')
+        back(matrix)
         click('.w-samples a','.w-samples a[title]')
         assert page.locator('.w-samples a[title]').count()>=2
         wait('.w-matrix tbody tr')
