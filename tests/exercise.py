@@ -172,7 +172,12 @@ def exercise(page, base):
     card=first('[data-atlas=wam]').inner_text()
     assert '近期索引' in card and summary in card
     enabled=page.locator('[data-atlas]').evaluate_all('a=>a.map(x=>x.dataset.atlas)')
-    assert len(enabled)==15
+    assert len(enabled)==20 and len(set(enabled))==20
+    assert page.locator('.map-group').count()==4
+    click('.entry[href$="id=mission"]','[data-chapter=mission]')
+    click('.w-essay a[href*="explore?paper="]',modal+' .w-source a')
+    back('[data-chapter=mission]')
+    back('.topicRow')
     click('.entry[href$="id=capacity"]','[data-chapter=capacity]')
     click('.w-essay a[href*="explore?paper="]',modal+' .w-source a')
     back('[data-chapter=capacity]')

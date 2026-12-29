@@ -20,11 +20,14 @@ async function topicsData(){
   if(!catalog){
     const data=await resource('topics.json');
     catalog={...data,topics:data.topics.map(([key,title,en,about,pattern,...boards])=>
-      ({key,title,en,about,pattern:new RegExp(pattern,'i'),boards}))};
+      ({key,title,en,about,pattern:new RegExp(pattern,'i'),boards,core:new Set(atlasCatalog.topics[key]?.core)}))};
   }
   return catalog;
 }
-const belongs=(p,t)=>t.pattern.test([p.id,p.title,p.title_zh,p.topic,...(p.tags||[])].join(' '));
+// Only an explicit, matching edition may inherit editorial membership.
+const exactEdition=p=>!p.checkVersion&&Number.isSafeInteger(p.version)&&p.version>0&&/^\d{4}\.\d{4,5}$/.test(p.id);
+const belongs=(p,t)=>(exactEdition(p)&&t.core.has(pid(p)))||
+  t.pattern.test([p.title,p.title_zh,p.topic,...(p.tags||[])].join(' '));
 async function connectPaper(box,p){
   if (history.state?.wamBack===pid(p)){
     const backToMap=el('button','w-paper-back','← 返回研究全景');
@@ -41,16 +44,37 @@ async function connectPaper(box,p){
     }
   }catch{} // Optional navigation cannot suppress a report.
 }
-async function indexed(){
-  const days=[...baseDays].filter(d=>!legacy[d]).sort().reverse();
-  const records=new Map();
+// date locates the library shard. archive dates the actual version, including updates.
+const announced=p=>p.archive||p.date;
+const hasReport=p=>typeof p.report==='string'&&p.report.startsWith(pid(p)+'-')&&
+  /^[a-f0-9]{16}\.md$/.test(p.report.slice(pid(p).length+1));
+function editionLink(p,records){
+  const row=records.get(p.ax);
+  return row&&exactEdition(row)&&pid(row)===p.ax&&hasReport(row)?'#'+paperPath(row):'';
+}
+let recentIndex;
+function indexed(){
+  // One snapshot per page load. A failed shard must not poison future navigation.
+  return recentIndex??=readIndex().catch(e=>{recentIndex=null;throw e;});
+}
+async function readIndex(){
+  const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+  const days=[...baseDays].filter(d=>!legacy[d]&&d<=today).sort().reverse();
+  const published=new Set(days),records=new Map();
   for(let i=0;i<days.length;i+=5){
     const batch=await Promise.all(days.slice(i,i+5).map(shard));
-    for(const r of batch.flat())if(!records.has(pid(r)))records.set(pid(r),r);
+    for(const [j,rows] of batch.entries())for(const row of rows){
+      if(row.date!==days[i+j]||!exactEdition(row)||!published.has(announced(row))||
+         announced(row)<row.date||(!row.archive&&row.version>1))continue;
+      const ax=pid(row),prior=records.get(ax);
+      // Multiple cards and repeated rows must not create extra announcements.
+      const report=hasReport(row)?row.report:null;
+      if(!prior||(!prior.report&&report))records.set(ax,{...row,report});
+    }
   }
-  return {records,days};
+  return {records:new Map([...records].sort((a,b)=>announced(b[1]).localeCompare(announced(a[1])))),days};
 }
-const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}"><time>${esc(p.date.slice(5))}</time><span>${esc(p.title_zh||p.title)}${p.title_zh?'<small>'+esc(p.title)+'</small>':''}</span><small>${p.report?'L2':'索引'}</small></a>`).join('')||'<p>当前索引中没有匹配的论文。</p>';
+const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}"><time>${esc(announced(p).slice(5))}</time><span>${esc(p.title_zh||p.title)}${p.title_zh?'<small>'+esc(p.title)+'</small>':''}</span><small>${p.report?'L2':'索引'}</small></a>`).join('')||'<p>当前索引中没有匹配的论文。</p>';
 const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.topic}/${a.id}"><time>${a.dates}</time><strong>${esc(a.title)}</strong><span>→</span></a>`).join('');
 const studyLink=jumpTo('study/act','从 ACT 到 π₀');
 const atlasCounts=t=>'全景收录 '+t.editions+' 个论文版本（去重） · 矩阵 '+t.methods+' 项方法及变体';
@@ -60,13 +84,14 @@ async function atlas(key,section){
   if(panorama.has(key)&&!wamHistory&&panorama.valid(section))return panorama.render(section,null,key);
   const {records,days}=await indexed();
   const group=t=>[...records.values()].filter(p=>belongs(p,t));
-  const source='近期索引按公开 arXiv 公告的标题、标签与专题引文归入，可交叉。以论文版本去重，覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
-  const block=([title,body,...ids])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
+  const source='近期索引合并同版核心论文与关键词匹配结果，按该版本的 arXiv 公告日排列。方向内按版本去重，可跨方向。覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
+  const block=([title,body,...ids],until=days[0])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)&&announced(records.get(id))<=until?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
   if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
     <div class="split"><div><h2>研究方向</h2><div class="grid">${topics.map(t=>{
       const rows=group(t);
-      return `<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+rows[0].date:''}</small></a>`;
-    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
+      const section={wam:'模型、动作与记忆',space:'感知与物理交互',imitation:'学习、数据与迁移',agent:'长期自主与系统评测'}[t.key];
+      return `${section?'<h3 class="map-group">'+section+'</h3>':''}<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+announced(rows[0]):''}</small></a>`;
+    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/agent/survey?id=mission"><strong>'+esc(atlasCatalog.mission)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
   const weekly=issues.filter(a=>a.topic===key);
@@ -75,22 +100,22 @@ async function atlas(key,section){
     const a=weekly.find(a=>a.id===section);if(!a)throw Error();
     return `<div class="wrap prose">${jumpTo('map/'+key+(panorama.has(key)?'/weekly':''),'← '+t.title)}
       ${heading('专题周报　 /　'+a.dates,a.title,a.lead)}
-      ${a.sections.map(block).join('')}<hr><p class="caption">依据该周公告回顾整理 · 2026.12.27 编。结果来自论文自报，原文链接可核对协议。</p>${links}</div>`;
+      ${a.sections.map(row=>block(row,a.id.slice(-10))).join('')}<hr><p class="caption">依据该周公告回顾整理 · 2026.12.27 编。结果来自论文自报，原文链接可核对协议。</p>${links}</div>`;
   }
   const rows=group(t), end=days[0];
   const windowText=offset=>{
     const daysIn=d=>d>=shiftDay(end,-6-offset)&&d<=shiftDay(end,-offset);
-    return shiftDay(end,-6-offset)+' 至 '+shiftDay(end,-offset)+'　'+rows.filter(p=>daysIn(p.date)).length+' 篇 · '+days.filter(daysIn).length+' 个公告日';
+    return shiftDay(end,-6-offset)+' 至 '+shiftDay(end,-offset)+'　'+rows.filter(p=>daysIn(announced(p))).length+' 篇 · '+days.filter(daysIn).length+' 个公告日';
   };
   if(wamHistory)return panorama.render('weekly', `<div class="split"><div class="long">
     ${weekly.length?'<h2>专题周报</h2>'+journals(weekly):''}
-    ${landscapes[key]?'<details><summary>往期技术路线笔记</summary>'+landscapes[key].map(block).join('')+'</details>':''}
+    ${landscapes[key]?'<details><summary>往期技术路线笔记</summary>'+landscapes[key].map(row=>block(row)).join('')+'</details>':''}
     <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows)}</div>
     <div class="journal"><h2>最近两个窗口</h2><div class="window">${windowText(0)}<br>${windowText(7)}</div>
     <p class="caption">按最近公告日回溯。收录量变化不直接说明技术路线变化。专题按原刊日期保存。</p>
     ${links?'<h2>相关 Benchmark</h2>'+links:''}<h2>延伸阅读</h2>${studyLink}</div></div>`,key);
   return `<div class="wrap">${nav}${heading(t.en,t.title,t.about)}
-    <div class="split"><div class="long">${landscapes[key]?'<div class="kicker">方向全景　 /　技术路线</div>'+landscapes[key].map(block).join(''):'<p>当前提供论文索引，技术路线综述尚未整理。</p>'}
+    <div class="split"><div class="long">${landscapes[key]?'<div class="kicker">方向全景　 /　技术路线</div>'+landscapes[key].map(row=>block(row)).join(''):'<p>当前提供论文索引，技术路线综述尚未整理。</p>'}
     <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows.slice(0,30))}${rows.length>30?'<details><summary>查看更早论文</summary>'+listPapers(rows.slice(30))+'</details>':''}</div>
     <div class="journal"><h2>每周科研趋势</h2><div class="window">${windowText(0)}<br>${windowText(7)}</div>
     <p class="caption">滚动窗口，按最近公告日计算。收录量变化不能直接说明技术路线变化。</p>

@@ -9,8 +9,8 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
 assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustrations.json','wam.json'}
-panels = {'wam', 'vla', 'world', 'action', 'memory', 'space', 'hand', 'touch', 'mobile', 'body', 'imitation', 'rl', 'transfer', 'data', 'sim'}
-assets.update(('physics.json','capacity.json'))
+panels = {'wam', 'vla', 'world', 'action', 'memory', 'space', 'hand', 'touch', 'mobile', 'body', 'imitation', 'rl', 'transfer', 'data', 'sim', 'agent', 'runtime', 'eval', 'hri', 'swarm'}
+assets.update(('physics.json','capacity.json','mission.json'))
 assets |= {slug+'.json' for slug in panels}
 inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css'}
 core = {'index.html','library.js','library.css'}
@@ -35,7 +35,7 @@ def sources():
             raise ValueError('Unexpected material: '+k)
     if set(json.loads(files['catalog.json'])['topics']) != panels:
         raise ValueError('reviewed panels disagree')
-    for name in ('physics','capacity'):
+    for name in ('physics','capacity','mission'):
         if json.loads(files['catalog.json'])[name] != json.loads(files[name+'.json'])['title']:
             raise ValueError('reviewed article mismatch')
     for k in ('topics.json','bench.json','catalog.json',*(slug+'.json' for slug in panels)):
@@ -230,7 +230,8 @@ def build(target):
     catalog=json.loads(f['catalog.json'])
     for slug, topic in catalog['topics'].items():
         papers=json.loads(f[slug+'.json'])['papers']
-        topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers))
+        topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers),
+                     core=sorted({p['ax'] for p in papers if p['role']=='核心'}))
     js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
