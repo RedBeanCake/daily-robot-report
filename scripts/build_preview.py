@@ -9,7 +9,8 @@ import sys
 root = Path(__file__).resolve().parents[1]
 src = root / 'preview'
 assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustrations.json','wam.json'}
-panels = {'wam', 'vla', 'world', 'action', 'memory'}
+panels = {'wam', 'vla', 'world', 'action', 'memory', 'space', 'hand', 'touch', 'mobile', 'body'}
+assets.add('physics.json')
 assets |= {slug+'.json' for slug in panels}
 inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css'}
 core = {'index.html','library.js','library.css'}
@@ -34,6 +35,8 @@ def sources():
             raise ValueError('Unexpected material: '+k)
     if set(json.loads(files['catalog.json'])['topics']) != panels:
         raise ValueError('reviewed panels disagree')
+    if json.loads(files['catalog.json'])['physics'] != json.loads(files['physics.json'])['title']:
+        raise ValueError('reviewed article mismatch')
     for k in ('topics.json','bench.json','catalog.json',*(slug+'.json' for slug in panels)):
         json.loads(files[k])
     return files

@@ -110,12 +110,25 @@ const panorama=(()=>{
       <select aria-label="${title}" class="w-select">${items.map((o,i)=>option(o.id,number(i)+'　'+o.title)).join('')}</select>
     </div>`;
   }
+  function feature(article){
+    const sections=article.parts;
+    return `<div class="w-layout">${contents(sections,'专题目录')}
+      <div class="w-essay">
+        ${sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
+          ${i===0?`<div class="w-preface">跨方向专题 ${link(path('survey'),'← 返回'+atlasCatalog.topics[topic].title)}</div>
+            <h2>${esc(article.title)}</h2><p class="w-lead">${prose(article.lead)}</p>`:''}
+          <h2><span>${number(i)}</span>${esc(s.title)}</h2>${body(s.body)}
+        </section>`).join('')}
+        ${also(link(path('survey'),'← 返回方向综述'),...Object.keys(atlasCatalog.topics).filter(k=>k!==topic).map(k=>link('#map/'+k+'/survey',atlasCatalog.topics[k].title+' →')))}
+      </div></div>`;
+  }
   function survey(){
     const items=[...data.sections,{id:'reading',title:'推荐阅读顺序'}];
     const seen=new Set();
     return `<div class="w-layout">${contents(items,'本篇目录')}
       <div class="w-essay">
         <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
+        <div class="w-next">${link(path('survey',{id:'physics'}),'跨方向专题 · '+atlasCatalog.physics+' →')}</div>
         ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
           <p class="w-lead">${prose(s.lead)}</p>
@@ -289,7 +302,9 @@ const panorama=(()=>{
   }
   async function render(section,weekly,slug){
     if(!has(slug))return '';
-    const payload=await resource(slug+'.json');
+    const requested=new URLSearchParams(location.hash.split('?')[1]).get('id');
+    const [payload,article]=await Promise.all([resource(slug+'.json'),
+      section==='survey'&&requested?.startsWith('physics')?resource('physics.json'):null]);
     if(current()!=='map/'+slug+'/'+section)return '';
     topic=slug;
     key=storage(topic);
@@ -299,11 +314,11 @@ const panorama=(()=>{
     params=new URLSearchParams(location.hash.split('?')[1]);
     view=Object.hasOwn(modes,params.get('view'))?params.get('view'):'matrix';
     basket=new Set(list(tab==='explore'&&view==='compare'&&params.has('ids')?params.get('ids'):load('compare')));
-    const content=tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
+    const content=article?feature(article):tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
     return `<div class="wrap wam w-${tab}">
       <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>${esc(meta.en)}</span></div>
-        <h1>${esc(meta.title)}</h1><small>资料截至 ${esc(data.asof)}</small>
-        <div>${atlasCounts(meta)}</div></div>
+        <h1>${esc(meta.title)}</h1>${article?'<small>跨方向专题</small>':
+          `<small>资料截至 ${esc(data.asof)}</small><div>${atlasCounts(meta)}</div>`}</div>
       <div class="w-tabs">${Object.entries(tabs).map(([k,[cn,en]])=>`<a href="${path(k)}"${currentAttr(k===tab)}>${cn}<small>${en}</small></a>`).join('')}<div class="w-progress"></div></div>
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
     </div>`;

@@ -172,17 +172,30 @@ def exercise(page, base):
     card=first('[data-atlas=wam]').inner_text()
     assert '近期索引' in card and summary in card
     enabled=page.locator('[data-atlas]').evaluate_all('a=>a.map(x=>x.dataset.atlas)')
+    assert len(enabled)==10
     for k in enabled:
-        if k=='wam':continue
         page.goto(base+'#map/'+k+'/survey')
         wait('.w-survey .w-diagram')
         assert urlsplit(page.url).fragment=='map/'+k+'/survey'
+        click('.w-next a[href$="id=physics"]','[data-chapter="physics"]')
+        assert page.locator('.w-chapter').count()==8
+        click('.w-essay a[href*="explore?paper="]',modal+' .w-source a')
+        back('[data-chapter="physics"]')
+        back('.w-survey .w-diagram')
         click('.w-tabs a[href$="/explore"]',matrix)
         click('.w-samples a','.w-samples a[title]')
+        assert page.locator('.w-samples a[title]').count()>=2
         wait('.w-matrix tbody tr')
         click('.w-matrix [data-method]',modal)
         assert page.locator(modal+' .w-source a').count()
         click('#wClose',matrix)
+        click('.w-modes a[href*="evolution"]','.w-edge')
+        click('.w-edge a[href*="view=compare"]','.w-compare')
+        share=page.url
+        assert 'ids=' in share
+        page.reload(wait_until='domcontentloaded')
+        wait('.w-compare')
+        assert page.url==share and page.locator('.w-compare .w-identity').count()==2
         click('.w-tabs a[href$="/insights"]','.w-insight')
         assert page.locator('.w-insight').count()>=3
         click('.w-tabs a[href$="/weekly"]','.w-weekly #recent')
