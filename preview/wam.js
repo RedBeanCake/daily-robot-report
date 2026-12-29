@@ -128,7 +128,7 @@ const panorama=(()=>{
     return `<div class="w-layout">${contents(items,'本篇目录')}
       <div class="w-essay">
         <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
-        <div class="w-next">${['capacity','physics'].map(id=>link(path('survey',{id}),'跨方向专题 · '+atlasCatalog[id]+' →')).join('')}</div>
+        <div class="w-next">${['mission','capacity','physics'].map(id=>link(path('survey',{id}),'跨方向专题 · '+atlasCatalog[id]+' →')).join('')}</div>
         ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
           <p class="w-lead">${prose(s.lead)}</p>
@@ -343,7 +343,7 @@ const panorama=(()=>{
   async function render(section,weekly,slug){
     if(!has(slug))return '';
     const requested=new URLSearchParams(location.hash.split('?')[1]).get('id');
-    const essay=['capacity','physics'].find(id=>requested?.startsWith(id));
+    const essay=['mission','capacity','physics'].find(id=>requested?.startsWith(id));
     const [payload,article]=await Promise.all([resource(slug+'.json'),
       section==='survey'&&essay?resource(essay+'.json'):null]);
     if(current()!=='map/'+slug+'/'+section)return '';
