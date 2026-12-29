@@ -128,7 +128,7 @@ const panorama=(()=>{
     return `<div class="w-layout">${contents(items,'本篇目录')}
       <div class="w-essay">
         <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
-        <div class="w-next">${link(path('survey',{id:'physics'}),'跨方向专题 · '+atlasCatalog.physics+' →')}</div>
+        <div class="w-next">${['capacity','physics'].map(id=>link(path('survey',{id}),'跨方向专题 · '+atlasCatalog[id]+' →')).join('')}</div>
         ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
           <p class="w-lead">${prose(s.lead)}</p>
@@ -157,6 +157,35 @@ const panorama=(()=>{
         </section>`).join('')}
       </div></div>`;
   }
+  function pairing(g){
+    const question=data.questions.find(q=>q.id===g.question);
+    const names=g.ids.map(id=>methods.get(id).name).join(' × ');
+    return link(explore({view:'compare',ids:g.ids.join(',')}),question.title+'　'+names+' ↗','class="w-pair"');
+  }
+  function suggestions(open=false){
+    return `<details class="w-sets"${open?' open':''}><summary>按科研问题选一组方法</summary>
+      ${data.comparisons.map(g=>pairing(g)).join('')}</details>`;
+  }
+  // Only show an editorial explanation for the exact set it was written for.
+  function focus(selected,g){
+    const split=[],shared=[],relevant=[];
+    const fields=g?.fields||[];
+    for(const k of unique([...fields,...tags.keys()])){
+      const v=selected.map(p=>status(p.id,k));
+      if(v.includes('yes')&&v.includes('no'))split.push(k);
+      else if(v.every(x=>x==='yes'))shared.push(k);
+      else if(fields.includes(k)&&v.some(x=>x==='yes'||x==='no'))relevant.push(k);
+    }
+    return [...split,...shared,...relevant];
+  }
+  function context(g){
+    const q=data.questions.find(x=>x.id===g.question);
+    return `<div class="w-context"><b>${esc(q.title)}</b>
+      <p>${g.ids.map(id=>marker(id,true)).join(' × ')}</p>
+      <p>${esc(g.why)}${esc(g.contrast)}</p>
+      <p><strong>怎样区分　</strong>${esc(g.test)}</p>
+      <p><strong>不可直接比　</strong>${esc(g.caution)}　${link(explore({view:'questions',id:q.id}),'查看问题与反例 ↗')}</p></div>`;
+  }
   function questions(){
     return `<div class="w-layout">${contents(data.questions,'问题地图')}
       <div class="w-essay">${data.questions.map((q,i)=>`<section class="w-question w-chapter" data-chapter="${esc(q.id)}">
@@ -164,6 +193,7 @@ const panorama=(()=>{
         <p class="w-lead">${prose(q.view)}</p>
         <h3>反例与限制</h3><p>${prose(q.counter)}</p>
         <h3>待解决</h3><p>${prose(q.open)}</p>
+        ${data.comparisons.filter(g=>g.question===q.id).map(pairing).join('')}
         ${references(q.refs)}${also(...q.routes.map(routeLink),insightLink(q.insight),link(explore({view:'compare',ids:q.refs.join(',')}),'对比这些工作 ↗'))}
       </section>`).join('')}</div></div>`;
   }
@@ -237,7 +267,7 @@ const panorama=(()=>{
     matches.sort((a,b)=>Number(documented.has(b.ax))-Number(documented.has(a.ax)));
     const unresolved=all.filter(p=>[...filters.keys()].some(k=>status(p.id,k)==='unknown')).length;
     const choose=extra=>filtered(new Map([...filters,...extra]),route?.id,axis.id);
-    return `<div class="w-filters">
+    return `${suggestions()}<div class="w-filters">
       <div class="w-bar">${selectRoute(route?.id)}
         <select id="wField" aria-label="技术属性">${axes.map(a=>`<optgroup label="${esc(a.title)}">${Object.entries(a.tags).map(([k,v],i)=>option(k,v,a===axis&&i===0)).join('')}</optgroup>`).join('')}</select>
         <select id="wState" aria-label="证据状态">${Object.entries(states).map(([k,v])=>option(k,v)).join('')}</select>
@@ -277,19 +307,28 @@ const panorama=(()=>{
   function compare(){
     const selected=[...basket].map(id=>methods.get(id));
     const options=data.papers.filter(m=>!basket.has(m.id));
-    const fields=(p,a)=>Object.keys(a.tags).map(k=>fieldChip(p.id,k,symbols[status(p.id,k)]+' '+tags.get(k))).join('');
+    const group=data.comparisons.find(g=>g.ids.length===basket.size&&g.ids.every(id=>basket.has(id)));
+    const priority=selected.length>1?focus(selected,group):[];
+    const rest=[...tags.keys()].filter(k=>!priority.includes(k));
     const line=(label,make)=>`<tr><th scope="row">${esc(label)}</th>${selected.map(p=>`<td>${make(p)}</td>`).join('')}</tr>`;
-    return `<div class="w-bar">
+    const attributes=keys=>keys.map(k=>line(tags.get(k),p=>fieldChip(p.id,k,symbols[status(p.id,k)]+' '+states[status(p.id,k)]))).join('');
+    return `${suggestions(!selected.length)}<div class="w-bar">
       <select id="wPick" aria-label="添加对比方法">${option('','添加方法或变体…',true)}${options.map(m=>option(m.id,m.name)).join('')}</select>
       ${link(explore(),'返回矩阵')}${link(explore({view:'compare',ids:'-'}),'清空对比','id="wClear"')}</div>
       ${selected.length<2?'<p>任选两个或更多方法对比。你也可以从矩阵点 “+” 加入。</p>':''}
+      ${group?context(group):''}
       ${selected.length>1?differences(selected):''}
+      ${selected.length>1&&!priority.length?'<p>暂无可直接对照的共同机制或相反记录。可先读信息流和适用条件，未核实的属性仍可展开。</p>':''}
       ${selected.length?`<p class="w-bound">横向读同一项设计，先看训练数据与评测场景，再判断机制是否可分离。不同协议的结果不作排名。</p>
         <div class="w-scroll" tabindex="0" role="region" aria-label="方法对比，可横向滚动"><table class="w-compare">
         <thead><tr><th>设计选择</th>${selected.map(p=>`<th>${methodHeading(p)}</th>`).join('')}</tr></thead>
-        <tbody>${Object.entries(properties).map(([k,label])=>line(label,p=>prose(p[k]))).join('')}
+        <tbody>${attributes(priority)}${Object.entries(properties).map(([k,label])=>line(label,p=>prose(p[k]))).join('')}
         ${line('版本依据',p=>publicPaper(p.ax,p.ax)+' '+linkToL2(p))}
-        ${axes.map(a=>line(a.title,p=>fields(p,a))).join('')}</tbody></table></div>
+        </tbody></table></div>
+        ${rest.length?`<details class="w-rest"><summary>展开其余 ${rest.length} 项属性 · 含待核实和不适用</summary>
+          <div class="w-scroll" tabindex="0" role="region" aria-label="其余属性"><table class="w-compare">
+          <thead><tr><th>其余属性</th>${selected.map(p=>`<th>${marker(p.id)}</th>`).join('')}</tr></thead>
+          <tbody>${attributes(rest)}</tbody></table></div></details>`:''}
         <div class="w-key">${Object.keys(states).map(s=>`<span><b class="w-${s}">${symbols[s]}</b> ${states[s]}</span>`).join('')}</div>`:''}`;
   }
   function comparisonLink(){
@@ -303,8 +342,9 @@ const panorama=(()=>{
   async function render(section,weekly,slug){
     if(!has(slug))return '';
     const requested=new URLSearchParams(location.hash.split('?')[1]).get('id');
+    const essay=['capacity','physics'].find(id=>requested?.startsWith(id));
     const [payload,article]=await Promise.all([resource(slug+'.json'),
-      section==='survey'&&requested?.startsWith('physics')?resource('physics.json'):null]);
+      section==='survey'&&essay?resource(essay+'.json'):null]);
     if(current()!=='map/'+slug+'/'+section)return '';
     topic=slug;
     key=storage(topic);
