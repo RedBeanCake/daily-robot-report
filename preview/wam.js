@@ -201,7 +201,20 @@ const panorama=(()=>{
     const on=basket.has(id);
     return `<button type="button" class="w-toggle${compact?' w-compact':''}" data-add="${esc(id)}" aria-pressed="${on}" aria-label="${on?'移出':'加入'}对比 · ${esc(methods.get(id).name)}">${compact?(on?'✓':'+'):(on?'移出对比':'+ 加入对比')}</button>`;
   }
-  const linkToL2=p=>p.l2&&/^#paper\/\d/.test(p.l2)?link(p.l2,'精读','class="w-l2"'):'';
+  // Published shards can acquire a report after the editorial snapshot. Do not
+  // block the article on them or substitute an earlier/later version of a paper.
+  const linkToL2=p=>`<span hidden data-edition="${esc(p.ax)}"></span>`;
+  function attachReports(root){
+    const slots=root.querySelectorAll('[data-edition]');
+    if(!slots.length)return;
+    indexed().then(({records})=>{
+      for(const slot of slots){
+        if(!slot.isConnected)continue;
+        const href=editionLink({ax:slot.dataset.edition},records);
+        if(href)slot.outerHTML=link(href,'精读','class="w-l2"');
+      }
+    }).catch(()=>{}); // Original paper and evidence remain available offline.
+  }
   function methodHeading(p){
     return `<div class="w-identity">${toggle(p.id,true)}<div>${marker(p.id)}<small>${p.year} · ${esc(p.role)}　${linkToL2(p)}</small></div></div>`;
   }
@@ -393,6 +406,7 @@ const panorama=(()=>{
         ${p.evidence.filter(e=>e!==active?.e).map(source).join('')||'<p>暂无其他记录。</p>'}
         ${also(routeLink(p.route),data.edges.some(e=>e.from===p.id||e.to===p.id)?link(explore({view:'evolution',node:p.id}),'查看相关演化 →'):'')}
       </div>`;
+    attachReports(dialog);
     dialog.showModal();
     dialog.scrollTop=0;
     scheduleSave();
@@ -435,6 +449,7 @@ const panorama=(()=>{
     const {signal}=controller;
     const root=$('.wam'),d=$('#wamEvidence'),s=$('.w-scroll');
     const fields=$('#wField'),state=$('#wState'),route=$('#wRoute');
+    attachReports(root);
     root.addEventListener('click',e=>{
       if(e.target.closest('#wClear')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)keep('compare','');
       const button=e.target.closest('button');

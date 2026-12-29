@@ -230,7 +230,8 @@ def build(target):
     catalog=json.loads(f['catalog.json'])
     for slug, topic in catalog['topics'].items():
         papers=json.loads(f[slug+'.json'])['papers']
-        topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers))
+        topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers),
+                     core=sorted({p['ax'] for p in papers if p['role']=='核心'}))
     js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
