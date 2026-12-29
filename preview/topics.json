@@ -1,13 +1,16 @@
 {
   "topics": [
     ["wam","世界动作模型","WAM","未来预测如何参与当前动作选择？","世界动作模型|世界行动模型|世界-动作|\\b\\w*WAMs?\\b|world[- ]action|WAMology|2612\\.(24777|24268|21654|35153|24836)","RoboTwin 2.0","RoboCasa"],
-    ["memory","具身记忆","Embodied Memory","遮挡、物体身份与任务进度分别需要保留什么？","具身.*记忆|记忆.*操作|场景记忆|agent 记忆|长时序记忆|2612\\.(24836|20826|35153)|memor(y|ies).*?(manipulation|robot|embodied|navigation|world.action)|(vla|robot|embodied|navigation|manipulation).*memor(y|ies)","RoboMME","RoboMemArena","RMBench","LIBERO-Mem","RoboTwin-MeM"],
     ["vla","视觉语言动作模型","VLA","视觉、指令和机器人状态如何变成动作条件？","视觉[-、]?语言[-、]?动作|\\w*VLA\\b|vision.language.action","LIBERO","RoboTwin 2.0","VLABench"],
     ["world","具身世界模型","World Models","用哪种未来表征支持预测、规划和策略学习？","世界模型|world model|动力学模型","RoboCasa365"],
     ["action","动作生成与控制","Action Generation","从动作表征到闭环执行，哪些设计决定纠偏机会？","动作生成|动作分块|动作专家|运动控制|动作预测|action (generation|chunk|expert)|diffusion polic|flow matching.*robot","PushT","CALVIN","RLBench"],
+    ["memory","具身记忆","Embodied Memory","遮挡、物体身份与任务进度分别需要保留什么？","具身.*记忆|记忆.*操作|场景记忆|agent 记忆|长时序记忆|2612\\.(24836|20826|35153)|memor(y|ies).*?(manipulation|robot|embodied|navigation|world.action)|(vla|robot|embodied|navigation|manipulation).*memor(y|ies)","RoboMME","RoboMemArena","RMBench","LIBERO-Mem","RoboTwin-MeM"],
+    ["space","空间智能、三维感知与导航","Spatial Intelligence","如何把局部观察组织成可用于导航的空间信息？","空间智能|导航|空间推理|navigation|spatial reasoning|三维重建|SLAM|3D reconstruction","GOAT-Bench","HM3D-OVON","R2R-CE"],
+    ["hand","灵巧操作、抓取与双臂协同","Dexterity","怎样抓才给后面的交接和使用留出余地？","灵巧|抓取|双臂|双手|grasp|bimanual|dexterous|in.hand manipulation"],
+    ["touch","触觉、力觉与接触控制","Touch & Contact","接触后是缺信息，还是来不及纠偏？","触觉|力觉|力控|接触控制|滑移|tactile|visuotactile|haptic|force.control|contact.rich|slip detection"],
+    ["mobile","移动操作与主动视角","Mobile Manipulation","是相机动了，还是物体真动了？","移动操作|移动抓取|主动视角|主动感知|视角选择|mobile manipulat|active (vision|view|perception)|viewpoint selection|next.best.view|loco.manipulat"],
+    ["body","足式运动、人形与全身控制","Whole-Body Control","换了负载和地面，身体还能完成同一动作吗？","全身控制|足式|四足|人形|双足|平衡控制|humanoid|legged|locomotion|whole.body|quadruped|biped"],
     ["rl","强化学习与后训练","Reinforcement Learning","奖励、在线交互与离线数据各自提供了什么信号？","强化学习|后训练|reinforcement learning|post.training","OGBench","Meta-World","ManiSkill3"],
-    ["hand","灵巧操作","Dexterity","怎样描述多指接触、滑移和抓取稳定性？","灵巧|触觉|dexterous|tactile|in.hand manipulation"],
-    ["space","空间智能与导航","Spatial Intelligence","如何把局部观察组织成可用于导航的空间信息？","空间智能|导航|空间推理|navigation|spatial reasoning","GOAT-Bench","HM3D-OVON","R2R-CE"],
     ["transfer","跨本体迁移","Cross-Embodiment","更换形态和执行器后，哪些经验仍然有效？","跨本体|跨形态|跨机器人|cross.embodiment|cross.robot|retargeting","RoboDojo Real","RoboDojo"],
     ["eval","评测与泛化","Generalization","评测如何区分记忆训练分布和适应新环境？","泛化|基准测试|评测基准|评估基准|benchmark|generalization","LIBERO-Plus","LIBERO-Ladder","SimplerEnv","BEHAVIOR-1K"]
   ],
