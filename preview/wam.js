@@ -323,9 +323,16 @@ const panorama=(()=>{
     // The prose refers to these columns in editorial order. Free comparisons keep pick order.
     const selected=(group?.ids||[...basket]).map(id=>methods.get(id));
     const priority=selected.length>1?focus(selected,group):[];
+    // A single documented cell is a reading lead, never a design difference.
+    const known=k=>selected.filter(p=>['yes','no'].includes(status(p.id,k))).length;
+    priority.sort((a,b)=>Number(known(a)<2)-Number(known(b)<2));
+    const fieldName=k=>{
+      const count=known(k);
+      return tags.get(k)+(count&&count<selected.length?' '+count+'/'+selected.length:'');
+    };
     const rest=[...tags.keys()].filter(k=>!priority.includes(k));
     const line=(label,make)=>`<tr><th scope="row">${esc(label)}</th>${selected.map(p=>`<td>${make(p)}</td>`).join('')}</tr>`;
-    const attributes=keys=>keys.map(k=>line(tags.get(k),p=>fieldChip(p.id,k,symbols[status(p.id,k)]+' '+states[status(p.id,k)]))).join('');
+    const attributes=keys=>keys.map(k=>line(fieldName(k),p=>fieldChip(p.id,k,symbols[status(p.id,k)]+' '+states[status(p.id,k)]))).join('');
     return `${suggestions(!selected.length)}<div class="w-bar">
       <select id="wPick" aria-label="添加对比方法">${option('','添加方法或变体…',true)}${options.map(m=>option(m.id,m.name)).join('')}</select>
       ${link(explore(),'返回矩阵')}${link(explore({view:'compare',ids:'-'}),'清空对比','id="wClear"')}</div>
@@ -333,7 +340,7 @@ const panorama=(()=>{
       ${group?context(group):''}
       ${selected.length>1?differences(selected):''}
       ${selected.length>1&&!priority.length?'<p>暂无可直接对照的共同机制或相反记录。可先读信息流和适用条件，未核实的属性仍可展开。</p>':''}
-      ${selected.length?`<p class="w-bound">横向读同一项设计，先看训练数据与评测场景，再判断机制是否可分离。不同协议的结果不作排名。</p>
+      ${selected.length?`<p class="w-bound">属性旁的分数表示有明确肯定或否定记录的方法数占比。只有一方有记录时，不能推断差异。不同协议的结果不作排名。</p>
         <div class="w-scroll" tabindex="0" role="region" aria-label="方法对比，可横向滚动"><table class="w-compare">
         <thead><tr><th>设计选择</th>${selected.map(p=>`<th>${methodHeading(p)}</th>`).join('')}</tr></thead>
         <tbody>${attributes(priority)}${Object.entries(properties).map(([k,label])=>line(label,p=>prose(p[k]))).join('')}
@@ -377,6 +384,16 @@ const panorama=(()=>{
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
     </div>`;
   }
+  function otherTopics(p){
+    // Same edition can contain different policies, including opposite ablations.
+    const variants=atlasCatalog.variants?.[p.ax];
+    return Object.entries(atlasCatalog.shared[p.ax]||{}).filter(([k])=>k!==topic).flatMap(([k,id])=>{
+      const cards=variants?.[k]||[[id,'']];
+      return [...cards].sort((a,b)=>Number(b[1]===p.name)-Number(a[1]===p.name))
+        .map(([target,name])=>link('#map/'+k+'/explore?paper='+target,
+          '同版论文 · '+atlasCatalog.topics[k].title+(name?' · '+name:'')+' ↗'));
+    });
+  }
   function evidence(p,field){
     const dialog=$('#wamEvidence');
     const active=facts.get(p.id).get(field);
@@ -401,7 +418,7 @@ const panorama=(()=>{
         ${field?`<div class="w-match"><b>${esc(tags.get(field))} · ${states[status(p.id,field)]}</b>
           ${active?source(active.e):'<p>尚未核实这个属性，不能据此推断该方法没有采用它。</p>'}</div>`:''}
         <dl>${Object.entries(properties).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p[k])}</dd>`).join('')}</dl>
-        ${also(...Object.entries(atlasCatalog.shared[p.ax]||{}).filter(([k])=>k!==topic).map(([k,id])=>link('#map/'+k+'/explore?paper='+id,'同版论文 · '+atlasCatalog.topics[k].title+' ↗')))}
+        ${also(...otherTopics(p))}
         <h3>${active?'其他':''}原文依据</h3>
         ${p.evidence.filter(e=>e!==active?.e).map(source).join('')||'<p>暂无其他记录。</p>'}
         ${also(routeLink(p.route),data.edges.some(e=>e.from===p.id||e.to===p.id)?link(explore({view:'evolution',node:p.id}),'查看相关演化 →'):'')}
