@@ -19,15 +19,10 @@ let catalog;
 async function topicsData(){
   if(!catalog){
     const data=await resource('topics.json');
-    catalog={...data,topics:data.topics.map(([key,title,en,about,pattern,...boards])=>
-      ({key,title,en,about,pattern:new RegExp(pattern,'i'),boards,core:new Set(atlasCatalog.topics[key]?.core)}))};
+    catalog={...data,topics:topicRules(data.topics,atlasCatalog.topics)};
   }
   return catalog;
 }
-// Only an explicit, matching edition may inherit editorial membership.
-const exactEdition=p=>!p.checkVersion&&Number.isSafeInteger(p.version)&&p.version>0&&/^\d{4}\.\d{4,5}$/.test(p.id);
-const belongs=(p,t)=>(exactEdition(p)&&t.core.has(pid(p)))||
-  t.pattern.test([p.title,p.title_zh,p.topic,...(p.tags||[])].join(' '));
 async function connectPaper(box,p){
   if (history.state?.wamBack===pid(p)){
     const backToMap=el('button','w-paper-back','← 返回研究全景');
@@ -44,35 +39,9 @@ async function connectPaper(box,p){
     }
   }catch{} // Optional navigation cannot suppress a report.
 }
-// date locates the library shard. archive dates the actual version, including updates.
-const announced=p=>p.archive||p.date;
-const hasReport=p=>typeof p.report==='string'&&p.report.startsWith(pid(p)+'-')&&
-  /^[a-f0-9]{16}\.md$/.test(p.report.slice(pid(p).length+1));
 function editionLink(p,records){
   const row=records.get(p.ax);
   return row&&exactEdition(row)&&pid(row)===p.ax&&hasReport(row)?'#'+paperPath(row):'';
-}
-let recentIndex;
-function indexed(){
-  // One snapshot per page load. A failed shard must not poison future navigation.
-  return recentIndex??=readIndex().catch(e=>{recentIndex=null;throw e;});
-}
-async function readIndex(){
-  const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
-  const days=[...baseDays].filter(d=>!legacy[d]&&d<=today).sort().reverse();
-  const published=new Set(days),records=new Map();
-  for(let i=0;i<days.length;i+=5){
-    const batch=await Promise.all(days.slice(i,i+5).map(shard));
-    for(const [j,rows] of batch.entries())for(const row of rows){
-      if(row.date!==days[i+j]||!exactEdition(row)||!published.has(announced(row))||
-         announced(row)<row.date||(!row.archive&&row.version>1))continue;
-      const ax=pid(row),prior=records.get(ax);
-      // Multiple cards and repeated rows must not create extra announcements.
-      const report=hasReport(row)?row.report:null;
-      if(!prior||(!prior.report&&report))records.set(ax,{...row,report});
-    }
-  }
-  return {records:new Map([...records].sort((a,b)=>announced(b[1]).localeCompare(announced(a[1])))),days};
 }
 const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}"><time>${esc(announced(p).slice(5))}</time><span>${esc(p.title_zh||p.title)}${p.title_zh?'<small>'+esc(p.title)+'</small>':''}</span><small>${p.report?'L2':'索引'}</small></a>`).join('')||'<p>当前索引中没有匹配的论文。</p>';
 const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.topic}/${a.id}"><time>${a.dates}</time><strong>${esc(a.title)}</strong><span>→</span></a>`).join('');
@@ -105,16 +74,16 @@ async function atlas(key,section){
   if(key==='weekly')return weeklyPage(section,issues,weeklyRead);
   const wamHistory=panorama.has(key)&&section==='weekly';
   if(panorama.has(key)&&!wamHistory&&panorama.valid(section))return panorama.render(section,null,key);
-  const {records,days}=await indexed();
+  const {records,days}=key?await indexed():{days:indexDays(dayIndex)};
   const group=t=>[...records.values()].filter(p=>belongs(p,t));
   const source='近期索引合并同版核心论文与关键词匹配结果，按该版本的 arXiv 公告日排列。方向内按版本去重，可跨方向。覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
   const block=([title,body,...ids],until=days[0])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)&&announced(records.get(id))<=until?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
-  if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
+  if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图','近期索引按版本去重，论文可跨方向收录。')}
     <div class="split"><div><p class="refs">${weeklyArchive()}</p><h2>研究方向</h2><div class="grid">${topics.map(t=>{
-      const rows=group(t);
+
       const section={wam:'模型、动作与记忆',space:'感知与物理交互',imitation:'学习、数据与迁移',agent:'长期自主与系统评测'}[t.key];
-      return `${section?'<h3 class="map-group">'+section+'</h3>':''}<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+announced(rows[0]):''}</small></a>`;
-    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/agent/survey?id=mission"><strong>'+esc(atlasCatalog.mission)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>科研周读</h2>${weeklyFeature(weeklyRead)}${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
+      return `${section?'<h3 class="map-group">'+section+'</h3>':''}<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 …</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}</small></a>`;
+    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/agent/survey?id=mission"><strong>'+esc(atlasCatalog.mission)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>科研周读</h2>${weeklyFeature(weeklyRead)}${journals(issues)}<h2>最近收录</h2><div id="recentPicks"></div><h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
   const weekly=issues.filter(a=>a.topic===key);
@@ -251,6 +220,7 @@ async function renderView(page,key,section,args){
   return atlas(key,section);
 }
 function activate(page,key,section,args,old){
+  if(page==='map'&&!key)fillMap(catalog.topics,old);
   if(page==='study'&&key)lesson(section,old);
   if($('.wam'))panorama.bind(old?.wam);
   if($('#allRelated'))$('#allRelated').onclick=()=>$('#recent').scrollIntoView();

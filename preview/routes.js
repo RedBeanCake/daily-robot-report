@@ -67,6 +67,7 @@ async function route(){
   const quick=page==='daily'&&!paper&&!(!hash&&location.search);
   const tab=page==='map'?'map':quick||edition?'daily':paper||!hash?'library':page;
   const extra=['map','bench','study'].includes(page);
+  pendingIssue=null;
   panorama.leave();
   switching=true;clearTimeout(delay);++currentLoad;++currentRead;++queryId;
   document.body.classList.remove('filtering','reading');
@@ -100,7 +101,7 @@ async function route(){
       if(quick||edition){
         issue.value=edition||old?.issue||issue.options[0]?.value;
         if(!issue.value)throw Error();
-        await openIssue();
+        await openIssue(!paper&&!old);
         if(mine!==turn)return;
         if(paper){
           setMode(false,true);
@@ -184,4 +185,5 @@ $('#fileMarks').onchange=async e=>{
   }catch{toast('无法导入，请检查记录文件与可用空间');}
   e.target.value='';
 };
+if(current()==='map')warmMap();
 init().catch(()=>{if(['map','bench','study'].includes(current().split('/')[0]))route();else failure();});

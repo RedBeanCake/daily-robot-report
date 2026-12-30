@@ -50,7 +50,7 @@ def read(browser, preview, site=None, fixtures=None):
             if page.input_value("#issue") != day:
                 page.select_option("#issue", day)
             page.wait_for_function("""d => document.querySelector('.issue-group small')
-                ?.textContent.startsWith(d)""", arg=day)
+                ?.textContent.startsWith(d) && !document.querySelector('#jump').textContent.includes('…')""", arg=day)
             assert not errors, errors
             groups = page.evaluate("""() => ['featured','outside'].map(key =>
                 Array.from(document.querySelectorAll('#'+key+' .story'),card =>
