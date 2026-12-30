@@ -72,7 +72,11 @@ def publish(mode, path=None, restore=None):
         from build_preview import build
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)/'preview'
-            build(target)
+            # Read only the public JSON at a single committed revision. No
+            # checkout or code execution from Pages. Concurrent root updates
+            # are handled by the reader's per-day validators.
+            source = latest()
+            build(target, lambda name: git('show', source+':'+name))
             incoming = b'040000 tree '+tree(target).encode()+b'\tpreview'
     previous = None
     for attempt in range(5):

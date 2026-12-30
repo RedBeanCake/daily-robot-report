@@ -12,7 +12,7 @@ assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustration
 panels = {'wam', 'vla', 'world', 'action', 'memory', 'space', 'hand', 'touch', 'mobile', 'body', 'imitation', 'rl', 'transfer', 'data', 'sim', 'agent', 'runtime', 'eval', 'hri', 'swarm'}
 assets.update(('physics.json','capacity.json','mission.json'))
 assets |= {slug+'.json' for slug in panels}
-inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css','editions.js'}
+inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css','editions.js','membership.js','map-home.js'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -44,6 +44,8 @@ def sources():
 
 
 def shell(html):
+    html = re.sub(r'(<span class="theme-thumb [^"]+"><img alt="") src="[^"]+"',r'\1',html)
+    html = html.replace('<img src="avatar.png"', '<img fetchpriority="low" src="avatar.png"')
     html = replace(html, '<head>', '''<head>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
@@ -68,14 +70,13 @@ def editions(js, reader):
     start = js.index('async function externalDigest(day,seen){')
     end = js.index('function compareExternal(',start)
     js = js[:start] + reader + js[end:]
+    js = js[:js.index('async function openIssue()')] + js[js.index('function remember()'):]
     changes = [
         ("dates=[...new Set([...baseDays,...externalDays,...Object.keys(sourceChecks)])]",
          "issueDays=index.issue_days||null;\n  dates=[...new Set([...baseDays,...externalDays,...Object.keys(sourceChecks),...Object.keys(issueDays||{})])]"),
         ("const days=[...new Set([...baseDays,...Array.from(externalDays,d=>shiftDay(d,1))])]",
          "const editions=issueDays?Object.keys(issueDays):Array.from(externalDays,d=>shiftDay(d,1));\n  const days=[...new Set([...baseDays,...editions])]"),
         ("!legacy[d]&&d<=dates[0]", "!legacy[d]&&(issueDays||d<=dates[0])"),
-        ("day=issue.value, previous=shiftDay(day,-1);", "day=issue.value;"),
-        ("externalDigest(previous,new Set(core.map(p=>p.id)))", "externalDigest(day,core)"),
         ("  const previous=shiftDay(issue.value,-1);\n", ""),
         ("(outside?previous:issue.value)", "issue.value"),
         ("前一日 HF 收录与首次发现的外部论文 · 已去重", "本期新增及补采 · 同篇论文只列一次"),
@@ -93,6 +94,21 @@ def editions(js, reader):
 
 def adapt(js):
     changes = [
+        ("const index=await load('library/index.json');",
+         "hintIssue();\n  const [index,historyFilters]=await Promise.all([load('library/index.json'),load('data/legacy-filters.json')]);\n  dayIndex=index.days;"),
+        ("issue.replaceChildren(...days.map", "hintIssue(baseDays.has(days[0])?days[0]:'');\n  issue.replaceChildren(...days.map"),
+        ("legacy={...await load('data/legacy-filters.json')};","legacy={...historyFilters};"),
+        ("$('#qinThumb').src=themePaths.qin;", ""),
+        ("syncThemeDialog();themeDialog.showModal();", "loadThemeChoices();syncThemeDialog();themeDialog.showModal();"),
+        ("\nshowWall(wallChoice);\nwideReader.onchange", "\nwideReader.onchange"),
+        ("showWall(wallChoice);\n  $('#quick').classList", "$('#quick').classList"),
+        ("img.src=local?src:themePaths[theme];",
+         "if(panel===(document.body.classList.contains('digesting')?digestPanel:reader))img.src=local?src:themePaths[theme];"),
+        ("img.src=custom?src:'avatar.png';","img.fetchPriority='low';img.src=custom?src:'avatar.png';"),
+        ("function setMode(quick,queue){","function setMode(quick,queue){\n  pendingIssue=null;"),
+        ("if(inIssue)$('#sourceNote')", "if(inIssue&&pendingIssue)pendingCounts();else if(inIssue)$('#sourceNote')"),
+        ("button.textContent=(outside?", "if(outside&&pendingIssue){button.textContent='外部速读 …';button.disabled=false;continue;}\n    button.textContent=(outside?"),
+        ("$('#jump').onclick=()=>$('#outside')?.scrollIntoView();", "$('#jump').onclick=jumpOutside;"),
         ("contains('reading'))show(p);","contains('reading'))pendingArticle=show(p);"),
         ("'avatar.png'","'../avatar.png'"),
         ("fetch(url)","fetch('../'+url,{cache:'no-cache'})"),
@@ -101,7 +117,6 @@ def adapt(js):
         ("'ohana.reader.wall.v1'","storageKey+':wall'"),
         ("'ohana.reader.theme-selection.v1'","storageKey+':themes'"),
         ("localStorage.getItem(themeKey)","localStorage.getItem(themeKey)??localStorage.getItem('ohana.reader.theme-selection.v1')"),
-        ("history.replaceState(null,'',location.pathname);\n  document.title","syncReader();\n  document.title"),
         ("if(!preferred)history.replaceState(null,'',location.pathname);",""),
         ("if(mobile.matches)history.replaceState(null,'',location.pathname);","syncReader();"),
         ("const path=url(p);\n  if(push&&location.href!==path.href)history.pushState(null,'',path);\n  else if(!mobile.matches||open)history.replaceState(null,'',path);",
@@ -235,7 +250,11 @@ def maps(f,target):
         (target/'locations'/(report+'.json')).write_text(payload)
 
 
-def build(target):
+def build(target, read_public=None):
+    if __package__:
+        from .map_snapshot import snapshot
+    else:
+        from map_snapshot import snapshot
     f=sources()
     reader="const sourceReports=new Set("+json.dumps(sorted(json.loads(f['locations.json'])))+");\n"+f['source.js']+'\n'+f['plates.js']
     results=json.loads(f['results.json'])
@@ -266,8 +285,10 @@ def build(target):
                      core=sorted({p['ax'] for p in papers if p['role']=='核心'}))
     catalog['variants']={ax:targets for ax, targets in variants.items()
                          if any(len(cards)>1 for cards in targets.values())}
+    pack=snapshot(read_public or (lambda key:(target.parent/key).read_bytes()),f,catalog)
+    validator=sha256(pack).hexdigest() if pack else ''
     daily=editions(f['library.js'],f['editions.js'])
-    js=illustrated(adapt(daily),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
+    js=illustrated(adapt(daily),reader)+'\n'+f['membership.js']+'\nconst mapDigest='+json.dumps(validator)+';\n'+f['map-home.js']+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']+'\n'+f['wam.css']
@@ -277,6 +298,7 @@ def build(target):
     target.mkdir(exist_ok=False)
     for k,v in {'index.html':h,'library.js':js,'library.css':css,**{k:f[k] for k in assets}}.items():
         (target/k).write_text(v)
+    if pack:(target/'map-index.json').write_bytes(pack)
     illustrations(f,target)
     maps(f,target)
     subprocess.run(['node','--check',str(target/'library.js')],check=True)

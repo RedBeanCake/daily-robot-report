@@ -16,6 +16,7 @@ class Static(SimpleHTTPRequestHandler):
 def baseline(page,base):
     page.goto(base)
     page.wait_for_selector('.story')
+    page.locator('#jump').filter(has_not_text='…').wait_for(state='attached')
     return page.evaluate("""() => [document.querySelector('#issue').value,
         Array.from(document.querySelectorAll('.story'),x=>[x.dataset.paper,x.innerText]),
         Array.from(document.querySelectorAll('#sources button'),x=>x.innerText)]""")
