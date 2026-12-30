@@ -77,6 +77,7 @@ function setLogo(src){
   const img=el('img');
   img.alt='';
   mark.classList.toggle("default-avatar",!custom);
+  img.fetchPriority='low';
   img.src=custom?src:'avatar.png';
   mark.replaceChildren(img);
   $('#removeLogo').hidden=!custom;
@@ -111,7 +112,8 @@ $('#removeLogo').onclick=()=>{
 const cache=new Map();
 function load(url,raw=false) {
   if (!cache.has(url)) {
-    cache.set(url,fetch(url).then(r=>{
+    // Revalidate mutable JSON on a new page. Report filenames include their content hash.
+    cache.set(url,fetch(url,{cache:raw?'default':'no-cache'}).then(r=>{
       if(!r.ok) throw Error('Unavailable');
       return raw?r.text():r.json();
     }).catch(e=>{cache.delete(url);throw e;}));
@@ -198,10 +200,8 @@ async function addExternal(byId,days){
   const lookups=new Map();
   const end=days[0];
   const windowDays=singleDay()?dates.filter(d=>d<=end&&Date.parse(end)-Date.parse(d)<7*86400000):days;
-  for(const day of windowDays){
-    if(!externalDays.has(day))continue;
+  for await(const [day,items] of externalPages(windowDays.filter(d=>externalDays.has(d)))){
     const extraDay=!days.includes(day);
-    const items=await load('library/external/'+day+'.json');
     for(const item of items){
       const {libraryDay,event:raw,...extra}=item;
       if(extraDay&&raw?.source!=='radar')continue;
@@ -492,7 +492,12 @@ async function filter(preferred,reset=false) {
     subset=subset.filter(p=>hits.has(p));
   }
   sourceCounts(subset,filters);
-  if(inIssue)$('#sourceNote').textContent='各平台可能重叠，合计已去重。';
+  if(inIssue&&issueWait){
+    for(const b of $$('#sources [data-source]')){
+      if(externalSource(b.dataset.source))b.querySelector('span').textContent='…';
+    }
+    $('#sourceNote').textContent='外部来源加载中…';
+  }else if(inIssue)$('#sourceNote').textContent='各平台可能重叠，合计已去重。';
   else sourceNote();
   subset=subset.filter(p=>facets.source(p,state.source)).map(p=>inSource(p,state.source));
   for(const [name,match] of Object.entries(facets)){
@@ -1540,7 +1545,10 @@ for(const name of ['days',...Object.keys(facets)]){
       if(name==='view'&&state.view==='saved'&&allBookmarks()){
         state.days='all';
         refresh();
-      }else filter(undefined,true);
+      }else{
+        issueWait?.start();
+        filter(undefined,true);
+      }
     }
   });
 }
@@ -1553,14 +1561,31 @@ mobile.onchange=adaptLayout;
 adaptLayout();
 window.onpopstate=navigate;
 let latestHot=null, latestHotAt=null, issueDays=null;
+// Remember only a routing hint for the current Beijing day, never cached cards.
+// Validate both mutable resources over HTTP. Only the fresh index selects the issue.
+function hintIssue(day){
+  if(location.search||location.hash)return;
+  const key=storageKey+':last-issue';
+  const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+  try{
+    if(day!==undefined){
+      sessionStorage.setItem(key,today+'/'+day);
+      return;
+    }
+    const [saved,d]=sessionStorage.getItem(key)?.split('/')||[];
+    if(saved!==today||!/^\d{4}-\d\d-\d\d$/.test(d))return;
+    for(const folder of ['days','digest'])load('library/'+folder+'/'+d+'.json').catch(()=>{});
+  }catch{} // Storage can be disabled.
+}
 async function init(){
-  const index=await load('library/index.json');
+  hintIssue();
+  const [index,old]=await Promise.all([load('library/index.json'),load('data/legacy-filters.json')]);
   sourceChecks=index.source_checks||{};
   latestHot=index.latest_hot;
   latestHotAt=index.latest_hot_at;
   if(index.external_pending)$('#pendingExternal').textContent='外部库共 '+index.external_pending+' 篇待补元数据，列表可能不全。';
   dates=index.days.map(d=>d.date);
-  legacy={...await load('data/legacy-filters.json')};
+  legacy={...old};
   for(const day of dates)delete legacy[day];
   for(const day of [...dates,...Object.keys(legacy)])baseDays.add(day);
   for(const day of index.external_days||[])externalDays.add(day);
@@ -1573,6 +1598,7 @@ async function init(){
   const editions=issueDays?Object.keys(issueDays):Array.from(externalDays,d=>shiftDay(d,1));
   const days=[...new Set([...baseDays,...editions])]
     .filter(d=>!legacy[d]&&(issueDays||d<=dates[0])).sort().reverse();
+  hintIssue(baseDays.has(days[0])?days[0]:'');
   issue.replaceChildren(...days.map(d=>new Option(d,d)));
   if(location.search||!days.length)await navigate();
   else await openIssue();
@@ -1605,13 +1631,14 @@ function showWall(src){
     [digestPanel,stableTheme('date:'+($('#issue')?.value||'initial'))],
     [reader,stableTheme('paper:'+(selected?.id||'initial'))]
   ];
+  const visible=document.body.classList.contains('digesting')?digestPanel:reader;
   for(const [panel,theme] of choices){
     panel.querySelector('.peek')?.remove();
     panel.dataset.theme=local?'custom':src==='off'?'off':theme;
     if(src==='off'||!wideReader.matches||(local&&panel===reader))continue;
     const img=el('img','peek '+(local?'custom-wall':theme.startsWith('anpu')?'anpu':theme==='mikasa'?'mikasa':theme==='qin'?'qin':''));
     img.alt='';img.fetchPriority='low';img.onerror=()=>img.remove();panel.prepend(img);
-    img.src=local?src:themePaths[theme];
+    if(local||panel===visible)img.src=local?src:themePaths[theme];
   }
   reader.classList.toggle('has-wall',local);
   reader.style.setProperty('--wall',local?'url('+src+')':'none');
@@ -1637,7 +1664,6 @@ function persistThemes(){
     else localStorage.setItem(wallKey,wallChoice);
   } catch {toast('仅在本次访问中生效');}
 }
-$('#qinThumb').src=themePaths.qin;
 const themeDialog=$('#themeDialog'), themeCards=$$('#themeDialog input[data-theme-id]');
 function syncThemeDialog(){
   themeCards.forEach(c=>c.checked=themeSelection.includes(c.dataset.themeId));
@@ -1645,6 +1671,10 @@ function syncThemeDialog(){
   $('#themeCustom').textContent=wallChoice?.startsWith('data:')?'已使用本机背景 · 更换图片':'上传本机背景';
 }
 for(const button of [$('#chooseWall'),$('#digestTheme')])button.onclick=()=>{
+  for(const choice of themeCards){
+    const thumb=choice.closest('label').querySelector('img');
+    if(!thumb.hasAttribute('src'))thumb.src=themePaths[choice.dataset.themeId];
+  }
   syncThemeDialog();themeDialog.showModal();
 };
 $$('[data-quick-theme]').forEach(button=>button.onclick=()=>{
@@ -1662,7 +1692,6 @@ $('#themeOff').onchange=e=>{showWall(e.target.checked?'off':null);persistThemes(
 $('#themeDefaults').onclick=()=>{themeSelection=themeDefaults.slice();showWall(null);persistThemes();syncThemeDialog()};
 $('#themeCustom').onclick=()=>$('#wallFile').click();
 $('#themeDone').onclick=$('#themeClose').onclick=()=>themeDialog.close();
-showWall(wallChoice);
 wideReader.onchange=()=>showWall(wallChoice);
 $('#wallFile').onchange=async e=>{
   const file=e.target.files[0];
@@ -1776,15 +1805,22 @@ function story(p,index,parts){
 }
 async function externalDigest(edition,core){
   const featured=new Map(core.map(p=>[p.id,p]));
-  const previous=shiftDay(edition,-1);
-  // A shard is a storage location, never a second reason to recommend a paper.
-  const keys=issueDays?issueDays[edition]||[]:externalDays.has(previous)?[previous]:[];
-  const rows=new Map(), lookup=new Map();
-  for(const day of keys)for(const x of await load('library/external/'+day+'.json')){
+  const rows=new Map(), lookup=new Map(), eligible=[];
+  // Pick the edition first. A storage shard is not a reason to recommend a paper.
+  for await(const [day,items] of externalPages(issueKeys(edition)))for(const x of items){
     const main=featured.get(x.id);
     if(issueDays){
       if(!x.issueDay||x.issueDay>edition||(!main&&x.issueDay!==edition))continue;
     }else if((!x.event&&!x.discoveryOnly)||(x.event?.source!=='hf'&&x.discovered?.slice(0,10)!==day))continue;
+    eligible.push([day,x]);
+    if(!main&&x.libraryDay)lookup.set(x.libraryDay,null);
+  }
+  const pending=[...lookup.keys()];
+  while(pending.length)await Promise.all(pending.splice(0,4).map(async date=>{
+    lookup.set(date,new Map((await shard(date)).map(p=>[p.id,p])));
+  }));
+  for(const [day,x] of eligible){
+    const main=featured.get(x.id);
     const events=x.issueEvents||(x.event?[historicalEvent(x.event,day)].filter(Boolean):[]);
     if(main){
       main.firstVersion=x.firstVersion;
@@ -1797,9 +1833,6 @@ async function externalDigest(edition,core){
       continue;
     }
     if(!rows.has(x.id)){
-      if(x.libraryDay&&!lookup.has(x.libraryDay)){
-        lookup.set(x.libraryDay,new Map((await shard(x.libraryDay)).map(p=>[p.id,p])));
-      }
       const base=lookup.get(x.libraryDay)?.get(x.id);
       if(!base&&!x.title)continue;
       const p={...x,...base,date:base?.date||day,rangeDay:day,origins:[],hf:false,
@@ -1829,6 +1862,18 @@ async function externalDigest(edition,core){
   }
   return [...rows.values()].sort(compareExternal);
 }
+function issueKeys(edition){
+  const previous=shiftDay(edition,-1);
+  return issueDays?issueDays[edition]||[]:externalDays.has(previous)?[previous]:[];
+}
+async function* externalPages(keys){
+  // Bound fan-out and preserve source order regardless of completion order.
+  for(let i=0;i<keys.length;i+=4){
+    const batch=keys.slice(i,i+4);
+    const pages=await Promise.all(batch.map(day=>load('library/external/'+day+'.json')));
+    for(const [n,day] of batch.entries())yield [day,pages[n]];
+  }
+}
 function compareExternal(a,b){
   const lane=p=>p.events.hf?0:p.events.hot?1:p.events.radar?2:3;
   const group=lane(a)-lane(b);
@@ -1841,8 +1886,10 @@ function compareExternal(a,b){
   return 0; // Preserve every curated pick and stable discovery order.
 
 }
-let parts=new Map(), returnPoint=null;
+let parts=new Map(), returnPoint=null, issueWait=null;
 function setMode(quick,queue){
+  issueWait?.start();
+  issueWait=null;
   browsing=quick;
   inIssue=queue;
   $('#freshName').textContent=queue?'外部速读':'外部新增';
@@ -1851,7 +1898,6 @@ function setMode(quick,queue){
   document.body.classList.remove('filtering','reading');
   document.body.classList.toggle('digesting',quick);
   document.body.classList.toggle('issue',queue);
-  showWall(wallChoice);
   $('#quick').classList.toggle('active',quick);
   $('#libraryMode').classList.toggle('active',!queue&&state.view!=='today');
   $('#today').classList.toggle('active',!queue&&state.view==='today');
@@ -1859,10 +1905,16 @@ function setMode(quick,queue){
 }
 function renderStories(reset){
   const pos=reset?0:digest.scrollTop;
+  const expanded=new Set(reset?[]:$$('.story .expand[aria-expanded=true]').map(b=>b.closest('.story').dataset.paper));
   stories.replaceChildren();
   for(const outside of [false,true]){
     const rows=filtered.filter(p=>!!p.origins===outside);
     const button=$(outside?'#jump':'#topStories');
+    if(outside&&issueWait){
+      button.textContent='外部速读 …';
+      button.disabled=false;
+      continue;
+    }
     button.textContent=(outside?'外部速读  ':'今日精选  ')+rows.length;
     if(!rows.length&&filtered.length){button.disabled=true;continue;}
     button.disabled=false;
@@ -1877,6 +1929,7 @@ function renderStories(reset){
     let missing=0;
     rows.forEach((p,i)=>{
       const card=story(p,i,parts.get(p.date)?.[p.report]);
+      if(expanded.has(p.id))card.querySelector('.expand')?.click();
       if(!p.report&&!p.brief&&!digestPair(p)){pending.append(card);missing++;}
       else group.append(card);
     });
@@ -1898,26 +1951,52 @@ async function openIssue(){
   state.days=0;
   $('#date').value=day;
   $('#issueDate').textContent=day;
-  showWall(wallChoice);
   stories.replaceChildren(el('p','hint','正在整理速读…'));
-  try{
-    const core=baseDays.has(day)?(await shard(day)).filter(p=>p.report)
-      .map(p=>({...p,sources:['arxiv']})).sort((a,b)=>rank(a,b,'priority')):[];
-    const outside=await externalDigest(day,core).catch(()=>null);
-    const rows=[...core,...(outside||[])];
-    const snippets=new Map();
-    await Promise.all([...new Set(rows.filter(p=>p.report).map(p=>p.date))].map(async d=>{
-      snippets.set(d,await load('library/digest/'+d+'.json').catch(()=>null));
-    }));
-    if(request!==currentLoad)return;
+  const snippets=new Map();
+  async function excerpt(d){
+    snippets.set(d,await load('library/digest/'+d+'.json').catch(()=>null));
+  }
+  async function present(rows,reset){
     parts=snippets;
-    externalError=!outside;
-    papers=rows.map((p,issueIndex)=>({...p,issueIndex,directions:topics(p)}));
+    // Keep the visible cards stable while externalDigest joins their source metadata.
+    papers=rows.map((p,issueIndex)=>({...p,sources:[...p.sources],issueIndex,directions:topics(p)}));
     const options=[...new Set(papers.flatMap(tags))].sort();
     $('#tag').replaceChildren(new Option('全部研究标签',''),...options.map(v=>new Option(v,v)));
     if(!options.includes(state.tag))state.tag='';
     $('#tag').value=state.tag;
-    await filter(undefined,true);
+    await filter(undefined,reset);
+  }
+  try{
+    const main=baseDays.has(day)?Promise.all([shard(day),excerpt(day)]):[[]];
+    showWall(wallChoice);
+    const [page]=await main;
+    if(request!==currentLoad)return;
+    const core=page.filter(p=>p.report).map(p=>({...p,sources:['arxiv']})).sort((a,b)=>rank(a,b,'priority'));
+    // A complete main digest is already usable. Give it a paint before
+    // fetching external shards. Direct interaction bypasses the idle delay.
+    let wait;
+    if(core.length&&!returnPoint&&!state.tag&&!search.value&&!externalSource()&&
+       issueKeys(day).some(d=>!cache.has('library/external/'+d+'.json'))){
+      wait=issueWait={};
+      const ready=new Promise(resolve=>{
+        const timer=setTimeout(()=>window.requestIdleCallback?requestIdleCallback(resolve,{timeout:300}):resolve(),100);
+        wait.start=()=>{clearTimeout(timer);resolve();};
+      });
+      externalError=false;
+      await present(core,true);
+      await ready;
+      if(request!==currentLoad)return;
+    }
+    const outside=await externalDigest(day,core).catch(()=>null);
+    if(request!==currentLoad)return;
+    const rows=[...core,...(outside||[])];
+    await Promise.all([...new Set(rows.filter(p=>p.report&&!snippets.has(p.date)).map(p=>p.date))].map(excerpt));
+    if(request!==currentLoad)return;
+    issueWait=null;
+    externalError=!outside;
+    await present(rows,!wait);
+    if(request!==currentLoad)return;
+    if(wait?.jump)$('#outside')?.scrollIntoView();
     if(returnPoint){
       for(const id of returnPoint.expanded){
         stories.querySelector('[data-paper="'+id+'"] .expand')?.click();
@@ -1959,7 +2038,10 @@ $('#today').onclick=()=>library(true);
 issue.onchange=openIssue;
 $('#quickFilters').onclick=$('#filter').onclick;
 $('#topStories').onclick=()=>digest.scrollTop=0;
-$('#jump').onclick=()=>$('#outside')?.scrollIntoView();
+$('#jump').onclick=()=>{
+  if(issueWait){issueWait.jump=true;issueWait.start();}
+  else $('#outside')?.scrollIntoView();
+};
 window.addEventListener('focus',()=>{
   updateToday();
   if(state.view==='today')filter();
