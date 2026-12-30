@@ -9,13 +9,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Ohana Research · 个人科研论文库</title>
-<link rel="stylesheet" href="library.css?v=a7f8b58e65a47e9b">
-<script defer src="library.js?v=a7f8b58e65a47e9b"></script>
+<link rel="stylesheet" href="library.css?v=0a200511877f5496">
+<script defer src="library.js?v=0a200511877f5496"></script>
 </head>
 <body>
 <header>
   <div class="brand">
-    <button id="brandMark" class="default-avatar" aria-label="更换本机品牌头像" title="选择本机头像"><img src="../avatar.png" alt=""></button>
+    <button id="brandMark" class="default-avatar" aria-label="更换本机品牌头像" title="选择本机头像"><img fetchpriority="low" src="../avatar.png" alt=""></button>
     <input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
     <a href="./"><strong>Ohana Research</strong><small>PERSONAL RESEARCH LIBRARY</small></a>
   </div>
@@ -113,10 +113,10 @@
 <dialog id="themeDialog" aria-labelledby="themeHeading">
 <div class="theme-head"><button id="themeClose" aria-label="关闭">×</button><h2 id="themeHeading">阅读背景</h2><p>可同时选择多种，每篇论文与每个日期会稳定选用其中一种。</p></div>
 <div class="theme-choices">
-<label class="theme-card"><input type="checkbox" data-theme-id="stitch"><span class="theme-thumb stitch"><img alt="" src="../reader.webp"></span><strong>史迪仔</strong><small>原版 · 淡色</small></label>
-<label class="theme-card"><input type="checkbox" data-theme-id="anpu-reading"><span class="theme-thumb reading"><img alt="" src="../background-anpu.webp"></span><strong>安溥 · 阅读</strong><small>雨夜 · 清晰优先</small></label>
-<label class="theme-card"><input type="checkbox" data-theme-id="anpu-immersive"><span class="theme-thumb light-blue"><img alt="" src="../background-anpu.webp"></span><strong>安溥 · 淡蓝</strong><small>雨夜 · 淡蓝底色</small></label>
-<label class="theme-card"><input type="checkbox" data-theme-id="mikasa"><span class="theme-thumb mikasa"><img alt="" src="../background-mikasa.webp"></span><strong>三笠</strong><small>原图 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="stitch"><span class="theme-thumb stitch"><img alt=""></span><strong>史迪仔</strong><small>原版 · 淡色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-reading"><span class="theme-thumb reading"><img alt=""></span><strong>安溥 · 阅读</strong><small>雨夜 · 清晰优先</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="anpu-immersive"><span class="theme-thumb light-blue"><img alt=""></span><strong>安溥 · 淡蓝</strong><small>雨夜 · 淡蓝底色</small></label>
+<label class="theme-card"><input type="checkbox" data-theme-id="mikasa"><span class="theme-thumb mikasa"><img alt=""></span><strong>三笠</strong><small>原图 · 淡色</small></label>
 <label class="theme-card"><input type="checkbox" data-theme-id="qin"><span class="theme-thumb qin"><img alt="" id="qinThumb"></span><strong>五指拳心剑 · 淡墨</strong><small>秦百胜 · 画师 Gewai</small></label>
 </div><div class="theme-options"><label><input id="themeOff" type="checkbox">关闭所有背景</label><button id="themeCustom">上传本机背景</button></div>
 <div class="theme-note">默认：史迪仔 + 三笠。快捷按钮为单选，配置面板可多选。偏好仅保存在当前浏览器。</div>

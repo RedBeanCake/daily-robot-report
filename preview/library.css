@@ -631,6 +631,14 @@ header{gap:18px;padding-inline:20px}
   #contents a:focus-visible{outline-offset:-2px}
 }
 
+.w9{overflow-wrap:anywhere}
+.w9 p a,.w9 h3 a{border-bottom:1px solid #bed5ee}
+.w9 tr>*{white-space:normal;vertical-align:top;padding:9px}
+.w9 th:first-child{min-width:4em}
+.w9 .weekly-note{border-top:1px solid var(--line)}
+.w9 .weekly-note h3{margin:16px 0 0}
+.w9 .issueLink time{font-size:13px}
+
 .plate[hidden]{display:none!important}
 .report .plate-toggle{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid var(--line);border-radius:16px;color:var(--accent);margin:6px 0}
 .plate-note{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:4px}
