@@ -78,8 +78,31 @@ const listPapers=rows=>rows.map(p=>`<a class="entry" href="#${esc(paperPath(p))}
 const journals=issues=>issues.map(a=>`<a class="entry issueLink" href="#map/${a.topic}/${a.id}"><time>${a.dates}</time><strong>${esc(a.title)}</strong><span>→</span></a>`).join('');
 const studyLink=jumpTo('study/act','从 ACT 到 π₀');
 const atlasCounts=t=>'全景收录 '+t.editions+' 个论文版本（去重） · 矩阵 '+t.methods+' 项方法及变体';
+// Only the fixed, reviewed reader text travels with the existing topic catalogue.
+const weeklyPath='map/weekly';
+const weeklyArchive=()=>jumpTo(weeklyPath,'科研周读 · 全部周报 →');
+const weeklyFeature=w=>`<a class="entry issueLink" href="#${weeklyPath}/${w.end}">
+  <time>${esc(w.dates)}</time><strong>${esc(w.title)}</strong><span>→</span></a>`;
+function weeklyPage(section,issues,w){
+  if(section===w.end)return `<div class="wrap prose w9">${jumpTo(weeklyPath,'← 科研周读')}
+    ${heading('专题　/　'+w.dates,w.title,'世界模型 · WAM · 移动操作 · 记忆 · 实时推理')}
+    ${w.text}<hr>${jumpTo(weeklyPath,'回到 20 个方向与往期专题 →')}</div>`;
+  if(section)throw Error('unknown edition');
+  return `<div class="wrap prose w9">${jumpTo('map','← 研究地图')}
+    ${heading('WEEKLY','科研周读','2026 年第 52 周 · 12 月 21–27 日，附 29 日增量')}
+    ${weeklyFeature(w)}
+    <h2>往期专题</h2>${journals(issues)}
+    <h2>20 个方向，各追问一步</h2>
+    <p class="caption">按当版公告日分组，方向内去重，允许交叉。依次为 12 月 14–20 日、21–27 日、29 日。28 日休刊。两周共用一份封存索引，只有两个完整自然周，29 日单列。全景含后续资料，本期为回顾。</p>
+    ${w.rows.map(([slug,name,prev,thisWeek,day,note])=>`<section class="weekly-note"><h3>${jumpTo('map/'+slug+'/weekly',name+' →')}</h3>
+      <div class="caption">前周 ${prev} 版 · 本周 ${thisWeek} 版　｜　29 日 ${day} 版</div>
+      <p>${note}</p></section>`).join('')}
+    ${weeklyFeature(w)}${jumpTo('map','← 研究地图')}</div>`;
+}
+
 async function atlas(key,section){
-  const {topics,landscapes,issues}=await topicsData();
+  const {topics,landscapes,issues,weeklyRead}=await topicsData();
+  if(key==='weekly')return weeklyPage(section,issues,weeklyRead);
   const wamHistory=panorama.has(key)&&section==='weekly';
   if(panorama.has(key)&&!wamHistory&&panorama.valid(section))return panorama.render(section,null,key);
   const {records,days}=await indexed();
@@ -87,11 +110,11 @@ async function atlas(key,section){
   const source='近期索引合并同版核心论文与关键词匹配结果，按该版本的 arXiv 公告日排列。方向内按版本去重，可跨方向。覆盖 '+days.at(-1)+' 至 '+days[0]+'。';
   const block=([title,body,...ids],until=days[0])=>`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="refs">${ids.map(id=>records.has(id)&&announced(records.get(id))<=until?jumpTo(paperPath(records.get(id)),shortName[id]||id)+' '+publicPaper(id,'原文'):publicPaper(id)).join('　')}</div>`;
   if(!key)return `<div class="wrap">${heading('RESEARCH MAP','研究地图',source)}
-    <div class="split"><div><h2>研究方向</h2><div class="grid">${topics.map(t=>{
+    <div class="split"><div><p class="refs">${weeklyArchive()}</p><h2>研究方向</h2><div class="grid">${topics.map(t=>{
       const rows=group(t);
       const section={wam:'模型、动作与记忆',space:'感知与物理交互',imitation:'学习、数据与迁移',agent:'长期自主与系统评测'}[t.key];
       return `${section?'<h3 class="map-group">'+section+'</h3>':''}<a class="topicRow" href="#map/${t.key}" ${panorama.has(t.key)?'data-atlas="'+t.key+'"':''}><small>${t.key==='wam'?'World Action Models':t.en}</small><b>${t.title}<em>近期索引 ${rows.length} 篇</em></b>${panorama.has(t.key)?'<small>'+atlasCounts(atlasCatalog.topics[t.key])+'</small>':''}<span>${t.about}</span><small>${panorama.has(t.key)?'方向综述 · 技术探索 · 科研洞察 · 周报':landscapes[t.key]?'全景 · 周报　':'论文索引　'}${!panorama.has(t.key)&&rows.length?'最近 '+announced(rows[0]):''}</small></a>`;
-    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/agent/survey?id=mission"><strong>'+esc(atlasCatalog.mission)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>专题周报</h2>${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
+    }).join('')}</div></div><div class="journal">${atlasCatalog.bridge?'<h2>跨方向对读</h2><a class="entry issueLink" href="#map/agent/survey?id=mission"><strong>'+esc(atlasCatalog.mission)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/data/survey?id=capacity"><strong>'+esc(atlasCatalog.capacity)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=physics"><strong>'+esc(atlasCatalog.physics)+'</strong><span>→</span></a><a class="entry issueLink" href="#map/wam/survey?id=bridge"><strong>'+esc(atlasCatalog.article.title.split(' · ').at(-1))+'</strong><span>→</span></a>':''}<h2>科研周读</h2>${weeklyFeature(weeklyRead)}${journals(issues)}<h2>最近收录</h2>${listPapers([...records.values()].filter(p=>p.report).slice(0,5))}<h2>研究书房</h2>${studyLink}</div></div></div>`;
   const t=topics.find(x=>x.key===key);if(!t)throw Error();
   const nav=jumpTo('map','← 研究地图');
   const weekly=issues.filter(a=>a.topic===key);
@@ -108,6 +131,7 @@ async function atlas(key,section){
     return shiftDay(end,-6-offset)+' 至 '+shiftDay(end,-offset)+'　'+rows.filter(p=>daysIn(announced(p))).length+' 篇 · '+days.filter(daysIn).length+' 个公告日';
   };
   if(wamHistory)return panorama.render('weekly', `<div class="split"><div class="long">
+    ${weeklyArchive()}${weeklyFeature(weeklyRead)}
     ${weekly.length?'<h2>专题周报</h2>'+journals(weekly):''}
     ${landscapes[key]?'<details><summary>往期技术路线笔记</summary>'+landscapes[key].map(row=>block(row)).join('')+'</details>':''}
     <h2 id="recent">近期索引 · ${rows.length} 篇</h2><p class="caption">${source}</p>${listPapers(rows)}</div>

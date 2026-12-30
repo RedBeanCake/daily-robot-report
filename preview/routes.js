@@ -11,6 +11,7 @@ function snapshot(){
     filters:{...state},issue:issue.value,date:$('#date').value,digest:digest.scrollTop,
     list:list.scrollTop,reader:article.scrollTop,items:$$('.item').length,tab:$('.tabs .on')?.textContent,
     expanded:$$('.story .expand[aria-expanded=true]').map(b=>b.closest('.story').dataset.paper)};
+  if(location.hash.startsWith('#map/') && JSON.stringify(history.state)===JSON.stringify(data))return;
   try{history.replaceState(data,'');}catch{}
 }
 function scheduleSave(){

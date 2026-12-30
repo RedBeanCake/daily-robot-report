@@ -12,7 +12,7 @@ assets = {'results.json','bench.json', 'guide.part', 'topics.json','illustration
 panels = {'wam', 'vla', 'world', 'action', 'memory', 'space', 'hand', 'touch', 'mobile', 'body', 'imitation', 'rl', 'transfer', 'data', 'sim', 'agent', 'runtime', 'eval', 'hri', 'swarm'}
 assets.update(('physics.json','capacity.json','mission.json'))
 assets |= {slug+'.json' for slug in panels}
-inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css'}
+inputs = assets | {'catalog.json','results.css','results.js','source.js','locations.json','views.js', 'web.css', 'routes.js','plates.js','plates.css','wam.js','wam.css','editions.js'}
 core = {'index.html','library.js','library.css'}
 
 
@@ -61,6 +61,34 @@ def shell(html):
 <dialog id="ask"><button id="dismiss">关闭 ×</button><h2>带着选段提问</h2>
 <textarea aria-label="提问材料" rows="10"></textarea><button id="copyQuestion">复制材料</button>
 <small>仅在当前页面编辑，不会自动发送。</small></dialog>''')
+
+
+def editions(js, reader):
+    """Bridge the pinned reader to issue-indexed exports without touching the site root."""
+    start = js.index('async function externalDigest(day,seen){')
+    end = js.index('function compareExternal(',start)
+    js = js[:start] + reader + js[end:]
+    changes = [
+        ("dates=[...new Set([...baseDays,...externalDays,...Object.keys(sourceChecks)])]",
+         "issueDays=index.issue_days||null;\n  dates=[...new Set([...baseDays,...externalDays,...Object.keys(sourceChecks),...Object.keys(issueDays||{})])]"),
+        ("const days=[...new Set([...baseDays,...Array.from(externalDays,d=>shiftDay(d,1))])]",
+         "const editions=issueDays?Object.keys(issueDays):Array.from(externalDays,d=>shiftDay(d,1));\n  const days=[...new Set([...baseDays,...editions])]"),
+        ("!legacy[d]&&d<=dates[0]", "!legacy[d]&&(issueDays||d<=dates[0])"),
+        ("day=issue.value, previous=shiftDay(day,-1);", "day=issue.value;"),
+        ("externalDigest(previous,new Set(core.map(p=>p.id)))", "externalDigest(day,core)"),
+        ("  const previous=shiftDay(issue.value,-1);\n", ""),
+        ("(outside?previous:issue.value)", "issue.value"),
+        ("前一日 HF 收录与首次发现的外部论文 · 已去重", "本期新增及补采 · 同篇论文只列一次"),
+        ("for(const source of p.origins||[]){",
+         "const note=versionNote(p);\n  if(note)meta.append(el('span','',note));\n  for(const source of p.origins||p.sources.filter(k=>k!=='arxiv').map(k=>names[k])){"),
+        ("if(p.checkVersion)meta.append('来源版本待核对 · 当前展示 '+pid(p));",
+         "const note=versionNote(p);\n  if(note)meta.append(el('span','',note));\n  if(p.checkVersion)meta.append(note?'来源版本待核对':'来源版本待核对 · 当前展示 '+pid(p));"),
+        ("paperTitle(box,p);\n  box.append(info);",
+         "paperTitle(box,p);\n  const note=versionNote(p);\n  if(note)box.append(el('div','meta',note));\n  box.append(info);"),
+    ]
+    for old,new in changes:
+        js=replace(js,old,new)
+    return js
 
 
 def adapt(js):
@@ -228,11 +256,18 @@ def build(target):
     reader+='\nconst resultReports=new Set('+json.dumps(sorted(results))+');\n'+f['results.js']
     # Summarize the pinned editions without loading every panorama on the map.
     catalog=json.loads(f['catalog.json'])
+    variants={}
     for slug, topic in catalog['topics'].items():
         papers=json.loads(f[slug+'.json'])['papers']
+        for p in papers:
+            if p['ax'] in catalog['shared']:
+                variants.setdefault(p['ax'],{}).setdefault(slug,[]).append([p['id'],p['name']])
         topic.update(editions=len({p['ax'] for p in papers}), methods=len(papers),
                      core=sorted({p['ax'] for p in papers if p['role']=='核心'}))
-    js=illustrated(adapt(f['library.js']),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
+    catalog['variants']={ax:targets for ax, targets in variants.items()
+                         if any(len(cards)>1 for cards in targets.values())}
+    daily=editions(f['library.js'],f['editions.js'])
+    js=illustrated(adapt(daily),reader)+'\n'+f['views.js']+'\n'+'const atlasCatalog='+json.dumps(catalog,ensure_ascii=False)+';\n'+f['wam.js']+'\n'+f['routes.js']
     js=js.replace('++currentRead','advanceReader()')
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']+'\n'+f['wam.css']

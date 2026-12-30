@@ -132,7 +132,11 @@ def exercise(page, base):
         click("#wClose",".w-insight")
         first(modal).wait_for(state="hidden")
     click(tab("weekly"),".issueLink")
-    click(".issueLink",".wrap.prose")
+    click(".issueLink[href^='#map/weekly/']", ".w9 table")
+    click(".w9 a[href='#map/weekly']", ".weekly-note")
+    assert page.locator(".weekly-note").count()==20
+    click(".weekly-note a[href='#map/wam/weekly']", ".w-weekly")
+    click(".issueLink[href^='#map/wam/']", ".wrap.prose")
     click(".wrap.prose a[href='#map/wam/weekly']",".issueLink")
     click(".w-mast a",".topicRow")
     click('.topicRow[href="#map/wam"]',".w-weekly .issueLink")
