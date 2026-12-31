@@ -2013,7 +2013,7 @@ function unpackDay(day,rows){
   });
 }
 
-const mapDigest="cc2766e72bc4b62db9736b58374f54c367d8f5d1eec8dbaf3f48d40142342981";
+const mapDigest="ff8a9b00da9d1994f93cb144791a18aa509f0f782c7664f947a647a265e621ea";
 // A Preview build need not coincide with a daily release. Never infer freshness
 // from a count, the newest date, or the existence of a matching arXiv ID.
 const indexDays=index=>[...new Set(index.map(d=>d.date))]
@@ -2519,6 +2519,7 @@ const panorama=(()=>{
     return `<div class="w-layout">${contents(items,'本篇目录')}
       <div class="w-essay">
         <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
+        <div class="w-deep-survey"><div><strong>学术深度综述</strong><small>研究脉络 · 技术方法 · 独立分析 · 完整文献引用</small></div>${link('surveys/'+topic+'.html','阅读完整综述 →','class="w-deep-link"')}</div>
         <div class="w-next">${['mission','capacity','physics'].map(id=>link(path('survey',{id}),'跨方向专题 · '+atlasCatalog[id]+' →')).join('')}</div>
         ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
           <h2><span>${number(i)}</span>${esc(s.title)}</h2>
