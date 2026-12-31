@@ -23,7 +23,7 @@ def replace(s, old, new):
 
 
 def sources():
-    if {p.name for p in src.iterdir()} != inputs | {'plates','pdfjs'} or (src/'plates').is_symlink():
+    if {p.name for p in src.iterdir()} != inputs | {'plates','pdfjs','survey-source'} or (src/'plates').is_symlink():
         raise ValueError('Unreviewed file set')
     files = {p.name:p.read_text() for p in [*(root/k for k in core),*src.iterdir()]
              if p.is_file() and not p.is_symlink()}
@@ -250,12 +250,15 @@ def maps(f,target):
         (target/'locations'/(report+'.json')).write_text(payload)
 
 
-def build(target, read_public=None):
+def build(target, read_public=None, *, _survey_test_only=False):
     if __package__:
         from .map_snapshot import snapshot
+        from .survey_release import checked as checked_surveys
     else:
         from map_snapshot import snapshot
+        from survey_release import checked as checked_surveys
     f=sources()
+    surveys,survey_pins=checked_surveys(root,panels,test_only=_survey_test_only)
     reader="const sourceReports=new Set("+json.dumps(sorted(json.loads(f['locations.json'])))+");\n"+f['source.js']+'\n'+f['plates.js']
     results=json.loads(f['results.json'])
     for key,d in results.items():
@@ -293,12 +296,15 @@ def build(target, read_public=None):
     js="(()=>{\n"+js+"\n})();"
     css=f['library.css']+'\n'+f['web.css']+'\n'+f['plates.css']+'\n'+f['results.css']+'\n'+f['wam.css']
     h=shell(f['index.html'])
-    version=sha256((js+css+h+f['locations.json']+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
+    version=sha256((js+css+h+f['locations.json']+survey_pins+''.join(f[k] for k in sorted(assets))).encode()).hexdigest()[:16]
     h=re.sub(r'library\.(css|js)\?v=[^"]+',r'library.\1?v='+version,h)
     target.mkdir(exist_ok=False)
     for k,v in {'index.html':h,'library.js':js,'library.css':css,**{k:f[k] for k in assets}}.items():
         (target/k).write_text(v)
     if pack:(target/'map-index.json').write_bytes(pack)
+    (target/'surveys').mkdir()
+    for slug, blob in surveys.items():
+        (target/'surveys'/(slug+'.html')).write_bytes(blob)
     illustrations(f,target)
     maps(f,target)
     subprocess.run(['node','--check',str(target/'library.js')],check=True)

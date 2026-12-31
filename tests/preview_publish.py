@@ -30,12 +30,21 @@ from pathlib import Path
 sys.path.insert(0,"scripts")
 import publish_pages as p
 old=p.latest
+calls=0
 def barrier():
+    global calls
     value=old()
-    Path("sync-"+sys.argv[1]).touch()
-    for _ in range(300):
-        if Path("../a/sync-production").exists() and Path("../b/sync-preview").is_file():break
-        time.sleep(.03)
+    calls+=1
+    # Preview first reads a pinned public-data revision and builds its
+    # subtree; synchronize only the first compare-and-push head read, not
+    # that earlier source read. The approved deep surveys increase build time.
+    target=1 if sys.argv[1]=="production" else 2
+    if calls==target:
+        Path("sync-"+sys.argv[1]).touch()
+        for _ in range(1000):
+            if Path("../a/sync-production").is_file() and Path("../b/sync-preview").is_file():break
+            time.sleep(.03)
+        else:raise RuntimeError("local race barrier timed out")
     return value
 p.latest=barrier
 p.publish(sys.argv[1], Path("_site"), sys.argv[2] or None)
@@ -83,7 +92,7 @@ with TemporaryDirectory() as temp:
         (repo/'scripts').mkdir()
         shutil.copyfile(source/'scripts/publish_pages.py',repo/'scripts/publish_pages.py')
     shutil.copytree(source/'preview',b/'preview')
-    for name in ('build_preview.py','preview-review.json'):
+    for name in ('build_preview.py','preview-review.json','survey_release.py','preview-surveys-review.json','map_snapshot.py'):
         shutil.copyfile(source/'scripts'/name,b/'scripts'/name)
     for name in ('library.css','library.js','index.html'):
         shutil.copyfile(source/name,b/name)
