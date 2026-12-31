@@ -5,6 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from threading import Thread
 import shutil
+import os
 import sys
 
 
@@ -24,7 +25,7 @@ def baseline(page,base):
 
 def check(base):
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'))
+        browser=pw.chromium.launch(**({} if os.environ.get('PLAYWRIGHT_BROWSERS_PATH') else {'executable_path':shutil.which('google-chrome') or shutil.which('chromium')}))
         page=browser.new_page()
         page.set_default_timeout(12000)
         errors=[]
@@ -45,7 +46,11 @@ def check(base):
 
 if __name__=='__main__':
     root=Path(sys.argv[1]).resolve()
+    from preview_surveys import check_files, check_routes
+    print("Full-survey byte pins:",check_files(root))
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Static,directory=str(root))) as server:
         Thread(target=server.serve_forever,daemon=True).start()
-        check('http://127.0.0.1:'+str(server.server_port)+'/')
+        base='http://127.0.0.1:'+str(server.server_port)+'/'
+        check(base)
+        check_routes(base)
         server.shutdown()
