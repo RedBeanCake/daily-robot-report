@@ -94,6 +94,7 @@ def editions(js, reader):
 
 def adapt(js):
     changes = [
+        ("async function refresh(preferred){", "async function refresh(preferred){\n  syncSafariDate($('#date'));"),
         ("const index=await load('library/index.json');",
          "hintIssue();\n  const [index,historyFilters]=await Promise.all([load('library/index.json'),load('data/legacy-filters.json')]);\n  dayIndex=index.days;"),
         ("issue.replaceChildren(...days.map", "hintIssue(baseDays.has(days[0])?days[0]:'');\n  issue.replaceChildren(...days.map"),

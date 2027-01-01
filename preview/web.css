@@ -165,3 +165,14 @@ header{gap:18px;padding-inline:20px}
 .w9 .weekly-note{border-top:1px solid var(--line)}
 .w9 .weekly-note h3{margin:16px 0 0}
 .w9 .issueLink time{font-size:13px}
+
+/* Desktop Safari only. The list lives outside the scrolling filter sidebar. */
+.safari-date{width:100%;justify-content:space-between;margin-top:7px;padding:8px;border:1px solid var(--line);border-radius:7px;background:white;color:#526780}
+.safari-date::after{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;margin:0 5px 3px;transform:rotate(45deg)}
+.safari-dates{position:fixed;z-index:1000;overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid #ccd9e9;border-radius:9px;box-shadow:0 6px 20px #172b4226;background:#fff;color:#273f5b;cursor:pointer;user-select:none;-webkit-user-select:none}
+.safari-dates[hidden]{display:none}
+.safari-dates [role=option]{padding:6px 9px;border-radius:5px;font-variant-numeric:tabular-nums}
+.safari-dates [aria-selected=true]::after{content:"✓";float:right}
+.safari-dates .current{background:#dfecfc;color:#174e88}
+body[data-active-theme=anpu-reading] :is(.safari-date,.safari-dates){background:#192f49;color:#d0def0;border-color:#54718e}
+body[data-active-theme=anpu-reading] .safari-dates .current{background:#345679;color:white}

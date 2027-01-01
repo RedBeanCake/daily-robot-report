@@ -100,6 +100,7 @@ function jumpOutside(){
 // For ordinary visits, resolve the route as soon as the main cards are readable.
 // Back/restore and direct paper links need the whole issue before resolving.
 async function openIssue(progressive){
+  syncSafariDate(issue);
   setMode(true,true);
   document.title='每日速读 · Ohana Research';
   const request=currentLoad, day=issue.value, snippets=new Map();
@@ -167,4 +168,110 @@ function hintIssue(day){
     if(saved!==today||!/^\d{4}-\d\d-\d\d$/.test(d))return;
     for(const folder of ['days','digest'])load('library/'+folder+'/'+d+'.json').catch(()=>{});
   }catch{} // Storage can be disabled.
+}
+
+// Keep the select as the routing/filter state. Avoid the native popup's
+// flashing selection bar on desktop Safari, including when dates are restored.
+function syncSafariDate(select){
+  if(!/Macintosh.*Version\/[\d.]+.*Safari\//.test(navigator.userAgent)||
+     navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches)return;
+  const id=select.id+'-dates';
+  let trigger=document.getElementById(id+'-trigger');
+  if(!trigger){
+    trigger=el('button','safari-date');
+    trigger.type='button';
+    trigger.id=id+'-trigger';
+    trigger.setAttribute('role','combobox');
+    trigger.setAttribute('aria-label',select.getAttribute('aria-label'));
+    trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-controls',id);
+    const menu=el('div','safari-dates');
+    menu.id=id;
+    menu.hidden=true;
+    menu.setAttribute('role','listbox');
+    menu.setAttribute('aria-label',select.getAttribute('aria-label'));
+    document.body.append(menu);
+    select.after(trigger);
+    select.hidden=true;
+    let active, pointerX, pointerY;
+    // WebKit sends synthetic moves when keyboard scrolling slides a row
+    // under a stationary pointer. Only real movement should take over.
+    function trackPointer(e){
+      const moved=e.clientX!==pointerX||e.clientY!==pointerY;
+      pointerX=e.clientX;
+      pointerY=e.clientY;
+      const row=e.target.closest('[role=option]');
+      if(moved&&row&&row!==active)highlight(row,false);
+    }
+    menu.onpointermove=trackPointer;
+    menu.onwheel=()=>{pointerX=pointerY=undefined;};
+    function close(){
+      menu.hidden=true;
+      trigger.setAttribute('aria-expanded','false');
+      trigger.removeAttribute('aria-activedescendant');
+    }
+    function highlight(row,scroll){
+      if(!row)return;
+      active?.classList.remove('current');
+      active=row;
+      row.classList.add('current');
+      trigger.setAttribute('aria-activedescendant',row.id);
+      if(scroll){
+        if(row.offsetTop<menu.scrollTop)menu.scrollTop=row.offsetTop;
+        else if(row.offsetTop+row.offsetHeight>menu.scrollTop+menu.clientHeight)
+          menu.scrollTop=row.offsetTop+row.offsetHeight-menu.clientHeight;
+      }
+    }
+    function choose(row){
+      close();
+      if(row.dataset.value===select.value)return;
+      select.value=row.dataset.value;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    function open(){
+      trigger.focus({preventScroll:true});
+      menu.replaceChildren(...Array.from(select.options,(option,index)=>{
+        const row=el('div','',option.text);
+        row.id=id+'-'+index;
+        row.dataset.value=option.value;
+        row.setAttribute('role','option');
+        row.setAttribute('aria-selected',String(option.selected));
+        row.onclick=()=>choose(row);
+        return row;
+      }));
+      const box=trigger.getBoundingClientRect();
+      const below=innerHeight-box.bottom-12, above=box.top-12;
+      const up=below<272&&above>below;
+      Object.assign(menu.style,{left:box.left+'px',width:box.width+'px',
+        maxHeight:Math.min(272,up?above:below)+'px',
+        top:up?'auto':box.bottom+4+'px',bottom:up?innerHeight-box.top+4+'px':'auto'});
+      menu.hidden=false;
+      menu.scrollTop=0;
+      trigger.setAttribute('aria-expanded','true');
+      highlight(menu.children[select.selectedIndex]||menu.firstElementChild,true);
+    }
+    trigger.onclick=()=>menu.hidden?open():close();
+    trigger.onblur=close;
+    menu.onmousedown=e=>e.preventDefault(); // Keep keyboard focus on the combobox.
+    trigger.onkeydown=e=>{
+      if(e.key==='Tab'){close();return;}
+      if(menu.hidden&&!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+      if(!['ArrowDown','ArrowUp','Home','End','Escape','Enter',' '].includes(e.key))return;
+      e.preventDefault();
+      e.stopPropagation();
+      if(menu.hidden)open();
+      if(e.key==='Escape')close();
+      else if(e.key==='Enter'||e.key===' ')choose(active);
+      else highlight({Home:menu.firstElementChild,End:menu.lastElementChild,
+        ArrowDown:active.nextElementSibling,ArrowUp:active.previousElementSibling}[e.key],true);
+    };
+    document.addEventListener('pointerdown',e=>{
+      if(!menu.hidden&&!trigger.contains(e.target)&&!menu.contains(e.target))close();
+    });
+    document.addEventListener('scroll',e=>{
+      if(!menu.hidden&&e.target!==menu&&!menu.contains(e.target))close();
+    },true);
+    for(const event of ['blur','resize','popstate'])window.addEventListener(event,close);
+  }
+  trigger.textContent=select.selectedOptions[0]?.text||'';
 }
