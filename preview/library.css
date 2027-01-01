@@ -984,8 +984,22 @@ summary.result-title{cursor:pointer;color:var(--accent)}
 .wrap .map-group:first-child{margin-top:0}
 
 /* Independently reviewed full academic survey; concise map remains below. */
-.wam .w-deep-survey{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:0 0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--ice);color:var(--tone)}
-.wam .w-deep-survey strong{display:block;color:var(--jade);font-size:16px}
-.wam .w-deep-survey small{display:block;font-size:12px;line-height:1.55}
-.wam .w-deep-survey .w-deep-link{display:inline-flex;align-items:center;white-space:nowrap;padding:7px 12px;border-radius:6px;background:var(--jade);color:white;font-weight:600;font-size:14px;text-decoration:none}
-.wam .w-deep-survey .w-deep-link:focus-visible{outline:2px solid var(--jade);outline-offset:3px}
+/* Direct survey reader: the original reviewed document remains isolated,
+   with a single reading scroll surface and the topic tabs still available. */
+.wrap.wam:has(.w-direct-survey){box-sizing:border-box;display:flex;flex-direction:column;height:100%;max-width:1480px;padding:12px 22px 0;min-height:0}
+.wam:has(.w-direct-survey) .w-mast{flex:none}
+.wam:has(.w-direct-survey) .w-tabs{flex:none;margin:5px 0 0}
+.w-direct-survey{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.w-survey-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none;padding:5px 0;color:var(--tone);font-size:13px}
+.w-survey-tools .w-next{margin:0;gap:4px 16px}
+.w-cross-topics{flex:1;min-width:0}
+.w-cross-topics summary{padding:0;font-size:13px}
+.w-deep-link{white-space:nowrap;font-weight:600;padding:2px 0}
+.w-survey-frame{display:block;flex:1;width:100%;min-height:300px;min-width:0;border:1px solid var(--rule);border-radius:5px;background:white}
+@media(max-width:640px){
+  .wrap.wam:has(.w-direct-survey){padding:7px 0 0}
+  .wam:has(.w-direct-survey) .w-mast,.wam:has(.w-direct-survey) .w-tabs,.w-survey-tools{padding-inline:12px}
+  .wam:has(.w-direct-survey) .w-mast h1{font-size:20px}
+  .wam:has(.w-direct-survey) .w-mast{gap:2px}
+  .w-survey-frame{border-width:1px 0 0;border-radius:0}
+}
