@@ -39,8 +39,23 @@ def check_routes(base):
                 route=base+'preview/#map/'+slug+'/survey'
                 page.goto(route);link=page.locator('.w-deep-link');link.wait_for()
                 assert link.get_attribute('href')=='surveys/'+slug+'.html',slug
-                assert page.locator('.w-essay .w-chapter').count()>0,slug
+                assert page.locator('.w-essay .w-chapter').count()==0,slug
                 assert page.locator('.w-next a').count()>=3,slug
+                embedded=page.frame_locator('.w-survey-frame')
+                embedded.locator('h1').wait_for()
+                assert not embedded.locator('#ohana-preview-return').is_visible(),slug
+                assert page.locator('.w-survey-frame').get_attribute('sandbox')=='allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+                assert embedded.locator('h1').inner_text(),slug
+                assert embedded.locator('html').evaluate('(el)=>el.scrollWidth <= el.clientWidth+2'),(slug,width)
+                assert page.locator('#desk').evaluate('(el)=>el.scrollWidth<=el.clientWidth+2'),(slug,width)
+                first=embedded.locator('a[href^="#"]:visible').first
+                if first.count():
+                    destination=first.get_attribute('href')
+                    first.click()
+                    assert embedded.locator('html').evaluate('()=>location.hash')==destination,(slug,destination)
+                for ref in embedded.locator('a[href^="https://"]').all()[:1]:
+                    assert ref.get_attribute('target')=='_blank',slug
+
                 link.click();page.wait_for_url(base+'preview/surveys/'+slug+'.html')
                 data=page.evaluate("""() => ({
                     heading:document.querySelector('h1')?.textContent,
@@ -61,12 +76,12 @@ def check_routes(base):
                     destination=a.get_attribute('href');a.click()
                     assert urlsplit(page.url).fragment==destination[1:],(slug,destination,page.url)
                 page.locator('#ohana-preview-return a').click()
-                page.wait_for_url(route);page.locator('.w-deep-link').wait_for()
+                page.wait_for_url(route);page.locator('.w-survey-frame').wait_for()
                 for tab in ('explore','insights','weekly'):
                     page.goto(base+'preview/#map/'+slug+'/'+tab)
                     page.locator('.wrap.wam.w-'+tab).wait_for()
                     assert not page.locator('.w-deep-link').count(),(slug,tab)
-            print('PASS 20 deep surveys + TOC navigation/return + legacy tabs',width)
+            print('PASS 20 direct deep surveys + embedded/standalone TOC + other tabs',width)
             assert not errors,errors
             page.close()
         browser.close()

@@ -49,7 +49,7 @@ def shell(html):
     html = replace(html, '<head>', '''<head>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://arxiv.org/pdf/; worker-src 'self'; font-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">''')
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://arxiv.org/pdf/; worker-src 'self'; frame-src 'self'; font-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">''')
     html = re.sub(r'(src|href)="(?=avatar.png|history.html|background-|reader.webp)',r'\1="../',html)
     html = re.sub(r'<div id="modes">.*?</div>', '''<div role="navigation" id="modes" aria-label="主导航">
 <button id="quick">每日论文</button><button id="libraryMode">论文库</button>

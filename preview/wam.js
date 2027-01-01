@@ -1,6 +1,6 @@
 // Share presentation across topics. Load just the requested article and keep independent reading state.
 const panorama=(()=>{
-  const tabs={survey:['方向综述','Survey'],explore:['技术探索','Explore'],insights:['科研洞察','Insights'],weekly:['每周趋势','Weekly']};
+  const tabs={survey:['深度综述','Survey'],explore:['技术探索','Explore'],insights:['科研洞察','Insights'],weekly:['每周趋势','Weekly']};
   const modes={matrix:'技术矩阵',evolution:'思想演化',questions:'科学问题',compare:'方法对比'};
   const states={yes:'已确认',no:'明确没有',nr:'未报告',unknown:'待核实',na:'不适用'};
   const symbols={yes:'✓',no:'×',nr:'…',unknown:'?',na:'—'};
@@ -94,13 +94,6 @@ const panorama=(()=>{
       `<div class="w-stream">${row.map(x=>`<span>${esc(x)}</span>`).join('<i aria-hidden="true">→</i>')}</div>`).join('')}
       <figcaption>${prose(d.note)}</figcaption></figure>`;
   }
-  function readingOrder(){
-    return `<section class="w-chapter" data-chapter="reading">
-      <div class="w-index">延伸阅读</div><h2>推荐阅读顺序</h2>
-      <ol class="w-reading">${data.reading.map((r,i)=>`<li><div class="w-index">${number(i)}</div>
-        <div><b>${esc(r.label)}</b><p>${prose(r.why)}</p>${references(r.refs)}</div></li>`).join('')}</ol>
-      ${also(link(explore({view:'evolution'}),'沿时间线继续探索 →'),link(path('insights'),'阅读科研洞察 →'))}</section>`;
-  }
   const which=(id,args)=>tab==='explore'?explore({view:'questions',id}):path(tab,{id,...args});
   function contents(items,title){
     return `<div class="w-contents" aria-label="${title}">
@@ -123,21 +116,27 @@ const panorama=(()=>{
       </div></div>`;
   }
   function survey(){
-    const items=[...data.sections,{id:'reading',title:'推荐阅读顺序'}];
-    const seen=new Set();
-    return `<div class="w-layout">${contents(items,'本篇目录')}
-      <div class="w-essay">
-        <div class="w-preface"><span>综述</span><span>${data.sections.length} 节 · 点论文查原文</span>${link(path('survey',{id:'reading'}),'阅读顺序 ↓')}</div>
-        <div class="w-deep-survey"><div><strong>学术深度综述</strong><small>研究脉络 · 技术方法 · 独立分析 · 完整文献引用</small></div>${link('surveys/'+topic+'.html','阅读完整综述 →','class="w-deep-link"')}</div>
-        <div class="w-next">${['mission','capacity','physics'].map(id=>link(path('survey',{id}),'跨方向专题 · '+atlasCatalog[id]+' →')).join('')}</div>
-        ${data.sections.map((s,i)=>`<section class="w-chapter" data-chapter="${esc(s.id)}">
-          <h2><span>${number(i)}</span>${esc(s.title)}</h2>
-          <p class="w-lead">${prose(s.lead)}</p>
-          ${body(s.body.slice(0,1),seen)}${diagram(s.diagram)}${body(s.body.slice(1),seen)}
-          <details><summary>代表论文与原文 · ${s.refs.length}</summary>${references(s.refs)}</details>
-          ${also(routeLink(s.route),questionLink(s.question),insightLink(s.insight))}</section>`).join('')}
-        ${readingOrder()}
-        ${atlasCatalog.bridge?.includes(topic)?also(link('#map/wam/survey?id=bridge','跨方向专题 · 机器人应该在什么时候放弃原计划？'),...atlasCatalog.bridge.filter(k=>k!==topic).map(k=>link('#map/'+k+'/survey',atlasCatalog.topics[k].title+' →'))):''}</div></div>`;
+    const url='surveys/'+topic+'.html';
+    return `<div class="w-direct-survey">
+      <div class="w-survey-tools">
+        <details class="w-cross-topics"><summary>跨方向专题</summary>
+          <div class="w-next">${['mission','capacity','physics'].map(id=>link(path('survey',{id}),atlasCatalog[id]+' →')).join('')}
+          ${atlasCatalog.bridge?.includes(topic)?link('#map/wam/survey?id=bridge','机器人应该在什么时候放弃原计划？ →'):''}</div>
+        </details>
+        ${link(url,'全屏阅读 ↗','class="w-deep-link"')}
+      </div>
+      <iframe class="w-survey-frame" title="${esc(atlasCatalog.topics[topic].title+' · 学术深度综述')}" src="${url}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+    </div>`;
+  }
+  // The cross-direction bridge is a separate editorial article, not the old overview.
+  function bridgeArticle(){
+    const s=atlasCatalog.article;
+    return `<div class="w-layout">${contents([s],'专题目录')}<div class="w-essay">
+      <section class="w-chapter" data-chapter="bridge"><h2>${esc(s.title)}</h2>
+      <p class="w-lead">${prose(s.lead)}</p>${body(s.body.slice(0,1),new Set())}${diagram(s.diagram)}${body(s.body.slice(1),new Set())}
+      <details><summary>代表论文与原文 · ${s.refs.length}</summary>${references(s.refs)}</details>
+      ${also(routeLink(s.route),questionLink(s.question),insightLink(s.insight),link(path('survey'),'← 返回深度综述'))}</section>
+      </div></div>`;
   }
   function insights(){
     return `<div class="w-layout">${contents(data.insights,'洞察索引')}
@@ -376,10 +375,11 @@ const panorama=(()=>{
     params=new URLSearchParams(location.hash.split('?')[1]);
     view=Object.hasOwn(modes,params.get('view'))?params.get('view'):'matrix';
     basket=new Set(list(tab==='explore'&&view==='compare'&&params.has('ids')?params.get('ids'):load('compare')));
-    const content=article?feature(article):tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
+    const bridge=tab==='survey'&&slug==='wam'&&requested==='bridge'&&atlasCatalog.article;
+    const content=article?feature(article):bridge?bridgeArticle():tab==='survey'?survey():tab==='explore'?browser():tab==='insights'?insights():weekly;
     return `<div class="wrap wam w-${tab}">
       <div class="w-mast"><div><a href="#map">研究地图</a><span> / </span><span>${esc(meta.en)}</span></div>
-        <h1>${esc(meta.title)}</h1>${article?'<small>跨方向专题</small>':
+        <h1>${esc(meta.title)}</h1>${article||bridge?'<small>跨方向专题</small>':tab==='survey'?'':
           `<small>资料截至 ${esc(data.asof)}</small><div>${atlasCounts(meta)}</div>`}</div>
       <div class="w-tabs">${Object.entries(tabs).map(([k,[cn,en]])=>`<a href="${path(k)}"${currentAttr(k===tab)}>${cn}<small>${en}</small></a>`).join('')}<div class="w-progress"></div></div>
       ${content}<dialog id="wamEvidence" aria-labelledby="wHeading"></dialog>
@@ -448,10 +448,40 @@ const panorama=(()=>{
     }
     if($('#wCompareLink'))$('#wCompareLink').outerHTML=comparisonLink();
   }
+  function surveyFrame(old,signal){
+    const frame=$('.w-survey-frame');
+    if(!frame)return;
+    let mounted;
+    function ready(){
+      if(signal.aborted)return;
+      try{
+        const doc=frame.contentDocument;
+        if(!doc?.querySelector('h1')||doc===mounted)return;
+        mounted=doc;
+        for(const id of ['ohana-preview-return','ohana-preview-return-end']){
+          const el=doc.getElementById(id);if(el){el.hidden=true;el.style.display='none';}
+        }
+        // References open externally rather than navigating the embedded reader.
+        for(const a of doc.querySelectorAll('a[href^="https://"]')){
+          a.target='_blank';a.rel='noopener noreferrer';
+        }
+        const win=frame.contentWindow;
+        if(old?.surveyY)win.scrollTo(0,old.surveyY);
+        win.addEventListener('scroll',scheduleSave,{passive:true,signal});
+        const progress=$('.w-progress');
+        const track=()=>{if(!signal.aborted)progress.style.transform='scaleX('+Math.min(1,win.scrollY/Math.max(1,doc.documentElement.scrollHeight-win.innerHeight))+')';};
+        win.addEventListener('scroll',track,{passive:true,signal});
+        track();
+      }catch{} // Standalone link remains available even if embedding fails.
+    }
+    frame.addEventListener('load',ready,{signal});
+    if(frame.contentDocument?.readyState==='complete')ready();
+  }
   function save(){
     if(!$('.wam'))return;
     const d=$('#wamEvidence');
-    return {scrolls:$$('.wam .w-scroll').map(s=>[s.scrollLeft,s.scrollTop]),
+    let surveyY=0;try{surveyY=$('.w-survey-frame')?.contentWindow?.scrollY||0;}catch{}
+    return {surveyY,scrolls:$$('.wam .w-scroll').map(s=>[s.scrollLeft,s.scrollTop]),
       opened:$$('.wam details').map((item,i)=>item.open?i:-1).filter(i=>i>=0),
       method:d.open?d.dataset.method:null,field:d.dataset.field,dialogY:d.scrollTop,
       fieldChoice:$('#wField')?.value,state:$('#wState')?.value};
@@ -512,6 +542,7 @@ const panorama=(()=>{
       }
     }
     if(!old&&methods.has(params.get('paper')))evidence(methods.get(params.get('paper')));
+    surveyFrame(old,signal);
     const chapters=$$('.w-chapter');
     if(!chapters.length)return;
     const menu=$('.w-select'),progress=$('.w-progress'),rail=$('.w-toc'),links=$$('.w-toc a');

@@ -25,34 +25,14 @@ def exercise(page, base):
     modal = "#wamEvidence[open]"
     matrix = ".w-matrix"
     page.goto(base + "#map/wam", wait_until="domcontentloaded")
-    wait(".w-chapter")
+    wait(".w-survey-frame")
     assert urlsplit(page.url).fragment == "map/wam/survey"
-    chapters = page.locator(".w-chapter").count()
-    assert chapters > 1 and page.locator(".w-diagram").count()
-    click(".w-preface a", ".w-reading")
-    page.wait_for_function("()=>location.hash.includes('id=reading') && document.querySelector('#desk').scrollTop>500")
-    page.wait_for_function("()=>history.state?.desk>500")
-    y = first("#desk").evaluate("d=>d.scrollTop")
-    page.reload(wait_until="domcontentloaded")
-    wait(".w-reading")
-    restore_y(y)
-    back(".w-chapter")
-    restore_y(0)
-    page.evaluate("history.forward()")
-    restore_y(y)
-    click(tab("survey"), ".w-chapter")
-    page.wait_for_function("()=>location.hash.endsWith('/survey')")
-    restore_y(0)
-    click(".w-chapter details summary", ".w-chapter details[open] .w-marker")
-    click(".w-chapter details[open] .w-marker", modal)
-    click("#wSources", modal+" .w-source a")
-    assert first(modal+" .w-source a").get_attribute("href").startswith(("https://arxiv.org/html/", "https://arxiv.org/pdf/"))
-    page.keyboard.press("Escape")
-    first(modal).wait_for(state="hidden")
-    click(".w-chapter .w-next a[href*='route=']", "#wRoute")
-    assert first("#wRoute").input_value()
-    click("#wReset", matrix)
-    assert first("#wRoute").input_value()==""
+    assert not page.locator(".w-essay .w-chapter").count()
+    chapter_frame=page.frame_locator(".w-survey-frame")
+    chapter_frame.locator("h1").wait_for()
+    chapters=chapter_frame.locator("h2").count()
+    assert chapters>1
+    click(tab("explore"),matrix)
     n = page.locator(matrix+" tbody tr").count()
     assert n>2
     import json
@@ -139,7 +119,7 @@ def exercise(page, base):
     click(".issueLink[href^='#map/wam/']", ".wrap.prose")
     click(".wrap.prose a[href='#map/wam/weekly']",".issueLink")
     click(".w-mast a",".topicRow")
-    click('.topicRow[href="#map/wam"]',".w-weekly .issueLink")
+    click('.topicRow[href="#map/wam/survey"]',".w-survey-frame")
     page.goto(base+'#map/wam/explore?route=joint&axis=coupling')
     wait(".w-samples a")
     click('.w-samples a[href*="dual"]','.w-samples a[title]')
@@ -187,13 +167,14 @@ def exercise(page, base):
     back('[data-chapter=capacity]')
     for k in enabled:
         page.goto(base+'#map/'+k+'/survey')
-        wait('.w-survey .w-diagram')
+        wait('.w-survey-frame')
         assert urlsplit(page.url).fragment=='map/'+k+'/survey'
+        click('.w-cross-topics summary','.w-cross-topics[open] .w-next')
         click('.w-next a[href$="id=physics"]','[data-chapter="physics"]')
         assert page.locator('.w-chapter').count()==8
         click('.w-essay a[href*="explore?paper="]',modal+' .w-source a')
         back('[data-chapter="physics"]')
-        back('.w-survey .w-diagram')
+        back('.w-survey-frame')
         click('.w-tabs a[href$="/explore"]',matrix)
         click('.w-sets summary','.w-sets[open] .w-recommend')
         click('.w-sets .w-recommend','.w-context')
